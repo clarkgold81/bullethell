@@ -8,7 +8,9 @@ import CONFIG from '../../config/Config.js';
  */
 
 export default class EffectManager {
-    constructor() {
+    constructor(textureAtlasManager) {
+        this.atlas = textureAtlasManager;
+
         // Particle Pool
         this.particlePool = new ObjectPool(
             () => new Particle(0, 0, '', 0, 0, 0, 0),
@@ -34,6 +36,10 @@ export default class EffectManager {
         // 메모리 최적화: 그룹 객체 재사용
         this._colorGroups = {};
         this._colorKeys = [];
+        
+        // 스프라이트 정의 캐싱
+        this._definedSprites = new Set();
+        this.BASE_PARTICLE_RADIUS = 10;
     }
 
     reset() {
@@ -55,6 +61,22 @@ export default class EffectManager {
         }
     }
 
+    _defineParticleSprite(color) {
+        const r = this.BASE_PARTICLE_RADIUS;
+        // 여유분을 둔 캔버스 크기
+        const size = r * 2 + 4; 
+        const spriteName = `particle_${color}`;
+
+        this.atlas.defineSprite(spriteName, size, size, (ctx, cx, cy) => {
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        this._definedSprites.add(color);
+    }
+
     draw(ctx) {
         const len = this.particles.length;
         if (len === 0) return;
@@ -68,7 +90,7 @@ export default class EffectManager {
             if (groups[colorKeys[i]]) groups[colorKeys[i]].length = 0;
         }
 
-        // Group by color to minimize fillStyle switches
+        // Group by color to minimize atlas switching or logical batching
         for (let i = 0; i < len; i++) {
             const p = this.particles[i];
             if (!groups[p.color]) {
@@ -81,12 +103,31 @@ export default class EffectManager {
         for (let c = 0; c < colorKeys.length; c++) {
             const color = colorKeys[c];
             const list = groups[color];
-            if (list.length === 0) continue;
-            ctx.fillStyle = color;
-            for (let j = 0; j < list.length; j++) {
-                list[j].draw(ctx, true);
+            const listLen = list.length;
+            if (listLen === 0) continue;
+
+            // Lazy Define
+            if (!this._definedSprites.has(color)) {
+                this._defineParticleSprite(color);
+            }
+
+            const spriteName = `particle_${color}`;
+
+            // Draw Batch
+            for (let j = 0; j < listLen; j++) {
+                const p = list[j];
+                
+                // Set Alpha per particle
+                ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+                
+                // Scale calculations: p.size is radius in Particle logic
+                const scale = p.size / this.BASE_PARTICLE_RADIUS;
+
+                this.atlas.drawSprite(ctx, spriteName, p.x, p.y, scale);
             }
         }
+        
+        ctx.globalAlpha = 1.0;
     }
 
     createExplosion(x, y, color, count = CONFIG.effects.explosionCount, duration = null) {

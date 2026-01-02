@@ -17,6 +17,7 @@ import UIManager from '../ui/managers/UIManager.js';
 import InputHandler from './InputHandler.js';
 import StartScreen from '../ui/StartScreen.js';
 import GameOverPopup from '../ui/popups/GameOverPopup.js';
+import TextureAtlasManager from '../game/managers/TextureAtlasManager.js'; // Added
 import { createStartScreenCallbacks, createGameOverCallbacks } from '../game/GameCallbacks.js';
 
 // 싱글톤 서비스 임포트
@@ -65,24 +66,26 @@ export class ServiceInitializer {
         uiManager.setGame(game);
         uiManager.popupManager.setGame(game);
 
-        // 3. 게임 엔티티 및 로직 매니저
+        // 3. 그래픽 및 입력 매니저 (TextureAtlasManager 생성)
+        const textureAtlasManager = registry.register('atlas', new TextureAtlasManager());
+        const backgroundManager = registry.register('background', new BackgroundManager(game.canvas.width, game.canvas.height));
+        const effectManager = registry.register('effect', new EffectManager(textureAtlasManager));
+        const camera = registry.register('camera', new CameraManager(game.canvas.width, game.canvas.height));
+
+        // 4. 게임 엔티티 및 로직 매니저 (Player 생성 후 InputHandler 주입)
         const player = registry.register('player', new Player());
-        const bulletManager = registry.register('bullet', new BulletManager());
+        const bulletManager = registry.register('bullet', new BulletManager(textureAtlasManager)); // Atlas 주입
         const bulletSpawner = registry.register('spawner', new BulletSpawner(bulletManager));
         const gameFlowManager = registry.register('flow', new GameFlowManager(game));
 
-        // 4. 그래픽 및 입력 매니저
-        const backgroundManager = registry.register('background', new BackgroundManager(game.canvas.width, game.canvas.height));
-        const effectManager = registry.register('effect', new EffectManager());
-        const camera = registry.register('camera', new CameraManager(game.canvas.width, game.canvas.height));
-        
+        // Player가 생성된 후 InputHandler 생성
         const inputHandler = registry.register('input', new InputHandler(
             game.canvas,
             player,
             () => game.state
         ));
 
-        // 5. UI 화면 및 팝업
+        // 5. UI 화면 및 팝업 (가장 마지막에 생성)
         const screens = {
             start: new StartScreen(
                 'start-screen',
@@ -97,8 +100,7 @@ export class ServiceInitializer {
         };
         registry.register('screens', screens);
 
-        // 6. Game 인스턴스 멤버 변수 할당 (컨트롤러 생성 전 필수)
-        // loopController 등이 생성될 때 GameState.START로 변경되며 game.screens 등에 접근하기 때문입니다.
+        // 6. Game 인스턴스 멤버 변수 할당
         Object.assign(game, {
             shieldManager,
             logManager,
@@ -112,6 +114,7 @@ export class ServiceInitializer {
             effectManager,
             camera,
             inputHandler,
+            textureAtlasManager, // Atlas 추가
             screens,
             soundManager,
             adsManager,
