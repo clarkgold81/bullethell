@@ -93,12 +93,8 @@ export class ServiceInitializer {
         };
         registry.register('screens', screens);
 
-        // 6. 컨트롤러 및 핸들러 등록
-        const uiController = registry.register('uiController', new GameUIController(game));
-        const loopController = registry.register('loopController', new GameLoopController(game));
-        const backButtonHandler = registry.register('backButton', new BackButtonHandler(game));
-
-        // 7. Game 인스턴스 멤버 변수 할당 (호환성)
+        // 6. Game 인스턴스 멤버 변수 할당 (컨트롤러 생성 전 필수)
+        // loopController 등이 생성될 때 GameState.START로 변경되며 game.screens 등에 접근하기 때문입니다.
         Object.assign(game, {
             shieldManager,
             logManager,
@@ -117,11 +113,18 @@ export class ServiceInitializer {
             adsManager,
             authManager,
             localization,
-            uiController,
-            loopController,
-            backButtonHandler,
             consentManager: uiManager.popupManager.consentPopup
         });
+
+        // 7. 컨트롤러 및 핸들러 등록
+        const uiController = registry.register('uiController', new GameUIController(game));
+        const loopController = registry.register('loopController', new GameLoopController(game));
+        const backButtonHandler = registry.register('backButton', new BackButtonHandler(game));
+
+        // 컨트롤러 할당
+        game.uiController = uiController;
+        game.loopController = loopController;
+        game.backButtonHandler = backButtonHandler;
 
         // 8. 초기 UI 설정
         uiManager.initSafeArea();

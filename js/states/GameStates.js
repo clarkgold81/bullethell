@@ -8,15 +8,27 @@ import GameState from './GameState.js';
 import { hapticManager } from '../services/HapticManager.js';
 import { eventBus } from '../core/EventEmitter.js';
 import { EVENTS } from '../config/Events.js';
+import AnalyticsManager from '../services/AnalyticsManager.js';
+import { platformManager } from '../services/PlatformManager.js';
 
 /**
  * START: 시작 화면 상태
  */
 export class StartState extends BaseState {
+    onEnter() {
+        this.game.screens.gameover.hide();
+        this.game.screens.start.show();
+        this.game.adsManager.showBanner();
+        
+        // 리더보드 등에서 돌아올 때 상호작용 잠금 해제 안전장치
+        this.game.uiManager.setInteractionLocked(false);
+    }
+
     update(dt, timeScale) {
         // UI 컨트롤러를 통해 플레이어 부유 위치 업데이트
         this.game.updateStartScreenPlayerPosition();
     }
+
     draw(ctx) {
         // 시작 화면용 거대 플레이어 출력
         this.game.screens.start.drawVirtualPlayer(2.0);
@@ -27,9 +39,80 @@ export class StartState extends BaseState {
  * INTRO: 게임 시작 전 출현 연출 상태
  */
 export class IntroState extends BaseState {
-    onEnter() {
+    onEnter(data = { invincible: false }) {
+        const { invincible = false } = data;
+        
+        console.log('[IntroState] Initializing game setup');
+        
+        // 광고 및 분석
+        this.game.adsManager.hideBanner();
+        this.game.adsManager.updateContextualPreload('game_start');
+        AnalyticsManager.logGameStart(this.game.isShieldActive);
+        
+        this.game.playCount++;
+
+        // 사운드 페이드아웃 및 시작음
+        this.game.soundManager.playSFX('start', 1.0, 1.8);
+        this.game.soundManager.fadeOutBGM(1.5);
+
+        // UI 정리
+        this.game.screens.gameover.hide();
+        this.game.screens.start.hide();
+
+        // 카메라 및 플레이어 초기 위치 설정
+        this.game.camera.reset();
+        const currentPlaceholderPos = this.game.uiController.recalcStartScreenPosition();
+        if (currentPlaceholderPos) {
+            this.game.player.x = currentPlaceholderPos.x;
+            this.game.player.y = currentPlaceholderPos.y;
+        }
+
+        const startX = this.game.player.x;
+        const startY = this.game.player.y;
+
+        // 플레이어 리셋 및 실드 적용
+        this.game.player.reset();
+        if (this.game.shieldManager.useIfSelected()) {
+            this.game.player.isShieldActive = true;
+        } else {
+            this.game.player.isShieldActive = false;
+        }
+
+        this.game.player.x = startX;
+        this.game.player.y = startY;
+        this.game.introStartX = startX;
+        this.game.introStartY = startY;
+
+        this.game.player.setInvincible(invincible);
+        
+        // 매니저들 리셋
+        this.game.bulletManager.reset();
+        this.game.bulletSpawner.reset();
+        this.game.effectManager.reset();
+
+        this.game.hasRevived = false;
+        this.game.score = 0;
+        this.game.startTime = performance.now();
         this.game.introStartTime = performance.now();
+
+        // UI 메시지
+        this.game.uiManager.reset();
+        this.game.uiManager.setGameUI(true);
+        this.game.uiManager.setDevMode(CONFIG.isDev);
+
+        const msg = this.game.localization.get('start_message');
+        this.game.uiManager.showStartMessage(msg);
+
+        // 히스토리 관리 (웹)
+        if (!platformManager.isNative) {
+            try {
+                history.pushState(null, '', location.href);
+            } catch (e) {
+                console.error('History API not supported', e);
+            }
+        }
     }
+
     update(dt, timeScale) {
         const now = performance.now();
         const introDuration = CONFIG.gameplay.introDuration;
@@ -49,6 +132,7 @@ export class IntroState extends BaseState {
             this.game.stateManager.changeState(GameState.PLAYING);
         }
     }
+
     draw(ctx) {
         const progress = Math.min((performance.now() - this.game.introStartTime) / CONFIG.gameplay.introDuration, 1);
         const ease = 1 - Math.pow(1 - progress, 3);
@@ -62,12 +146,19 @@ export class IntroState extends BaseState {
  */
 export class PlayingState extends BaseState {
     onEnter() {
-        // 부활한 경우가 아닐 때만 시작 시간을 재설정 (부활 시에는 기존 시간에 일시정지 시간을 더해서 보정함)
         if (!this.game.hasRevived) {
             this.game.startTime = performance.now();
         }
         this.game.inputHandler.resetPlayerAnchor();
+        
+        // BGM 재생 연출 (인트로 직후)
+        setTimeout(() => {
+            if (this.game.state === GameState.PLAYING) {
+                this.game.soundManager.playBGM('bgm', 0.1);
+            }
+        }, 300);
     }
+
     update(dt, timeScale) {
         const now = performance.now();
         const elapsed = (now - this.game.startTime) / 1000;
@@ -91,13 +182,8 @@ export class PlayingState extends BaseState {
             }
             if (this.game.player.isInvincible) return;
 
-            this.game.soundManager.playSFX('explosion');
-            hapticManager.heavy();
-            this.game.gameOver();
-
-            setTimeout(() => {
-                this.game.soundManager.playSFX('gameover');
-            }, 2500);
+            // 충돌 발생 -> 게임 오버 상태로 전환
+            this.game.stateManager.changeState(GameState.GAME_OVER);
         }, timeScale);
 
         const roundedTime = Math.floor(elapsed * 100) / 100;
@@ -105,13 +191,13 @@ export class PlayingState extends BaseState {
         
         if (this.game.score !== score) {
             this.game.score = score;
-            // 점수 변경 이벤트 발행
             eventBus.emit(EVENTS.GAME.SCORE_UPDATED, {
                 score,
                 time: roundedTime
             });
         }
     }
+
     draw(ctx) {
         this.game.player.draw(ctx, 1.0);
     }
@@ -121,10 +207,47 @@ export class PlayingState extends BaseState {
  * GAME_OVER: 게임 오버 상태
  */
 export class GameOverState extends BaseState {
+    onEnter() {
+        console.log('[GameOverState] Processing game over');
+        
+        this.game.uiManager.setGameUI(false);
+        this.game.deathTime = performance.now();
+
+        // 효과 및 사운드
+        this.game.soundManager.playSFX('explosion');
+        hapticManager.heavy();
+        this.game.soundManager.fadeOutBGM(0.5);
+
+        setTimeout(() => {
+            this.game.soundManager.playSFX('gameover');
+        }, 2200);
+
+        // 카메라 연출
+        this.game.camera.startZoomSequence('gameover', this.game.player.x, this.game.player.y);
+
+        // 폭발 이펙트
+        this.game.effectManager.createExplosion(
+            this.game.player.x,
+            this.game.player.y,
+            CONFIG.colors.primary,
+            CONFIG.effects.explosionCount * 2,
+            2.5
+        );
+        this.game.effectManager.shakeScreen();
+
+        // 점수 계산 및 분석
+        const finalElapsed = (this.game.deathTime - this.game.startTime) / 1000;
+        this.game.score = Math.round(finalElapsed * CONFIG.gameplay.scoreMultiplier);
+
+        AnalyticsManager.logGameOver(this.game.score, finalElapsed, this.game.player.isShieldActive);
+        this.game.uiManager.updateTime(finalElapsed);
+    }
+
     update(dt, timeScale) {
         this.game.bulletManager.update(dt, null, null, timeScale);
     }
+
     draw(ctx) {
-        // 플레이어는 그리지 않음 (폭발 효과만 남음)
+        // 죽었을 때는 플레이어를 그리지 않음
     }
 }

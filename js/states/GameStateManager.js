@@ -21,8 +21,9 @@ export default class GameStateManager {
     /**
      * 상태 변경
      * @param {string} key GameState에 정의된 키
+     * @param {any} [data] 상태 진입 시 전달할 데이터
      */
-    changeState(key) {
+    changeState(key, data) {
         if (this.currentStateKey === key) return;
 
         if (this.currentState) {
@@ -32,18 +33,31 @@ export default class GameStateManager {
         const nextState = this.states.get(key);
         if (nextState) {
             console.log(`[State] Transition: ${this.currentStateKey} -> ${key}`);
+            const prevStateKey = this.currentStateKey;
+            
             this.currentState = nextState;
             this.currentStateKey = key;
             this.game.state = key; // 기존 state 변수와 동기화
-            this.currentState.onEnter();
+            
+            this.currentState.onEnter(data);
 
             // 상태 변경 이벤트 발행
             eventBus.emit(EVENTS.GAME.STATE_CHANGED, {
-                from: this.currentStateKey, // 이전 상태는 이미 갱신되었으므로 주의 (기능 추가 시 개선 필요)
-                to: key
+                from: prevStateKey,
+                to: key,
+                data: data
             });
         } else {
             console.warn(`[State] State not found: ${key}`);
+        }
+    }
+
+    /**
+     * 입력 이벤트 처리 위임
+     */
+    handleInput(event) {
+        if (this.currentState) {
+            this.currentState.handleInput(event);
         }
     }
 

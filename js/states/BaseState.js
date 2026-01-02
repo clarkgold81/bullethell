@@ -4,11 +4,22 @@
  */
 export default class BaseState {
     constructor(game) {
+        /** @type {import('../core/Game.js').default} */
         this.game = game;
     }
 
-    onEnter() {}
+    /** 상태 진입 시 호출 */
+    onEnter(data) {}
+    
+    /** 상태 탈출 시 호출 */
     onExit() {}
+    
+    /** 매 프레임 업데이트 */
     update(dt, timeScale) {}
+    
+    /** 매 프레임 그리기 */
     draw(ctx) {}
+
+    /** 입력 처리 */
+    handleInput(event) {}
 }

@@ -392,113 +392,30 @@ export default class Game {
     }
   }
 
+  /**
+   * 게임 시작 (인트로 상태로 진입)
+   */
   startGame(invincible = false) {
-    console.log('startGame', invincible);
-    this.adsManager.hideBanner();
-    this.adsManager.updateContextualPreload('game_start');
-
-    this.stateManager.changeState(GameState.INTRO);
-    AnalyticsManager.logGameStart(this.isShieldActive);
-
-    this.playCount++;
-
-    this.soundManager.playSFX('start', 1.0, 1.8);
-    this.soundManager.fadeOutBGM(1.5);
-
-    setTimeout(() => {
-      if (this.state === GameState.INTRO || this.state === GameState.PLAYING) {
-        this.soundManager.playBGM('bgm', 0.1);
-      }
-    }, 1800);
-
-    this.screens.gameover.hide();
-    this.screens.start.hide();
-
-    this.camera.reset();
-
-    const currentPlaceholderPos = this.uiController.recalcStartScreenPosition();
-    if (currentPlaceholderPos) {
-      this.player.x = currentPlaceholderPos.x;
-      this.player.y = currentPlaceholderPos.y;
-    }
-
-    const startX = this.player.x;
-    const startY = this.player.y;
-
-    this.player.reset();
-
-    if (this.shieldManager.useIfSelected()) {
-      this.player.isShieldActive = true;
-    } else {
-      this.player.isShieldActive = false;
-    }
-
-    this.player.x = startX;
-    this.player.y = startY;
-    this.introStartX = startX;
-    this.introStartY = startY;
-
-    this.player.setInvincible(invincible);
-    this.bulletManager.reset();
-    this.bulletSpawner.reset();
-    this.effectManager.reset();
-
-    this.hasRevived = false;
-    this.score = 0;
-    this.startTime = performance.now();
-    this.introStartTime = performance.now();
-
-    this.uiManager.reset();
-    this.uiManager.setGameUI(true);
-    this.uiManager.setDevMode(CONFIG.isDev);
-
-    const msg = this.localization.get('start_message');
-    this.uiManager.showStartMessage(msg);
-
-    if (!platformManager.isNative) {
-      try {
-        history.pushState(null, '', location.href);
-      } catch (e) {
-        console.error('History API not supported', e);
-      }
-    }
+    this.stateManager.changeState(GameState.INTRO, { invincible });
   }
 
+  /**
+   * 하위 호환성을 위해 남겨둔 백버튼 이벤트 처리
+   */
   async onBackPress(fromPopState = false) {
     return this.backButtonHandler.onBackPress(fromPopState);
   }
 
+  /**
+   * 게임 오버 상태로 전환
+   */
   gameOver() {
     this.stateManager.changeState(GameState.GAME_OVER);
-    this.uiManager.setGameUI(false);
-    this.deathTime = performance.now();
-
-    if (this.backEventCleanup) {
-      this.backEventCleanup();
-      this.backEventCleanup = null;
-    }
-
-    this.camera.startZoomSequence('gameover', this.player.x, this.player.y);
-
-    this.effectManager.createExplosion(
-      this.player.x,
-      this.player.y,
-      CONFIG.colors.primary,
-      CONFIG.effects.explosionCount * 2,
-      2.5
-    );
-    this.effectManager.shakeScreen();
-
-    this.soundManager.fadeOutBGM(0.5);
-
-    const finalElapsed = (this.deathTime - this.startTime) / 1000;
-    this.score = Math.round(finalElapsed * CONFIG.gameplay.scoreMultiplier);
-
-    AnalyticsManager.logGameOver(this.score, finalElapsed, this.player.isShieldActive);
-    
-    this.uiManager.updateTime(finalElapsed);
   }
 
+  /**
+   * 외부 위임 용 유틸리티 메서드들
+   */
   update(dt) {
     this.loopController.update(dt);
   }
