@@ -1,0 +1,117 @@
+#game-container {
+    position: fixed;
+    /* Positioning handled by JS (main.js resizeGame) */
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    /* Default fallback, overridden by JS */
+
+    background: transparent;
+    overflow: hidden;
+
+    /* Clear separation from letterbox background */
+    box-shadow: 0 0 30px rgba(0, 0, 0, 0.9), 0 0 0 2px rgba(60, 60, 80, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    z-index: 1;
+
+    /* Container Query Context: Allows children to use cqw/cqh relative to this box */
+    container-type: inline-size;
+}
+
+#game-content {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    /* Target for Screen Shake to avoid conflict with scaling on #game-container */
+}
+
+#gameCanvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    z-index: 1;
+}
+
+.player-placeholder {
+    position: relative;
+    /* Changed from absolute if it was interfering */
+    width: 160px;
+    height: 160px;
+    pointer-events: none;
+    /* Interaction Pass-through */
+    margin: 20px auto;
+    /* Center horizontally in flex column */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+#virtual-player-canvas {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 160px;
+    height: 160px;
+    image-rendering: auto;
+    pointer-events: none;
+    z-index: 5;
+}
+
+/* --- UI Layer --- */
+#ui-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 10;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    font-weight: 400;
+
+    /* Safe Area Insets handled by UIManager.js */
+    box-sizing: border-box;
+    /* Ensure padding doesn't affect width/height */
+}
+
+/* --- Base Screen Class (Essential for positioning) --- */
+.screen {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    /* Safer transitions to avoid layout warping */
+    transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1), filter 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    z-index: 20;
+    pointer-events: auto;
+    overflow: visible;
+}
+
+.screen.hidden {
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
+    filter: none;
+    transform: scale(1.1);
+    transition: opacity 0.8s ease, transform 0.8s ease, filter 0.8s ease, visibility 0s 0.8s;
+}
+
+.screen.hidden * {
+    pointer-events: none !important;
+}

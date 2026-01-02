@@ -1,0 +1,305 @@
+/**
+ * ShieldManager.js
+ * 실드 아이템 관련 로직을 관리하는 클래스
+ */
+import STORAGE_KEYS from '../../utils/StorageKeys.js';
+import authManager from '../../services/AuthManager.js';
+import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
+
+import AnalyticsManager from '../../services/AnalyticsManager.js';
+
+export default class ShieldManager {
+    constructor(game) {
+        this.game = game;
+
+        // 실드 상태 초기화 (Game에서 이전)
+        this.count = parseInt(localStorage.getItem(STORAGE_KEYS.SHIELD_COUNT) || '0') || 0;
+        this.isSelected = false;
+        this.isActive = false;
+    }
+
+    /**
+     * 저장된 실드 개수 로드 (Firestore 우선, localStorage fallback)
+     */
+    async loadFromStorage() {
+        // 1. 먼저 로컬 값을 읽어둠
+        const localCountStr = localStorage.getItem(STORAGE_KEYS.SHIELD_COUNT);
+        const localCount = localCountStr ? parseInt(localCountStr) : 0;
+
+        // 로그인 상태면 DB에서 로드 (Supabase 우선)
+        if (authManager.isLoggedIn && authManager.user) {
+            try {
+                const serverCount = await supabaseManager.getShieldCount(authManager.user.uid);
+                if (serverCount !== null) {
+                    this.count = serverCount;
+
+                    // [Fix] 로컬 값이 서버 값보다 작다면, 소모 내역이 아직 서버에 반영되지 않은 것으로 판단하고
+                    // 로컬 값을 신뢰하여 서버에 강제 동기화 (새로고침 시 실드 복구 방지)
+                    if (localCountStr !== null && localCount < serverCount) {
+                        console.log(`Local shield count (${localCount}) < Server (${serverCount}). Consumption might be pending.`);
+                        // 여기서 직접 saveToStorage를 부르면 규칙 에러가 나므로, 
+                        // 실제로는 서버에서 소모 처리를 다시 부르거나 무시해야 함. 
+                        // 일단은 서버 값을 따르되 로깅만 남김 (서버가 진실의 원천이 됨)
+                    }
+
+                    // localStorage도 동기화
+                    localStorage.setItem(STORAGE_KEYS.SHIELD_COUNT, this.count.toString());
+                    
+                    // [Analytics] 초기 로드 시 실드 보유량 설정
+                    AnalyticsManager.setTotalShields(this.count);
+                    return;
+                }
+            } catch (error) {
+                console.error('Shield load from Supabase failed:', error);
+                // 실드 로드 실패 시 localStorage fallback
+            }
+        }
+
+        // localStorage에서 로드 (fallback)
+        this.count = localCount;
+        // [Analytics] 로컬 로드 시에도 설정
+        AnalyticsManager.setTotalShields(this.count);
+    }
+
+    /**
+     * 실드 개수 저장 (localStorage 전용)
+     * 이제 실질적인 원격 저장은 각 액션(useShield, grantShield) 시 서버 함수에서 수행함
+     */
+    async saveToLocalOnly() {
+        localStorage.setItem(STORAGE_KEYS.SHIELD_COUNT, this.count.toString());
+    }
+
+    /**
+     * @deprecated 직접적인 업데이트는 이제 사용하지 않음 (권한 제한)
+     */
+    async saveToStorage() {
+        this.saveToLocalOnly();
+        // 보안 규칙으로 인해 클라이언트에서의 직접 시도는 거부됨
+    }
+
+    /**
+     * 서버 데이터와 로컬 데이터 강제 동기화
+     */
+    syncFromCount(count) {
+        this.count = count;
+        this.saveToLocalOnly();
+        this.updateUI();
+    }
+
+    /**
+     * 실드 UI(개수 표시)를 갱신합니다.
+     */
+    updateUI() {
+        if (this.game.screens?.start) {
+            this.game.screens.start.updateShieldCount(this.count);
+            this.game.screens.start.setShieldActive(this.isSelected);
+        }
+        // [Analytics] 실드 개수 변경 시마다 유저 속성 업데이트
+        AnalyticsManager.setTotalShields(this.count);
+    }
+
+    /**
+     * 실드 획득 제안 팝업을 표시합니다.
+     */
+    showOfferModal() {
+        this.game.uiManager.showModal(
+            this.game.localization.get('modal_shield_title'),
+            this.game.localization.get('modal_shield_message'),
+            async () => {
+                await this.handleAdReward();
+            },
+            () => {
+                this.game.soundManager.playSFX('click');
+            }
+        );
+    }
+
+    /**
+     * 실제 광고를 노출하고 시청 시 실드 보상을 처리합니다.
+     */
+    async handleAdReward() {
+        this.game.soundManager.playSFX('click');
+        const earned = await this.game.adsManager.showRewardedAd('shield'); // 실드 획듍용 광고
+        if (earned) {
+            // 광고 시청 전 실드 상태 저장
+            const hadShieldsBefore = this.count > 0;
+            const wasSelectedBefore = this.isSelected;
+
+            // 1. 서버에 실드 획득 요청
+            const userId = authManager.getUserId();
+            if (userId) {
+                const res = await supabaseManager.grantShield(userId);
+                if (res.success && res.shieldCount !== undefined) {
+                    this.syncFromCount(res.shieldCount);
+                } else {
+                    // 실패 시 로컬에서라도 추가 (네트워크 오류 대비)
+                    this.count++;
+                    this.saveToLocalOnly();
+                    this.updateUI();
+                }
+            } else {
+                this.count++;
+                this.saveToLocalOnly();
+                this.updateUI();
+            }
+
+            // [Log] 중복 제거: 서버 grantShield에서 기록됨
+
+            // 200ms 동안 인터랙션 잠금
+            if (this.game.uiManager) {
+                this.game.uiManager.setInteractionLocked(true);
+            }
+
+            // 200ms 후 실드 자동 활성화 (0개에서 1개가 된 경우에만)
+            setTimeout(() => {
+                if (!hadShieldsBefore && this.count > 0) {
+                    // 실드가 활성화되어 있지 않은 경우에만 자동 활성화
+                    if (!this.isSelected) {
+                        this.isSelected = true;
+                        this.saveToStorage();
+                        this.updateUI();
+                        // 장착 사운드 재생
+                        this.game.soundManager.playSFX('revive', 1.0, 1.0, 1.3);
+                    }
+                }
+
+                // 200ms 후 인터랙션 잠금 해제
+                if (this.game.uiManager) {
+                    this.game.uiManager.setInteractionLocked(false);
+                }
+            }, 200);
+        }
+    }
+
+    /**
+     * 일일 보상 수령 (DailyRewardPopup -> ShieldManager 이관)
+     * @param {boolean} forceLocal 서버 호출 없이 로컬 처리 강제 여부 (테스트/게스트용)
+     * @returns {Promise<{success: boolean, shieldCount?: number, error?: any}>}
+     */
+    async claimDailyReward(forceLocal = false) {
+        if (forceLocal) {
+             this.count++;
+             this.saveToLocalOnly();
+             this.updateUI();
+             return { success: true, shieldCount: this.count };
+        }
+
+        const userId = authManager.getUserId();
+        if (!userId) {
+            // 비로그인 상태: 로컬에서만 증가
+            this.count++;
+            this.saveToLocalOnly();
+            this.updateUI();
+            return { success: true, shieldCount: this.count };
+        }
+
+        try {
+            // 서버에 요청
+            const res = await supabaseManager.claimDailyReward(userId);
+            
+            if (res.success && res.shieldCount !== undefined) {
+                this.syncFromCount(res.shieldCount);
+                return { success: true, shieldCount: res.shieldCount };
+            } else {
+                return { success: false, error: 'Server returned failure' };
+            }
+        } catch (error) {
+            console.error('[ShieldManager] Daily reward claim failed:', error);
+            return { success: false, error: error };
+        }
+    }
+
+    /**
+     * 랭크 보상 수령 (RankRewardPopup -> ShieldManager 이관)
+     * @returns {Promise<{success: boolean, rewardCount: number}>}
+     */
+    async claimRankReward() {
+        const userId = authManager.getUserId();
+        if (!userId) return { success: false, rewardCount: 0 };
+
+        try {
+            const result = await supabaseManager.claimRankReward(userId);
+            if (result && result.rewardCount > 0) {
+                 // 동기화
+                 const currentCount = await supabaseManager.getShieldCount(userId);
+                 if (currentCount !== null) {
+                     this.syncFromCount(currentCount);
+                 } else {
+                     // Fallback
+                     this.addShields(result.rewardCount);
+                 }
+                 return { success: true, rewardCount: result.rewardCount };
+            }
+            return { success: false, rewardCount: 0 };
+        } catch (e) {
+            console.error('[ShieldManager] Rank reward claim failed:', e);
+            throw e;
+        }
+    }
+
+    /**
+     * 실드 토글 (선택/해제)
+     */
+    toggle() {
+        this.isSelected = !this.isSelected;
+        if (this.game.player) {
+            this.game.player.isShieldActive = this.isSelected;
+        }
+        return this.isSelected;
+    }
+
+    /**
+     * 실드 사용 (게임 시작 시)
+     * @returns 실드가 활성화되었는지 여부
+     */
+    useIfSelected() {
+        if (this.isSelected && this.count > 0) {
+            this.count--;
+            this.isSelected = false; // 소모했으므로 선택 해제
+            this.isActive = true;
+            this.saveToLocalOnly();
+            this.updateUI();
+
+            // 서버에 소모 상태 비동기로 보고
+            const userId = authManager.getUserId();
+            if (userId) {
+                supabaseManager.useShield(userId).then(res => {
+                    if (res.success && res.shieldCount !== undefined) {
+                        this.syncFromCount(res.shieldCount);
+                    }
+                });
+
+                // [Log] 중복 제거: 서버 useShield에서 기록됨
+            }
+            return true;
+        }
+        this.isActive = false;
+        return false;
+    }
+
+    /**
+     * 실드 선택 해제
+     */
+    deselect() {
+        this.isSelected = false;
+    }
+
+    /**
+     * 실드가 있으면 자동 선택
+     */
+    autoSelectIfAvailable() {
+        if (this.count > 0) {
+            this.isSelected = true;
+            this.updateUI();
+        }
+    }
+
+    /**
+     * 실드 추가 지급 (로컬 UI 업데이트용)
+     */
+    addShields(amount) {
+        this.count += amount;
+        this.saveToLocalOnly();
+        this.updateUI();
+    }
+}

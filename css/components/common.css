@@ -1,0 +1,91 @@
+/* --- Common Utilities & Animations --- */
+
+/* Utility Classes */
+.hidden {
+    display: none !important;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Interaction Blocker Overlay */
+.interaction-blocker {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    pointer-events: all;
+    cursor: default;
+    /* z-index is set dynamically */
+}
+
+/* Common Animations (Note: Global animations are in base/animations.css, component specific here or kept if used by multiple) */
+/* Moving these to base/animations.css might be cleaner, but for now keeping them here if they are component-specific utilities */
+
+@keyframes pulseGlow {
+    0% {
+        transform: scale(1);
+        opacity: 0.5;
+    }
+
+    50% {
+        transform: scale(1.05);
+        opacity: 0.8;
+    }
+
+    100% {
+        transform: scale(1);
+        opacity: 0.5;
+    }
+}
+
+@keyframes btnGlowBreath {
+
+    0%,
+    100% {
+        transform: scale(1);
+    }
+
+    50% {
+        transform: scale(1.03);
+    }
+}
+
+@keyframes iconWiggle {
+
+    0%,
+    90% {
+        transform: rotate(0deg);
+    }
+
+    92% {
+        transform: rotate(-10deg);
+    }
+
+    94% {
+        transform: rotate(10deg);
+    }
+
+    96% {
+        transform: rotate(-10deg);
+    }
+
+    98% {
+        transform: rotate(10deg);
+    }
+
+    100% {
+        transform: rotate(0deg);
+    }
+}

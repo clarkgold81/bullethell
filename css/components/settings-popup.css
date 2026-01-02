@@ -1,0 +1,266 @@
+/* --- Settings Popup Styles --- */
+
+/* Settings Modal Specifics (Leaderboard Style Match) */
+.settings-content {
+    /* Width/Max-width removed */
+    /* Background removed -> using global .modal-content style */
+    border: 1px solid rgba(0, 242, 255, 0.3);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 0 30px rgba(0, 0, 0, 0.8);
+    padding: 0;
+    overflow: hidden;
+}
+
+/* H2 style removed to use shared style in modals.css */
+
+/* Internal Container for padding */
+.settings-body {
+    padding: 15px;
+}
+
+.settings-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.05);
+    padding: 12px 15px;
+    border-radius: var(--radius-sm);
+    margin: 10px 15px;
+    font-size: 22px;
+    color: var(--color-text-main);
+    border: 1px solid rgba(0, 242, 255, 0.1);
+}
+
+.toggle-switch {
+    background: #333;
+    border: none;
+    border-radius: 20px;
+    width: 70px;
+    height: 30px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.3s;
+    display: flex;
+    align-items: center;
+    padding: 0 4px;
+}
+
+.toggle-switch.active {
+    background: var(--color-primary);
+}
+
+.toggle-knob {
+    background: #fff;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    position: absolute;
+    left: 4px;
+    transition: left 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.toggle-switch.active .toggle-knob {
+    left: 44px;
+}
+
+.toggle-switch.active .toggle-label.on {
+    opacity: 1;
+}
+
+.toggle-switch.active .toggle-label.off {
+    opacity: 0;
+}
+
+.toggle-label {
+    position: absolute;
+    font-size: 13px;
+    font-weight: bold;
+    color: #fff;
+    pointer-events: none;
+}
+
+.toggle-label.on {
+    left: 8px;
+    opacity: 0;
+}
+
+.toggle-label.off {
+    right: 8px;
+    opacity: 1;
+}
+
+.toggle-switch.active .toggle-label.on {
+    opacity: 1;
+}
+
+.toggle-switch.active .toggle-label.off {
+    opacity: 0;
+}
+
+.settings-footer {
+    position: relative;
+    padding: var(--spacing-lg);
+    background: rgba(8, 12, 22, 1);
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+}
+
+.settings-legal-links {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 17px;
+    /* Standardized small text */
+    color: var(--color-text-dim);
+}
+
+.btn-text-subtle {
+    background: none;
+    border: none;
+    color: #ffffff;
+    font-size: 17px;
+    /* Standardized small text */
+    text-decoration: underline;
+    cursor: pointer;
+    padding: 2px 4px;
+    font-family: inherit;
+    opacity: 0.9;
+    transition: opacity 0.2s;
+}
+
+/* Button style removed - using global .modal-btn-lg */
+
+.btn-text-subtle:hover {
+    opacity: 1;
+    color: var(--color-primary);
+}
+
+.btn-text-subtle.warning {
+    color: #ff6b6b;
+    opacity: 0.7;
+}
+
+.btn-text-subtle.warning:hover {
+    color: #ff3333;
+    opacity: 1;
+}
+
+.separator {
+    color: var(--color-text-dim);
+    opacity: 0.3;
+}
+
+.version-info {
+    position: static;
+    margin-top: 15px;
+    /* slightly more spacing */
+    font-size: 16px;
+    /* increased from 13px */
+    opacity: 0.8;
+    /* increased from 0.4 */
+    pointer-events: none;
+    color: var(--color-text-dim);
+}
+
+/* User Info Section in Settings */
+.settings-section {
+    margin: 20px 0;
+    padding-bottom: 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.settings-section-title {
+    font-size: 18px;
+    color: rgba(255, 255, 255, 0.6);
+    margin-bottom: 12px;
+    font-weight: normal;
+    padding-left: 15px;
+}
+
+.user-info-row {
+    margin-bottom: 10px;
+    justify-content: flex-start;
+    gap: 20px;
+}
+
+.user-info-label {
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.user-info-value-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+#user-name-display {
+    color: #fff;
+    font-weight: 500;
+    font-size: 18px;
+    display: inline-block;
+    vertical-align: middle;
+    /* Limit removed */
+    max-width: none;
+    white-space: normal;
+    word-break: break-all;
+}
+
+.btn-action-right {
+    margin-left: auto;
+}
+
+#btn-edit-name-settings,
+#btn-copy-uid {
+    display: none;
+    padding: 4px 8px;
+    font-size: 17px;
+    /* Standardized small button text */
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 4px;
+    color: #fff;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+#btn-edit-name-settings:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+#user-id-display {
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 16px;
+    font-family: monospace;
+}
+
+.settings-footer {
+    padding: 20px;
+    /* Force padding */
+    box-sizing: border-box;
+}
+
+/* Language Settings */
+.btn-lang {
+    flex: 1;
+    padding: 10px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: var(--radius-sm);
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 16px;
+    cursor: pointer;
+    margin: 0 5px;
+    transition: all 0.2s;
+}
+
+.btn-lang.active {
+    background: var(--color-primary);
+    color: #000;
+    border-color: var(--color-primary);
+    font-weight: bold;
+    box-shadow: 0 0 10px var(--color-primary);
+}

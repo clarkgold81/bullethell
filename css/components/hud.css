@@ -1,0 +1,108 @@
+/* --- HUD (Heads-Up Display) --- */
+
+/* Timer */
+#hud {
+    position: absolute;
+    /* Base offset (JS에서 safe area와 합산하여 적용) */
+    top: calc(var(--spacing-xl) + 20px);
+    left: 50%;
+    transform: translateX(-50%);
+
+    /* Typography */
+    font-family: var(--font-display);
+    font-size: var(--font-size-xxl);
+    font-weight: 800;
+    font-style: italic;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 2px;
+
+    /* Neon Text Style */
+    color: var(--color-text-main);
+    text-shadow: var(--shadow-neon-cyan);
+
+    /* Minimal Background */
+    background: linear-gradient(90deg, transparent, rgba(0, 242, 255, 0.1), transparent);
+    border-bottom: 2px solid var(--color-primary);
+    padding: var(--spacing-sm) var(--spacing-xxl);
+    border-radius: 0;
+
+    /* JS toggles .active class for visibility */
+    text-align: center;
+}
+
+
+
+/* Top Controls Container (Always visible in top-right corner) */
+.top-controls {
+    position: absolute;
+    /* Position in top-right, aligned with hint banner */
+    top: calc(100px + env(safe-area-inset-top));
+    right: var(--spacing-xl);
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    z-index: 1000;
+    pointer-events: auto;
+    /* Enable clicks on button */
+}
+
+.sound-controls {
+    display: flex;
+    gap: var(--spacing-sm);
+}
+
+/* Hint Banner */
+.hint-banner {
+    position: absolute;
+    /* Base offset (JS에서 safe area와 합산하여 적용) */
+    top: calc(100px + env(safe-area-inset-top));
+    left: 0;
+    width: 100%;
+    height: 64px;
+    background: transparent;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    z-index: 90;
+    pointer-events: none;
+    backdrop-filter: none;
+    visibility: hidden;
+}
+
+.hint-banner.visible {
+    visibility: visible;
+}
+
+.hint-content {
+    background: none;
+    padding: 0;
+    border-radius: 40px;
+    width: fit-content;
+    max-width: 80%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-shadow: none;
+}
+
+.hint-content:empty,
+.hint-content:has(> #hint-text:empty) {
+    display: none;
+}
+
+#hint-text {
+    display: inline-block;
+    white-space: nowrap;
+    color: var(--color-text-main);
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-shadow: 0 0 10px rgba(0, 242, 255, 0.8), 0 0 20px rgba(0, 242, 255, 0.4);
+    transform: translateX(800px);
+}
+
+.animate-hint {
+    animation: hintSlide 6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}

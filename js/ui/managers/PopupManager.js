@@ -1,0 +1,277 @@
+import SettingsPopup from '../popups/SettingsPopup.js';
+import LeaderboardPopup from '../popups/LeaderboardPopup.js';
+import WebViewPopup from '../popups/WebViewPopup.js';
+import ConsentPopup from '../popups/ConsentPopup.js';
+import SystemPopup from '../popups/SystemPopup.js';
+import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
+import { validateUserName } from '../../utils/ValidationUtils.js';
+import { soundManager } from '../../services/SoundManager.js';
+import { localization } from '../../config/Localization.js';
+import AnalyticsManager from '../../services/AnalyticsManager.js';
+import authManager from '../../services/AuthManager.js';
+import { adsManager } from '../../services/AdsManager.js';
+import STORAGE_KEYS from '../../utils/StorageKeys.js';
+
+/**
+ * 팝업 관리 클래스
+ * 모든 팝업(모달, 설정, 리더보드 등)을 통합 관리합니다.
+ */
+
+export default class PopupManager {
+    constructor() {
+        // Generic Modal
+        this.modalContainer = document.getElementById('modal-container');
+        this.modalTitle = document.getElementById('modal-title');
+        this.modalMessage = document.getElementById('modal-message');
+        this.btnModalConfirm = document.getElementById('btn-modal-confirm');
+        this.btnModalCancel = document.getElementById('btn-modal-cancel');
+        this.modalCallbacks = { onConfirm: null, onCancel: null };
+
+        // Sub-Managers (Popups)
+        this.settingsPopup = new SettingsPopup(this);
+        this.leaderboardPopup = new LeaderboardPopup(this);
+        this.webViewPopup = new WebViewPopup(this);
+        this.consentPopup = new ConsentPopup(this);
+        this.systemPopup = new SystemPopup(this);
+        this.dailyRewardPopup = null;
+        this.rankRewardPopup = null;
+
+        this.uiManager = null;
+        this.game = null;
+
+        // Z-Index Management
+        this.baseZIndex = 31000;
+        this.activePopups = [];
+    }
+
+    setGame(game) {
+        this.game = game;
+    }
+
+    setUIManager(uiManager) {
+        this.uiManager = uiManager;
+    }
+
+    init() {
+        this.bindGenericModalEvents();
+    }
+
+    /**
+     * Centralized Show/Hide Effects
+     */
+    showPopup(popupElement) {
+        if (!popupElement) return;
+
+        // Stack Management
+        const index = this.activePopups.indexOf(popupElement);
+        if (index > -1) {
+            this.activePopups.splice(index, 1); // Remove if exists
+        }
+        this.activePopups.push(popupElement); // Push to top
+
+        // Apply Z-Indices to all active popups
+        this.activePopups.forEach((popup, idx) => {
+            popup.style.zIndex = (this.baseZIndex + (idx * 10)).toString();
+        });
+
+        const content = popupElement.querySelector('.modal-content');
+        if (content) {
+            content.classList.remove('pop-out');
+            content.classList.add('pop-in');
+        }
+
+        popupElement.style.display = 'flex';
+        popupElement.classList.remove('hidden');
+    }
+
+    hidePopup(popupElement, onHidden = null) {
+        if (!popupElement) return;
+
+        const content = popupElement.querySelector('.modal-content');
+
+        if (content) {
+            content.classList.remove('pop-in');
+            content.classList.add('pop-out');
+
+            const handleAnimationEnd = (e) => {
+                // Only trigger if the target is the content itself
+                if (e.target !== content) return;
+
+                popupElement.style.display = 'none';
+                popupElement.classList.add('hidden');
+
+                // Remove from stack
+                const index = this.activePopups.indexOf(popupElement);
+                if (index > -1) {
+                    this.activePopups.splice(index, 1);
+                }
+
+                content.classList.remove('pop-out');
+                content.removeEventListener('animationend', handleAnimationEnd);
+
+                if (onHidden) onHidden();
+            };
+
+            content.addEventListener('animationend', handleAnimationEnd);
+        } else {
+            popupElement.style.display = 'none';
+            popupElement.classList.add('hidden');
+
+            // Remove from stack
+            const index = this.activePopups.indexOf(popupElement);
+            if (index > -1) {
+                this.activePopups.splice(index, 1);
+            }
+
+            if (onHidden) onHidden();
+        }
+    }
+
+    /**
+     * Generic Modal
+     */
+    bindGenericModalEvents() {
+        if (this.btnModalConfirm) {
+            this.btnModalConfirm.addEventListener('click', () => {
+                if (soundManager) soundManager.playSFX('click');
+                if (this.modalCallbacks.onConfirm) this.modalCallbacks.onConfirm();
+                this.hideModal();
+            });
+        }
+        if (this.btnModalCancel) {
+            this.btnModalCancel.addEventListener('click', () => {
+                if (soundManager) soundManager.playSFX('click');
+                if (this.modalCallbacks.onCancel) this.modalCallbacks.onCancel();
+                this.hideModal();
+            });
+        }
+    }
+
+    showModal(title, message, onConfirm, onCancel) {
+        if (!this.modalContainer) return;
+        if (this.modalTitle) this.modalTitle.textContent = title;
+        if (this.modalMessage) this.modalMessage.textContent = message;
+        this.modalCallbacks.onConfirm = onConfirm || null;
+        this.modalCallbacks.onCancel = onCancel || null;
+        this.showPopup(this.modalContainer);
+    }
+
+    hideModal() {
+        this.hidePopup(this.modalContainer);
+    }
+
+    /**
+     * 이름 변경 전체 로직 (LeaderboardPopup에서 분리)
+     * @param {string} currentName 현재 이름
+     * @param {Function} onSuccessCallback 성공 시 실행할 콜백 (예: 리더보드 새로고침)
+     * @returns {Promise<string|null>}
+     */
+    async handleNameChangeFlow(currentName, onSuccessCallback) {
+        AnalyticsManager.logNameChangeClick();
+        const userId = authManager.getUserId();
+
+        if (!userId) {
+            await this.systemPopup.showAlert('로그인이 필요합니다.');
+            return null;
+        }
+
+        // 0. 이름 변경 횟수 확인
+        const count = await authManager.getNameChangeCount();
+
+        // 1. 메시지 표시 (최초 1회만) 및 광고 로직
+        const hasSeenGuide = localStorage.getItem(STORAGE_KEYS.HAS_SEEN_NAME_CHANGE_GUIDE);
+
+        if (count === 0) {
+            // 첫 변경 무료
+            if (!hasSeenGuide) {
+                // 알림창 띄우지 않음 (요청사항 반영)
+                localStorage.setItem(STORAGE_KEYS.HAS_SEEN_NAME_CHANGE_GUIDE, 'true');
+            }
+        }
+        // 유료인 경우에도 시작 시점에는 아무것도 하지 않음 (광고는 마지막에)
+
+        // 2. 입력창 및 확인 루프
+        let currentInput = currentName;
+        const validator = (name) => validateUserName(name, currentName, localization);
+
+        while (true) {
+            // 입력창 표시
+            const inputName = await this.systemPopup.showPrompt(
+                localization ? localization.get('name_change_desc') : '새로운 이름을 입력해주세요 (최대 20자)',
+                currentInput,
+                '이름 변경',
+                validator,
+                false, // keepOpen=false: 확인 누르면 일단 닫히고(혹은 교체되고) 다음 팝업 점유
+                20 // maxLength
+            );
+
+            if (inputName === null) return null; // 취소 (입력창에서 취소 누름)
+
+            const trimmedName = inputName.trim();
+            if (trimmedName === currentName) return null; // 동일 이름은 통과 안 되지만 안전장치
+
+            // 3. 확인 팝업 (문구 수정 반영)
+            let confirmMsg = localization
+                ? `${trimmedName}(으)로 이름을 변경하시겠습니까?`
+                : `${trimmedName} 로 이름을 변경하시겠습니까?`;
+
+            let useAdButton = false;
+
+            if (count > 0) {
+                // 유료 변경 안내 메시지 추가
+                const paidNotice = '<br><span style="color:#ffcc00; font-size:0.9em; display:block; margin-top:10px;">2회부터는 광고를 시청하고 닉네임을 수정할 수 있습니다.</span>';
+                confirmMsg += paidNotice;
+                useAdButton = true;
+            }
+
+            const isConfirmed = await this.systemPopup.showConfirm(confirmMsg, '확인', useAdButton);
+
+            if (isConfirmed) {
+                // 3.5 광고 시청 (유료인 경우)
+                if (count > 0 && adsManager) {
+                    const success = await adsManager.showRewardedAd('name'); // 이름 변경용 광고
+                    if (!success) {
+                        await this.systemPopup.showAlert(
+                            localization ? localization.get('name_change_ad_failed') : '광고를 보지 않으면 이름을 변경할 수 없습니다.'
+                        );
+                        return null; // 광고 실패 시 저장하지 않고 종료
+                    }
+                }
+
+                // 4. AuthManager를 통해 업데이트
+                try {
+                    console.log('이름 변경 시작:', { userId, newName: trimmedName });
+
+                    const res = await authManager.updateName(trimmedName);
+                    
+                    if (res.success) {
+                        AnalyticsManager.logNameChangeSuccess();
+    
+                        console.log('이름 변경 성공');
+                        await this.systemPopup.showAlert(
+                            localization ? localization.get('name_change_success') : '이름이 변경되었습니다!'
+                        );
+    
+                        // 성공 콜백 (리더보드 새로고침 등)
+                        if (onSuccessCallback) {
+                            await onSuccessCallback();
+                        }
+                        return trimmedName; // 완료 및 종료 (새 이름 반환)
+                    } else {
+                        throw new Error(res.error || 'Unknown error');
+                    }
+
+                } catch (error) {
+                    console.error('이름 변경 실패:', error);
+                    await this.systemPopup.showAlert(
+                        localization ? localization.get('name_change_error') : '이름 변경에 실패했습니다.'
+                    );
+                    return null;
+                }
+            } else {
+                // 취소 누름 -> 루프 처음으로 돌아가서 다시 입력창 (입력했던 이름 유지)
+                currentInput = trimmedName;
+            }
+        }
+    }
+}

@@ -1,0 +1,320 @@
+/* --- Item Buttons & Slots --- */
+
+/* Item Tray Layout */
+.item-tray {
+    display: flex;
+    gap: 24px;
+    justify-content: center;
+    width: 100%;
+    margin-top: 10px;
+    z-index: 99999 !important;
+    position: relative;
+    pointer-events: none;
+}
+
+.item-slot,
+.item-slot-container {
+    position: relative;
+    width: 120px;
+}
+
+.item-slot {
+    height: 120px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    /* Pass clicks to button */
+}
+
+.item-slot-container {
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: none;
+}
+
+/* Item Slot Button */
+.btn-square-item {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    /* 모바일 가독성: 더 선명한 Solid 느낌의 어두운 배경 */
+    background: linear-gradient(135deg, rgba(0, 30, 60, 0.7) 0%, rgba(0, 10, 20, 0.9) 100%);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    /* 테두리 정밀도 향상 및 상단 하이라이트 */
+    border: 1.5px solid rgba(0, 242, 255, 0.3);
+    border-top-color: rgba(255, 255, 255, 0.4);
+    box-shadow:
+        0 4px 15px rgba(0, 0, 0, 0.4),
+        inset 0 0 10px rgba(0, 242, 255, 0.05);
+    border-radius: var(--radius-md);
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    /* transition: 땔 때의 부드러움 유지 */
+    transition: transform 0.2s ease, filter 0.2s ease, box-shadow 0.2s ease, background 0.3s ease;
+    /* font-size: 36px; Removed for Image Assets */
+    z-index: 10;
+    pointer-events: auto !important;
+}
+
+/* Item Image Styles */
+.btn-square-item .icon-shield,
+.btn-square-item .icon-locked {
+    width: 60px;
+    height: 60px;
+    object-fit: contain;
+    filter: drop-shadow(0 0 5px rgba(0, 0, 0, 0.5));
+}
+
+/* JS 터치 이벤트로 제어되는 즉각적인 눌림 상태 */
+.btn-square-item.pressed {
+    transform: scale(0.92);
+    filter: brightness(1.7);
+    box-shadow: 0 0 30px rgba(0, 242, 255, 0.7), inset 0 0 15px rgba(255, 255, 255, 0.2);
+    border-color: rgba(0, 242, 255, 0.9);
+    transition: none;
+    /* Keep instant feedback */
+}
+
+/* Active State for Items */
+.btn-square-item.active {
+    background: rgba(0, 242, 255, 0.1);
+    border-color: #00f2ff;
+    box-shadow: 0 0 15px rgba(0, 242, 255, 0.4);
+}
+
+/* Empty Shield Highlight (Attention seeker when count is 0) */
+.btn-square-item.empty-shield {
+    border-color: #ff00de;
+    border-top-color: rgba(255, 100, 200, 0.8);
+    box-shadow:
+        0 0 20px rgba(255, 0, 222, 0.4),
+        inset 0 0 15px rgba(255, 0, 222, 0.2);
+    animation: glowPulsePink 2s infinite alternate;
+}
+
+.btn-square-item.empty-shield.pressed {
+    transform: scale(0.92);
+    filter: brightness(1.7);
+    box-shadow: 0 0 30px rgba(255, 0, 222, 0.7), inset 0 0 15px rgba(255, 255, 255, 0.3);
+    border-color: rgba(255, 0, 222, 0.9);
+    transition: none;
+}
+
+.btn-square-item.empty-shield .icon-shield {
+    display: inline-block;
+    animation: strongWiggle 0.8s infinite ease-in-out;
+}
+
+@keyframes strongWiggle {
+
+    0%,
+    100% {
+        transform: rotate(0deg);
+    }
+
+    25% {
+        transform: rotate(-20deg);
+    }
+
+    75% {
+        transform: rotate(20deg);
+    }
+}
+
+@keyframes glowPulsePink {
+    from {
+        box-shadow:
+            0 0 10px rgba(255, 0, 222, 0.3),
+            inset 0 0 5px rgba(255, 0, 222, 0.1);
+        border-color: rgba(255, 0, 222, 0.4);
+        background: linear-gradient(135deg, rgba(20, 0, 40, 0.7) 0%, rgba(0, 10, 20, 0.9) 100%);
+    }
+
+    to {
+        box-shadow:
+            0 0 25px rgba(255, 0, 222, 0.6),
+            0 0 40px rgba(255, 0, 222, 0.3),
+            inset 0 0 20px rgba(255, 0, 222, 0.4);
+        border-color: rgba(255, 0, 222, 1);
+        background: linear-gradient(135deg, rgba(60, 0, 100, 0.6) 0%, rgba(0, 10, 20, 0.9) 100%);
+    }
+}
+
+.active-glow {
+    position: absolute;
+    inset: -2px;
+    border-radius: inherit;
+    border: 2px solid #00f2ff;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+    box-shadow: inset 0 0 10px rgba(0, 242, 255, 0.5);
+}
+
+.active .active-glow {
+    opacity: 1;
+    animation: pulseGlow 2s infinite;
+}
+
+/* Item Count Badge */
+.count-badge {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    background: var(--color-accent-gold);
+    color: black;
+    width: 20px;
+    height: 20px;
+    border-radius: var(--radius-full);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    border: 2px solid var(--color-bg);
+    z-index: 2;
+    transition: transform 0.2s ease;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.count-badge .icon-plus {
+    font-size: 14px;
+    font-weight: 900;
+}
+
+/* Locked Item Style */
+.item-slot.locked {
+    opacity: 0.5;
+    filter: grayscale(0.8);
+}
+
+.item-count-label {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    background: rgba(0, 0, 0, 0.4);
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 800;
+    padding: 6px 0;
+    text-align: center;
+    border-bottom-left-radius: var(--radius-md);
+    border-bottom-right-radius: var(--radius-md);
+    font-family: var(--font-display);
+    pointer-events: none;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+/* Base Tooltips (e.g. Coming Soon) */
+.item-slot .tooltip {
+    position: absolute;
+    top: 130%;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px) scale(0.95);
+    /* Start lower and slightly smaller */
+    background: rgba(0, 10, 20, 0.98);
+    border: 2px solid var(--color-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 18px;
+    /* Reduced size (~80%) */
+    border-radius: var(--radius-md);
+    font-size: 16px;
+    /* Reduced size (~80%) */
+    font-weight: 700;
+    white-space: nowrap;
+    opacity: 0;
+    visibility: hidden;
+    /* Sreureuk~ feel (Smooth entry) */
+    transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+    /* Tooltips are informational, pass clicks through */
+    pointer-events: none;
+    color: #fff;
+    z-index: 1000;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 15px rgba(0, 242, 255, 0.3);
+    cursor: default;
+}
+
+.item-slot .tooltip .icon-inline {
+    height: 24px;
+    width: auto;
+    margin-right: 6px;
+}
+
+.item-slot .tooltip::after {
+    content: '';
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border-width: 6px;
+    /* Reduced arrow size */
+    border-style: solid;
+    border-color: transparent transparent var(--color-primary) transparent;
+}
+
+/* Specific "Must Click" Style for Ad/Reward (Shield) */
+#shield-slot .tooltip {
+    /* Premium Attention Grabbing Style */
+    background: linear-gradient(135deg, rgba(0, 10, 20, 0.98) 0%, rgba(20, 0, 40, 0.98) 100%);
+    border: 2px solid var(--color-accent-gold);
+    /* Gold border for value/imperative */
+    font-weight: 800;
+    /* Extra bold */
+    box-shadow:
+        0 10px 30px rgba(0, 0, 0, 0.6),
+        0 0 20px rgba(255, 215, 0, 0.4),
+        inset 0 0 10px rgba(255, 215, 0, 0.1);
+    text-shadow: 0 0 5px rgba(0, 0, 0, 0.5);
+
+    /* Interactive: This one IS a button/trigger */
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+#shield-slot .tooltip::after {
+    border-color: transparent transparent var(--color-accent-gold) transparent;
+}
+
+.item-slot.show-tooltip .tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(0) scale(1) translateZ(100px);
+    z-index: 10000;
+}
+
+/* Only animate the Ad/Reward tooltip */
+#shield-slot.show-tooltip .tooltip {
+    animation: tooltipAttention 1s infinite alternate cubic-bezier(0.5, 0, 0.5, 1);
+    animation-delay: 0.5s;
+    /* Wait for Sreureuk transition to finish */
+    /* Animation controls transform */
+}
+
+@keyframes tooltipAttention {
+    0% {
+        transform: translateX(-50%) translateY(0) scale(1);
+        box-shadow: 0 0 15px rgba(255, 215, 0, 0.4);
+        border-color: rgba(255, 215, 0, 0.6);
+    }
+
+    100% {
+        transform: translateX(-50%) translateY(-6px) scale(1.05);
+        box-shadow: 0 0 30px rgba(255, 215, 0, 0.9), 0 0 15px #fff;
+        border-color: #fff;
+    }
+}
+
+/* 툴팁이 뜰 때는 잠금 상태의 흐릿함을 제거 */
+.item-slot.locked.show-tooltip {
+    filter: none;
+    opacity: 1;
+}

@@ -1,0 +1,112 @@
+/* --- System Popup Styles --- */
+
+/* .system-popup-content uses base .modal-content styles but can be extended here */
+
+/* Specific alignment for system popup buttons */
+#system-popup {
+    align-items: center;
+    /* 중앙 정렬 유지 */
+}
+
+.system-popup-content {
+    margin-top: -20vh;
+    /* 화면 중앙에서 약간 위로 올림 (가시성 및 키보드 배려) */
+}
+
+.system-popup-content .modal-buttons {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+}
+
+#sys-popup-title {
+    margin-bottom: 12px;
+    /* font-size removed */
+    color: var(--color-primary, #00f2ff);
+    display: none;
+}
+
+.system-popup-content p {
+    padding: 0 20px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.system-popup-content #sys-popup-input-container {
+    padding: 0 20px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.system-popup-content .modal-buttons {
+    padding: 20px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+#sys-popup-msg {
+    margin-bottom: 20px;
+    line-height: 1.5;
+    color: #fff;
+    white-space: pre-wrap;
+    word-break: keep-all;
+    font-size: 22px;
+}
+
+#sys-popup-error {
+    color: #ff4444;
+    font-size: 14px;
+    margin-bottom: 10px;
+    display: none;
+    text-align: left;
+}
+
+.system-popup-content h2 {
+    /* Inherit global modal-content h2 styles */
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+#sys-popup-input-container {
+    display: none;
+    margin-bottom: 20px;
+}
+
+#sys-popup-input {
+    width: 100%;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(0, 0, 0, 0.5);
+    color: #fff;
+    box-sizing: border-box;
+    font-size: 22px;
+}
+
+/* System Popup Buttons */
+#btn-sys-confirm,
+#btn-sys-cancel {
+    height: 60px;
+    /* 설정창 닫기 버튼과 동일한 높이 */
+    font-size: 20px;
+    border-radius: 16px;
+    min-width: 100px;
+    padding: 0 20px;
+}
+
+#btn-sys-confirm {
+    background: linear-gradient(135deg, #00c6ff 0%, #0072ff 100%);
+    border: none;
+    color: #fff;
+}
+
+#btn-sys-cancel {
+    display: none;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.6);
+}
+
+#btn-sys-cancel:hover {
+    background: rgba(255, 255, 255, 0.2);
+    color: #fff;
+}

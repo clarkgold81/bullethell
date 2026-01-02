@@ -1,0 +1,55 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap');
+
+:root {
+    /* --- Palette: Deep Space & Neon --- */
+    --color-dark-9: #030308;
+    --color-dark-8: #070715;
+    --color-dark-7: #10111e;
+
+    /* Neon Accents */
+    --color-primary: #00f2ff;
+    --color-primary-glow: rgba(0, 242, 255, 0.6);
+    --color-accent-pink: #ff0055;
+    --color-accent-purple: #bd34fe;
+    --color-accent-gold: #ffd700;
+
+    /* Semantic Colors */
+    --color-text-main: #ffffff;
+    --color-text-muted: rgba(255, 255, 255, 0.6);
+    --color-text-dim: rgba(255, 255, 255, 0.3);
+
+    /* Glassmorphism Tokens */
+    --glass-surface: rgba(10, 15, 30, 0.4);
+    --glass-border: rgba(255, 255, 255, 0.08);
+    --glass-highlight: rgba(255, 255, 255, 0.15);
+    --blur-amt: 16px;
+
+    /* Spacing & Sizes */
+    --spacing-xs: 4px;
+    --spacing-sm: 8px;
+    --spacing-md: 16px;
+    --spacing-lg: 24px;
+    --spacing-xl: 32px;
+    --spacing-xxl: 48px;
+
+    /* Typography */
+    --font-display: 'Outfit', sans-serif;
+    --font-size-xs: 12px;
+    --font-size-sm: 14px;
+    --font-size-md: 16px;
+    --font-size-lg: 24px;
+    --font-size-xl: 32px;
+    --font-size-xxl: 42px;
+    --font-size-hero: 72px;
+
+    /* Shadows & Effects */
+    --shadow-neon-cyan: 0 0 10px var(--color-primary-glow), 0 0 20px rgba(0, 242, 255, 0.2);
+    --shadow-neon-pink: 0 0 10px rgba(255, 0, 85, 0.6), 0 0 20px rgba(255, 0, 85, 0.2);
+    --shadow-modal: 0 20px 40px rgba(0, 0, 0, 0.4);
+
+    /* Border Radius */
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 16px;
+    --radius-xl: 30px;
+}

@@ -1,0 +1,66 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-font-smoothing: antialiased;
+}
+
+html {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    position: fixed;
+    /* Prevent bouncy scrolling on iOS */
+
+    /* 동적 폰트 스케일링: 기준 높이 1280px 대비 현재 높이 비율 */
+    /* 1280px 기준 = 16px, 현재 높이에 비례하여 축소 */
+    font-size: calc(16px * 100vh / 1280px);
+}
+
+body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100vw;
+    height: 100vh;
+    background-color: #000;
+    overflow: hidden;
+    color: #fff;
+    font-family: var(--font-display);
+    user-select: none;
+    touch-action: none;
+    margin: 0;
+}
+
+/* Redundant pseudo-backgrounds removed to use .space-background */
+body::before,
+body::after {
+    display: none;
+}
+
+/* Utility Classes */
+.visually-hidden {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transition: none !important;
+}
+
+.fade-in {
+    opacity: 0;
+    animation: fadeIn 0.8s ease forwards;
+}
+
+.icon-inline {
+    height: 1.2em;
+    vertical-align: middle;
+    margin-bottom: 0.15em;
+}
+
+/* .interact-lock은 UIManager에서 스크립트로 오버레이를 관리하므로, 
+   CSS 레벨에서의 강제 차단(pointer-events: none)은 팝업 조작까지 막을 수 있어 제거합니다. */
+.interact-lock {
+    /* pointer-events: none !important; */
+    user-select: none !important;
+}

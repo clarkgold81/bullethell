@@ -1,0 +1,181 @@
+/* --- Classic Spinner with Game Accent --- */
+
+#loading-screen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(10, 10, 16, 0.85);
+    /* Clean Dark Background */
+    /* backdrop-filter: blur(8px); */
+    /* -webkit-backdrop-filter: blur(8px); */
+    z-index: 30000;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    transition: opacity 0.4s ease, visibility 0.4s;
+}
+
+#loading-screen.is-initial {
+    background: var(--color-dark-9);
+    /* Solid dark for app launch */
+    backdrop-filter: none;
+    opacity: 1 !important;
+}
+
+#loading-screen.hidden {
+    opacity: 0;
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+
+#loading-screen.awaiting-consent {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    visibility: hidden !important;
+}
+
+/* --- The Spinner --- */
+.loader-container {
+    position: relative;
+    width: 60px;
+    height: 60px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* 1. Core (Player Representation) - Subtle Center Dot */
+.loader-core {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    background: var(--color-primary);
+    /* Cyan */
+    border-radius: 50%;
+    box-shadow: 0 0 10px var(--color-primary);
+    z-index: 10;
+    animation: pulseSoft 2s infinite ease-in-out;
+    clip-path: none;
+    /* Reset distinct shapes */
+}
+
+/* 2. Outer Ring (Cyan) - Standard Arc loading style */
+.loader-orbit {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    /* default transparent */
+    border-top-color: var(--color-primary);
+    /* Only top visible */
+    border-left-color: var(--color-primary);
+    /* Create 3/4 circle or arc */
+    opacity: 0.8;
+
+    /* Smooth Standard Rotation */
+    animation: spinStandard 1.2s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+    box-shadow: none;
+    /* No heavy glow */
+}
+
+/* Hide extra bullets/decorations */
+.loader-orbit::before,
+.loader-orbit::after,
+.loader-orbit-inner::before,
+.loader-orbit-inner::after,
+.loader-bullet {
+    display: none !important;
+}
+
+/* 3. Inner Ring (Pink) - Accenting the Game Colors */
+.loader-orbit-inner {
+    position: absolute;
+    width: 70%;
+    /* Smaller */
+    height: 70%;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    border-bottom-color: var(--color-accent-pink);
+    /* Pink Point */
+    border-right-color: var(--color-accent-pink);
+    opacity: 0.8;
+
+    /* Rotate Reverse */
+    animation: spinStandard 1.2s cubic-bezier(0.5, 0, 0.5, 1) infinite reverse;
+    box-shadow: none;
+}
+
+
+/* --- Animations --- */
+
+@keyframes spinStandard {
+    0% {
+        transform: rotate(0deg);
+    }
+
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes pulseSoft {
+    0% {
+        transform: scale(0.8);
+        opacity: 0.7;
+    }
+
+    50% {
+        transform: scale(1.1);
+        opacity: 1;
+    }
+
+    100% {
+        transform: scale(0.8);
+        opacity: 0.7;
+    }
+}
+
+
+/* Text Styling - Clean & Minimal */
+.loading-text {
+    margin-top: 25px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 14px;
+    letter-spacing: 1px;
+    font-weight: 500;
+    text-transform: none;
+    /* Normal case */
+    animation: none;
+    text-shadow: none;
+}
+
+.loading-text::after {
+    content: '...';
+    animation: dots 1.5s steps(4, end) infinite;
+}
+
+@keyframes dots {
+
+    0%,
+    20% {
+        content: '';
+    }
+
+    40% {
+        content: '.';
+    }
+
+    60% {
+        content: '..';
+    }
+
+    80%,
+    100% {
+        content: '...';
+    }
+}

@@ -1,0 +1,196 @@
+/* --- Button Styles --- */
+
+/* Base Game Button (High-Fidelity Neon) */
+.game-btn {
+    /* Layout */
+    position: relative;
+    width: 384px;
+    height: 90px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 0 auto;
+    gap: 15px;
+    /* Slight increase for breathing room */
+
+    /* Typography */
+    font-family: var(--font-display);
+    font-size: 28px;
+    /* Reverted to a clear size */
+    font-weight: 800;
+    letter-spacing: 2px;
+    /* Wider tracking */
+    color: #fff;
+    text-decoration: none;
+    text-transform: uppercase;
+    text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+
+    /* Visual Style (Glassy Neon) */
+    background: linear-gradient(180deg,
+            rgba(var(--btn-rgb), 0.05) 0%,
+            rgba(var(--btn-rgb), 0.2) 100%);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+
+    border: 2px solid rgba(var(--btn-rgb), 0.8);
+    border-radius: 24px;
+    /* Soft modern curve */
+
+    outline: none;
+    clip-path: none;
+
+    /* Multi-layer Neon Glow */
+    box-shadow:
+        0 0 10px rgba(var(--btn-rgb), 0.6),
+        /* Inner intense glow */
+        0 0 30px rgba(var(--btn-rgb), 0.3),
+        /* Outer ambient glow */
+        inset 0 0 20px rgba(var(--btn-rgb), 0.2),
+        /* Inner depth */
+        inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    /* Top rim highlight */
+
+    /* Interaction */
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    pointer-events: auto;
+
+    /* Default Theme Fallback (Cyan) */
+    --btn-rgb: 0, 242, 255;
+    --btn-primary: #00f2ff;
+}
+
+/* Play Icon Removed by User Request */
+
+/* Secondary Icons Removed by User Request */
+
+/* Themes with RGB var definitions */
+.game-btn.theme-cyan {
+    --btn-rgb: 0, 242, 255;
+    --btn-primary: #00f2ff;
+}
+
+.game-btn.theme-gold {
+    --btn-rgb: 255, 215, 0;
+    /* Gold */
+    --btn-primary: #ffd700;
+}
+
+.game-btn.theme-pink {
+    --btn-rgb: 255, 0, 222;
+    /* Magenta */
+    --btn-primary: #ff00de;
+}
+
+.game-btn.theme-neon-green {
+    --btn-rgb: 57, 255, 20;
+    --btn-primary: #39ff14;
+}
+
+.game-btn:active {
+    transform: translateY(2px) scale(0.98);
+    box-shadow: 0 0 10px rgba(var(--btn-rgb), 0.6);
+    background: rgba(var(--btn-rgb), 0.1);
+}
+
+.game-btn::after {
+    /* Optional: Scanline or noise texture could be added here */
+    display: none;
+}
+
+/* Icon Buttons (Sound, etc.) */
+.btn-icon {
+    width: 72px;
+    height: 72px;
+    border-radius: var(--radius-md);
+    /* Circular is fine but rounded rect matches recent theme better */
+    background: rgba(255, 255, 255, 0.03);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(0, 242, 255, 0.3);
+    color: var(--color-primary);
+    padding: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
+    position: relative;
+    box-shadow: 0 0 10px rgba(0, 242, 255, 0.1);
+}
+
+.btn-icon svg {
+    width: 32px;
+    height: 32px;
+}
+
+
+
+.btn-icon:active {
+    transform: scale(0.92);
+}
+
+.btn-icon .icon-sound {
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
+    transition: all 0.2s ease;
+}
+
+.btn-icon.off {
+    border-color: var(--color-accent-pink);
+    color: var(--color-accent-pink);
+    box-shadow: 0 0 15px rgba(255, 0, 222, 0.2);
+}
+
+
+
+/* Utility Rect Button (Modals) */
+.btn-rect-utility {
+    width: 100%;
+    padding: var(--spacing-md) 0;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: var(--radius-md);
+    color: var(--color-text-muted);
+    font-family: var(--font-display);
+    font-size: var(--font-size-md);
+    font-weight: 600;
+    letter-spacing: 1px;
+    height: 54px;
+    padding: 0 var(--spacing-md);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--spacing-sm);
+    line-height: normal;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-rect-utility:active {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+/* Debug / Toggle Button */
+.btn-debug-toggle {
+    padding: 9px 15px;
+    font-size: 16px;
+    background: var(--glass-highlight);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    z-index: 100;
+    pointer-events: auto;
+    font-family: var(--font-display);
+    transition: all 0.2s;
+}
+
+
+
+.icon-inline {
+    width: auto;
+    height: 48px;
+    object-fit: contain;
+    margin: 0;
+}

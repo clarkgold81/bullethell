@@ -1,0 +1,340 @@
+/* --- Game Over Screen Styles --- */
+
+/* Game Over Parent Container */
+#game-over-screen {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    /* Override global .screen transitions to prevent warping */
+    /* Instant Appearance: No transition on base state */
+    transition: none;
+    transform: translateX(0);
+    filter: none;
+    /* Removed !important */
+
+    /* Background & Blur handled by .modal-overlay class for consistency */
+    /* background: rgba(5, 12, 24, 0.4); -> Removed */
+    /* backdrop-filter: blur(4px); -> Removed */
+    z-index: 50000;
+    /* Ensure it is above Start Screen */
+}
+
+/* User Request: Animate Timer (HUD) Slide In/Out */
+#hud {
+    transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.5s ease;
+    /* Default: Hidden Upwards, Preserving Center X */
+    transform: translate(-50%, -200%);
+    opacity: 0;
+    pointer-events: none;
+}
+
+#hud.active {
+    /* Active: Visible & In Position (Center X) */
+    transform: translate(-50%, 0);
+    opacity: 1;
+    pointer-events: auto;
+}
+
+#game-over-screen.hidden {
+    /* Slide out completely (Instant) */
+    transform: translateX(100%);
+    opacity: 0;
+    /* Instant vanish */
+
+    transition: none;
+
+    /* Keep visible during slide (overflow hidden on container invalidates need for visibility:hidden) */
+    visibility: hidden;
+    pointer-events: none;
+
+    /* Ensure it doesn't vanish - default display is flex, so no need to force unless overwritten */
+    /* display: flex !important; removed */
+
+    /* Reset other properties to prevent jump */
+    filter: none;
+}
+
+/* Game Over Modal (Formerly GameOver Card) */
+/* Increased specificity to avoid !important */
+#game-over-screen .game-over-modal-content {
+    /* Width/Max-width removed to use shared style in modals.css */
+    padding: 0;
+    /* Padding removed for full-width headers */
+    display: flex;
+    flex-direction: column;
+    /* align-items: center; removed to allow h2 to stretch */
+    gap: 20px;
+
+    /* Ensure transform is ready for animation */
+    will-change: transform, opacity;
+
+    /* Background/Border/Shadow/Radius handled by global .modal-content */
+}
+
+/* Specific H2 override if needed, but global .modal-content h2 should handle it. 
+   Just in case, we ensure it matches the new standard */
+/* H2 styling removed - Inherits from modals.css */
+
+.modal-buttons.vertical {
+    flex-direction: column;
+    width: 100%;
+    gap: 15px;
+}
+
+/* User Request: Make Revive button scream "Press Me!" */
+#btn-revive {
+    border-color: #ffd700;
+    box-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
+    z-index: 10;
+}
+
+#btn-revive .revive-inner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: iconPulse 1.2s infinite ease-in-out;
+}
+
+@keyframes iconPulse {
+    0% {
+        transform: scale(1);
+        filter: drop-shadow(0 0 2px rgba(255, 215, 0, 0.5));
+    }
+
+    50% {
+        transform: scale(1.15);
+        filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.8));
+    }
+
+    100% {
+        transform: scale(1);
+        filter: drop-shadow(0 0 2px rgba(255, 215, 0, 0.5));
+    }
+}
+
+.modal-buttons.vertical .game-btn {
+    width: 100%;
+    /* Fill container */
+    margin: 0;
+}
+
+/* Score Container & Sparkles */
+.score-container {
+    position: relative;
+    /* Sparkle host */
+    margin: 0;
+}
+
+.score-points {
+    font-size: 96px;
+    font-weight: 900;
+    background: linear-gradient(180deg, #fff 0%, #aee 100%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 15px rgba(0, 242, 255, 0.6));
+    letter-spacing: 2px;
+    /* Smooth transition when effect restores */
+    transition: filter 0.3s ease;
+
+    /* 플리커링 방지 */
+    transform: translateZ(0);
+    will-change: filter, transform;
+    backface-visibility: hidden;
+}
+
+/* Disable heavy effects during counting animation for performance */
+.score-points.counting {
+    filter: none;
+}
+
+/* User requested to remove "survived for xx seconds" */
+.score-sub {
+    display: none;
+    /* Assuming no specific selector conflict overrides it */
+}
+
+/* Rank Display */
+.final-rank {
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.3;
+    text-align: center;
+    word-break: keep-all;
+
+    color: var(--color-accent-pink);
+    text-shadow: var(--shadow-neon-pink);
+
+    /* 기본 상태: 공간 차지 안 함 */
+    opacity: 0;
+    max-height: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+    overflow: hidden;
+    transform: translateY(10px);
+
+    /* 부드러운 높이 및 투명도 변화 */
+    transition:
+        opacity 0.4s ease-out,
+        transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275),
+        max-height 0.4s ease-in-out,
+        margin 0.4s ease-in-out;
+}
+
+.final-rank.show {
+    opacity: 1;
+    max-height: 100px;
+    /* 메시지가 충분히 들어갈 높이 */
+    margin-top: -10px;
+    margin-bottom: 15px;
+    transform: translateY(0);
+    overflow: visible;
+}
+
+/* Sparkle Decoration */
+.sparkle {
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    object-fit: contain;
+    opacity: 0;
+    z-index: 10;
+    filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.8));
+    animation: twinkleSparkle 2s ease-in-out infinite;
+}
+
+@keyframes twinkleSparkle {
+    0% {
+        transform: scale(0.5) rotate(0deg);
+        opacity: 0;
+    }
+
+    50% {
+        transform: scale(1.2) rotate(45deg);
+        opacity: 1;
+    }
+
+    100% {
+        transform: scale(0.5) rotate(90deg);
+        opacity: 0;
+    }
+}
+
+/* Revive Countdown Timer (Virtual Layer) */
+/* Ensure button allows timer to float outside */
+#btn-revive {
+    position: relative;
+    overflow: visible;
+    /* !important removed */
+}
+
+/* Virtual Timer Floating Above Button */
+/* Virtual Timer Text Above Button */
+.virtual-timer {
+    display: block;
+    width: 100%;
+    margin-bottom: 5px;
+    /* Spacing handled by flex gap usually, but add a bit specifically if needed, or rely on gap */
+    color: #ffd700;
+    font-size: 22px;
+    font-weight: 700;
+    text-align: center;
+    text-shadow: 0 0 5px rgba(0, 0, 0, 1);
+    pointer-events: none;
+    z-index: 100;
+    white-space: nowrap;
+    letter-spacing: -0.5px;
+    transition: opacity 1s ease-out;
+    /* Prepared for fade */
+}
+
+/* Timer Fade Out */
+.timer-fade-out {
+    opacity: 0 !important;
+    /* Utility-like state, acceptable to keep or remove if specificity is high enough */
+}
+
+/* Sreureuk Fade Out - High Specificity */
+/* Using ID selector + class makes it very specific */
+#btn-revive.revive-fade-out {
+    opacity: 0;
+    transition: opacity 1s ease-out;
+    /* Increased duration */
+    /* pointer-events removed to allow clicking while fading */
+}
+
+/* Add padding back to content areas since modal-content padding is 0 */
+.score-container,
+.score-sub,
+#final-rank,
+.modal-buttons.vertical {
+    padding-left: var(--spacing-lg);
+    padding-right: var(--spacing-lg);
+    box-sizing: border-box;
+    width: 100%;
+}
+
+/* --- New Best Badge --- */
+.new-best-badge {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translate(-50%, -60%) scale(1);
+    background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+    color: #000;
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-size: 20px;
+    font-weight: 900;
+    text-transform: uppercase;
+    box-shadow: 0 0 20px rgba(255, 215, 0, 0.8),
+        inset 0 1px 2px rgba(255, 255, 255, 0.5);
+    z-index: 100;
+    pointer-events: none;
+    white-space: nowrap;
+    animation: badgePopIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards,
+        badgePulse 1.5s ease-in-out infinite;
+    opacity: 0;
+}
+
+.new-best-badge.today {
+    background: linear-gradient(135deg, #00F2FF 0%, #0077FF 100%);
+    box-shadow: 0 0 20px rgba(0, 242, 255, 0.8);
+    color: #fff;
+}
+
+.new-best-badge.hidden {
+    display: none;
+}
+
+@keyframes badgePopIn {
+    0% {
+        transform: translate(-50%, 20%) scale(0.5);
+        opacity: 0;
+    }
+
+    100% {
+        transform: translate(-50%, -60%) scale(1);
+        opacity: 1;
+    }
+}
+
+@keyframes badgePulse {
+
+    0%,
+    100% {
+        transform: translate(-50%, -60%) scale(1);
+        box-shadow: 0 0 15px rgba(255, 215, 0, 0.6);
+    }
+
+    50% {
+        transform: translate(-50%, -65%) scale(1.1);
+        box-shadow: 0 0 30px rgba(255, 215, 0, 1), 0 0 50px rgba(255, 215, 0, 0.4);
+    }
+}

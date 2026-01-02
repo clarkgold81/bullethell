@@ -1,0 +1,118 @@
+import Game from './core/Game.js';
+import CONFIG from './config/Config.js';
+import { platformManager } from './services/PlatformManager.js';
+import { migrateStorage } from './utils/StorageMigration.js';
+import './integrations/firebase/FirebaseManager.js';
+
+let resizeCount = 0;
+
+/** 게임 화면 크기 조정 */
+function resizeGame() {
+    const container = document.getElementById('game-container');
+    if (!container) return;
+
+    const windowWidth = window.innerWidth;
+    const windowHeight = window.innerHeight;
+
+    // 9:16 고정 비율 설정
+    const TARGET_RATIO = 9 / 16;
+    const baseWidth = 720;
+    const baseHeight = 1280;
+
+    const windowRatio = windowWidth / windowHeight;
+
+    let targetWidth, targetHeight, scale;
+    let offsetX = 0;
+    let offsetY = 0;
+
+    if (windowRatio > TARGET_RATIO) {
+        targetHeight = windowHeight;
+        targetWidth = targetHeight * TARGET_RATIO;
+        scale = windowHeight / baseHeight;
+        offsetX = (windowWidth - targetWidth) / 2;
+    } else {
+        targetWidth = windowWidth;
+        targetHeight = targetWidth / TARGET_RATIO;
+        scale = windowWidth / baseWidth;
+        offsetY = (windowHeight - targetHeight) / 2;
+    }
+
+    CONFIG.canvasWidth = baseWidth;
+    CONFIG.canvasHeight = baseHeight;
+
+    container.style.width = `${baseWidth}px`;
+    container.style.height = `${baseHeight}px`;
+    container.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${scale})`;
+    container.style.transformOrigin = '0 0';
+    container.style.position = 'fixed';
+    container.style.top = '0';
+    container.style.left = '0';
+
+    container.dataset.offsetX = offsetX.toString();
+    container.dataset.offsetY = offsetY.toString();
+
+    updateDebugInfo();
+}
+
+/** 디버그 정보 업데이트 */
+function updateDebugInfo() {
+    const isMobileApp = CONFIG.PLATFORM === 'TOSS' || CONFIG.PLATFORM === 'GOOGLE';
+    if (!isMobileApp) return;
+
+    const debugInfo = document.getElementById('debug-info');
+    if (!debugInfo) return;
+
+    const currentRatio = (window.innerHeight / window.innerWidth).toFixed(3);
+    debugInfo.style.display = 'block';
+    debugInfo.innerHTML = `
+        <b>v${CONFIG.version}</b> | RS: ${resizeCount}<br>
+        Win: ${window.innerWidth}x${window.innerHeight} (R:${currentRatio})<br>
+        Canvas: ${CONFIG.canvasWidth}x${CONFIG.canvasHeight}<br>
+        DPR: ${window.devicePixelRatio || 1}
+    `;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    migrateStorage();
+
+    // 네이티브 앱 전용 체크
+    const isLocalhost = ['localhost', '127.0.0.1', ''].includes(window.location.hostname);
+    const isTWA = window.location.search.includes('utm_source=twa') || window.matchMedia('(display-mode: standalone)').matches;
+    const isNativeApp = typeof (/** @type {any} */ (window)).AndroidAdMob !== 'undefined' || CONFIG.PLATFORM === 'TOSS' || isTWA;
+
+    if (!isLocalhost && !isNativeApp) {
+        window.location.replace('/blocked.html');
+        return;
+    }
+
+    resizeGame();
+    platformManager.updateBannerHeightUI();
+
+    // 첫 터치 분석 로깅
+    const onFirstTouch = () => {
+        import('./services/AnalyticsManager.js').then(({ default: AnalyticsManager }) => {
+            AnalyticsManager.logFirstTouch();
+        });
+        window.removeEventListener('pointerdown', onFirstTouch);
+        window.removeEventListener('keydown', onFirstTouch);
+    };
+    window.addEventListener('pointerdown', onFirstTouch);
+    window.addEventListener('keydown', onFirstTouch);
+
+    // 창 크기 변경 대응
+    let resizeTimeout;
+    let isResizing = false;
+    window.addEventListener('resize', () => {
+        if (isResizing) return;
+        clearTimeout(resizeTimeout);
+        resizeTimeout = setTimeout(() => {
+            isResizing = true;
+            resizeCount++;
+            resizeGame();
+            setTimeout(() => { isResizing = false; }, 100);
+        }, 100);
+    });
+
+    window.game = new Game('gameCanvas');
+    window.game.init();
+});

@@ -1,0 +1,126 @@
+/* --- Consent Modal Styles --- */
+
+#consent-modal {
+    background-color: var(--color-dark-9);
+    /* Solid background to hide game lobby */
+}
+
+/* Consent Modal Specifics */
+/* H2 style removed to use shared style in modals.css */
+
+.consent-desc {
+    color: var(--color-text-dim);
+    margin-bottom: var(--spacing-lg);
+    font-size: 22px;
+    padding: 0 var(--spacing-lg);
+    /* Content framing */
+}
+
+.consent-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    align-items: flex-start;
+    width: 100%;
+    margin-bottom: var(--spacing-lg);
+    padding: 0 var(--spacing-lg);
+    /* Content framing */
+    box-sizing: border-box;
+}
+
+.consent-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    background: rgba(255, 255, 255, 0.05);
+    padding: var(--spacing-md);
+    border-radius: var(--radius-sm);
+}
+
+/* Custom Checkbox */
+.checkbox-container {
+    display: flex;
+    align-items: center;
+    position: relative;
+    padding-left: 35px;
+    cursor: pointer;
+    user-select: none;
+    font-size: 22px;
+    color: var(--color-text-main);
+    text-align: left;
+}
+
+.checkbox-container input {
+    position: absolute;
+    opacity: 0;
+    cursor: pointer;
+    height: 0;
+    width: 0;
+}
+
+.checkmark {
+    position: absolute;
+    left: 0;
+    height: 24px;
+    width: 24px;
+    background-color: rgba(0, 0, 0, 0.3);
+    border: 2px solid var(--color-text-dim);
+    border-radius: 4px;
+    transition: all 0.2s ease;
+}
+
+.checkbox-container:hover input~.checkmark {
+    border-color: var(--color-primary);
+}
+
+.checkbox-container input:checked~.checkmark {
+    background-color: var(--color-primary);
+    border-color: var(--color-primary);
+}
+
+.checkmark:after {
+    content: "";
+    position: absolute;
+    display: none;
+}
+
+.checkbox-container input:checked~.checkmark:after {
+    display: block;
+}
+
+.checkbox-container .checkmark:after {
+    left: 7px;
+    top: 2px;
+    width: 6px;
+    height: 12px;
+    border: solid black;
+    border-width: 0 3px 3px 0;
+    transform: rotate(45deg);
+}
+
+.btn-text-link {
+    background: none;
+    border: none;
+    color: var(--color-text-dim);
+    text-decoration: underline;
+    cursor: pointer;
+    text-decoration: underline;
+    cursor: pointer;
+    font-size: 17px;
+    /* Standardized small text */
+    padding: 5px;
+}
+
+.btn-text-link:hover {
+    color: var(--color-primary);
+}
+
+.game-btn.disabled {
+    filter: grayscale(1);
+    opacity: 0.5;
+    cursor: not-allowed;
+    animation: none;
+}
+
+/* Button styles removed - using global .modal-btn-lg */

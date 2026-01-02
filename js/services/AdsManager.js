@@ -1,0 +1,264 @@
+import CONFIG from '../config/Config.js';
+import { TossAdsProvider } from './ads/TossAdsProvider.js';
+import { GoogleAdMobProvider } from './ads/GoogleAdMobProvider.js';
+import AnalyticsManager from './AnalyticsManager.js';
+import { localization } from '../config/Localization.js';
+
+/**
+ * 광고 관리 파사드 클래스
+ * 플랫폼에 맞는 광고 제공자를 선택하여 통합 인터페이스를 제공합니다.
+ */
+
+export class AdsManager {
+    static instance = null;
+
+    constructor() {
+        if (AdsManager.instance) {
+            return AdsManager.instance;
+        }
+        AdsManager.instance = this;
+
+        this.platform = CONFIG.PLATFORM;
+        this.loadingOverlay = null;
+
+        // 플랫폼에 맞는 Provider 선택
+        if (this.platform === 'TOSS') {
+            this._log('Initializing Toss Ads Provider');
+            this.provider = new TossAdsProvider();
+        } else if (this.platform === 'GOOGLE') {
+            this._log('Initializing Google AdMob Provider');
+            this.provider = new GoogleAdMobProvider();
+        } else {
+            // WEB 개발 환경 - Mock Provider 사용
+            this._log('Using Mock Ads Provider (Web Dev)');
+            this.provider = new MockAdsProvider();
+        }
+
+        // 초기 광고 프리로드 실행 (전면 광고는 기본으로 진행)
+        this.preloadAd('interstitial');
+        this.checkAndPreloadDailyOrShield();
+
+        this._log(`AdsManager initialized for ${this.platform}`);
+    }
+
+    /**
+     * 현재 게임 컨텍스트에 맞는 광고를 지능적으로 프리로드합니다.
+     * @param {string} context 'home' | 'game_start'
+     */
+    async updateContextualPreload(context) {
+        this._log(`Updating contextual preload for: ${context}`);
+
+        if (context === 'game_start') {
+            // 게임이 시작되면 나중에 죽을 때를 대비해 '부활' 광고를 미리 로드합니다.
+            await this.preloadAd('rewarded', 'revive');
+        } else {
+            // 홈 화면으로 돌아오면 기본 보상형 광고를 로드합니다.
+            // 이때 일일 보상이 가능한지 체크하여 daily 또는 shield를 선택합니다.
+            await this.checkAndPreloadDailyOrShield();
+        }
+    }
+
+    /**
+     * 일일 보상 가능 여부에 따라 daily 또는 shield 광고를 프리로드합니다.
+     */
+    async checkAndPreloadDailyOrShield() {
+        // DailyRewardManager 등을 통해 상태를 체크해야 합니다.
+        // 현재는 간단히 shield를 기본으로 하되 daily 체크 로직을 넣을 자리를 마련합니다.
+        let targetType = 'shield';
+
+        try {
+            // 예시: localStorage나 별도 매니저를 통해 체크
+            const lastClaim = localStorage.getItem('last_daily_reward_claim');
+            const now = Date.now();
+            const oneDay = 24 * 60 * 60 * 1000;
+
+            if (!lastClaim || (now - parseInt(lastClaim)) > oneDay) {
+                targetType = 'daily';
+                this._log('Daily reward available, preloading daily ad');
+            } else {
+                this._log('Daily reward already claimed, preloading shield ad');
+            }
+        } catch (e) {
+            targetType = 'shield';
+        }
+
+        await this.preloadAd('rewarded', targetType);
+    }
+
+    _log(msg) {
+        console.log(`[AdsManager] ${msg}`);
+        if (window.addDebugLog) window.addDebugLog(`[AdsManager] ${msg}`);
+    }
+
+    /**
+     * 광고 프리로드
+     */
+    async preloadAd(type, adUnitType = 'shield') {
+        return this.provider.preloadAd(type, adUnitType);
+    }
+
+    /**
+     * 토스트 메시지 표시
+     */
+    showToast(message) {
+        const toast = document.createElement('div');
+        toast.className = 'ad-toast';
+        toast.textContent = message;
+        toast.style.cssText = `
+            position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8); color: white; padding: 12px 24px;
+            border-radius: 30px; z-index: 100000; font-size: 14px;
+            animation: toast-fade-in 0.3s forwards;
+            pointer-events: none; border: 1px solid rgba(255,255,255,0.2);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            font-family: sans-serif;
+            text-align: center;
+            min-width: 200px;
+        `;
+
+        document.body.appendChild(toast);
+
+        setTimeout(() => {
+            toast.style.animation = 'toast-fade-out 0.3s forwards';
+            setTimeout(() => {
+                if (toast.parentNode) toast.parentNode.removeChild(toast);
+            }, 300);
+        }, 3000);
+    }
+
+    /**
+     * 보상형 광고 표시 (로딩 오버레이 포함)
+     */
+    async showRewardedAd(adUnitType = 'shield') {
+        this._createLoadingOverlay();
+        AnalyticsManager.logAdRequest('rewarded', adUnitType);
+
+        try {
+            const result = await this.provider.showRewardedAd(adUnitType);
+            if (result) {
+                AnalyticsManager.logAdComplete('rewarded', adUnitType);
+            } else {
+                // 단순 유저 취소가 아닌 '표시 실패' 상황일 때 토스트를 띄우고 싶지만
+                // provider에서 세부 정보를 받지 못하므로, 일단 result가 false일 때
+                // 특정 조건(예: Toss 전용 로그)에서 띄우거나 provider 내부에서 띄우는 것이 정확함.
+                // 여기서는 우선 UI 피드백을 위해 false일 때 안내가 필요한지 판단.
+            }
+            return result;
+        } catch (e) {
+            this.showToast(localization.get('msg_ad_failed'));
+            return false;
+        } finally {
+            this._removeLoadingOverlay();
+        }
+    }
+
+    /**
+     * 전면 광고 표시 (로딩 오버레이 포함)
+     */
+    async showInterstitialAd() {
+        this._createLoadingOverlay();
+        AnalyticsManager.logAdRequest('interstitial', 'interstitial');
+
+        try {
+            const result = await this.provider.showInterstitialAd();
+            if (result) {
+                AnalyticsManager.logAdComplete('interstitial', 'interstitial');
+            }
+            return result;
+        } catch (e) {
+            this.showToast(localization.get('msg_ad_failed'));
+            return false;
+        } finally {
+            this._removeLoadingOverlay();
+        }
+    }
+
+    /**
+     * 배너 광고 표시
+     */
+    showBanner() {
+        this.provider.showBanner();
+    }
+
+    /**
+     * 배너 광고 숨기기
+     */
+    hideBanner() {
+        this.provider.hideBanner();
+    }
+
+    // ===== UI Helper Methods =====
+
+    _createLoadingOverlay() {
+        if (this.loadingOverlay) return;
+
+        this.loadingOverlay = document.createElement('div');
+        this.loadingOverlay.id = 'ad-loading-overlay';
+        this.loadingOverlay.style.cssText = `
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(3, 3, 8, 0.7); z-index: 99998;
+            display: flex; justify-content: center; align-items: center;
+            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+        `;
+
+        // 게임 로딩 화면과 동일한 스피너 구조
+        this.loadingOverlay.innerHTML = `
+            <div class="loader-container">
+                <div class="loader-core"></div>
+                <div class="loader-orbit">
+                    <div class="loader-bullet"></div>
+                    <div class="loader-bullet"></div>
+                    <div class="loader-bullet"></div>
+                    <div class="loader-bullet"></div>
+                </div>
+                <div class="loader-orbit loader-orbit-inner">
+                    <div class="loader-bullet"></div>
+                    <div class="loader-bullet"></div>
+                    <div class="loader-bullet"></div>
+                    <div class="loader-bullet"></div>
+                </div>
+            </div>
+        `;
+
+        document.body.appendChild(this.loadingOverlay);
+    }
+
+    _removeLoadingOverlay() {
+        if (this.loadingOverlay && this.loadingOverlay.parentNode) {
+            this.loadingOverlay.parentNode.removeChild(this.loadingOverlay);
+            this.loadingOverlay = null;
+        }
+    }
+}
+
+/**
+ * Mock 광고 제공자 (웹 개발 환경용)
+ */
+class MockAdsProvider {
+    async preloadAd() {
+        return true;
+    }
+
+    async showRewardedAd() {
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        console.log('[MockAds] Rewarded ad simulated - auto success');
+        return true;
+    }
+
+    async showInterstitialAd() {
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        console.log('[MockAds] Interstitial ad simulated - auto success');
+        return true;
+    }
+
+    showBanner() {
+        console.log('[MockAds] Banner not available in web dev environment');
+    }
+
+    hideBanner() {
+        console.log('[MockAds] Banner not available in web dev environment');
+    }
+}
+
+export const adsManager = new AdsManager();
+export default AdsManager;

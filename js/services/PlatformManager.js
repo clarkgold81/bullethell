@@ -1,0 +1,83 @@
+/**
+ * PlatformManager.js
+ * 플랫폼별 특화 기능 및 네이티브 브릿지 연동을 관리합니다.
+ */
+import CONFIG from '../config/Config.js';
+
+class PlatformManager {
+    constructor() {
+        this.bridge = window['AndroidAdMob'];
+        this.platform = CONFIG.PLATFORM;
+    }
+
+    /**
+     * 네이티브 브릿지 가용 여부 확인
+     */
+    get isNative() {
+        return typeof this.bridge !== 'undefined';
+    }
+
+    /**
+     * 네이티브 배너 높이 가져오기
+     */
+    getBannerHeight() {
+        if (this.isNative && typeof this.bridge.getBannerHeight === 'function') {
+            return this.bridge.getBannerHeight();
+        }
+        // Fallback: 모바일 브라우저에서 화면 상하단 차이로 추정
+        if (this.platform !== 'WEB') {
+            return window.screen.height - window.innerHeight;
+        }
+        return 0;
+    }
+
+    /**
+     * 네이티브 백버튼 가로채기 설정
+     * @param {boolean} enabled 
+     * @param {Function} callback 백버튼 클릭 시 실행할 콜백
+     */
+    async configureBackInterception(enabled, callback) {
+        // 브릿지 주입 대기 (최대 2초)
+        for (let i = 0; i < 20; i++) {
+            this.bridge = window['AndroidAdMob'];
+            if (this.isNative) {
+                if (this.bridge['setBackInterception']) {
+                    console.log('[Platform] Native Back Interception Configured');
+                    this.bridge['setBackInterception'](enabled);
+                    window['onNativeBackEvent'] = callback;
+                    return true;
+                }
+            }
+            await new Promise(resolve => setTimeout(resolve, 100));
+        }
+        console.log('[Platform] Native Bridge not found or incompatible.');
+        return false;
+    }
+
+    /**
+     * 배너 높이를 계산하고 CSS 변수를 업데이트합니다.
+     */
+    updateBannerHeightUI() {
+        const isMobileApp = this.platform === 'TOSS' || this.platform === 'GOOGLE';
+        if (isMobileApp) {
+            const bannerHeight = this.getBannerHeight();
+            console.log(`[Platform] Applying banner height: ${bannerHeight}px`);
+            document.documentElement.style.setProperty('--banner-height', `${bannerHeight}px`);
+        }
+    }
+
+    /**
+     * 외부 링크 열기 (플랫폼별 최적화)
+     */
+    openLink(url) {
+        if (this.platform === 'TOSS') {
+            // 토스 앱 내 링크 이동 로직 (필요 시)
+            window.location.href = url;
+        } else {
+            window.open(url, '_blank');
+        }
+    }
+}
+
+export const platformManager = new PlatformManager();
+export default platformManager;
