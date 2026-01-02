@@ -10,7 +10,7 @@
     /* Clean Dark Background */
     /* backdrop-filter: blur(8px); */
     /* -webkit-backdrop-filter: blur(8px); */
-    z-index: 30000;
+    z-index: var(--z-loading);
     display: flex;
     flex-direction: column;
     justify-content: center;

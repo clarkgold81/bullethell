@@ -35,8 +35,8 @@ export default class PopupManager {
         this.uiManager = null;
         this.game = null;
 
-        // Z-Index Management
-        this.baseZIndex = 31000;
+        // Z-Index Management (Now uses CSS --z-modal-base)
+        // this.baseZIndex = 31000; // Removed
         this.activePopups = [];
     }
 
@@ -66,8 +66,19 @@ export default class PopupManager {
         this.activePopups.push(popupElement); // Push to top
 
         // Apply Z-Indices to all active popups
+        // CSS Isolation이 적용되어 있으므로 #game-container 내부에서의 상대적 순서만 중요합니다.
+        // --z-modal-base(1000) 부터 시작하여 순차적으로 쌓습니다.
         this.activePopups.forEach((popup, idx) => {
-            popup.style.zIndex = (this.baseZIndex + (idx * 10)).toString();
+            // System Popup은 항상 최상위 (예외 처리 혹은 별도 스택 관리 가능하지만, 여기서는 단순 z-index로 처리)
+            let zIndex = 1000 + (idx * 10);
+            
+            // 만약 SystemPopup이라면 훨씬 높은 값을 부여 (CSS --z-system: 2000)
+            if (popup.id === 'system-popup') {
+                zIndex = 2000;
+            }
+            // Loading Screen은 보통 별도 관리되므로 제외
+
+            popup.style.zIndex = zIndex.toString();
         });
 
         const content = popupElement.querySelector('.modal-content');
