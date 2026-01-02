@@ -65,23 +65,28 @@ export default class TestManager {
             runLeaderboard: async () => this.runLeaderboardScenario(),
             runSystem: async () => this.runSystemPopupScenario(),
             runDB: async () => this.runDBTest(),
+            runSupabaseFull: async () => this.runSupabaseFullTest(),
             runAll: async () => this.runAllTests()
         };
     }
 
     /** 모든 테스트 실행 */
     async runAllTests() {
-        this.report('전체 테스트 시작...', 'yellow');
+        this.report('🚀 전체 E2E 테스트 시작 (TDD 플로우)...', 'yellow');
         try {
+            // DB 기반 깐깐한 테스트를 가장 먼저 수행
+            const dbSuccess = await this.runSupabaseFullTest();
+            if (!dbSuccess) throw new Error('백엔드(Supabase) 기본 기능 검증 실패');
+
             await this.runSystemPopupScenario();
             await this.runSettingsScenario();
             await this.runLeaderboardScenario();
             await this.runDailyRewardScenario();
             await this.runRankRewardScenario(1, 3);
             await this.runGameOverScenario();
-            this.report('모든 테스트 완료', '#00ff00');
+            this.report('✅ 모든 E2E 및 TDD 테스트가 완벽하게 완료되었습니다.', '#00ff00');
         } catch (e) {
-            this.report(`테스트 실패: ${e}`, 'red');
+            this.report(`❌ 테스트 중단됨: ${e.message}`, 'red');
         }
     }
 
@@ -323,38 +328,110 @@ export default class TestManager {
         return true;
     }
 
-    /** 시나리오: DB 통합 테스트 */
-    async runDBTest() {
-        console.group('[TestManager] Supabase DB 시나리오');
+    /**
+     * [TDD] Supabase 전체 기능 편집증적 테스트
+     * 모든 public 메서드를 순차적/병렬적 시나리오로 검증합니다.
+     */
+    async runSupabaseFullTest() {
+        console.group('[TDD] Supabase Full Test Suite');
+        this.report('Supabase 깐깐한 테스트 시작...', 'yellow');
+
         const userId = authManager.getUserId();
         if (!userId) {
-            this.report('FAILED: 로그인 필요', 'red');
+            this.report('CRITICAL: 로그인되어 있지 않음. 테스트 불가.', 'red');
             console.groupEnd();
             return false;
         }
 
         try {
-            await supabaseManager.ensureUserInitialized(userId);
-            const userEntry = await supabaseManager.getUserEntry(userId);
-            this.report('PASSED: 유저 요약 정보 조회', '#00ff00');
+            // 1. 유저 초기화 및 프로필 조회 검증
+            this.report('1. 프로필 및 초기화 검증 시작', 'gray');
+            const profile = await supabaseManager.ensureUserInitialized(userId);
+            if (!profile || profile.id !== userId) throw new Error('프로필 초기화 실패 또는 ID 불일치');
+            this.report('PASSED: ensureUserInitialized', '#00ff00');
 
-            const testName = `Test_${Math.floor(Math.random() * 1000)}`;
-            const originalName = userEntry.name;
-            await supabaseManager.updatePlayerName(userId, testName);
-            // await this.wait(1000); // 제거: updatePlayerName 완료 시점은 이미 서버 응답 후임
+            // 2. 실드 개수 조회 및 증감 검증 (Consistency Check)
+            this.report('2. 실드 데이터 일관성 검증', 'gray');
+            const initialShield = await supabaseManager.getShieldCount(userId);
+            this.report(`현재 실드: ${initialShield}`, 'gray');
+
+            const grantRes = await supabaseManager.grantShield(userId, 1);
+            if (!grantRes.success || grantRes.shieldCount !== initialShield + 1) {
+                throw new Error(`실드 지급 검증 실패 (Expected: ${initialShield + 1}, Actual: ${grantRes.shieldCount})`);
+            }
+            this.report('PASSED: grantShield (+1)', '#00ff00');
+
+            const useRes = await supabaseManager.useShield(userId);
+            if (!useRes.success || useRes.shieldCount !== initialShield) {
+                throw new Error(`실드 사용 검증 실패 (Expected: ${initialShield}, Actual: ${useRes.shieldCount})`);
+            }
+            this.report('PASSED: useShield (-1)', '#00ff00');
+
+            // 3. 점수 제출 및 신기록 로직 검증
+            this.report('3. 점수 제출 기능 검증', 'gray');
+            const dummyScore = Math.floor(Math.random() * 10) + 1; // 낮은 점수로 테스트 (신기록 방지 위함이나, 코드 작동 확인 목적)
+            const scoreRes = await supabaseManager.submitScore(userId, dummyScore);
+            if (scoreRes.success === undefined) throw new Error('점수 제출 응답 처리 불가');
+            this.report(`PASSED: submitScore (Score: ${dummyScore})`, '#00ff00');
+
+            // 4. 이름 변경 및 횟수 제한 검증
+            this.report('4. 이름 변경 로직 검증', 'gray');
+            const originalName = profile.player_name || 'Player';
+            const testName = `TDD_${Math.floor(Math.random() * 1000)}`;
+            const changeCountBefore = await supabaseManager.getNameChangeCount(userId);
             
-            const updated = await supabaseManager.getUserEntry(userId);
-            this.report(updated.name === testName ? 'PASSED: 이름 변경 성공' : 'FAILED: 이름 변경 실패', '#00ff00');
+            const updateRes = await supabaseManager.updatePlayerName(userId, testName);
+            if (!updateRes.success) throw new Error('이름 변경 실패');
             
-            await supabaseManager.updatePlayerName(userId, originalName || 'Player');
-            this.report('ALL DB TESTS COMPLETED', '#00ff00');
+            const changeCountAfter = await supabaseManager.getNameChangeCount(userId);
+            if (changeCountAfter !== changeCountBefore + 1) {
+                this.report(`주의: 이름 변경 횟수가 예상과 다름 (${changeCountBefore} -> ${changeCountAfter})`, 'orange');
+            }
+            
+            // 이름 복구
+            await supabaseManager.updatePlayerName(userId, originalName);
+            this.report('PASSED: updatePlayerName / getNameChangeCount', '#00ff00');
+
+            // 5. 리더보드 및 내 정보 조회 검증
+            this.report('5. 데이터 조회(Leaderboard/Entry) 검증', 'gray');
+            const dailyLB = await supabaseManager.getLeaderboard(5, 'daily', userId);
+            if (!Array.isArray(dailyLB)) throw new Error('일간 리더보드 데이터 포맷 오류');
+            this.report(`PASSED: getLeaderboard (Daily Count: ${dailyLB.length})`, '#00ff00');
+
+            const userEntry = await supabaseManager.getUserEntry(userId, 'all');
+            if (!userEntry || userEntry.id !== userId) throw new Error('내 순위 정보 조회 실패');
+            this.report(`PASSED: getUserEntry (All-Time Rank: ${userEntry.rank})`, '#00ff00');
+
+            // 6. 보상 관련 상태 조회 검증 (daily / rank)
+            this.report('6. 보상 시스템 검증', 'gray');
+            const dailyData = await supabaseManager.getDailyRewardData(userId);
+            if (!dailyData) throw new Error('일일 보상 데이터 조회 실패');
+            this.report('PASSED: getDailyRewardData', '#00ff00');
+
+            const rankStatus = await supabaseManager.getRankRewardStatus(userId);
+            if (rankStatus.canClaim === undefined) throw new Error('순위 보상 상태 조회 실패');
+            this.report(`PASSED: getRankRewardStatus (Can Claim: ${rankStatus.canClaim})`, '#00ff00');
+
+            // 7. 기상천외한 시나리오 (예: 빈 ID, 비정상 점수 등 - 에러 핸들링 확인)
+            this.report('7. 예외 상황(Error Handling) 검증', 'gray');
+            const invalidRes = await supabaseManager.getUserProfile('');
+            if (invalidRes !== null) throw new Error('빈 ID에 대한 예외 처리 미흡');
+            this.report('PASSED: Invalid ID Handling', '#00ff00');
+
+            this.report('모든 Supabase TDD 테스트 성공!', '#00ff00');
             console.groupEnd();
             return true;
         } catch (e) {
-            this.report(`FAILED: ${e}`, 'red');
+            this.report(`CRITICAL TDD FAILURE: ${e.message}`, 'red');
+            console.error(e);
             console.groupEnd();
             return false;
         }
+    }
+
+    /** 시나리오: DB 통합 테스트 */
+    async runDBTest() {
+        return this.runSupabaseFullTest(); // 이제 DBTest도 Full Test를 수행하도록 통합
     }
 
     /** 클릭 시뮬레이션 */

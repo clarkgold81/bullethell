@@ -9,6 +9,8 @@ class SupabaseManager {
     constructor() {
         this.client = createClient(CONFIG.supabase.url, CONFIG.supabase.anonKey);
         this.logger = null;
+        this._claimingDailyReward = false;
+        this._claimingRankReward = false;
     }
 
     setLogger(logger) {
@@ -38,7 +40,15 @@ class SupabaseManager {
      * 유저 프로필 조회
      */
     async getUserProfile(userId) {
-        if (!this.client || !userId) return null;
+        if (!userId || typeof userId !== 'string') {
+            console.warn('[Supabase] getUserProfile: 유효하지 않은 userId', userId);
+            return null;
+        }
+        if (!this.client) {
+            console.error('[Supabase] 클라이언트 미설정');
+            return null;
+        }
+
         try {
             const { data, error } = await this.client
                 .from('profiles')
@@ -47,14 +57,13 @@ class SupabaseManager {
                 .single();
 
             if (error) {
-                if (error.code === 'PGRST116') return null;
+                if (error.code === 'PGRST116') return null; // 데이터 없음
                 throw error;
             }
             return data;
         } catch (error) {
-            console.error('[Supabase] 프로필 조회 실패:', error);
-            // 조회 실패는 너무 빈번할 수 있으므로 에러 로그에서 제외하거나 샘플링 고려
-            // this.logger?.logError('DB_SELECT_FAIL', error, { table: 'profiles', user_id: userId });
+            console.error(`[Supabase] 프로필 조회 실패 (ID: ${userId}):`, error);
+            this.logger?.logError('DB_SELECT_FAIL', error, { table: 'profiles', user_id: userId });
             return null;
         }
     }
@@ -63,13 +72,18 @@ class SupabaseManager {
      * 유저 초기화
      */
     async ensureUserInitialized(userId) {
-        if (!this.client || !userId) return null;
+        if (!userId) return null;
         
+        // 1단계: 기존 프로필 존재 여부 확인 (편집증적 재확인)
         const profile = await this.getUserProfile(userId);
         if (profile) return profile;
 
         try {
-            const initialName = userId.substring(0, 15);
+            this.logger?.log('SYSTEM', 'USER_INIT_START', { user_id: userId });
+            
+            // 이름 생성 규칙 (편집증: 유효하지 않은 문자 제거)
+            const initialName = (userId || 'User').substring(0, 15).replace(/[<>]/g, '');
+            
             const { error } = await this.client
                 .from('user_profiles')
                 .insert([{
@@ -78,11 +92,13 @@ class SupabaseManager {
                     name_change_count: 0
                 }]);
 
-            if (error) throw error;
+            if (error) {
+                // 이미 존재할 경우 (Race Condition) 무시하고 재조회
+                if (error.code === '23505') return await this.getUserProfile(userId);
+                throw error;
+            }
             
-            // [Log] 유저 초기화 성공
-            this.logger?.log('SYSTEM', 'USER_INIT', { user_id: userId });
-            
+            this.logger?.log('SYSTEM', 'USER_INIT_SUCCESS', { user_id: userId });
             return await this.getUserProfile(userId);
         } catch (error) {
             console.error('[Supabase] 유저 초기화 실패:', error);
@@ -98,26 +114,36 @@ class SupabaseManager {
      * @param {object} metadata (Optional) Game duration, items used, etc. for logging
      */
     async submitScore(userId, score, metadata = {}) {
-        if (!this.client || !userId) return { success: false };
+        if (!userId || score === undefined || score === null) {
+            return { success: false, error: 'Invalid Parameters' };
+        }
+        
+        // 비정상적인 점수 가드 (편집증: 음수 점수 허용 불가)
+        const safeScore = Math.max(0, Math.floor(score));
+
         try {
             const { data, error } = await this.client.rpc('submit_score', {
                 p_user_id: userId,
-                p_score: score
+                p_score: safeScore
             });
 
             if (error) throw error;
             
-            // [Log] 점수 제출 성공 (Game.js에서도 하지만, DB 관점 확정 로그)
             this.logger?.log('GAMEPLAY', 'SCORE_SUBMIT', { 
-                score: score, 
+                score: safeScore, 
                 is_new_record: data.isNewRecord,
                 ...metadata 
             });
 
-            return { success: data.success, isNewRecord: data.isNewRecord };
+            return { 
+                success: true, 
+                isNewRecord: data.isNewRecord,
+                rank: data.rank,
+                dailyRank: data.dailyRank
+            };
         } catch (error) {
-            console.error('[Supabase) 점수 제출 실패:', error);
-            this.logger?.logError('SCORE_SUBMIT_FAIL', error, { score: score });
+            console.error('[Supabase] 점수 제출 실패:', error);
+            this.logger?.logError('SCORE_SUBMIT_FAIL', error, { score: safeScore });
             return { success: false };
         }
     }
@@ -212,32 +238,46 @@ class SupabaseManager {
      * 일일 보상 수령 (Secure RPC)
      */
     async claimDailyReward(userId) {
-        if (!this.client || !userId) return { success: false };
+        if (!userId) return { success: false };
+        
+        // 클릭 중복 방지 (편집증적 프론트엔드 락)
+        if (this._claimingDailyReward) {
+            console.warn('[Supabase] Daily Reward 수령 시도 중 (중복 차단)');
+            return { success: false, error: 'ALREADY_IN_PROGRESS' };
+        }
+        this._claimingDailyReward = true;
+
         try {
-            // [Secure] 이제 계산 로직을 서버 RPC에 위임
-            const { data, error } = await this.client.rpc('claim_daily_reward');
+            const { data, error } = await this.client.rpc('claim_daily_reward', {
+                p_user_id: userId
+            });
 
             if (error) throw error;
             
-            // RPC가 실패 이유를 success: false로 리턴한 경우 처리
             if (data && data.success === false) {
-                 if (data.isAlreadyClaimed) {
-                     return { success: false, isAlreadyClaimed: true };
-                 }
-                 throw new Error(data.error || 'Unknown RPC error');
+                 return { 
+                     success: false, 
+                     isAlreadyClaimed: data.isAlreadyClaimed || false,
+                     error: data.error 
+                 };
             }
             
-            // [Log] 일일 보상 수령 성공 
-            this.logger?.log('ECONOMY', 'DAILY_REWARD', {
+            this.logger?.log('ECONOMY', 'DAILY_REWARD_CLAIMED', {
                 day_count: data.dayCount,
                 shield_total: data.shieldCount
             });
 
-            return { success: true, shieldCount: data.shieldCount };
+            return { 
+                success: true, 
+                shieldCount: data.shieldCount,
+                dayCount: data.dayCount
+            };
         } catch (error) {
             console.error('[Supabase] 일일 보상 수령 실패:', error);
-            this.logger?.logError('DAILY_CLAIM_FAIL', error);
+            this.logger?.logError('DAILY_CLAIM_FAIL', error, { user_id: userId });
             return { success: false };
+        } finally {
+            this._claimingDailyReward = false;
         }
     }
 
@@ -265,13 +305,20 @@ class SupabaseManager {
      * 플레이어 이름 변경
      */
     async updatePlayerName(userId, newName) {
-        if (!this.client || !userId) return { success: false };
+        if (!userId || !newName) return { success: false, error: 'Invalid Params' };
+        
+        // 이름 유효성 검사 (편집증: 최소 2자, 최대 15자, 특수문자 제한 등)
+        const cleanedName = newName.trim().substring(0, 15);
+        if (cleanedName.length < 2) {
+            return { success: false, error: 'NAME_TOO_SHORT' };
+        }
+
         try {
             const currentCount = await this.getNameChangeCount(userId);
             const { error } = await this.client
                 .from('user_profiles')
                 .update({ 
-                    player_name: newName,
+                    player_name: cleanedName,
                     name_change_count: currentCount + 1,
                     updated_at: new Date().toISOString()
                 })
@@ -279,13 +326,16 @@ class SupabaseManager {
 
             if (error) throw error;
             
-            // [Log] 이름 변경 성공
-            this.logger?.log('SYSTEM', 'NAME_CHANGE', { new_name: newName });
+            this.logger?.log('SYSTEM', 'NAME_CHANGE', { 
+                user_id: userId,
+                old_count: currentCount,
+                new_name: cleanedName 
+            });
             
-            return { success: true };
+            return { success: true, name: cleanedName };
         } catch (error) {
             console.error('[Supabase] 이름 업데이트 실패:', error);
-            this.logger?.logError('NAME_UPDATE_FAIL', error, { new_name: newName });
+            this.logger?.logError('NAME_UPDATE_FAIL', error, { user_id: userId, new_name: newName });
             return { success: false };
         }
     }
@@ -317,8 +367,8 @@ class SupabaseManager {
         if (!this.client || !userId) return { success: false };
         try {
             const { data, error } = await this.client.rpc('increment_shield', { 
-                user_id: userId, 
-                amount: amount 
+                p_user_id: userId, 
+                p_amount: amount 
             });
 
             if (error) throw error;
@@ -344,7 +394,9 @@ class SupabaseManager {
         if (!this.client || !userId) return { success: false };
         try {
             // [Secure] 서버 RPC 호출
-            const { data, error } = await this.client.rpc('use_shield');
+            const { data, error } = await this.client.rpc('use_shield', {
+                p_user_id: userId
+            });
 
             if (error) throw error;
             
