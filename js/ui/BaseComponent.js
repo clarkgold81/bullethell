@@ -1,0 +1,120 @@
+/**
+ * BaseComponent.js
+ * 모든 DOM 기반 UI 컴포넌트 및 팝업의 공통 기반 클래스입니다.
+ * DOM 추상화 및 생명주기(Lifecycle) 관리를 담당합니다.
+ */
+export default class BaseComponent {
+    /**
+     * @param {string} elementId - 대상 DOM 요소의 ID
+     */
+    constructor(elementId) {
+        /** @type {HTMLElement | null} */
+        this.element = document.getElementById(elementId);
+        
+        /** @type {boolean} */
+        this.isMounted = false;
+        
+        /** @type {Function[]} */
+        this._eventUnsubs = [];
+        
+        if (!this.element) {
+            console.warn(`[BaseComponent] Element with ID '${elementId}' not found.`);
+        }
+    }
+
+    /**
+     * 컴포넌트를 활성화하고 이벤트를 바인딩합니다.
+     */
+    mount() {
+        if (this.isMounted) return;
+        this.onMount();
+        this.isMounted = true;
+    }
+
+    /**
+     * 컴포넌트의 자원을 해제합니다.
+     */
+    unmount() {
+        if (!this.isMounted) return;
+        this.onUnmount();
+        this._unsubscribeAll();
+        this.isMounted = false;
+    }
+
+    /**
+     * 생명주기: DOM 연결 및 초기화 시점에 수행할 작업
+     */
+    onMount() {
+        this.bindEvents();
+    }
+
+    /**
+     * 생명주기: 파기 시점에 수행할 작업
+     */
+    onUnmount() {}
+
+    /**
+     * 이벤트 바인딩 로직 (자식 클래스에서 오버라이드)
+     */
+    bindEvents() {}
+
+    /**
+     * 화면 갱신 로직
+     * @param {any} [data] - 렌더링에 필요한 데이터
+     */
+    render(data) {}
+
+    /**
+     * 화면에 표시
+     * @param {any} [data] - 표시 시점에 전달할 데이터
+     */
+    show(data) {
+        if (this.element) {
+            this.element.classList.remove('hidden');
+            this.element.style.display = ''; // CSS에 정의된 원래 display(예: flex)가 적용되도록 리셋
+            this.mount();
+            this.render(data);
+        }
+    }
+
+    /**
+     * 화면에서 숨김
+     */
+    hide() {
+        if (this.element) {
+            this.element.classList.add('hidden');
+            this.element.style.display = 'none';
+        }
+    }
+
+    /**
+     * 이벤트 버스 구독 등을 관리하기 위한 유틸리티
+     * @param {Function} unsubFn - 구독 해제 함수
+     */
+    addUnsubscribe(unsubFn) {
+        this._eventUnsubs.push(unsubFn);
+    }
+
+    _unsubscribeAll() {
+        this._eventUnsubs.forEach(unsub => unsub());
+        this._eventUnsubs = [];
+    }
+
+    /**
+     * 쿼리 셀렉터 단축어
+     * @param {string} selector 
+     * @returns {HTMLElement | null}
+     */
+    qs(selector) {
+        return this.element ? (/** @type {HTMLElement} */ (this.element.querySelector(selector))) : null;
+    }
+
+    /**
+     * 쿼리 셀렉터 올 단축어
+     * @param {string} selector 
+     * @returns {NodeListOf<HTMLElement>}
+     */
+    qsa(selector) {
+        return this.element ? (/** @type {NodeListOf<HTMLElement>} */ (this.element.querySelectorAll(selector))) : (/** @type {any} */ ([]));
+    }
+}

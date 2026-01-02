@@ -1,25 +1,25 @@
+import BaseComponent from '../BaseComponent.js';
 import { soundManager } from '../../services/SoundManager.js';
 
-export default class SystemPopup {
+export default class SystemPopup extends BaseComponent {
     constructor(popupManager) {
+        super('system-popup');
         this.popupManager = popupManager;
-        this.modal = document.getElementById('system-popup');
-        this.titleEl = document.getElementById('sys-popup-title');
-        this.msgEl = document.getElementById('sys-popup-msg');
-        this.inputContainer = document.getElementById('sys-popup-input-container');
-        /** @type {HTMLInputElement} */
-        this.inputEl = (/** @type {any} */ (document.getElementById('sys-popup-input')));
-        this.errorEl = document.getElementById('sys-popup-error');
-        console.log('SystemPopup: Initialized. ErrorEl:', this.errorEl); // Debug
+        this.titleEl = this.qs('#sys-popup-title');
+        this.msgEl = this.qs('#sys-popup-msg');
+        this.inputContainer = this.qs('#sys-popup-input-container');
+        this.inputEl = (/** @type {HTMLInputElement | null} */ (this.qs('#sys-popup-input')));
+        this.errorEl = this.qs('#sys-popup-error');
 
-        this.btnCancel = document.getElementById('btn-sys-cancel');
-        this.btnConfirm = document.getElementById('btn-sys-confirm');
+        this.btnCancel = this.qs('#btn-sys-cancel');
+        this.btnConfirm = this.qs('#btn-sys-confirm');
 
         this.onConfirm = null;
         this.onCancel = null;
         this.validator = null;
+        this.keepOpen = false;
 
-        this.bindEvents();
+        this.mount();
     }
 
     bindEvents() {
@@ -28,18 +28,16 @@ export default class SystemPopup {
                 if (soundManager) soundManager.playSFX('click');
                 const inputValue = this.inputEl ? this.inputEl.value : null;
 
-                // Validation Logic
                 if (this.validator && inputValue !== null) {
                     const result = this.validator(inputValue);
                     if (!result.valid) {
                         this.showError(result.msg || 'Invalid input');
-                        return; // Stop if invalid
+                        return;
                     }
                 }
 
                 if (this.onConfirm) this.onConfirm(inputValue);
 
-                // keepOpen 플래그가 있으면 닫지 않음 (수동으로 닫아야 함)
                 if (!this.keepOpen) {
                     this.hide();
                 }
@@ -76,40 +74,33 @@ export default class SystemPopup {
         }
     }
 
-    show(options = {}) {
+    render(options = {}) {
         this.reset();
         this.keepOpen = !!options.keepOpen;
 
+        if (this.element) {
+            if (this.msgEl) this.msgEl.innerHTML = options.message || '';
 
-        if (this.modal) {
-            // Set content
-            if (this.msgEl) this.msgEl.innerHTML = options.message || ''; // Allow HTML for line breaks
-
-            // Title
             if (options.title && this.titleEl) {
                 this.titleEl.textContent = options.title;
                 this.titleEl.style.display = 'block';
             }
 
-            // Type specific setup
             if (options.type === 'prompt') {
                 if (this.inputContainer) {
                     this.inputContainer.style.display = 'block';
                     if (this.inputEl) {
                         this.inputEl.value = options.defaultValue || '';
-
-                        // MaxLength setting
                         if (options.maxLength) {
                             this.inputEl.maxLength = options.maxLength;
                         } else {
                             this.inputEl.removeAttribute('maxlength');
                         }
 
-                        // Focus later
                         setTimeout(() => {
                             if (this.inputEl) {
                                 this.inputEl.focus();
-                                this.inputEl.select(); // 전체 선택
+                                this.inputEl.select();
                             }
                         }, 100);
                     }
@@ -121,9 +112,8 @@ export default class SystemPopup {
 
             this.onConfirm = options.onConfirm || null;
             this.onCancel = options.onCancel || null;
-            this.validator = options.validator || null; // Store validator
+            this.validator = options.validator || null;
 
-            // 버튼 텍스트/아이콘 처리
             if (this.btnConfirm) {
                 if (options.useAdButton) {
                     this.btnConfirm.innerHTML = `<img src='./assets/ui/icon_play.png' class='icon-inline' alt='▶'> 확인`;
@@ -131,28 +121,26 @@ export default class SystemPopup {
                     this.btnConfirm.textContent = '확인';
                 }
             }
+        }
+    }
 
-            this.popupManager.showPopup(this.modal);
+    show(options = {}) {
+        super.show(options);
+        if (this.popupManager && this.element) {
+            this.popupManager.showPopup(this.element);
         }
     }
 
     hide() {
-        if (this.modal) {
-            this.popupManager.hidePopup(this.modal);
+        if (this.popupManager && this.element) {
+            this.popupManager.hidePopup(this.element);
         }
     }
 
     isActive() {
-        return this.modal ? !this.modal.classList.contains('hidden') : false;
+        return this.element ? !this.element.classList.contains('hidden') : false;
     }
 
-    // Convenience methods matching browser API style (but async/callback based)
-
-    /**
-     * @param {string} message 
-     * @param {string} title
-     * @returns Promise
-     */
     async showAlert(message, title = '알림') {
         return new Promise((resolve) => {
             this.show({
@@ -160,17 +148,11 @@ export default class SystemPopup {
                 title: title,
                 message: message,
                 onConfirm: () => resolve(),
-                onCancel: () => resolve() // Alert closing is same as confirm
+                onCancel: () => resolve()
             });
         });
     }
 
-    /**
-     * @param {string} message 
-     * @param {string} title
-     * @param {boolean} useAdButton
-     * @returns Promise<boolean>
-     */
     async showConfirm(message, title = '확인', useAdButton = false) {
         return new Promise((resolve) => {
             this.show({
@@ -184,15 +166,6 @@ export default class SystemPopup {
         });
     }
 
-    /**
-     * @param {string} message 
-     * @param {string} defaultValue
-     * @param {string} title
-     * @param {Function} validator
-     * @param {boolean} keepOpen
-     * @param {number} maxLength
-     * @returns Promise<string|null> returns value or null if cancelled
-     */
     async showPrompt(message, defaultValue = '', title = '입력', validator = undefined, keepOpen = false, maxLength = undefined) {
         return new Promise((resolve) => {
             this.show({

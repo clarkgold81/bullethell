@@ -1,3 +1,4 @@
+import ModalPopup from '../popups/ModalPopup.js';
 import SettingsPopup from '../popups/SettingsPopup.js';
 import LeaderboardPopup from '../popups/LeaderboardPopup.js';
 import WebViewPopup from '../popups/WebViewPopup.js';
@@ -21,15 +22,8 @@ import { EVENTS } from '../../config/Events.js';
 
 export default class PopupManager {
     constructor() {
-        // Generic Modal
-        this.modalContainer = document.getElementById('modal-container');
-        this.modalTitle = document.getElementById('modal-title');
-        this.modalMessage = document.getElementById('modal-message');
-        this.btnModalConfirm = document.getElementById('btn-modal-confirm');
-        this.btnModalCancel = document.getElementById('btn-modal-cancel');
-        this.modalCallbacks = { onConfirm: null, onCancel: null };
-
         // Sub-Managers (Popups)
+        this.modalPopup = new ModalPopup(this);
         this.settingsPopup = new SettingsPopup(this);
         this.leaderboardPopup = new LeaderboardPopup(this);
         this.webViewPopup = new WebViewPopup(this);
@@ -55,7 +49,7 @@ export default class PopupManager {
     }
 
     init() {
-        this.bindGenericModalEvents();
+        // ModalPopup handles its own event binding
     }
 
     /**
@@ -135,37 +129,12 @@ export default class PopupManager {
         eventBus.emit(EVENTS.UI.MODAL_CLOSED, { elementId: popupElement.id });
     }
 
-    /**
-     * Generic Modal
-     */
-    bindGenericModalEvents() {
-        if (this.btnModalConfirm) {
-            this.btnModalConfirm.addEventListener('click', () => {
-                if (soundManager) soundManager.playSFX('click');
-                if (this.modalCallbacks.onConfirm) this.modalCallbacks.onConfirm();
-                this.hideModal();
-            });
-        }
-        if (this.btnModalCancel) {
-            this.btnModalCancel.addEventListener('click', () => {
-                if (soundManager) soundManager.playSFX('click');
-                if (this.modalCallbacks.onCancel) this.modalCallbacks.onCancel();
-                this.hideModal();
-            });
-        }
-    }
-
     showModal(title, message, onConfirm, onCancel) {
-        if (!this.modalContainer) return;
-        if (this.modalTitle) this.modalTitle.textContent = title;
-        if (this.modalMessage) this.modalMessage.textContent = message;
-        this.modalCallbacks.onConfirm = onConfirm || null;
-        this.modalCallbacks.onCancel = onCancel || null;
-        this.showPopup(this.modalContainer);
+        this.modalPopup.show({ title, message, onConfirm, onCancel });
     }
 
     hideModal() {
-        this.hidePopup(this.modalContainer);
+        this.modalPopup.hide();
     }
 
     /**

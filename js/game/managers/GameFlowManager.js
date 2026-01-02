@@ -52,9 +52,11 @@ export default class GameFlowManager {
         // Sync game score
         this.game.score = finalScore;
 
-        this.game.screens.gameover.show(finalScore, elapsed.toFixed(2), this.game.hasRevived);
-
-        this.game.screens.gameover.show(finalScore, elapsed.toFixed(2), this.game.hasRevived);
+        this.game.screens.gameover.show({
+            points: finalScore,
+            time: elapsed.toFixed(2),
+            hasRevived: this.game.hasRevived
+        });
 
         // 리더보드 점수 제출 (Direct Call to SupabaseManager)
         // 백그라운드 비동기 처리

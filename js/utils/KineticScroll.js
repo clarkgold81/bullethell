@@ -131,11 +131,19 @@ export class KineticScroll {
         this.animationFrameId = requestAnimationFrame(step);
     }
 
-    destroy() {
-        // Cleanup if needed
+    /**
+     * 현재 스크롤 애니메이션 중지 및 상태 초기화
+     */
+    refresh() {
         if (this.animationFrameId) {
             cancelAnimationFrame(this.animationFrameId);
+            this.animationFrameId = null;
         }
-        // Remove listeners (conceptually)
+        this.velocity = 0;
+        this.isDragging = false;
+    }
+
+    destroy() {
+        this.refresh();
     }
 }

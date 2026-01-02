@@ -121,7 +121,7 @@ export class GameScenarioTest {
             const mockBtn = document.getElementById('mock-ad-success-btn');
             if (mockBtn) {
                 await this.log('Mock 광고 감지 성공: 버튼 클릭', true);
-                await this.wait(500);
+                await this.wait(1000);
                 mockBtn.click();
                 return true;
             }

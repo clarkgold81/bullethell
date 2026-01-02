@@ -1,14 +1,15 @@
+import BaseComponent from '../BaseComponent.js';
 import { soundManager } from '../../services/SoundManager.js';
 
-export default class WebViewPopup {
+export default class WebViewPopup extends BaseComponent {
     constructor(popupManager) {
+        super('webview-modal');
         this.popupManager = popupManager;
-        this.modal = document.getElementById('webview-modal');
-        this.frame = document.getElementById('webview-frame');
-        this.infoTitle = document.getElementById('webview-title');
-        this.btnClose = document.getElementById('btn-webview-close');
+        this.frame = (/** @type {HTMLIFrameElement | null} */ (this.qs('#webview-frame')));
+        this.infoTitle = this.qs('#webview-title');
+        this.btnClose = this.qs('#btn-webview-close');
 
-        this.bindEvents();
+        this.mount();
     }
 
     bindEvents() {
@@ -19,40 +20,42 @@ export default class WebViewPopup {
             };
         }
 
-        if (this.modal) {
-            this.modal.addEventListener('click', (e) => {
-                if (e.target === this.modal) {
+        if (this.element) {
+            this.element.addEventListener('click', (e) => {
+                if (e.target === this.element) {
                     this.hide();
                 }
             });
         }
     }
 
-    show(url, title) {
-        console.log(`[WebViewPopup] show: ${url} (${title})`);
-        if (!this.modal || !this.frame) return;
+    render(data) {
+        if (!data) return;
+        const { url, title } = data;
 
         if (this.infoTitle && title) {
             this.infoTitle.textContent = title;
         }
 
-        this.frame.src = url;
-        if (this.popupManager) this.popupManager.showPopup(this.modal);
+        if (this.frame && url) {
+            this.frame.src = url;
+        }
+    }
+
+    show(url, title) {
+        super.show({ url, title });
+        if (this.popupManager && this.element) {
+            this.popupManager.showPopup(this.element);
+        }
     }
 
     hide() {
-        if (this.modal) {
-            if (this.popupManager) {
-                this.popupManager.hidePopup(this.modal, () => {
-                    if (this.frame) {
-                        // Clear src after animation to prevent flickering while hiding
-                        this.frame.src = 'about:blank';
-                    }
-                });
-            } else {
-                this.modal.classList.add('hidden');
-                if (this.frame) this.frame.src = 'about:blank';
-            }
+        if (this.popupManager && this.element) {
+            this.popupManager.hidePopup(this.element, () => {
+                if (this.frame) {
+                    this.frame.src = 'about:blank';
+                }
+            });
         }
     }
 }
