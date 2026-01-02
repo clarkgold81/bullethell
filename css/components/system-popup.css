@@ -22,7 +22,7 @@
 #sys-popup-title {
     margin-bottom: 12px;
     /* font-size removed */
-    color: var(--color-primary, #00f2ff);
+    color: var(--color-primary, var(--color-primary));
     display: none;
 }
 
@@ -54,7 +54,7 @@
 }
 
 #sys-popup-error {
-    color: #ff4444;
+    color: var(--color-danger);
     font-size: 14px;
     margin-bottom: 10px;
     display: none;

@@ -2,6 +2,7 @@ import CONFIG from '../config/Config.js';
 import registry from './Registry.js';
 
 // 매니저/클래스 임포트
+import ThemeManager from '../ui/managers/ThemeManager.js';
 import Player from '../entities/Player.js';
 import BulletManager from '../game/managers/BulletManager.js';
 import BulletSpawner from '../game/managers/BulletSpawner.js';
@@ -38,6 +39,9 @@ import { BackButtonHandler } from '../services/BackButtonHandler.js';
 export class ServiceInitializer {
     static initialize(game) {
         console.log('[ServiceInitializer] 초기화 시작...');
+
+        // 0. 테마 시스템 초기화 (CSS 변수 설정)
+        ThemeManager.init();
 
         // 1. 기본 인프라 및 싱글톤 등록
         registry.register('game', game);
