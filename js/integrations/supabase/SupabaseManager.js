@@ -1,5 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import CONFIG from '../../config/Config.js';
+import { eventBus } from '../../core/EventEmitter.js';
+import { EVENTS } from '../../config/Events.js';
 
 /**
  * Supabase 매니저
@@ -330,6 +332,12 @@ class SupabaseManager {
                 user_id: userId,
                 old_count: currentCount,
                 new_name: cleanedName 
+            });
+            
+            // 이름 변경 이벤트 발행
+            eventBus.emit(EVENTS.USER.NAME_CHANGED, {
+                userId,
+                name: cleanedName
             });
             
             return { success: true, name: cleanedName };

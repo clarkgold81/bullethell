@@ -6,6 +6,8 @@ import BaseState from './BaseState.js';
 import CONFIG from '../config/Config.js';
 import GameState from './GameState.js';
 import { hapticManager } from '../services/HapticManager.js';
+import { eventBus } from '../core/EventEmitter.js';
+import { EVENTS } from '../config/Events.js';
 
 /**
  * START: 시작 화면 상태
@@ -99,8 +101,16 @@ export class PlayingState extends BaseState {
         }, timeScale);
 
         const roundedTime = Math.floor(elapsed * 100) / 100;
-        this.game.score = Math.floor(roundedTime * CONFIG.gameplay.scoreMultiplier);
-        this.game.uiManager.updateTime(roundedTime);
+        const score = Math.floor(roundedTime * CONFIG.gameplay.scoreMultiplier);
+        
+        if (this.game.score !== score) {
+            this.game.score = score;
+            // 점수 변경 이벤트 발행
+            eventBus.emit(EVENTS.GAME.SCORE_UPDATED, {
+                score,
+                time: roundedTime
+            });
+        }
     }
     draw(ctx) {
         this.game.player.draw(ctx, 1.0);

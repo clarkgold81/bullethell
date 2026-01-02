@@ -11,6 +11,8 @@ import AnalyticsManager from '../../services/AnalyticsManager.js';
 import authManager from '../../services/AuthManager.js';
 import { adsManager } from '../../services/AdsManager.js';
 import STORAGE_KEYS from '../../utils/StorageKeys.js';
+import { eventBus } from '../../core/EventEmitter.js';
+import { EVENTS } from '../../config/Events.js';
 
 /**
  * 팝업 관리 클래스
@@ -82,6 +84,9 @@ export default class PopupManager {
 
         popupElement.style.display = 'flex';
         popupElement.classList.remove('hidden');
+
+        // 팝업 오픈 이벤트 발행
+        eventBus.emit(EVENTS.UI.MODAL_OPENED, { elementId: popupElement.id });
     }
 
     hidePopup(popupElement, onHidden = null) {
@@ -125,6 +130,9 @@ export default class PopupManager {
 
             if (onHidden) onHidden();
         }
+
+        // 팝업 닫힘 이벤트 발행
+        eventBus.emit(EVENTS.UI.MODAL_CLOSED, { elementId: popupElement.id });
     }
 
     /**

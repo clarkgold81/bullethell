@@ -3,6 +3,8 @@ import { UIUtils } from '../utils/UIUtils.js';
 import { GameConfig } from '../config/Constants.js';
 import CONFIG from '../config/Config.js';
 import { hapticManager } from '../services/HapticManager.js';
+import { eventBus } from '../core/EventEmitter.js';
+import { EVENTS } from '../config/Events.js';
 
 /**
  * 시작 화면 클래스
@@ -32,8 +34,46 @@ export default class StartScreen {
 
         this.animState = 'idle'; // 'idle' | 'exiting'
         this.exitStartTime = 0;
+        
+        this._eventUnsubs = []; // 구독 해제 함수 보관
 
         this.bindEvents();
+        this.initEventListeners();
+    }
+
+    /**
+     * 이벤트 버스 리스너 초기화
+     */
+    initEventListeners() {
+        // 실드 개수 변경 구독
+        this._eventUnsubs.push(
+            eventBus.on(EVENTS.ASSETS.SHIELD_COUNT_CHANGED, (data) => {
+                this.updateShieldCount(data.count);
+                this.setShieldActive(data.isSelected);
+            })
+        );
+
+        // 실드 선택 상태만 별도로 변경될 때 구독
+        this._eventUnsubs.push(
+            eventBus.on(EVENTS.ASSETS.SHIELD_SELECTION_CHANGED, (isActive) => {
+                this.setShieldActive(isActive);
+            })
+        );
+        
+        // 유저 이름 변경 시 타이틀 등 갱신이 필요할 경우 대비
+        this._eventUnsubs.push(
+            eventBus.on(EVENTS.USER.NAME_CHANGED, () => {
+                if (this.localization) this.updateTitle(this.localization);
+            })
+        );
+    }
+
+    /**
+     * 컴포넌트 파기 시 이벤트 해제
+     */
+    destroy() {
+        this._eventUnsubs.forEach(unsub => unsub());
+        this._eventUnsubs = [];
     }
 
     log(message) {

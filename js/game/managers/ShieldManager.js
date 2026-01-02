@@ -7,6 +7,8 @@ import authManager from '../../services/AuthManager.js';
 import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
 
 import AnalyticsManager from '../../services/AnalyticsManager.js';
+import { eventBus } from '../../core/EventEmitter.js';
+import { EVENTS } from '../../config/Events.js';
 
 export default class ShieldManager {
     constructor(game) {
@@ -90,10 +92,12 @@ export default class ShieldManager {
      * 실드 UI(개수 표시)를 갱신합니다.
      */
     updateUI() {
-        if (this.game.screens?.start) {
-            this.game.screens.start.updateShieldCount(this.count);
-            this.game.screens.start.setShieldActive(this.isSelected);
-        }
+        // [Refactor] 직접적인 UI 호출 대신 이벤트 발행
+        eventBus.emit(EVENTS.ASSETS.SHIELD_COUNT_CHANGED, {
+            count: this.count,
+            isSelected: this.isSelected
+        });
+        
         // [Analytics] 실드 개수 변경 시마다 유저 속성 업데이트
         AnalyticsManager.setTotalShields(this.count);
     }
@@ -241,10 +245,22 @@ export default class ShieldManager {
      * 실드 토글 (선택/해제)
      */
     toggle() {
-        this.isSelected = !this.isSelected;
+        return this.setSelected(!this.isSelected);
+    }
+
+    /**
+     * 실드 선택 상태 설정
+     * @param {boolean} isSelected 
+     */
+    setSelected(isSelected) {
+        this.isSelected = isSelected;
         if (this.game.player) {
             this.game.player.isShieldActive = this.isSelected;
         }
+        
+        // 선택 상태 변경 이벤트 발행
+        eventBus.emit(EVENTS.ASSETS.SHIELD_SELECTION_CHANGED, this.isSelected);
+        
         return this.isSelected;
     }
 
@@ -281,7 +297,7 @@ export default class ShieldManager {
      * 실드 선택 해제
      */
     deselect() {
-        this.isSelected = false;
+        this.setSelected(false);
     }
 
     /**

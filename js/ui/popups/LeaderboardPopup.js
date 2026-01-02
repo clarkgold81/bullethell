@@ -7,6 +7,8 @@ import { soundManager } from '../../services/SoundManager.js';
 import AnalyticsManager from '../../services/AnalyticsManager.js';
 import authManager from '../../services/AuthManager.js';
 import { KineticScroll } from '../../utils/KineticScroll.js';
+import { eventBus } from '../../core/EventEmitter.js';
+import { EVENTS } from '../../config/Events.js';
 
 /**
  * 리더보드 팝업 클래스
@@ -46,8 +48,33 @@ export default class LeaderboardPopup {
                 friction: 0.96
             });
         }
+        
+        this._eventUnsubs = []; // 구독 해제 함수 보관
 
         this.bindTabEvents();
+        this.initEventListeners();
+    }
+
+    /**
+     * 이벤트 버스 리스너 초기화
+     */
+    initEventListeners() {
+        // 이름 변경 시 캐시 무효화 및 UI 갱신
+        this._eventUnsubs.push(
+            eventBus.on(EVENTS.USER.NAME_CHANGED, (data) => {
+                this.invalidateCache();
+                // 만약 현재 열려있다면 즉시 내 이름 부분 업데이트 시도
+                this.updateCurrentUserName(data.name);
+            })
+        );
+    }
+
+    /**
+     * 컴포넌트 파기 시 이벤트 해제
+     */
+    destroy() {
+        this._eventUnsubs.forEach(unsub => unsub());
+        this._eventUnsubs = [];
     }
 
     bindTabEvents() {

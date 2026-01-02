@@ -1,7 +1,6 @@
 import { initializeApp, getApps } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getAnalytics } from 'firebase/analytics';
-import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 
 const firebaseConfig = {
     apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -27,20 +26,6 @@ class FirebaseManager {
         this.app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
         this.auth = getAuth(this.app);
         this.analytics = typeof window !== 'undefined' ? getAnalytics(this.app) : null;
-        this.appCheck = null;
-
-        // App Check 초기화
-        const siteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY;
-        if (siteKey && typeof window !== 'undefined') {
-            try {
-                this.appCheck = initializeAppCheck(this.app, {
-                    provider: new ReCaptchaEnterpriseProvider(siteKey),
-                    isTokenAutoRefreshEnabled: true
-                });
-            } catch (e) {
-                console.warn('[Firebase] App Check 실패:', e);
-            }
-        }
     }
 }
 

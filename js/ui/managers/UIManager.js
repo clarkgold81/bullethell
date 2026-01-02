@@ -6,6 +6,8 @@ import { getSafeAreaInsets, SafeAreaInsets } from '@apps-in-toss/web-framework';
 import PopupManager from './PopupManager.js';
 import { localization } from '../../config/Localization.js';
 import StartMessageComponent from '../components/StartMessage.js';
+import { eventBus } from '../../core/EventEmitter.js';
+import { EVENTS } from '../../config/Events.js';
 
 /**
  * UI 관리 클래스
@@ -41,6 +43,21 @@ export default class UIManager {
         this.initSafeArea();
 
         this.lastTimeText = '';
+        
+        this._eventUnsubs = []; // 구독 해제 함수 보관
+        this.initEventListeners();
+    }
+
+    /**
+     * 이벤트 버스 리스너 초기화
+     */
+    initEventListeners() {
+        // 점수/시간 업데이트 구독
+        this._eventUnsubs.push(
+            eventBus.on(EVENTS.GAME.SCORE_UPDATED, (data) => {
+                this.updateTime(data.time);
+            })
+        );
     }
 
     setGame(game) {
@@ -85,37 +102,39 @@ export default class UIManager {
         // Apply to Start Screen Container
         const startScreen = document.getElementById('start-screen');
         if (startScreen) {
+            const ssEl = (/** @type {any} */ (startScreen));
             if (safeAreaTop > 0) {
-                startScreen.style.top = '0px';
-                startScreen.style.height = '100%';
-                startScreen.style.boxSizing = 'border-box';
-                startScreen.style.paddingTop = `${safeAreaTop}px`;
+                ssEl.style.top = '0px';
+                ssEl.style.height = '100%';
+                ssEl.style.boxSizing = 'border-box';
+                ssEl.style.paddingTop = `${safeAreaTop}px`;
             } else {
                 // Reset to CSS defaults for Desktop/Web
-                startScreen.style.top = '';
-                startScreen.style.height = '';
-                startScreen.style.boxSizing = '';
-                startScreen.style.paddingTop = '';
+                ssEl.style.top = '';
+                ssEl.style.height = '';
+                ssEl.style.boxSizing = '';
+                ssEl.style.paddingTop = '';
             }
         }
 
         // Apply to HUD
         if (this.hud) {
+            const hudEl = (/** @type {any} */ (this.hud));
             // Reset style first to get the clean base value from CSS
-            this.hud.style.top = '';
+            hudEl.style.top = '';
 
             if (safeAreaTop > 0) {
-                const hudBaseOffset = parseInt(getComputedStyle(this.hud).top) || 20;
-                this.hud.style.top = `${safeAreaTop + hudBaseOffset}px`;
+                const hudBaseOffset = parseInt(getComputedStyle(hudEl).top) || 20;
+                hudEl.style.top = `${safeAreaTop + hudBaseOffset}px`;
             }
         }
 
         // Clean up legacy safe area applications
         const startTitle = document.querySelector('.start-main-content h1');
-        if (startTitle) startTitle.style.marginTop = '';
+        if (startTitle) (/** @type {any} */ (startTitle)).style.marginTop = '';
 
         const brandGroup = document.querySelector('.studio-brand-group');
-        if (brandGroup) brandGroup.style.bottom = '';
+        if (brandGroup) (/** @type {any} */ (brandGroup)).style.bottom = '';
     }
 
     destroy() {
@@ -125,6 +144,11 @@ export default class UIManager {
 
         if (this.perfMonitor) {
             this.perfMonitor.destroy();
+        }
+
+        if (this._eventUnsubs) {
+            this._eventUnsubs.forEach(unsub => unsub());
+            this._eventUnsubs = [];
         }
     }
 
@@ -156,7 +180,7 @@ export default class UIManager {
         // Toggle God Mode Button
         const btnGod = document.getElementById('btn-god-mode');
         if (btnGod) {
-            btnGod.style.setProperty('display', isDev ? 'block' : 'none', 'important');
+            (/** @type {any} */ (btnGod)).style.setProperty('display', isDev ? 'block' : 'none', 'important');
         }
 
         // Update Toggle Button Text
@@ -180,7 +204,7 @@ export default class UIManager {
         const shieldSlot = document.getElementById('shield-slot');
         if (shieldSlot) {
             const isEnabled = VersionManager.isFeatureEnabled('shieldItem');
-            shieldSlot.style.display = isEnabled ? 'block' : 'none';
+            (/** @type {any} */ (shieldSlot)).style.display = isEnabled ? 'block' : 'none';
         }
 
         // 아이템 트레이 전체 제어 (아이템이 하나도 없을 경우 숨김)
@@ -188,7 +212,7 @@ export default class UIManager {
         if (itemTray) {
             const hasAnyItem = VersionManager.isFeatureEnabled('shieldItem') ||
                 VersionManager.isFeatureEnabled('adSkipItem');
-            itemTray.style.display = hasAnyItem ? 'flex' : 'none';
+            (/** @type {any} */ (itemTray)).style.display = hasAnyItem ? 'flex' : 'none';
         }
     }
 
@@ -233,17 +257,18 @@ export default class UIManager {
             });
 
             const blockerZIndex = minModalZIndex - 1;
+            const blockerEl = (/** @type {any} */ (this.interactionBlocker));
 
-            this.interactionBlocker.className = 'interaction-blocker';
-            this.interactionBlocker.style.zIndex = blockerZIndex.toString();
+            blockerEl.className = 'interaction-blocker';
+            blockerEl.style.zIndex = blockerZIndex.toString();
 
             // Force styles to ensure it covers the container
-            this.interactionBlocker.style.position = 'absolute';
-            this.interactionBlocker.style.top = '0';
-            this.interactionBlocker.style.left = '0';
-            this.interactionBlocker.style.width = '100%';
-            this.interactionBlocker.style.height = '100%';
-            this.interactionBlocker.style.userSelect = 'none';
+            blockerEl.style.position = 'absolute';
+            blockerEl.style.top = '0';
+            blockerEl.style.left = '0';
+            blockerEl.style.width = '100%';
+            blockerEl.style.height = '100%';
+            blockerEl.style.userSelect = 'none';
 
             // Append to game-container to share stacking context with Popups
             const gameContainer = document.getElementById('game-container');

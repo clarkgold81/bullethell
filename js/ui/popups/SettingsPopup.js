@@ -4,6 +4,8 @@ import authManager from '../../services/AuthManager.js';
 import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
 import { soundManager } from '../../services/SoundManager.js';
 import { localization } from '../../config/Localization.js';
+import { eventBus } from '../../core/EventEmitter.js';
+import { EVENTS } from '../../config/Events.js';
 
 /**
  * 설정 팝업 클래스
@@ -31,10 +33,35 @@ export default class SettingsPopup {
         this.userIdDisplay = null;
         this.btnEditName = null;
         this.btnCopyUid = null;
+        
+        this._eventUnsubs = []; // 구독 해제 함수 보관
 
         this.createUserInfoSection();
         this.createLanguageSection();
         this.bindEvents();
+        this.initEventListeners();
+    }
+
+    /**
+     * 이벤트 버스 리스너 초기화
+     */
+    initEventListeners() {
+        // 이름 변경 이벤트 구독
+        this._eventUnsubs.push(
+            eventBus.on(EVENTS.USER.NAME_CHANGED, (data) => {
+                if (this.userNameDisplay) {
+                    this.userNameDisplay.textContent = data.name;
+                }
+            })
+        );
+    }
+
+    /**
+     * 컴포넌트 파기 시 이벤트 해제
+     */
+    destroy() {
+        this._eventUnsubs.forEach(unsub => unsub());
+        this._eventUnsubs = [];
     }
 
     /**

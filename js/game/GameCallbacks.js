@@ -31,8 +31,7 @@ export function createStartScreenCallbacks(game) {
             game.soundManager.playSFX('click');
             // 무적 모드에서는 실드를 소모하지 않도록 선택 해제
             if (game.shieldManager) {
-                game.shieldManager.deselect();
-                game.updateShieldUI();
+                game.shieldManager.setSelected(false);
             }
             game.startGame(true);
         },
@@ -55,7 +54,7 @@ export function createStartScreenCallbacks(game) {
                 game.soundManager.playSFX('click');
             }
 
-            game.updateShieldUI();
+            game.shieldManager.setSelected(game.isShieldSelected);
         },
 
         onZeroShieldTouch: () => {
@@ -106,12 +105,13 @@ export function createGameOverCallbacks(game) {
             game.adsManager.showBanner();
 
             // 홈으로 돌아올 때 실드가 있으면 자동 선택
-            if (game.shieldCount > 0) {
-                game.isShieldSelected = true;
-                game.updateShieldUI();
+            if (game.shieldManager.count > 0) {
+                game.shieldManager.setSelected(true);
             }
 
-            game.updateStartButtonStatus();
+            if (game.screens.start) {
+                game.screens.start.updateButtonStatus(game.localization);
+            }
 
             // 다음 게임을 위한 '실드' 광고 혹은 '일일보상' 광고를 미리 준비합니다.
             game.adsManager.updateContextualPreload('home');

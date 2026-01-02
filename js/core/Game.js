@@ -146,6 +146,8 @@ export default class Game {
     if (this.screens.start) {
       this.screens.start.updateButtonStatus(this.localization);
     }
+    
+    // 초기 실드 데이터 반영 (이벤트 발행을 통해 UI 업데이트)
     this.shieldManager.updateUI();
     this.hintManager.startCycle();
 
@@ -188,13 +190,6 @@ export default class Game {
           if (newName) {
              // 즉시 로컬 스토리지 업데이트 (UI 깜빡임 방지)
              localStorage.setItem('user_name', newName);
-
-             // 성공 시 리더보드가 열려있다면 이름 업데이트
-             if (this.uiManager.popupManager.leaderboardPopup) {
-               this.uiManager.popupManager.leaderboardPopup.updateCurrentUserName(
-                 newName
-               );
-             }
           }
           return newName;
         }
@@ -212,8 +207,8 @@ export default class Game {
       onLanguageChange: () => {
         // 언어 변경 시 즉시 반영되어야 하는 UI 업데이트
         this.screens.start.updateTitle(this.localization);
-        this.updateShieldUI();
-        this.updateStartButtonStatus();
+        this.screens.start.updateButtonStatus(this.localization);
+        this.shieldManager.updateUI(); // 이벤트를 통해 실드 UI 갱신
         this.updateModalLocalization();
 
         // 설정 팝업 내 언어 관련 UI 갱신
@@ -391,7 +386,6 @@ export default class Game {
     // 로그인 완료 후 실드 개수 동기화
     if (this.authManager.isLoggedIn) {
       await this.shieldManager.loadFromStorage();
-      this.updateShieldUI();
     }
 
     requestAnimationFrame(this.loop);
@@ -452,9 +446,8 @@ export default class Game {
       if (status && !status.alreadyClaimed && status.rewardCount > 0 && this.uiManager.popupManager.rankRewardPopup) {
         this.uiManager.popupManager.rankRewardPopup.show(status.rank, status.rewardCount);
 
-        // 실드 개수 갱신
+        // 실드 개수 갱신 (loadFromStorage 내부에서 updateUI 호출됨)
         await this.shieldManager.loadFromStorage();
-        this.updateShieldUI();
       } else {
         this.uiManager.setInteractionLocked(false);
       }
@@ -545,7 +538,6 @@ export default class Game {
 
     if (this.shieldManager.useIfSelected()) {
       this.player.isShieldActive = true;
-      this.shieldManager.updateUI();
     } else {
       this.player.isShieldActive = false;
     }
@@ -657,20 +649,6 @@ export default class Game {
    */
   loop(timestamp) {
     this.loopController.loop(timestamp);
-  }
-
-  /**
-   * 시작 버튼 상태 업데이트
-   */
-  updateStartButtonStatus() {
-    this.uiController.updateStartButtonStatus();
-  }
-
-  /**
-   * 실드 UI 갱신
-   */
-  updateShieldUI() {
-    this.uiController.updateShieldUI();
   }
 
   /**
