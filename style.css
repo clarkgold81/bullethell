@@ -1,0 +1,30 @@
+/* Cosmic 2025 Design System - Refactored Structure */
+/* Main Entry Point */
+
+/* 1. Base (Variables, Reset, Typography, Global Animations) */
+@import 'css/base/variables.css';
+@import 'css/base/animations.css';
+@import 'css/base/base.css';
+
+/* 2. Layout (Global Container, Layers) */
+@import 'css/layout/layout.css';
+
+/* 3. Components (Reusable UI Elements) */
+@import 'css/components/background.css';
+@import 'css/components/common.css';
+@import 'css/components/buttons.css';
+@import 'css/components/items.css';
+@import 'css/components/hud.css';
+@import 'css/components/modals.css';
+@import 'css/components/consent-popup.css';
+@import 'css/components/settings-popup.css';
+@import 'css/components/webview-popup.css';
+@import 'css/components/system-popup.css';
+@import 'css/components/loading.css';
+@import 'css/components/leaderboard.css';
+@import 'css/components/daily-reward.css';
+@import 'css/components/dev.css';
+
+/* 4. Pages (Screen-Specific Layouts) */
+@import 'css/pages/start.css';
+@import 'css/pages/game-over.css';

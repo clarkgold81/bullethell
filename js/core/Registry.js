@@ -1,0 +1,53 @@
+/**
+ * Registry.js
+ * 서비스 로케이터 패턴을 구현하여 모든 매니저와 서비스를 중앙 관리합니다.
+ * 의존성 주입(DI)을 용이하게 하고 Game.js의 생성자 비대화를 방지합니다.
+ */
+export class Registry {
+    constructor() {
+        this._services = new Map();
+    }
+
+    /**
+     * 서비스를 등록합니다.
+     * @param {string} name 
+     * @param {any} instance 
+     */
+    register(name, instance) {
+        if (this._services.has(name)) {
+            console.warn(`[Registry] 서비스 '${name}'가 이미 등록되어 있습니다. 덮어씁니다.`);
+        }
+        this._services.set(name, instance);
+        return instance;
+    }
+
+    /**
+     * 서비스를 가져옵니다.
+     * @param {string} name 
+     */
+    get(name) {
+        if (!this._services.has(name)) {
+            throw new Error(`[Registry] 서비스 '${name}'를 찾을 수 없습니다.`);
+        }
+        return this._services.get(name);
+    }
+
+    /**
+     * 서비스 존재 여부를 확인합니다.
+     * @param {string} name 
+     */
+    has(name) {
+        return this._services.has(name);
+    }
+
+    /**
+     * 모든 서비스를 삭제합니다 (테스트용)
+     */
+    clear() {
+        this._services.clear();
+    }
+}
+
+// 싱글톤 인스턴스 수출
+export const registry = new Registry();
+export default registry;
