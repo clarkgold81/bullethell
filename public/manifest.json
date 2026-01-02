@@ -1,0 +1,16 @@
+{
+    "short_name": "Flash Dodge",
+    "name": "Flash Dodge: Galactic Survival",
+    "icons": [
+        {
+            "src": "icon512.png",
+            "type": "image/png",
+            "sizes": "512x512"
+        }
+    ],
+    "start_url": ".",
+    "display": "standalone",
+    "theme_color": "#000000",
+    "background_color": "#000000",
+    "orientation": "portrait"
+}

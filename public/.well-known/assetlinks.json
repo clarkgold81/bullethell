@@ -1,0 +1,18 @@
+[
+    {
+        "relation": [
+            "delegate_permission/common.handle_all_urls",
+            "delegate_permission/common.get_login_creds"
+        ],
+        "target": {
+            "namespace": "android_app",
+            "package_name": "com.retrogamesstudio.flashdodge",
+            "sha256_cert_fingerprints": [
+                "F6:58:84:61:41:9C:5A:30:09:DC:C7:1E:3F:FA:FD:E2:BE:3D:CC:F2:05:EC:25:78:8C:FA:3A:66:7B:94",
+                "F6588461419C5A3009DCC71E3FFADE2BE3DCCF205EC25788CFA3A667B94CA56",
+                "42:D3:64:CA:50:A9:49:B9:26:99:28:B5:79:57:09:C0:FB:80:17:1D:B3:58:AE:4F:3E:9B:65:15:62:21",
+                "42:03:64:CA:50:A9:49:B9:26:99:28:B5:79:57:09:C0:FB:80:17:1D:B3:5B:AE:4F:3E:9B:65:15:62:21:BA:7D"
+            ]
+        }
+    }
+]

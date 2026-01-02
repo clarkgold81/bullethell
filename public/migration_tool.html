@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Migration Tool</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            padding: 20px;
+        }
+
+        .log {
+            background: #f0f0f0;
+            padding: 10px;
+            border: 1px solid #ccc;
+            height: 300px;
+            overflow-y: scroll;
+            white-space: pre-wrap;
+            margin-top: 10px;
+        }
+
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+        }
+
+        button:disabled {
+            background: #ccc;
+        }
+
+        .warning {
+            color: red;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>데이터 마이그레이션 도구</h1>
+    <p class="warning">주의: 이 작업은 'leaderboard' 컬렉션의 데이터를 'leaderboard_test'로 이동시킵니다.<br>
+        가장 최근에 생성된 <strong>3명의 유저</strong>를 제외한 모든 데이터가 이동됩니다.</p>
+
+    <button id="btn-start">마이그레이션 시작</button>
+
+    <div id="log" class="log">대기 중...</div>
+
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js';
+        import { getFirestore, collection, getDocs, doc, setDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js';
+
+        // 설정 (Step 233의 .env 내용을 기반으로 작성)
+        const firebaseConfig = {
+            apiKey: "AIzaSyDCzUocT39I8i7nttUMXR4opuPkTn966Qw",
+            authDomain: "flash-dodge.firebaseapp.com",
+            projectId: "flash-dodge",
+            storageBucket: "flash-dodge.firebasestorage.app",
+            messagingSenderId: "345071465392",
+            appId: "1:345071465392:web:c37ed62a4bead402e21c75",
+            measurementId: "G-GPK6Q5CQ8R"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        const btnStart = document.getElementById('btn-start');
+        const logDiv = document.getElementById('log');
+
+        function log(msg) {
+            logDiv.textContent += msg + '\n';
+            logDiv.scrollTop = logDiv.scrollHeight;
+            console.log(msg);
+        }
+
+        btnStart.addEventListener('click', async () => {
+            if (!confirm("정말로 시작하시겠습니까?\n프로덕션용 'leaderboard'의 데이터가 이동됩니다.")) return;
+
+            btnStart.disabled = true;
+            log('=== 마이그레이션 시작 ===');
+
+            try {
+                // 1. 모든 데이터 가져오기 (컬렉션이 작다고 가정)
+                const sourceRef = collection(db, 'leaderboard');
+                const snapshot = await getDocs(sourceRef);
+
+                if (snapshot.empty) {
+                    log('leaderboard 컬렉션이 비어있습니다.');
+                    return;
+                }
+
+                const docs = [];
+                snapshot.forEach(doc => {
+                    docs.push({ id: doc.id, data: doc.data() });
+                });
+
+                log(`총 ${docs.length}개의 문서 발견.`);
+
+                // 2. created_at 기준으로 내림차순 정렬 (최신이 위로)
+                docs.sort((a, b) => {
+                    const timeA = a.data.created_at ? a.data.created_at.seconds : 0;
+                    const timeB = b.data.created_at ? b.data.created_at.seconds : 0;
+                    return timeB - timeA;
+                });
+
+                // 3. 대상 분류
+                const keepDocs = docs.slice(0, 3);
+                const moveDocs = docs.slice(3);
+
+                log(`-----------`);
+                log(`[보존 대상: 최신 3명]`);
+                keepDocs.forEach((d, i) => log(`${i + 1}. ${d.data.player_name || d.id} (${new Date(d.data.created_at?.seconds * 1000).toLocaleString()})`));
+                log(`-----------`);
+                log(`[이동 대상: ${moveDocs.length}명]`);
+
+                if (moveDocs.length === 0) {
+                    log('이동할 데이터가 없습니다.');
+                    btnStart.disabled = false;
+                    return;
+                }
+
+                // 4. 이동 실행
+                let movedCount = 0;
+                for (const d of moveDocs) {
+                    const sourceId = d.id;
+                    const data = d.data;
+
+                    try {
+                        // A. 대상 컬렉션(leaderboard_test)에 쓰기
+                        await setDoc(doc(db, 'leaderboard_test', sourceId), data);
+
+                        // B. 원본 컬렉션(leaderboard)에서 삭제
+                        await deleteDoc(doc(db, 'leaderboard', sourceId));
+
+                        log(`[이동 완료] ${data.player_name || sourceId}`);
+                        movedCount++;
+                    } catch (err) {
+                        log(`[에러] ${sourceId} 이동 실패: ${err.message}`);
+                    }
+                }
+
+                log(`-----------`);
+                log(`작업 완료. 총 ${movedCount}개의 문서가 leaderboard_test로 이동되었습니다.`);
+
+            } catch (error) {
+                log(`치명적 오류 발생: ${error.message}`);
+                console.error(error);
+            } finally {
+                btnStart.disabled = false;
+            }
+        });
+    </script>
+</body>
+
+</html>

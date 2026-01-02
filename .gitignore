@@ -7,3 +7,6 @@ dist/
 android/
 game sounds/
 dev-dist/
+temp/
+docs/
+.idea/
