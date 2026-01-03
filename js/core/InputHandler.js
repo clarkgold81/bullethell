@@ -36,7 +36,13 @@ export default class InputHandler {
         });
 
         window.addEventListener('mousemove', (e) => {
-            if (!this.isDragging || this.getState() !== GameState.PLAYING) return;
+            const state = this.getState();
+            if (!this.isDragging || state !== GameState.PLAYING) {
+                if (this.isDragging && state === GameState.INTRO) {
+                    // console.log('[Input] Mouse move ignored during INTRO');
+                }
+                return;
+            }
 
             // Calculate screen delta
             const deltaX = (e.clientX - this.mouseStartX) * 1.5;
@@ -45,32 +51,57 @@ export default class InputHandler {
             this.updatePlayerTarget(this.mousePlayerStartX, this.mousePlayerStartY, deltaX, deltaY);
         });
 
-        window.addEventListener('mouseup', () => { this.isDragging = false; });
-        window.addEventListener('mouseleave', () => { this.isDragging = false; });
+        window.addEventListener('mouseup', () => {
+            this.isDragging = false;
+        });
+        window.addEventListener('mouseleave', () => {
+            this.isDragging = false;
+        });
 
         // Touch Events
-        this.canvas.addEventListener('touchstart', (e) => {
-            const state = this.getState();
-            if (state !== GameState.PLAYING && state !== GameState.INTRO) return;
-            e.preventDefault(); // Prevent scrolling
-            const touch = e.touches[0];
-            this.touchStartX = touch.clientX;
-            this.touchStartY = touch.clientY;
-            this.touchPlayerStartX = this.player.targetX;
-            this.touchPlayerStartY = this.player.targetY;
-        }, { passive: false });
+        this.canvas.addEventListener(
+            'touchstart',
+            (e) => {
+                const state = this.getState();
+                if (state !== GameState.PLAYING && state !== GameState.INTRO) return;
+                e.preventDefault(); // Prevent scrolling
+                const touch = e.touches[0];
+                this.touchStartX = touch.clientX;
+                this.touchStartY = touch.clientY;
+                this.touchPlayerStartX = this.player.targetX;
+                this.touchPlayerStartY = this.player.targetY;
+            },
+            { passive: false }
+        );
 
-        this.canvas.addEventListener('touchmove', (e) => {
-            if (this.getState() !== GameState.PLAYING) return;
-            e.preventDefault();
-            const touch = e.touches[0];
+        this.canvas.addEventListener(
+            'touchmove',
+            (e) => {
+                const state = this.getState();
+                if (state !== GameState.PLAYING) {
+                    if (state === GameState.INTRO) {
+                        console.warn(
+                            '[Input] Touch move ignored during INTRO. Wait for animation to finish.'
+                        );
+                    }
+                    return;
+                }
+                e.preventDefault();
+                const touch = e.touches[0];
 
-            // Calculate screen delta
-            const deltaX = (touch.clientX - this.touchStartX) * 1.5;
-            const deltaY = (touch.clientY - this.touchStartY) * 1.5;
+                // Calculate screen delta
+                const deltaX = (touch.clientX - this.touchStartX) * 1.5;
+                const deltaY = (touch.clientY - this.touchStartY) * 1.5;
 
-            this.updatePlayerTarget(this.touchPlayerStartX, this.touchPlayerStartY, deltaX, deltaY);
-        }, { passive: false });
+                this.updatePlayerTarget(
+                    this.touchPlayerStartX,
+                    this.touchPlayerStartY,
+                    deltaX,
+                    deltaY
+                );
+            },
+            { passive: false }
+        );
     }
 
     resetPlayerAnchor() {

@@ -233,6 +233,19 @@ export default class RankRewardPopup extends BaseComponent {
     }
 
     async claimReward() {
+        // [Test Mode] 테스트 중이면 로컬에서 즉시 지급 처리
+        if (this.isTestMode) {
+            const game = this.popupManager.game;
+            if (game && game.shieldManager) {
+                game.shieldManager.addShields(this.testRewardCount);
+            }
+            if (soundManager) soundManager.playSFX('score_count');
+            setTimeout(() => {
+                this.hide();
+            }, 500);
+            return;
+        }
+
         const userId = authManager.getUserId();
         if (!userId) return;
 
@@ -249,9 +262,7 @@ export default class RankRewardPopup extends BaseComponent {
                 this.hide();
             }, 500);
         } else {
-            if (!this.isTestMode) {
-                this.hide();
-            }
+            this.hide();
         }
     }
 

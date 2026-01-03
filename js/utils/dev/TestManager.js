@@ -3,6 +3,7 @@ import { GameScenarioTest } from './GameScenarioTest.js';
 import { SupabaseApiTest } from './SupabaseApiTest.js';
 import { PopupScenarioTest } from './PopupScenarioTest.js';
 import CONFIG from '../../config/Config.js';
+import authManager from '../../services/AuthManager.js';
 
 /**
  * TestManager
@@ -13,7 +14,7 @@ export default class TestManager {
     /** @param {Game} game */
     constructor(game) {
         this.game = game;
-        
+
         // 서브 테스트 모듈 초기화
         this.gameScenario = new GameScenarioTest(this.game);
         this.supabaseApi = new SupabaseApiTest(this);
@@ -83,14 +84,15 @@ export default class TestManager {
             runLeaderboard: () => this.popupScenario.runLeaderboardScenario(),
             runSystem: () => this.popupScenario.runSystemPopupScenario(),
             runSettings: () => this.popupScenario.runSettingsScenario(),
-            
+
             // 서버 관련
             runDB: () => this.supabaseApi.runFullTest(),
             runSupabaseFull: () => this.supabaseApi.runFullTest(),
-            
+            runNewUser: () => this.runNewUserTest(),
+
             // 시나리오 관련
             runFullScenario: () => this.gameScenario.run(),
-            
+
             // 전체 실행
             runAll: () => this.runAllTests()
         };
@@ -108,7 +110,7 @@ export default class TestManager {
             await this.popupScenario.runSystemPopupScenario();
             await this.popupScenario.runSettingsScenario();
             await this.popupScenario.runLeaderboardScenario();
-            
+
             // 3. 전체 게임 흐름 검증
             await this.gameScenario.run();
 
@@ -118,8 +120,26 @@ export default class TestManager {
         }
     }
 
+    /**
+     * 신규 유저 시뮬레이션
+     * 로컬 스토리지 초기화 및 계정 삭제 후 리로드
+     */
+    async runNewUserTest() {
+        this.report('🧹 신규 유저 테스트 시작: 데이터 초기화...', '#ff7043');
+        try {
+            // 1. 로컬 스토리지 클리어
+            localStorage.clear();
+
+            // 2. 계정 삭제 (이 과정에서 리로드됨)
+            await authManager.deleteAccount();
+        } catch (e) {
+            this.report(`❌ 초기화 실패: ${e.message}`, '#ef5350');
+            console.error(e);
+        }
+    }
+
     wait(ms) {
-        return new Promise(resolve => setTimeout(resolve, ms));
+        return new Promise((resolve) => setTimeout(resolve, ms));
     }
 
     // Debug UI: floating button with dropdown to open popups
@@ -155,10 +175,11 @@ export default class TestManager {
             { key: 'rank', label: 'RankReward' },
             { key: 'consent', label: 'Consent' },
             { key: 'system', label: 'System Alert' },
-            { key: 'webview', label: 'WebView (Privacy)' }
+            { key: 'webview', label: 'WebView (Privacy)' },
+            { key: 'newuser', label: '★ New User Test' }
         ];
 
-        items.forEach(it => {
+        items.forEach((it) => {
             const el = document.createElement('div');
             el.className = 'dbg-item';
             el.textContent = it.label;
@@ -190,7 +211,9 @@ export default class TestManager {
         container.appendChild(list);
         document.body.appendChild(container);
 
-        document.addEventListener('click', () => { list.style.display = 'none'; });
+        document.addEventListener('click', () => {
+            list.style.display = 'none';
+        });
     }
 
     async openPopupByKey(key) {
@@ -211,22 +234,28 @@ export default class TestManager {
                 break;
             case 'leaderboard':
                 if (pm.leaderboardPopup) pm.leaderboardPopup.show(this.game);
-                else pm.systemPopup && pm.systemPopup.showAlert('Leaderboard 팝업을 찾을 수 없습니다.');
+                else
+                    pm.systemPopup &&
+                        pm.systemPopup.showAlert('Leaderboard 팝업을 찾을 수 없습니다.');
                 break;
             case 'daily':
-                if (pm.dailyRewardPopup && pm.dailyRewardPopup.show) await pm.dailyRewardPopup.show(true, true);
-                else pm.systemPopup && pm.systemPopup.showAlert('DailyReward 팝업이 아직 초기화되지 않았습니다.');
+                if (pm.dailyRewardPopup && pm.dailyRewardPopup.show)
+                    await pm.dailyRewardPopup.show(true, true);
+                else
+                    pm.systemPopup &&
+                        pm.systemPopup.showAlert('DailyReward 팝업이 아직 초기화되지 않았습니다.');
                 break;
             case 'rank':
-                if (pm.rankRewardPopup && pm.rankRewardPopup.show) pm.rankRewardPopup.show(1,3);
+                if (pm.rankRewardPopup && pm.rankRewardPopup.show) pm.rankRewardPopup.show(1, 3);
                 else {
                     try {
                         const mod = await import('../../ui/popups/RankRewardPopup.js');
                         const RankRewardPopupClass = mod.default;
                         pm.rankRewardPopup = new RankRewardPopupClass(pm);
-                        pm.rankRewardPopup.show(1,3);
+                        pm.rankRewardPopup.show(1, 3);
                     } catch (e) {
-                        pm.systemPopup && pm.systemPopup.showAlert('RankReward 팝업을 생성할 수 없습니다.');
+                        pm.systemPopup &&
+                            pm.systemPopup.showAlert('RankReward 팝업을 생성할 수 없습니다.');
                     }
                 }
                 break;
@@ -238,7 +267,16 @@ export default class TestManager {
                 pm.systemPopup && pm.systemPopup.showAlert('System 팝업 테스트 메시지', '테스트');
                 break;
             case 'webview':
-                if (pm.webViewPopup && pm.webViewPopup.show) pm.webViewPopup.show('privacy_en.html', 'Privacy Policy');
+                if (pm.webViewPopup && pm.webViewPopup.show)
+                    pm.webViewPopup.show('privacy_en.html', 'Privacy Policy');
+                break;
+            case 'newuser':
+                const confirm = window.confirm(
+                    '정말 실행하시겠습니까?\n모든 데이터가 초기화되고 계정이 삭제됩니다.'
+                );
+                if (confirm) {
+                    this.runNewUserTest();
+                }
                 break;
             default:
                 break;

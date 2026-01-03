@@ -57,9 +57,9 @@ export class LogManager {
         if (userIds.length > 0) {
             const { data: users } = await this.client
                 .from('user_profiles')
-                .select('id, player_name')
+                .select('id, player_name, platform')
                 .in('id', userIds);
-            users?.forEach((u) => (userMap[u.id] = u.player_name));
+            users?.forEach((u) => (userMap[u.id] = { name: u.player_name, platform: u.platform }));
         }
 
         const tbody = document.querySelector('#logs-table tbody');
@@ -75,7 +75,14 @@ export class LogManager {
         data.forEach((log) => {
             const time = new Date(log.created_at).toLocaleString();
             const payloadHtml = this.formatPayload(log.payload);
-            const name = userMap[log.user_id] || log.user_id.slice(0, 6);
+            const userInfo = userMap[log.user_id] || {
+                name: log.user_id.slice(0, 6),
+                platform: 'UNKNOWN'
+            };
+            const platformBadge =
+                userInfo.platform === 'GOOGLE'
+                    ? '<span class="env-badge prod">GOOGLE</span>'
+                    : `<span class="env-badge dev">${userInfo.platform || 'TOSS'}</span>`;
 
             const tr = document.createElement('tr');
             tr.innerHTML = `
@@ -84,8 +91,9 @@ export class LogManager {
                     log.client_version || '-'
                 }</span></td>
                 <td><span class="log-type ${log.event_category}">${log.event_category}</span></td>
+                <td>${platformBadge}</td>
                 <td>${log.event_type}</td>
-                <td><span title="${log.user_id}">${name}</span></td>
+                <td><span title="${log.user_id}">${userInfo.name}</span></td>
                 <td>${payloadHtml}</td>
                 <td>
                     <button class="icon-btn delete-btn" onclick="/** @type {any} */ (window).adminAction('deleteLog', '${
@@ -269,14 +277,21 @@ export class LogManager {
         if (userIds.length > 0) {
             const { data: users } = await this.client
                 .from('user_profiles')
-                .select('id, player_name')
+                .select('id, player_name, platform')
                 .in('id', userIds);
-            users?.forEach((u) => (userMap[u.id] = u.player_name));
+            users?.forEach((u) => (userMap[u.id] = { name: u.player_name, platform: u.platform }));
         }
 
         data.forEach((log) => {
             const time = new Date(log.created_at).toLocaleString();
-            const name = userMap[log.user_id] || log.user_id.slice(0, 6);
+            const userInfo = userMap[log.user_id] || {
+                name: log.user_id.slice(0, 6),
+                platform: 'UNKNOWN'
+            };
+            const platformBadge =
+                userInfo.platform === 'GOOGLE'
+                    ? '<span class="env-badge prod">GOOGLE</span>'
+                    : `<span class="env-badge dev">${userInfo.platform || 'TOSS'}</span>`;
             const errMsg = log.payload?.error_message || '-';
             const stack =
                 log.payload?.stack_trace || (log.payload ? JSON.stringify(log.payload) : '-');
@@ -294,9 +309,10 @@ export class LogManager {
                 <td><span style="color:#00f2ff; font-family:'JetBrains Mono'; font-size:0.85rem;">v${
                     log.client_version || '-'
                 }</span></td>
+                <td>${platformBadge}</td>
                 <td style="color:#ff3333; font-weight:bold;">${log.event_type}</td>
                 <td style="max-width:300px; overflow:hidden; text-overflow:ellipsis;">${errMsg}</td>
-                <td><span title="${log.user_id}">${name}</span></td>
+                <td><span title="${log.user_id}">${userInfo.name}</span></td>
                 <td style="max-width:400px; overflow:hidden; text-overflow:ellipsis; color:#888; font-family:monospace; font-size:0.8rem;">${stack}</td>
                 <td>
                     <button class="icon-btn delete-btn" onclick="/** @type {any} */ (window).adminAction('deleteLog', '${

@@ -56,7 +56,7 @@ export default class UIManager {
                 const funcInsets = getSafeAreaInsets();
                 insets = funcInsets;
             } catch (err) {}
-            if (!insets) throw new Error("No insets returned");
+            if (!insets) throw new Error('No insets returned');
         } catch (e) {
             insets = getLocalSafeAreaInsets();
         }
@@ -70,7 +70,7 @@ export default class UIManager {
 
         const startScreen = document.getElementById('start-screen');
         if (startScreen) {
-            const ssEl = (/** @type {any} */ (startScreen));
+            const ssEl = /** @type {any} */ (startScreen);
             if (safeAreaTop > 0) {
                 ssEl.style.top = '0px';
                 ssEl.style.height = '100%';
@@ -85,7 +85,7 @@ export default class UIManager {
         }
 
         if (this.hud.element) {
-            const hudEl = (/** @type {any} */ (this.hud.element));
+            const hudEl = /** @type {any} */ (this.hud.element);
             hudEl.style.top = '';
             if (safeAreaTop > 0) {
                 const hudBaseOffset = parseInt(getComputedStyle(hudEl).top) || 20;
@@ -94,10 +94,10 @@ export default class UIManager {
         }
 
         const startTitle = document.querySelector('.start-main-content h1');
-        if (startTitle) (/** @type {any} */ (startTitle)).style.marginTop = '';
+        if (startTitle) /** @type {any} */ (startTitle).style.marginTop = '';
 
         const brandGroup = document.querySelector('.studio-brand-group');
-        if (brandGroup) (/** @type {any} */ (brandGroup)).style.bottom = '';
+        if (brandGroup) /** @type {any} */ (brandGroup).style.bottom = '';
     }
 
     destroy() {
@@ -108,7 +108,7 @@ export default class UIManager {
             this.perfMonitor.destroy();
         }
         if (this._eventUnsubs) {
-            this._eventUnsubs.forEach(unsub => unsub());
+            this._eventUnsubs.forEach((unsub) => unsub());
             this._eventUnsubs = [];
         }
     }
@@ -129,7 +129,11 @@ export default class UIManager {
         this.perfMonitor.setVisible(isDev);
         const btnGod = document.getElementById('btn-god-mode');
         if (btnGod) {
-            (/** @type {any} */ (btnGod)).style.setProperty('display', isDev ? 'block' : 'none', 'important');
+            /** @type {any} */ (btnGod).style.setProperty(
+                'display',
+                isDev ? 'block' : 'none',
+                'important'
+            );
         }
         const btnDevToggle = document.getElementById('btn-dev-mode-toggle');
         if (btnDevToggle) {
@@ -145,17 +149,20 @@ export default class UIManager {
         const shieldSlot = document.getElementById('shield-slot');
         if (shieldSlot) {
             const isEnabled = VersionManager.isFeatureEnabled('shieldItem');
-            (/** @type {any} */ (shieldSlot)).style.display = isEnabled ? 'block' : 'none';
+            /** @type {any} */ (shieldSlot).style.display = isEnabled ? 'block' : 'none';
         }
         const itemTray = document.querySelector('.item-tray');
         if (itemTray) {
-            const hasAnyItem = VersionManager.isFeatureEnabled('shieldItem') ||
+            const hasAnyItem =
+                VersionManager.isFeatureEnabled('shieldItem') ||
                 VersionManager.isFeatureEnabled('adSkipItem');
-            (/** @type {any} */ (itemTray)).style.display = hasAnyItem ? 'flex' : 'none';
+            /** @type {any} */ (itemTray).style.display = hasAnyItem ? 'flex' : 'none';
         }
     }
 
     setInteractionLocked(locked) {
+        console.log('[UIManager] Setting interaction locked:', locked);
+
         if (locked) {
             document.body.classList.add('interact-lock');
             if (!this.interactionBlocker) {
@@ -173,17 +180,11 @@ export default class UIManager {
                 this.interactionBlocker.addEventListener('mousedown', blockEvent, true);
             }
 
-            const modals = document.querySelectorAll('.modal-overlay:not(.hidden)');
-            let minModalZIndex = 10000;
-            modals.forEach(modal => {
-                const zIndex = parseInt(window.getComputedStyle(modal).zIndex) || 10000;
-                if (zIndex < minModalZIndex) {
-                    minModalZIndex = zIndex;
-                }
-            });
+            // 복잡한 Z-Index 계산 대신, 모달(1000+)보다 확실히 낮은 값으로 고정
+            // 게임 UI 레이어보다는 높아야 함.
+            const blockerZIndex = 998;
 
-            const blockerZIndex = minModalZIndex - 1;
-            const blockerEl = (/** @type {any} */ (this.interactionBlocker));
+            const blockerEl = /** @type {any} */ (this.interactionBlocker);
             blockerEl.className = 'interaction-blocker';
             blockerEl.style.zIndex = blockerZIndex.toString();
             blockerEl.style.position = 'absolute';
@@ -192,6 +193,8 @@ export default class UIManager {
             blockerEl.style.width = '100%';
             blockerEl.style.height = '100%';
             blockerEl.style.userSelect = 'none';
+            // 터치/클릭 이벤트를 확실히 차단하기 위해 pointer-events 설정은 유지하되,
+            // 팝업이 이 위에 올라오면 팝업은 클릭 가능함.
 
             const gameContainer = document.getElementById('game-container');
             if (gameContainer) {

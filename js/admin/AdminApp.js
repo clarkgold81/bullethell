@@ -7,14 +7,12 @@ import { LogManager } from './LogManager.js';
 import { AuditManager } from './AuditManager.js';
 
 // --- CONFIG ---
-const PROJECTS = CONFIG.admin.projects;
 
 // --- CORE APP ---
 class AdminApp {
     constructor() {
         // App State
         this.state = {
-            currentProjectId: import.meta.env.VITE_PLATFORM === 'TOSS' ? 'toss' : 'google',
             client: null,
             currentUser: null,
             users: [],
@@ -48,16 +46,10 @@ class AdminApp {
     }
 
     async init() {
-        console.log(`> Admin System Booting (${this.state.currentProjectId})...`);
-
-        // UI 기본 설정
-        const projectSwitch = /** @type {HTMLSelectElement} */ (
-            document.getElementById('project-switch')
-        );
-        if (projectSwitch) projectSwitch.value = this.state.currentProjectId;
+        console.log('> Admin System Booting...');
 
         // 1. Supabase Init
-        this.initClient(this.state.currentProjectId);
+        this.initClient();
 
         // 2. Load HTML Templates
         await this.loadTemplates();
@@ -239,24 +231,14 @@ class AdminApp {
             if (action === 'viewError') this.logs.viewErrorDetail(id);
             if (action === 'deleteLog') this.logs.deleteLog(id);
         };
-
-        // Project Switcher
-        document.getElementById('project-switch')?.addEventListener('change', (e) => {
-            const projectId = /** @type {HTMLSelectElement} */ (e.target).value;
-            this.switchProject(projectId);
-        });
     }
 
-    initClient(projectId) {
-        const config = PROJECTS[projectId];
-        if (!config) return;
-
+    initClient() {
         try {
-            this.state.client = createClient(config.url, config.key);
-            this.state.currentProjectId = projectId;
+            this.state.client = createClient(CONFIG.supabase.url, CONFIG.supabase.anonKey);
         } catch (e) {
             console.error('Supabase Init Error:', e);
-            alert(`${config.name} 프로젝트 초기화에 실패했습니다.`);
+            alert(`프로젝트 초기화에 실패했습니다.`);
         }
     }
 
@@ -298,32 +280,6 @@ class AdminApp {
                 th.classList.add(direction);
             }
         });
-    }
-
-    async switchProject(projectId) {
-        if (this.state.currentProjectId === projectId) return;
-
-        console.log(`> Switching to project: ${projectId}`);
-        document.getElementById('loading-overlay').classList.remove('hidden');
-
-        // 클라이언트 재초기화
-        this.initClient(projectId);
-
-        // 하위 매니저들의 클라이언트 업데이트
-        this.dashboard.client = this.state.client;
-        this.users.client = this.state.client;
-        this.logs.client = this.state.client;
-        this.audit.client = this.state.client;
-
-        // 권한 다시 체크 (다른 프로젝트이므로 세션이 없을 수 있음)
-        await this.checkAuth();
-
-        // 탭 로딩
-        if (this.state.currentUser) {
-            this.switchTab(this.state.currentTab);
-        }
-
-        document.getElementById('loading-overlay').classList.add('hidden');
     }
 
     showToast(message, type = 'success') {

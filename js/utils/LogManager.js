@@ -86,18 +86,13 @@ export default class LogManager {
                 }
             }
 
-            // 플랫폼 정보 (env 컬럼에 저장)
-            // .env 파일의 VITE_PLATFORM 값 사용 (GOOGLE, TOSS 등)
-            const platform = import.meta.env.VITE_PLATFORM || 'WEB';
-
             await supabaseManager.supabase.from('game_logs').insert({
                 user_id: user.uid,
                 event_category: category,
                 event_type: type,
                 payload: { ...payload, session_id: this.sessionId }, // session_id 자동 주입
                 client_version: CONFIG.version, // CONFIG.version과 동기화
-                env: platform, // Prod/Dev가 아니라 플랫폼 정보 저장 (GOOGLE/TOSS)
-                expires_at: expiresAt,
+                expires_at: expiresAt
             });
         } catch (e) {
             console.warn('[LogManager] Failed to send log:', e);
@@ -146,7 +141,7 @@ export default class LogManager {
         await this.log('SYSTEM', type, {
             error_message: msg,
             stack_trace: stack,
-            ...extra,
+            ...extra
         });
     }
 }

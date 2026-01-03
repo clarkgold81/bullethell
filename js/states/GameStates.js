@@ -19,7 +19,7 @@ export class StartState extends BaseState {
         this.game.screens.gameover.hide();
         this.game.screens.start.show();
         this.game.adsManager.showBanner();
-        
+
         // 리더보드 등에서 돌아올 때 상호작용 잠금 해제 안전장치
         this.game.uiManager.setInteractionLocked(false);
     }
@@ -41,14 +41,14 @@ export class StartState extends BaseState {
 export class IntroState extends BaseState {
     onEnter(data = { invincible: false }) {
         const { invincible = false } = data;
-        
+
         console.log('[IntroState] Initializing game setup');
-        
+
         // 광고 및 분석
         this.game.adsManager.hideBanner();
         this.game.adsManager.updateContextualPreload('game_start');
         AnalyticsManager.logGameStart(this.game.isShieldActive);
-        
+
         this.game.playCount++;
 
         // 사운드 페이드아웃 및 시작음
@@ -84,7 +84,7 @@ export class IntroState extends BaseState {
         this.game.introStartY = startY;
 
         this.game.player.setInvincible(invincible);
-        
+
         // 매니저들 리셋
         this.game.bulletManager.reset();
         this.game.bulletSpawner.reset();
@@ -129,14 +129,18 @@ export class IntroState extends BaseState {
         this.game.player.targetY = this.game.player.y;
 
         if (progress >= 1) {
+            console.log('[IntroState] Animation complete. Switching to PLAYING.');
             this.game.stateManager.changeState(GameState.PLAYING);
         }
     }
 
     draw(ctx) {
-        const progress = Math.min((performance.now() - this.game.introStartTime) / CONFIG.gameplay.introDuration, 1);
+        const progress = Math.min(
+            (performance.now() - this.game.introStartTime) / CONFIG.gameplay.introDuration,
+            1
+        );
         const ease = 1 - Math.pow(1 - progress, 3);
-        const scale = 2.0 - (1.0 * ease);
+        const scale = 2.0 - 1.0 * ease;
         this.game.player.draw(ctx, scale);
     }
 }
@@ -146,11 +150,12 @@ export class IntroState extends BaseState {
  */
 export class PlayingState extends BaseState {
     onEnter() {
+        console.log('[PlayingState] Game started! Input fully enabled.');
         if (!this.game.hasRevived) {
             this.game.startTime = performance.now();
         }
         this.game.inputHandler.resetPlayerAnchor();
-        
+
         // BGM 재생 연출 (인트로 직후)
         setTimeout(() => {
             if (this.game.state === GameState.PLAYING) {
@@ -171,24 +176,33 @@ export class PlayingState extends BaseState {
         }
 
         this.game.bulletSpawner.update(dt, elapsed, this.game.player);
-        this.game.bulletManager.update(dt, this.game.player, () => {
-            if (this.game.player.isShieldActive) {
-                this.game.player.isShieldActive = false;
-                this.game.player.setInvincible(true, 1500);
-                this.game.soundManager.playSFX('revive');
-                hapticManager.medium();
-                this.game.effectManager.createExplosion(this.game.player.x, this.game.player.y, CONFIG.colors.god);
-                return;
-            }
-            if (this.game.player.isInvincible) return;
+        this.game.bulletManager.update(
+            dt,
+            this.game.player,
+            () => {
+                if (this.game.player.isShieldActive) {
+                    this.game.player.isShieldActive = false;
+                    this.game.player.setInvincible(true, 1500);
+                    this.game.soundManager.playSFX('revive');
+                    hapticManager.medium();
+                    this.game.effectManager.createExplosion(
+                        this.game.player.x,
+                        this.game.player.y,
+                        CONFIG.colors.god
+                    );
+                    return;
+                }
+                if (this.game.player.isInvincible) return;
 
-            // 충돌 발생 -> 게임 오버 상태로 전환
-            this.game.stateManager.changeState(GameState.GAME_OVER);
-        }, timeScale);
+                // 충돌 발생 -> 게임 오버 상태로 전환
+                this.game.stateManager.changeState(GameState.GAME_OVER);
+            },
+            timeScale
+        );
 
         const roundedTime = Math.floor(elapsed * 100) / 100;
         const score = Math.floor(roundedTime * CONFIG.gameplay.scoreMultiplier);
-        
+
         if (this.game.score !== score) {
             this.game.score = score;
             eventBus.emit(EVENTS.GAME.SCORE_UPDATED, {
@@ -209,7 +223,7 @@ export class PlayingState extends BaseState {
 export class GameOverState extends BaseState {
     onEnter() {
         console.log('[GameOverState] Processing game over');
-        
+
         this.game.uiManager.setGameUI(false);
         this.game.deathTime = performance.now();
 
@@ -239,7 +253,11 @@ export class GameOverState extends BaseState {
         const finalElapsed = (this.game.deathTime - this.game.startTime) / 1000;
         this.game.score = Math.round(finalElapsed * CONFIG.gameplay.scoreMultiplier);
 
-        AnalyticsManager.logGameOver(this.game.score, finalElapsed, this.game.player.isShieldActive);
+        AnalyticsManager.logGameOver(
+            this.game.score,
+            finalElapsed,
+            this.game.player.isShieldActive
+        );
         this.game.uiManager.updateTime(finalElapsed);
     }
 

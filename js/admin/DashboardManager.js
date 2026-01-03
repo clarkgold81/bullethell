@@ -33,9 +33,19 @@ export class DashboardManager {
         }
 
         try {
+            // 0. Fetch User Platform Map (Whole)
+            const { data: profiles } = await this.client
+                .from('user_profiles')
+                .select('id, platform');
+            const platformMap = {};
+            const platformCounts = { GOOGLE: 0, TOSS: 0 };
+            profiles?.forEach((p) => {
+                platformMap[p.id] = p.platform || 'TOSS';
+                platformCounts[platformMap[p.id]]++;
+            });
+
             // 1. Basic Counts (Total)
-            const [userCountRes, playCountRes, adCountRes] = await Promise.all([
-                this.client.from('user_profiles').select('*', { count: 'exact', head: true }),
+            const [playCountRes, adCountRes] = await Promise.all([
                 this.client
                     .from('game_logs')
                     .select('*', { count: 'exact', head: true })
@@ -48,10 +58,10 @@ export class DashboardManager {
                     .eq('event_category', 'ECONOMY')
                     .ilike('event_type', '%AD%')
                     .gte('created_at', startDate)
-                    .lte('created_at', endDate),
+                    .lte('created_at', endDate)
             ]);
 
-            const userCount = userCountRes.count;
+            const userCount = profiles?.length || 0;
             const playCount = playCountRes.count;
             const adCount = adCountRes.count;
 
@@ -64,8 +74,14 @@ export class DashboardManager {
                 .order('created_at', { ascending: true })
                 .limit(5000);
 
-            // 3. Process DAU & Today Data
+            // 3. Process DAU & Platform Breakdown
             const dailyActiveMap = {};
+            const platformStats = {
+                DAU: { GOOGLE: 0, TOSS: 0, TOTAL: 0 },
+                PLAYS: { GOOGLE: 0, TOSS: 0 },
+                ADS: { GOOGLE: 0, TOSS: 0 },
+                ERRORS: { GOOGLE: 0, TOSS: 0 }
+            };
             const dates = [];
             const todayStr = new Date().toISOString().split('T')[0];
 
@@ -80,11 +96,33 @@ export class DashboardManager {
 
             logs?.forEach((log) => {
                 const d = log.created_at.split('T')[0];
+                const p = platformMap[log.user_id] || 'TOSS';
+
                 if (dailyActiveMap[d]) dailyActiveMap[d].add(log.user_id);
+
+                // 오늘(투데이) 활성 유저 플랫폼 통계
+                if (d === todayStr) {
+                    // 세트 기반이므로 여기서 직접 카운트하면 중복됨. 아래에서 Set 순회하며 계산.
+                }
+
+                // 플레이/광고/에러 플랫폼 통계
+                if (log.event_type === 'GAME_START') platformStats.PLAYS[p]++;
+                if (log.event_category === 'ECONOMY' && log.event_type.includes('AD'))
+                    platformStats.ADS[p]++;
+                if (log.event_category === 'SYSTEM') platformStats.ERRORS[p]++;
             });
 
+            // 오늘 DAU 플랫폼 분해
+            if (dailyActiveMap[todayStr]) {
+                dailyActiveMap[todayStr].forEach((userId) => {
+                    const p = platformMap[userId] || 'TOSS';
+                    platformStats.DAU[p]++;
+                });
+                platformStats.DAU.TOTAL = dailyActiveMap[todayStr].size;
+            }
+
             const dauData = dates.map((d) => dailyActiveMap[d].size);
-            const todayDau = dailyActiveMap[todayStr] ? dailyActiveMap[todayStr].size : 0;
+            const todayDau = platformStats.DAU.TOTAL;
 
             // 4. Calculate Derived Stats
             const adsPerUser = todayDau > 0 ? (adCount / todayDau).toFixed(2) : '0.00';
@@ -93,27 +131,34 @@ export class DashboardManager {
             document.getElementById('stat-total-users').innerText = (
                 userCount || 0
             ).toLocaleString();
+            document.querySelector(
+                '#stat-total-users + .sub-text'
+            ).innerHTML = `G: ${platformCounts.GOOGLE.toLocaleString()} | T: ${platformCounts.TOSS.toLocaleString()}`;
+
             document.getElementById('stat-total-plays').innerText = (
                 playCount || 0
             ).toLocaleString();
+            document.querySelector(
+                '#stat-total-plays + .sub-text'
+            ).innerHTML = `G: ${platformStats.PLAYS.GOOGLE.toLocaleString()} | T: ${platformStats.PLAYS.TOSS.toLocaleString()}`;
+
             document.getElementById('stat-revenue').innerText = (adCount || 0).toLocaleString();
-            document.getElementById('stat-avg-ads').innerText = adsPerUser;
+            document.querySelector(
+                '#stat-revenue + .sub-text'
+            ).innerHTML = `G: ${platformStats.ADS.GOOGLE.toLocaleString()} | T: ${platformStats.ADS.TOSS.toLocaleString()}`;
+
             document.getElementById('stat-dau').innerText = todayDau.toLocaleString();
+            document.querySelector(
+                '#stat-dau + .sub-text'
+            ).innerHTML = `오늘 - G: ${platformStats.DAU.GOOGLE.toLocaleString()} | T: ${platformStats.DAU.TOSS.toLocaleString()}`;
 
-            // 6. System Events & Score Dist
-            const [sysEventRes, scoreRes] = await Promise.all([
-                this.client
-                    .from('game_logs')
-                    .select('*', { count: 'exact', head: true })
-                    .eq('event_category', 'SYSTEM')
-                    .gte('created_at', startDate)
-                    .lte('created_at', endDate),
-                this.client.from('user_stats').select('score').gt('score', 0).limit(1000),
-            ]);
-
+            document.getElementById('stat-avg-ads').innerText = adsPerUser;
             document.getElementById('stat-errors').innerText = (
-                sysEventRes.count || 0
+                platformStats.ERRORS.GOOGLE + platformStats.ERRORS.TOSS || 0
             ).toLocaleString();
+            document.querySelector(
+                '#stat-errors + .sub-text'
+            ).innerHTML = `G: ${platformStats.ERRORS.GOOGLE.toLocaleString()} | T: ${platformStats.ERRORS.TOSS.toLocaleString()}`;
 
             // 4. Score Distribution (Latest Snapshot)
             const { data: scoreStats } = await this.client
@@ -149,9 +194,9 @@ export class DashboardManager {
                         borderColor: '#00f2ff',
                         backgroundColor: 'rgba(0, 242, 255, 0.1)',
                         tension: 0.4,
-                        fill: true,
-                    },
-                ],
+                        fill: true
+                    }
+                ]
             },
             options: {
                 responsive: true,
@@ -161,10 +206,10 @@ export class DashboardManager {
                     x: { grid: { color: 'rgba(255,255,255,0.1)' }, ticks: { color: '#888' } },
                     y: {
                         grid: { color: 'rgba(255,255,255,0.1)' },
-                        ticks: { color: '#888', beginAtZero: true, precision: 0 },
-                    },
-                },
-            },
+                        ticks: { color: '#888', beginAtZero: true, precision: 0 }
+                    }
+                }
+            }
         });
     }
 
@@ -198,11 +243,11 @@ export class DashboardManager {
                             'rgba(54, 162, 235, 0.5)',
                             'rgba(255, 206, 86, 0.5)',
                             'rgba(75, 192, 192, 0.5)',
-                            'rgba(153, 102, 255, 0.5)',
+                            'rgba(153, 102, 255, 0.5)'
                         ],
-                        borderWidth: 1,
-                    },
-                ],
+                        borderWidth: 1
+                    }
+                ]
             },
             options: {
                 responsive: true,
@@ -210,9 +255,9 @@ export class DashboardManager {
                 plugins: { legend: { display: false } },
                 scales: {
                     x: { ticks: { color: '#aaa' } },
-                    y: { ticks: { color: '#aaa' }, grid: { color: 'rgba(255,255,255,0.05)' } },
-                },
-            },
+                    y: { ticks: { color: '#aaa' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                }
+            }
         });
     }
 
@@ -244,15 +289,15 @@ export class DashboardManager {
                     {
                         data: [starts, ads, others],
                         backgroundColor: ['#00f2ff', '#ff00ff', '#444'],
-                        borderColor: 'transparent',
-                    },
-                ],
+                        borderColor: 'transparent'
+                    }
+                ]
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                plugins: { legend: { position: 'right', labels: { color: '#ccc' } } },
-            },
+                plugins: { legend: { position: 'right', labels: { color: '#ccc' } } }
+            }
         });
     }
 }

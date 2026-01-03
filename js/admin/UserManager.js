@@ -60,8 +60,15 @@ export class UserManager {
             const shields = user.shield_count || 0;
             const lastActive = user.updated_at ? new Date(user.updated_at).toLocaleString() : '-';
 
+            const platform = user.platform || 'TOSS';
+            const platformBadge =
+                platform === 'GOOGLE'
+                    ? '<span class="env-badge prod">GOOGLE</span>'
+                    : '<span class="env-badge dev">TOSS</span>'; // dev 스타일 재사용 or customized
+
             tr.innerHTML = `
                 <td><code style="color:#888" title="${user.id}">${user.id}</code></td>
+                <td>${platformBadge}</td>
                 <td>
                     <b style="color:#00f2ff; cursor:pointer; text-decoration:underline;" 
                        onclick="window.adminAction('user', '${user.id}')">
@@ -148,6 +155,7 @@ export class UserManager {
                         <h4 style="color:#888; margin-bottom:5px;">프로필</h4>
                         <p><b>이름:</b> ${user.player_name}</p>
                         <p><b>ID:</b> <code style="font-size:0.8rem">${user.id}</code></p>
+                        <p><b>가입 플랫폼:</b> ${user.platform || 'TOSS'}</p>
                         <p><b>가입일:</b> ${new Date(user.created_at).toLocaleDateString()}</p>
                         <p><b>최근 활동:</b> ${new Date(user.updated_at).toLocaleString()}</p>
                     </div>
@@ -171,7 +179,6 @@ export class UserManager {
                             <span style="color:${
                                 log.event_category === 'SYSTEM' ? '#ff3333' : '#00f2ff'
                             }">${log.event_type}</span>
-                            <span style="color:#aaa"> - 환경: ${log.env}</span>
                         </div>
                     `
                         )
