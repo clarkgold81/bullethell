@@ -573,12 +573,14 @@
 
       <!-- Leaderboard / Recent Logs Modal -->
       <div
+        id="leaderboard-modal"
         class="modal-overlay"
         style="display: none"
       >
         <div class="modal-content leaderboard-modal-content">
-          <h2 id="leaderboard-modal-title" data-i18n="leaderboard_title">
-            최근 게임 기록
+          <h2 id="leaderboard-modal-title">
+            <span data-i18n="leaderboard_title">최근 게임 기록</span>
+            <span id="leaderboard-timer" class="timer-badge" style="display: none; font-size: 0.7em; color: #ff9900; margin-left: 8px;"></span>
           </h2>
 
           <!-- Tab Navigation -->

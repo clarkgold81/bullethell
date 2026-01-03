@@ -6,7 +6,7 @@
 
 .leaderboard-modal-content {
     /* Width/Max-width removed to use shared style in modals.css */
-    height: 110vh;
+    height: 60%;
     /* Reverted to a taller height for more ranking items */
     min-height: 500px;
     /* Minimum height for small screens */

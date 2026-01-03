@@ -52,6 +52,8 @@ export default class PopupManager {
         // ModalPopup handles its own event binding
     }
 
+    
+
     /**
      * Centralized Show/Hide Effects
      */

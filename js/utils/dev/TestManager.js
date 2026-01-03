@@ -2,6 +2,7 @@ import Game from '../../core/Game.js';
 import { GameScenarioTest } from './GameScenarioTest.js';
 import { SupabaseApiTest } from './SupabaseApiTest.js';
 import { PopupScenarioTest } from './PopupScenarioTest.js';
+import CONFIG from '../../config/Config.js';
 
 /**
  * TestManager
@@ -20,6 +21,12 @@ export default class TestManager {
 
         this.bindGlobalCommands();
         this.createReportContainer();
+        // Create dev debug button to open popups (only in dev)
+        try {
+            if (CONFIG && CONFIG.isDev) this.createDebugButton();
+        } catch (e) {
+            console.warn('[TestManager] createDebugButton failed:', e);
+        }
     }
 
     /** 테스트 리포트 UI 생성 */
@@ -113,5 +120,128 @@ export default class TestManager {
 
     wait(ms) {
         return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    // Debug UI: floating button with dropdown to open popups
+    createDebugButton() {
+        if (document.getElementById('debug-popups-btn')) return;
+
+        const style = document.createElement('style');
+        style.id = 'debug-popups-style';
+        style.textContent = `
+            #debug-popups-btn { position: fixed; right: 12px; bottom: 12px; z-index: 99999; }
+            #debug-popups-btn .dbg-btn { background:#1f2937; color:#fff; border-radius:8px; padding:8px 10px; cursor:pointer; box-shadow:0 6px 18px rgba(0,0,0,0.45); font-size:13px; }
+            #debug-popups-list { position: absolute; right:0; bottom:44px; min-width:180px; background:#0b1220; color:#e6eef8; border-radius:8px; padding:8px; box-shadow:0 10px 30px rgba(0,0,0,0.6); display:none; flex-direction:column; gap:6px; }
+            #debug-popups-list .dbg-item { padding:6px 8px; border-radius:6px; cursor:pointer; font-size:13px; }
+            #debug-popups-list .dbg-item:hover { background:rgba(255,255,255,0.04); }
+        `;
+        document.head.appendChild(style);
+
+        const container = document.createElement('div');
+        container.id = 'debug-popups-btn';
+
+        const btn = document.createElement('div');
+        btn.className = 'dbg-btn';
+        btn.textContent = '팝업(Open)';
+
+        const list = document.createElement('div');
+        list.id = 'debug-popups-list';
+        list.style.display = 'none';
+
+        const items = [
+            { key: 'settings', label: 'Settings' },
+            { key: 'leaderboard', label: 'Leaderboard' },
+            { key: 'daily', label: 'DailyReward' },
+            { key: 'rank', label: 'RankReward' },
+            { key: 'consent', label: 'Consent' },
+            { key: 'system', label: 'System Alert' },
+            { key: 'webview', label: 'WebView (Privacy)' }
+        ];
+
+        items.forEach(it => {
+            const el = document.createElement('div');
+            el.className = 'dbg-item';
+            el.textContent = it.label;
+            el.onclick = async (e) => {
+                e.stopPropagation();
+                list.style.display = 'none';
+                try {
+                    await this.openPopupByKey(it.key);
+                } catch (err) {
+                    console.error('[TestManager] Debug open failed:', err);
+                    try {
+                        const pm = this.game?.uiManager?.popupManager;
+                        if (pm && pm.systemPopup) pm.systemPopup.showAlert('팝업 열기 실패');
+                        else window.alert('팝업 열기 실패');
+                    } catch (e2) {
+                        window.alert('팝업 열기 실패');
+                    }
+                }
+            };
+            list.appendChild(el);
+        });
+
+        btn.onclick = (e) => {
+            e.stopPropagation();
+            list.style.display = list.style.display === 'none' ? 'flex' : 'none';
+        };
+
+        container.appendChild(btn);
+        container.appendChild(list);
+        document.body.appendChild(container);
+
+        document.addEventListener('click', () => { list.style.display = 'none'; });
+    }
+
+    async openPopupByKey(key) {
+        const pm = this.game?.uiManager?.popupManager;
+        if (!pm) {
+            window.alert('PopupManager가 아직 준비되지 않았습니다.');
+            return;
+        }
+
+        switch (key) {
+            case 'settings':
+                if (pm.settingsPopup) {
+                    if (pm.settingsPopup.loadUserInfo) await pm.settingsPopup.loadUserInfo();
+                    pm.settingsPopup.show();
+                } else {
+                    pm.systemPopup && pm.systemPopup.showAlert('Settings 팝업을 찾을 수 없습니다.');
+                }
+                break;
+            case 'leaderboard':
+                if (pm.leaderboardPopup) pm.leaderboardPopup.show(this.game);
+                else pm.systemPopup && pm.systemPopup.showAlert('Leaderboard 팝업을 찾을 수 없습니다.');
+                break;
+            case 'daily':
+                if (pm.dailyRewardPopup && pm.dailyRewardPopup.show) await pm.dailyRewardPopup.show(true, true);
+                else pm.systemPopup && pm.systemPopup.showAlert('DailyReward 팝업이 아직 초기화되지 않았습니다.');
+                break;
+            case 'rank':
+                if (pm.rankRewardPopup && pm.rankRewardPopup.show) pm.rankRewardPopup.show(1,3);
+                else {
+                    try {
+                        const mod = await import('../../ui/popups/RankRewardPopup.js');
+                        const RankRewardPopupClass = mod.default;
+                        pm.rankRewardPopup = new RankRewardPopupClass(pm);
+                        pm.rankRewardPopup.show(1,3);
+                    } catch (e) {
+                        pm.systemPopup && pm.systemPopup.showAlert('RankReward 팝업을 생성할 수 없습니다.');
+                    }
+                }
+                break;
+            case 'consent':
+                if (pm.consentPopup && pm.consentPopup.show) pm.consentPopup.show(() => {});
+                else pm.systemPopup && pm.systemPopup.showAlert('Consent 팝업을 찾을 수 없습니다.');
+                break;
+            case 'system':
+                pm.systemPopup && pm.systemPopup.showAlert('System 팝업 테스트 메시지', '테스트');
+                break;
+            case 'webview':
+                if (pm.webViewPopup && pm.webViewPopup.show) pm.webViewPopup.show('privacy_en.html', 'Privacy Policy');
+                break;
+            default:
+                break;
+        }
     }
 }

@@ -8,476 +8,501 @@ import { EVENTS } from '../../config/Events.js';
  * 유저 프로필, 랭킹, 보상 데이터를 관리합니다.
  */
 class SupabaseManager {
-    constructor() {
-        this.client = createClient(CONFIG.supabase.url, CONFIG.supabase.anonKey);
-        this.logger = null;
-        this._claimingDailyReward = false;
-        this._claimingRankReward = false;
+  constructor() {
+    this.client = createClient(CONFIG.supabase.url, CONFIG.supabase.anonKey);
+    this.logger = null;
+    this._claimingDailyReward = false;
+    this._claimingRankReward = false;
+  }
+
+  setLogger(logger) {
+    this.logger = logger;
+  }
+
+  get supabase() {
+    return this.client;
+  }
+
+  /**
+   * KST(한국 표준시) 기준으로 오늘인지 확인
+   */
+  isTodayKST(dateString) {
+    if (!dateString) return false;
+    const date = new Date(dateString);
+    const now = new Date();
+    const kstLast = new Date(date.getTime() + 9 * 60 * 60 * 1000);
+    const kstNow = new Date(now.getTime() + 9 * 60 * 60 * 1000);
+
+    return (
+      kstLast.getUTCFullYear() === kstNow.getUTCFullYear() &&
+      kstLast.getUTCMonth() === kstNow.getUTCMonth() &&
+      kstLast.getUTCDate() === kstNow.getUTCDate()
+    );
+  }
+
+  /**
+   * 유저 프로필 조회
+   */
+  async getUserProfile(userId) {
+    if (!userId || typeof userId !== 'string') {
+      console.warn('[Supabase] getUserProfile: 유효하지 않은 userId', userId);
+      return null;
+    }
+    if (!this.client) {
+      console.error('[Supabase] 클라이언트 미설정');
+      return null;
     }
 
-    setLogger(logger) {
-        this.logger = logger;
+    try {
+      const { data, error } = await this.client
+        .from('profiles')
+        .select('*')
+        .eq('id', userId)
+        .single();
+
+      if (error) {
+        if (error.code === 'PGRST116') return null; // 데이터 없음
+        throw error;
+      }
+      return data;
+    } catch (error) {
+      console.error(`[Supabase] 프로필 조회 실패 (ID: ${userId}):`, error);
+      this.logger?.logError('DB_SELECT_FAIL', error, {
+        table: 'profiles',
+        user_id: userId,
+      });
+      return null;
+    }
+  }
+
+  /**
+   * 유저 초기화
+   */
+  async ensureUserInitialized(userId) {
+    if (!userId) return null;
+
+    // 1단계: 기존 프로필 존재 여부 확인 (편집증적 재확인)
+    const profile = await this.getUserProfile(userId);
+    if (profile) return profile;
+
+    try {
+      this.logger?.log('SYSTEM', 'USER_INIT_START', { user_id: userId });
+
+      // 이름 생성 규칙 (편집증: 유효하지 않은 문자 제거)
+      const initialName = (userId || 'User')
+        .substring(0, 15)
+        .replace(/[<>]/g, '');
+
+      const { error } = await this.client.from('user_profiles').insert([
+        {
+          id: userId,
+          player_name: initialName,
+          name_change_count: 0,
+        },
+      ]);
+
+      if (error) {
+        // 이미 존재할 경우 (Race Condition) 무시하고 재조회
+        if (error.code === '23505') return await this.getUserProfile(userId);
+        throw error;
+      }
+
+      this.logger?.log('SYSTEM', 'USER_INIT_SUCCESS', { user_id: userId });
+      return await this.getUserProfile(userId);
+    } catch (error) {
+      console.error('[Supabase] 유저 초기화 실패:', error);
+      this.logger?.logError('USER_INIT_FAIL', error, { user_id: userId });
+      return null;
+    }
+  }
+
+  /**
+   * 점수 제출
+   * @param {string} userId
+   * @param {number} score
+   * @param {object} metadata (Optional) Game duration, items used, etc. for logging
+   */
+  async submitScore(userId, score, metadata = {}) {
+    if (!userId || score === undefined || score === null) {
+      return { success: false, error: 'Invalid Parameters' };
     }
 
-    get supabase() {
-        return this.client;
+    // 비정상적인 점수 가드 (편집증: 음수 점수 허용 불가)
+    const safeScore = Math.max(0, Math.floor(score));
+
+    try {
+      const { data, error } = await this.client.rpc('submit_score', {
+        p_user_id: userId,
+        p_score: safeScore,
+      });
+
+      if (error) throw error;
+
+      this.logger?.log('GAMEPLAY', 'SCORE_SUBMIT', {
+        score: safeScore,
+        is_new_record: data.isNewRecord,
+        ...metadata,
+      });
+
+      return {
+        success: true,
+        isNewRecord: data.isNewRecord,
+        rank: data.rank,
+        dailyRank: data.dailyRank,
+      };
+    } catch (error) {
+      console.error('[Supabase] 점수 제출 실패:', error);
+      this.logger?.logError('SCORE_SUBMIT_FAIL', error, { score: safeScore });
+      return { success: false };
     }
+  }
 
-    /**
-     * KST(한국 표준시) 기준으로 오늘인지 확인
-     */
-    isTodayKST(dateString) {
-        if (!dateString) return false;
-        const date = new Date(dateString);
-        const now = new Date();
-        const kstLast = new Date(date.getTime() + (9 * 60 * 60 * 1000));
-        const kstNow = new Date(now.getTime() + (9 * 60 * 60 * 1000));
+  /**
+   * 리더보드 조회
+   */
+  async getLeaderboard(limit = 20, mode = 'daily', currentUserId = null) {
+    if (!this.client) return [];
+    try {
+      let query = this.client
+        .from('profiles')
+        .select('id, player_name, score, daily_score, daily_updated_at');
 
-        return kstLast.getUTCFullYear() === kstNow.getUTCFullYear() &&
-               kstLast.getUTCMonth() === kstNow.getUTCMonth() &&
-               kstLast.getUTCDate() === kstNow.getUTCDate();
+      if (mode === 'daily') {
+        const today = new Date().toISOString().split('T')[0];
+        // 일일 랭킹은 오늘 갱신된 항목 중 점수가 0보다 큰 것만 조회
+        query = query
+          .filter('daily_updated_at', 'gte', `${today}T00:00:00Z`)
+          .gt('daily_score', 0)
+          .order('daily_score', { ascending: false });
+      } else {
+        // 전체 랭킹은 점수가 0보다 큰 것만 조회
+        query = query.gt('score', 0).order('score', { ascending: false });
+      }
+
+      const { data, error } = await query.limit(limit);
+      if (error) throw error;
+
+      return data.map((item, index) => ({
+        id: item.id,
+        name: item.player_name,
+        score: mode === 'daily' ? item.daily_score : item.score,
+        rank: index + 1,
+        date: item.daily_updated_at
+          ? new Date(item.daily_updated_at).toLocaleDateString()
+          : '-',
+        isMe: currentUserId ? item.id === currentUserId : false,
+      }));
+    } catch (error) {
+      console.error('[Supabase] 리더보드 조회 실패:', error);
+      this.logger?.logError('LEADERBOARD_FETCH_FAIL', error, { mode });
+      return [];
     }
+  }
 
-    /**
-     * 유저 프로필 조회
-     */
-    async getUserProfile(userId) {
-        if (!userId || typeof userId !== 'string') {
-            console.warn('[Supabase] getUserProfile: 유효하지 않은 userId', userId);
-            return null;
-        }
-        if (!this.client) {
-            console.error('[Supabase] 클라이언트 미설정');
-            return null;
-        }
+  /**
+   * 내 순위 정보 조회
+   */
+  async getUserEntry(userId, mode = 'daily') {
+    if (!this.client || !userId) return null;
+    try {
+      const scoreField = mode === 'daily' ? 'daily_score' : 'score';
+      const profile = await this.getUserProfile(userId);
+      if (!profile) return null;
 
-        try {
-            const { data, error } = await this.client
-                .from('profiles')
-                .select('*')
-                .eq('id', userId)
-                .single();
+      const myScore = profile[scoreField];
+      let countQuery = this.client
+        .from('profiles')
+        .select('*', { count: 'exact', head: true })
+        .gt(scoreField, myScore);
 
-            if (error) {
-                if (error.code === 'PGRST116') return null; // 데이터 없음
-                throw error;
-            }
-            return data;
-        } catch (error) {
-            console.error(`[Supabase] 프로필 조회 실패 (ID: ${userId}):`, error);
-            this.logger?.logError('DB_SELECT_FAIL', error, { table: 'profiles', user_id: userId });
-            return null;
-        }
+      if (mode === 'daily') {
+        const today = new Date().toISOString().split('T')[0];
+        countQuery = countQuery.filter(
+          'daily_updated_at',
+          'gte',
+          `${today}T00:00:00Z`
+        );
+      }
+
+      const { count, error } = await countQuery;
+      if (error) throw error;
+
+      return {
+        id: userId,
+        name: profile.player_name,
+        score: myScore,
+        rank: (count || 0) + 1,
+        date: profile.daily_updated_at
+          ? new Date(profile.daily_updated_at).toLocaleDateString()
+          : '-',
+        isMe: true,
+      };
+    } catch (error) {
+      console.error('[Supabase] 내 순위 조회 실패:', error);
+      // 랭킹 조회 실패는 조용히 넘어감
+      return null;
     }
+  }
 
-    /**
-     * 유저 초기화
-     */
-    async ensureUserInitialized(userId) {
-        if (!userId) return null;
-        
-        // 1단계: 기존 프로필 존재 여부 확인 (편집증적 재확인)
-        const profile = await this.getUserProfile(userId);
-        if (profile) return profile;
+  /**
+   * 일일 보상 데이터 조회
+   */
+  async getDailyRewardData(userId) {
+    const profile = await this.getUserProfile(userId);
+    if (!profile) return null;
+    return {
+      lastClaimTime: profile.last_claim_time
+        ? new Date(profile.last_claim_time)
+        : null,
+      currentDay: profile.daily_current_day || 1,
+    };
+  }
 
-        try {
-            this.logger?.log('SYSTEM', 'USER_INIT_START', { user_id: userId });
-            
-            // 이름 생성 규칙 (편집증: 유효하지 않은 문자 제거)
-            const initialName = (userId || 'User').substring(0, 15).replace(/[<>]/g, '');
-            
-            const { error } = await this.client
-                .from('user_profiles')
-                .insert([{
-                    id: userId,
-                    player_name: initialName,
-                    name_change_count: 0
-                }]);
+  /**
+   * 일일 보상 수령 (Secure RPC)
+   */
+  async claimDailyReward(userId) {
+    if (!userId) return { success: false };
 
-            if (error) {
-                // 이미 존재할 경우 (Race Condition) 무시하고 재조회
-                if (error.code === '23505') return await this.getUserProfile(userId);
-                throw error;
-            }
-            
-            this.logger?.log('SYSTEM', 'USER_INIT_SUCCESS', { user_id: userId });
-            return await this.getUserProfile(userId);
-        } catch (error) {
-            console.error('[Supabase] 유저 초기화 실패:', error);
-            this.logger?.logError('USER_INIT_FAIL', error, { user_id: userId });
-            return null;
-        }
+    // 클릭 중복 방지 (편집증적 프론트엔드 락)
+    if (this._claimingDailyReward) {
+      console.warn('[Supabase] Daily Reward 수령 시도 중 (중복 차단)');
+      return { success: false, error: 'ALREADY_IN_PROGRESS' };
     }
+    this._claimingDailyReward = true;
 
-    /**
-     * 점수 제출
-     * @param {string} userId 
-     * @param {number} score 
-     * @param {object} metadata (Optional) Game duration, items used, etc. for logging
-     */
-    async submitScore(userId, score, metadata = {}) {
-        if (!userId || score === undefined || score === null) {
-            return { success: false, error: 'Invalid Parameters' };
-        }
-        
-        // 비정상적인 점수 가드 (편집증: 음수 점수 허용 불가)
-        const safeScore = Math.max(0, Math.floor(score));
+    try {
+      const { data, error } = await this.client.rpc('claim_daily_reward', {
+        p_user_id: userId,
+      });
 
-        try {
-            const { data, error } = await this.client.rpc('submit_score', {
-                p_user_id: userId,
-                p_score: safeScore
-            });
+      if (error) throw error;
 
-            if (error) throw error;
-            
-            this.logger?.log('GAMEPLAY', 'SCORE_SUBMIT', { 
-                score: safeScore, 
-                is_new_record: data.isNewRecord,
-                ...metadata 
-            });
-
-            return { 
-                success: true, 
-                isNewRecord: data.isNewRecord,
-                rank: data.rank,
-                dailyRank: data.dailyRank
-            };
-        } catch (error) {
-            console.error('[Supabase] 점수 제출 실패:', error);
-            this.logger?.logError('SCORE_SUBMIT_FAIL', error, { score: safeScore });
-            return { success: false };
-        }
-    }
-
-    /**
-     * 리더보드 조회
-     */
-    async getLeaderboard(limit = 20, mode = 'daily', currentUserId = null) {
-        if (!this.client) return [];
-        try {
-            let query = this.client.from('profiles').select('id, player_name, score, daily_score, daily_updated_at');
-
-            if (mode === 'daily') {
-                const today = new Date().toISOString().split('T')[0];
-                query = query
-                    .filter('daily_updated_at', 'gte', `${today}T00:00:00Z`)
-                    .order('daily_score', { ascending: false });
-            } else {
-                query = query.order('score', { ascending: false });
-            }
-
-            const { data, error } = await query.limit(limit);
-            if (error) throw error;
-
-            return data.map((item, index) => ({
-                id: item.id,
-                name: item.player_name,
-                score: mode === 'daily' ? item.daily_score : item.score,
-                rank: index + 1,
-                date: item.daily_updated_at ? new Date(item.daily_updated_at).toLocaleDateString() : '-',
-                isMe: currentUserId ? (item.id === currentUserId) : false
-            }));
-        } catch (error) {
-            console.error('[Supabase] 리더보드 조회 실패:', error);
-            this.logger?.logError('LEADERBOARD_FETCH_FAIL', error, { mode });
-            return [];
-        }
-    }
-
-    /**
-     * 내 순위 정보 조회
-     */
-    async getUserEntry(userId, mode = 'daily') {
-        if (!this.client || !userId) return null;
-        try {
-            const scoreField = mode === 'daily' ? 'daily_score' : 'score';
-            const profile = await this.getUserProfile(userId);
-            if (!profile) return null;
-
-            const myScore = profile[scoreField];
-            let countQuery = this.client
-                .from('profiles')
-                .select('*', { count: 'exact', head: true })
-                .gt(scoreField, myScore);
-
-            if (mode === 'daily') {
-                const today = new Date().toISOString().split('T')[0];
-                countQuery = countQuery.filter('daily_updated_at', 'gte', `${today}T00:00:00Z`);
-            }
-
-            const { count, error } = await countQuery;
-            if (error) throw error;
-
-            return {
-                id: userId,
-                name: profile.player_name,
-                score: myScore,
-                rank: (count || 0) + 1,
-                date: profile.daily_updated_at ? new Date(profile.daily_updated_at).toLocaleDateString() : '-',
-                isMe: true
-            };
-        } catch (error) {
-            console.error('[Supabase] 내 순위 조회 실패:', error);
-            // 랭킹 조회 실패는 조용히 넘어감
-            return null;
-        }
-    }
-
-    /**
-     * 일일 보상 데이터 조회
-     */
-    async getDailyRewardData(userId) {
-        const profile = await this.getUserProfile(userId);
-        if (!profile) return null;
+      if (data && data.success === false) {
         return {
-            lastClaimTime: profile.last_claim_time ? new Date(profile.last_claim_time) : null,
-            currentDay: profile.daily_current_day || 1
+          success: false,
+          isAlreadyClaimed: data.isAlreadyClaimed || false,
+          error: data.error,
         };
+      }
+
+      this.logger?.log('ECONOMY', 'DAILY_REWARD_CLAIMED', {
+        day_count: data.dayCount,
+        shield_total: data.shieldCount,
+      });
+
+      return {
+        success: true,
+        shieldCount: data.shieldCount,
+        dayCount: data.dayCount,
+      };
+    } catch (error) {
+      console.error('[Supabase] 일일 보상 수령 실패:', error);
+      this.logger?.logError('DAILY_CLAIM_FAIL', error, { user_id: userId });
+      return { success: false };
+    } finally {
+      this._claimingDailyReward = false;
+    }
+  }
+
+  /**
+   * 이름 변경 횟수 조회
+   */
+  async getNameChangeCount(userId) {
+    if (!this.client || !userId) return 0;
+    try {
+      const { data, error } = await this.client
+        .from('profiles')
+        .select('name_change_count')
+        .eq('id', userId)
+        .single();
+
+      if (error) throw error;
+      return data.name_change_count || 0;
+    } catch (error) {
+      console.error('[Supabase] 이름 변경 횟수 조회 실패:', error);
+      return 0;
+    }
+  }
+
+  /**
+   * 플레이어 이름 변경
+   */
+  async updatePlayerName(userId, newName) {
+    if (!userId || !newName) return { success: false, error: 'Invalid Params' };
+
+    // 이름 유효성 검사 (편집증: 최소 2자, 최대 15자, 특수문자 제한 등)
+    const cleanedName = newName.trim().substring(0, 15);
+    if (cleanedName.length < 2) {
+      return { success: false, error: 'NAME_TOO_SHORT' };
     }
 
-    /**
-     * 일일 보상 수령 (Secure RPC)
-     */
-    async claimDailyReward(userId) {
-        if (!userId) return { success: false };
-        
-        // 클릭 중복 방지 (편집증적 프론트엔드 락)
-        if (this._claimingDailyReward) {
-            console.warn('[Supabase] Daily Reward 수령 시도 중 (중복 차단)');
-            return { success: false, error: 'ALREADY_IN_PROGRESS' };
-        }
-        this._claimingDailyReward = true;
+    try {
+      const currentCount = await this.getNameChangeCount(userId);
+      const { error } = await this.client
+        .from('user_profiles')
+        .update({
+          player_name: cleanedName,
+          name_change_count: currentCount + 1,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', userId);
 
-        try {
-            const { data, error } = await this.client.rpc('claim_daily_reward', {
-                p_user_id: userId
-            });
+      if (error) throw error;
 
-            if (error) throw error;
-            
-            if (data && data.success === false) {
-                 return { 
-                     success: false, 
-                     isAlreadyClaimed: data.isAlreadyClaimed || false,
-                     error: data.error 
-                 };
-            }
-            
-            this.logger?.log('ECONOMY', 'DAILY_REWARD_CLAIMED', {
-                day_count: data.dayCount,
-                shield_total: data.shieldCount
-            });
+      this.logger?.log('SYSTEM', 'NAME_CHANGE', {
+        user_id: userId,
+        old_count: currentCount,
+        new_name: cleanedName,
+      });
 
-            return { 
-                success: true, 
-                shieldCount: data.shieldCount,
-                dayCount: data.dayCount
-            };
-        } catch (error) {
-            console.error('[Supabase] 일일 보상 수령 실패:', error);
-            this.logger?.logError('DAILY_CLAIM_FAIL', error, { user_id: userId });
-            return { success: false };
-        } finally {
-            this._claimingDailyReward = false;
-        }
+      // 이름 변경 이벤트 발행
+      eventBus.emit(EVENTS.USER.NAME_CHANGED, {
+        userId,
+        name: cleanedName,
+      });
+
+      return { success: true, name: cleanedName };
+    } catch (error) {
+      console.error('[Supabase] 이름 업데이트 실패:', error);
+      this.logger?.logError('NAME_UPDATE_FAIL', error, {
+        user_id: userId,
+        new_name: newName,
+      });
+      return { success: false };
     }
+  }
 
-    /**
-     * 이름 변경 횟수 조회
-     */
-    async getNameChangeCount(userId) {
-        if (!this.client || !userId) return 0;
-        try {
-            const { data, error } = await this.client
-                .from('profiles')
-                .select('name_change_count')
-                .eq('id', userId)
-                .single();
+  /**
+   * 실드 개수 조회
+   */
+  async getShieldCount(userId) {
+    if (!this.client || !userId) return null;
+    try {
+      const { data, error } = await this.client
+        .from('profiles')
+        .select('shield_count')
+        .eq('id', userId)
+        .single();
 
-            if (error) throw error;
-            return data.name_change_count || 0;
-        } catch (error) {
-            console.error('[Supabase] 이름 변경 횟수 조회 실패:', error);
-            return 0;
-        }
+      if (error) throw error;
+      return data.shield_count;
+    } catch (error) {
+      console.error('[Supabase] 실드 개수 조회 실패:', error);
+      return null;
     }
+  }
 
-    /**
-     * 플레이어 이름 변경
-     */
-    async updatePlayerName(userId, newName) {
-        if (!userId || !newName) return { success: false, error: 'Invalid Params' };
-        
-        // 이름 유효성 검사 (편집증: 최소 2자, 최대 15자, 특수문자 제한 등)
-        const cleanedName = newName.trim().substring(0, 15);
-        if (cleanedName.length < 2) {
-            return { success: false, error: 'NAME_TOO_SHORT' };
-        }
+  /**
+   * 실드 지급
+   */
+  async grantShield(userId, amount = 1) {
+    if (!this.client || !userId) return { success: false };
+    try {
+      const { data, error } = await this.client.rpc('increment_shield', {
+        p_user_id: userId,
+        p_amount: amount,
+      });
 
-        try {
-            const currentCount = await this.getNameChangeCount(userId);
-            const { error } = await this.client
-                .from('user_profiles')
-                .update({ 
-                    player_name: cleanedName,
-                    name_change_count: currentCount + 1,
-                    updated_at: new Date().toISOString()
-                })
-                .eq('id', userId);
+      if (error) throw error;
 
-            if (error) throw error;
-            
-            this.logger?.log('SYSTEM', 'NAME_CHANGE', { 
-                user_id: userId,
-                old_count: currentCount,
-                new_name: cleanedName 
-            });
-            
-            // 이름 변경 이벤트 발행
-            eventBus.emit(EVENTS.USER.NAME_CHANGED, {
-                userId,
-                name: cleanedName
-            });
-            
-            return { success: true, name: cleanedName };
-        } catch (error) {
-            console.error('[Supabase] 이름 업데이트 실패:', error);
-            this.logger?.logError('NAME_UPDATE_FAIL', error, { user_id: userId, new_name: newName });
-            return { success: false };
-        }
+      // [Log] 실드 지급 성공
+      this.logger?.log('ECONOMY', 'SHIELD_GRANT', {
+        amount: amount,
+        shield_total: data,
+      });
+
+      return { success: true, shieldCount: data };
+    } catch (error) {
+      console.error('[Supabase] 실드 지급 실패:', error);
+      this.logger?.logError('SHIELD_GRANT_FAIL', error, { amount });
+      return { success: false };
     }
+  }
 
-    /**
-     * 실드 개수 조회
-     */
-    async getShieldCount(userId) {
-        if (!this.client || !userId) return null;
-        try {
-            const { data, error } = await this.client
-                .from('profiles')
-                .select('shield_count')
-                .eq('id', userId)
-                .single();
+  /**
+   * 실드 사용 (Secure RPC)
+   */
+  async useShield(userId) {
+    if (!this.client || !userId) return { success: false };
+    try {
+      // [Secure] 서버 RPC 호출
+      const { data, error } = await this.client.rpc('use_shield', {
+        p_user_id: userId,
+      });
 
-            if (error) throw error;
-            return data.shield_count;
-        } catch (error) {
-            console.error('[Supabase] 실드 개수 조회 실패:', error);
-            return null;
-        }
+      if (error) throw error;
+
+      if (data && data.success === false) {
+        // 실드 부족 등
+        return { success: false, error: data.error };
+      }
+
+      // [Log] 실드 사용 성공
+      this.logger?.log('ECONOMY', 'SHIELD_USE', {
+        shield_total: data.shieldCount,
+      });
+
+      return { success: true, shieldCount: data.shieldCount };
+    } catch (error) {
+      console.error('[Supabase] 실드 사용 실패:', error);
+      this.logger?.logError('SHIELD_USE_FAIL', error);
+      return { success: false };
     }
+  }
 
-    /**
-     * 실드 지급
-     */
-    async grantShield(userId, amount = 1) {
-        if (!this.client || !userId) return { success: false };
-        try {
-            const { data, error } = await this.client.rpc('increment_shield', { 
-                p_user_id: userId, 
-                p_amount: amount 
-            });
+  /**
+   * 순위 보상 수령 상태 조회
+   */
+  async getRankRewardStatus(userId) {
+    if (!this.client || !userId) return { canClaim: false };
+    try {
+      const { data, error } = await this.client.rpc('get_rank_reward_status', {
+        p_user_id: userId,
+      });
 
-            if (error) throw error;
-            
-            // [Log] 실드 지급 성공
-            this.logger?.log('ECONOMY', 'SHIELD_GRANT', { 
-                amount: amount, 
-                shield_total: data 
-            });
-
-            return { success: true, shieldCount: data };
-        } catch (error) {
-            console.error('[Supabase] 실드 지급 실패:', error);
-            this.logger?.logError('SHIELD_GRANT_FAIL', error, { amount });
-            return { success: false };
-        }
+      if (error) throw error;
+      return {
+        canClaim: data.canClaim,
+        alreadyClaimed: data.alreadyClaimed || false,
+        rank: data.rank || 0,
+        rewardCount: data.rewardCount || 0,
+      };
+    } catch (error) {
+      console.error('[Supabase] 순위 보상 상태 조회 실패:', error);
+      return { canClaim: false };
     }
+  }
 
-    /**
-     * 실드 사용 (Secure RPC)
-     */
-    async useShield(userId) {
-        if (!this.client || !userId) return { success: false };
-        try {
-            // [Secure] 서버 RPC 호출
-            const { data, error } = await this.client.rpc('use_shield', {
-                p_user_id: userId
-            });
+  /**
+   * 순위 보상 수령
+   */
+  async claimRankReward(userId) {
+    if (!this.client || !userId) return { success: false };
+    try {
+      const { data, error } = await this.client.rpc('claim_rank_reward', {
+        p_user_id: userId,
+      });
 
-            if (error) throw error;
-            
-            if (data && data.success === false) {
-                 // 실드 부족 등
-                 return { success: false, error: data.error };
-            }
-            
-            // [Log] 실드 사용 성공
-            this.logger?.log('ECONOMY', 'SHIELD_USE', { 
-                shield_total: data.shieldCount 
-            });
+      if (error) throw error;
 
-            return { success: true, shieldCount: data.shieldCount };
-        } catch (error) {
-            console.error('[Supabase] 실드 사용 실패:', error);
-            this.logger?.logError('SHIELD_USE_FAIL', error);
-            return { success: false };
-        }
+      // [Log] 랭킹 보상 수령 성공
+      this.logger?.log('ECONOMY', 'RANK_REWARD', {
+        reward_count: data.rewardCount || 0,
+        shield_count: data.shieldCount || 0,
+      });
+
+      return {
+        success: data.success,
+        rewardCount: data.rewardCount || 0,
+        shieldCount: data.shieldCount || 0,
+      };
+    } catch (error) {
+      console.error('[Supabase] 순위 보상 수령 실패:', error);
+      this.logger?.logError('RANK_REWARD_CLAIM_FAIL', error);
+      return { success: false, rewardCount: 0 };
     }
-
-    /**
-     * 순위 보상 수령 상태 조회
-     */
-    async getRankRewardStatus(userId) {
-        if (!this.client || !userId) return { canClaim: false };
-        try {
-            const { data, error } = await this.client.rpc('get_rank_reward_status', { 
-                p_user_id: userId 
-            });
-
-            if (error) throw error;
-            return {
-                canClaim: data.canClaim,
-                alreadyClaimed: data.alreadyClaimed || false,
-                rank: data.rank || 0,
-                rewardCount: data.rewardCount || 0
-            };
-        } catch (error) {
-            console.error('[Supabase] 순위 보상 상태 조회 실패:', error);
-            return { canClaim: false };
-        }
-    }
-
-    /**
-     * 순위 보상 수령
-     */
-    async claimRankReward(userId) {
-        if (!this.client || !userId) return { success: false };
-        try {
-            const { data, error } = await this.client.rpc('claim_rank_reward', { 
-                p_user_id: userId 
-            });
-
-            if (error) throw error;
-
-            // [Log] 랭킹 보상 수령 성공
-            this.logger?.log('ECONOMY', 'RANK_REWARD', {
-                reward_count: data.rewardCount || 0,
-                shield_count: data.shieldCount || 0
-            });
-
-            return {
-                success: data.success,
-                rewardCount: data.rewardCount || 0,
-                shieldCount: data.shieldCount || 0
-            };
-        } catch (error) {
-            console.error('[Supabase] 순위 보상 수령 실패:', error);
-            this.logger?.logError('RANK_REWARD_CLAIM_FAIL', error);
-            return { success: false, rewardCount: 0 };
-        }
-    }
+  }
 }
 
 export const supabaseManager = new SupabaseManager();

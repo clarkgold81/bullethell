@@ -48,14 +48,42 @@ export default class LogManager {
      * @param {object} payload 추가 데이터
      */
     async log(category, type, payload = {}) {
+        const isDev = import.meta.env.DEV;
+
         // 개발 환경이면 콘솔에도 출력
-        if (import.meta.env.DEV) {
+        if (isDev) {
             console.log(`[LogManager] ${category}::${type}`, payload);
         }
 
         try {
             const user = this.game.authManager?.user;
             if (!user) return; // 비로그인 유저는 로그 남기지 않음 (정책에 따라 변경 가능)
+
+            // 만료일 설정 (DBA 정책)
+            let expiresAt = null;
+            const expireDate = new Date();
+
+            if (isDev) {
+                // 1. 개발/테스트 로그: 카테고리 상관없이 3일 (단, SYSTEM은 영구)
+                if (category !== 'SYSTEM') {
+                    expireDate.setDate(expireDate.getDate() + 3);
+                    expiresAt = expireDate.toISOString();
+                }
+            } else {
+                // 2. 상용(Production) 로그 정책
+                if (category === 'ECONOMY') {
+                    // 경제/결제 관련: 1년 보관 (CS 및 감사용)
+                    expireDate.setFullYear(expireDate.getFullYear() + 1);
+                    expiresAt = expireDate.toISOString();
+                } else if (category === 'SYSTEM') {
+                    // 시스템 에러: 영구 보관 (장기 히스토리 추적)
+                    expiresAt = null;
+                } else {
+                    // 일반 게임플레이 로그: 90일 보관 (지표 분석 및 데이터 관리 효율화)
+                    expireDate.setDate(expireDate.getDate() + 90);
+                    expiresAt = expireDate.toISOString();
+                }
+            }
 
             await supabaseManager.supabase
                 .from('game_logs')
@@ -64,7 +92,9 @@ export default class LogManager {
                     event_category: category,
                     event_type: type,
                     payload: { ...payload, session_id: this.sessionId }, // session_id 자동 주입
-                    client_version: '0.0.9' // package.json 버전과 동기화 필요 (혹은 환경변수로 주입)
+                    client_version: '0.0.9', // package.json 버전과 동기화 필요
+                    env: isDev ? 'dev' : 'prod',
+                    expires_at: expiresAt
                 });
         } catch (e) {
             console.warn('[LogManager] Failed to send log:', e);

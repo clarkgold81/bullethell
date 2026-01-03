@@ -24,10 +24,19 @@ export default class LeaderboardPopup extends BaseComponent {
         this.btnClose = this.qs('#btn-leaderboard-close');
         this.btnTabDaily = this.qs('#tab-daily');
         this.btnTabAll = this.qs('#tab-all');
+        this.btnTabAll = this.qs('#tab-all');
+        this.timerEl = this.qs('#leaderboard-timer'); // 타이머 엘리먼트
+
+        console.log('[LeaderboardPopup] Constructed. Elements found:', {
+            timerEl: !!this.timerEl,
+            element: !!this.element,
+            closeBtn: !!this.btnClose
+        });
 
         this.game = null;
         this.currentTab = 'daily';
         this.onLoaded = null;
+        this.timerInterval = null; // 타이머 인터벌 ID
 
         this.cachedDailyData = null;
         this.cachedWeeklyData = null;
@@ -51,6 +60,7 @@ export default class LeaderboardPopup extends BaseComponent {
     }
 
     onMount() {
+        console.log('[LeaderboardPopup] onMount called');
         this.bindEvents();
         this.initEventListeners();
         if (this.kineticScroll) {
@@ -88,7 +98,61 @@ export default class LeaderboardPopup extends BaseComponent {
         if (this.btnTabDaily) this.btnTabDaily.classList.toggle('active', tab === 'daily');
         if (this.btnTabAll) this.btnTabAll.classList.toggle('active', tab === 'all');
 
+        // 타이머 제어
+        if (tab === 'daily') {
+            this.startTimer();
+        } else {
+            this.stopTimer();
+        }
+
         await this.fetchLeaderboard(this.game);
+    }
+    
+    startTimer() {
+        console.log('[LeaderboardPopup] startTimer called. timerEl:', this.timerEl);
+        this.stopTimer(); // 기존 타이머 제거
+        if (!this.timerEl) {
+            console.warn('[LeaderboardPopup] timerEl not found!');
+            return;
+        }
+
+        this.timerEl.style.display = 'inline';
+        const update = () => {
+            const now = new Date();
+            const tomorrow = new Date(now);
+            tomorrow.setHours(24, 0, 0, 0); // 다음 자정
+            const diff = tomorrow.getTime() - now.getTime();
+
+            if (diff <= 0) {
+                // 자정이 넘어가면 리프레시 필요
+                this.timerEl.textContent = '00:00:00';
+                this.stopTimer();
+                return;
+            }
+
+            const h = Math.floor(diff / 3600000);
+            const m = Math.floor((diff % 3600000) / 60000);
+            const s = Math.floor((diff % 60000) / 1000);
+
+            const hh = String(h).padStart(2, '0');
+            const mm = String(m).padStart(2, '0');
+            const ss = String(s).padStart(2, '0');
+
+            this.timerEl.textContent = `(${hh}:${mm}:${ss})`;
+        };
+
+        update(); // 즉시 실행
+        this.timerInterval = setInterval(update, 1000);
+    }
+
+    stopTimer() {
+        if (this.timerInterval) {
+            clearInterval(this.timerInterval);
+            this.timerInterval = null;
+        }
+        if (this.timerEl) {
+            this.timerEl.style.display = 'none';
+        }
     }
 
     async fetchLeaderboard(game, forceRefresh = false) {
@@ -185,6 +249,22 @@ export default class LeaderboardPopup extends BaseComponent {
     }
 
     async show(game) {
+        // [안전장치] 초기화 시점에 DOM이 없었다면 지금 다시 시도
+        if (!this.element) {
+            this.element = document.getElementById('leaderboard-modal');
+            if (this.element) {
+                console.log('[LeaderboardPopup] Element found eagerly in show(). Re-initializing references.');
+                this.timerEl = this.qs('#leaderboard-timer');
+                this.btnClose = this.qs('#btn-leaderboard-close');
+                this.btnTabDaily = this.qs('#tab-daily');
+                this.btnTabAll = this.qs('#tab-all');
+                // 필요한 경우 bindEvents는 super.show() -> mount() 내부에서 호출됨
+            } else {
+                console.error('[LeaderboardPopup] Still cannot find #leaderboard-modal');
+            }
+        }
+
+        console.log('[LeaderboardPopup] show called');
         this.game = game;
         this.currentTab = 'daily';
         if (this.btnTabDaily) this.btnTabDaily.classList.add('active');
@@ -192,14 +272,22 @@ export default class LeaderboardPopup extends BaseComponent {
 
         super.show();
         
+        console.log('[LeaderboardPopup] super.show() called. this.element:', this.element);
+
         if (this.element) {
             this.popupManager.showPopup(this.element);
+        }
+
+        // 초기 탭이 daily이므로 타이머 시작
+        if (this.currentTab === 'daily') {
+            this.startTimer();
         }
 
         this.fetchLeaderboard(game);
     }
 
     hide() {
+        this.stopTimer(); // 타이머 정지
         if (this.popupManager && this.element) {
             this.popupManager.hidePopup(this.element);
         }
