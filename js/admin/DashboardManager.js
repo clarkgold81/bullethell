@@ -18,152 +18,125 @@ export class DashboardManager {
 
         console.log(`[Dashboard] Loading from ${startDate} to ${endDate}`);
 
-        // Chart.js 로딩 대기
+        // Chart.js 및 템플릿 요소 로딩 대기
         let retries = 0;
-        // @ts-ignore
-        while (typeof Chart === 'undefined' && retries < 10) {
+        const requiredIds = ['stat-total-users', 'chart-dau', 'chart-score', 'chart-action'];
+
+        while (retries < 20) {
+            // @ts-ignore
+            const hasChart = typeof Chart !== 'undefined';
+            const hasElements = requiredIds.every((id) => document.getElementById(id));
+
+            if (hasChart && hasElements) break;
+
             await new Promise((r) => setTimeout(r, 200));
             retries++;
         }
 
         // @ts-ignore
         if (typeof Chart === 'undefined') {
-            console.error('Chart.js 로드 실패');
+            console.error('[Dashboard] Chart.js 로드 실패');
+            return;
+        }
+
+        if (!document.getElementById('stat-total-users')) {
+            console.error('[Dashboard] 템플릿 요소 로드 실패 (Timeout)');
             return;
         }
 
         try {
-            // 0. Fetch Platform Map (필터용)
             const gp = this.app.state.globalPlatform;
-            const { data: profiles } = await this.client
-                .from('user_profiles')
-                .select('id, platform');
-            const platformMap = {};
-            profiles?.forEach((p) => (platformMap[p.id] = p.platform || 'TOSS'));
 
-            const filterByPlatform = (record) => {
-                if (!gp || gp === 'all') return true;
-                return platformMap[record.user_id || record.id] === gp;
-            };
-
-            // 1. Basic Counts
-            const [userCountRes, playCountRes, adCountRes] = await Promise.all([
-                this.client.from('user_profiles').select('*', { count: 'exact' }),
-                this.client
-                    .from('game_logs')
-                    .select('user_id', { count: 'exact' })
-                    .eq('event_type', 'GAME_START')
-                    .gte('created_at', startDate)
-                    .lte('created_at', endDate),
-                this.client
-                    .from('game_logs')
-                    .select('user_id', { count: 'exact' })
-                    .eq('event_category', 'ECONOMY')
-                    .ilike('event_type', '%AD%')
-                    .gte('created_at', startDate)
-                    .lte('created_at', endDate)
-            ]);
-
-            // 필터링 적용된 카운트 (데이터가 적을 때 정확한 집계)
-            // 실제로는 로그를 전부 가져와서 필터링해야 하므로 아래 로그 페치 결과를 활용함
-
-            // 2. Trend Data Fetch
-            const { data: logs } = await this.client
-                .from('game_logs')
-                .select('created_at, user_id, event_type, event_category')
-                .gte('created_at', startDate)
-                .lte('created_at', endDate)
-                .order('created_at', { ascending: true })
-                .limit(10000);
-
-            const filteredLogs = logs?.filter(filterByPlatform) || [];
-            const filteredProfiles = profiles?.filter(filterByPlatform) || [];
-
-            const userCount = filteredProfiles.length;
-            const playCount = filteredLogs.filter((l) => l.event_type === 'GAME_START').length;
-            const adCount = filteredLogs.filter(
-                (l) => l.event_category === 'ECONOMY' && l.event_type.includes('AD')
-            ).length;
-
-            // 3. Process DAU
-            const dailyActiveMap = {};
-            const dates = [];
-            const todayStr = new Date().toISOString().split('T')[0];
-
-            let curr = new Date(start);
-            const last = new Date(end);
-            while (curr <= last) {
-                const s = curr.toISOString().split('T')[0];
-                dates.push(s);
-                dailyActiveMap[s] = new Set();
-                curr.setDate(curr.getDate() + 1);
-            }
-
-            filteredLogs.forEach((log) => {
-                const d = log.created_at.split('T')[0];
-                if (dailyActiveMap[d]) dailyActiveMap[d].add(log.user_id);
+            // 1. Fetch Dashboard Stats from RPC (DB Level Optimization)
+            const { data: stats, error } = await this.client.rpc('get_dashboard_stats', {
+                p_start_date: startDate,
+                p_end_date: endDate,
+                p_platform: gp || 'all'
             });
 
-            const dauData = dates.map((d) => dailyActiveMap[d].size);
-            const todayDau = dailyActiveMap[todayStr] ? dailyActiveMap[todayStr].size : 0;
+            if (error) throw error;
 
-            // 4. Calculate Derived Stats
-            const adsPerUser = todayDau > 0 ? (adCount / todayDau).toFixed(2) : '0.00';
+            console.log('[Dashboard] Stats loaded via RPC:', stats);
 
-            // 5. Update UI
-            document.getElementById('stat-total-users').innerText = (
-                userCount || 0
-            ).toLocaleString();
-            document.querySelector('#stat-total-users + .sub-text').innerHTML = '누적 가입자';
+            const { total_users, total_plays, total_ads, error_count, dau_trend, action_dist } =
+                stats;
 
-            document.getElementById('stat-total-plays').innerText = (
-                playCount || 0
-            ).toLocaleString();
-            document.querySelector('#stat-total-plays + .sub-text').innerHTML =
-                '기간 내 총 플레이 횟수';
+            // 2. Process DAU for Charts
+            const dates = dau_trend.map((i) => i.day);
+            const dauValues = dau_trend.map((i) => i.dau);
+            const todayStr = new Date().toISOString().split('T')[0];
+            const todayDau = dau_trend.find((i) => i.day === todayStr)?.dau || 0;
 
-            document.getElementById('stat-revenue').innerText = (adCount || 0).toLocaleString();
-            document.querySelector('#stat-revenue + .sub-text').innerHTML =
-                '기간 내 광고 노출 합계';
+            // 3. Derived Stats
+            const adsPerUser = todayDau > 0 ? (total_ads / todayDau).toFixed(2) : '0.00';
 
-            document.getElementById('stat-dau').innerText = todayDau.toLocaleString();
-            document.querySelector('#stat-dau + .sub-text').innerHTML = '오늘 기준 활성 사용자';
+            // 4. Update UI Safely
+            this.updateStat('stat-total-users', total_users.toLocaleString(), '누적 가입자');
+            this.updateStat(
+                'stat-total-plays',
+                total_plays.toLocaleString(),
+                '기간 내 총 플레이 횟수'
+            );
+            this.updateStat('stat-revenue', total_ads.toLocaleString(), '기간 내 광고 노출 합계');
+            this.updateStat('stat-dau', todayDau.toLocaleString(), '오늘 기준 활성 사용자');
+            this.updateStat('stat-avg-ads', adsPerUser);
+            this.updateStat(
+                'stat-errors',
+                (error_count || 0).toLocaleString(),
+                '시스템/에러 로그 건수'
+            );
 
-            document.getElementById('stat-avg-ads').innerText = adsPerUser;
-
-            // System Events
-            const { count: sysEventCount } = await this.client
-                .from('game_logs')
-                .select('*', { count: 'exact', head: true })
-                .eq('event_category', 'SYSTEM')
-                .gte('created_at', startDate)
-                .lte('created_at', endDate);
-
-            document.getElementById('stat-errors').innerText = (
-                sysEventCount || 0
-            ).toLocaleString();
-            document.querySelector('#stat-errors + .sub-text').innerHTML = '시스템/에러 로그 건수';
-
-            // 4. Score Distribution (Latest Snapshot)
+            // 5. Score Distribution (Latest Snapshot - Keeping for now as it is limited)
             const { data: scoreStats } = await this.client
                 .from('user_stats')
                 .select('score')
                 .gt('score', 0)
                 .limit(1000);
 
-            // 5. Render Charts
-            this.renderDauChart(dates, dauData);
+            // 6. Render Charts
+            this.renderDauChart(dates, dauValues);
             this.renderScoreChart(scoreStats || []);
-            this.renderActionChart(logs || []);
+            this.renderActionChartFromDist(action_dist);
         } catch (e) {
             console.error('Dashboard Load Error:', e);
         }
+    }
+
+    renderActionChartFromDist(dist) {
+        // @ts-ignore
+        if (typeof Chart === 'undefined') return;
+        const ctx = document.getElementById('chart-action');
+        if (!ctx) return;
+
+        if (this.chartAction) this.chartAction.destroy();
+
+        // @ts-ignore
+        this.chartAction = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['게임 시작', '광고', '기타'],
+                datasets: [
+                    {
+                        data: [dist.starts, dist.ads, dist.others],
+                        backgroundColor: ['#00f2ff', '#ff00ff', '#444'],
+                        borderColor: 'transparent'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'right', labels: { color: '#ccc' } } }
+            }
+        });
     }
 
     renderDauChart(labels, data) {
         // @ts-ignore
         if (typeof Chart === 'undefined') return;
         const ctx = document.getElementById('chart-dau');
+        if (!ctx) return;
+
         if (this.chartDau) this.chartDau.destroy();
 
         // @ts-ignore
@@ -201,6 +174,8 @@ export class DashboardManager {
         // @ts-ignore
         if (typeof Chart === 'undefined') return;
         const ctx = document.getElementById('chart-score');
+        if (!ctx) return;
+
         if (this.chartScore) this.chartScore.destroy();
 
         const bins = ['0-100', '101-500', '501-1000', '1001-5000', '5000+'];
@@ -245,43 +220,17 @@ export class DashboardManager {
         });
     }
 
-    renderActionChart(logs) {
-        // @ts-ignore
-        if (typeof Chart === 'undefined') return;
-        const ctx = document.getElementById('chart-action');
-        if (this.chartAction) this.chartAction.destroy();
-
-        if (!logs || logs.length === 0) return;
-
-        let starts = 0;
-        let ads = 0;
-        let others = 0;
-
-        logs.forEach((l) => {
-            if (!l.event_type) return;
-            if (l.event_type.includes('GAME_START')) starts++;
-            else if (l.event_type.includes('AD')) ads++;
-            else others++;
-        });
-
-        // @ts-ignore
-        this.chartAction = new Chart(ctx, {
-            type: 'doughnut',
-            data: {
-                labels: ['게임 시작', '광고', '기타'],
-                datasets: [
-                    {
-                        data: [starts, ads, others],
-                        backgroundColor: ['#00f2ff', '#ff00ff', '#444'],
-                        borderColor: 'transparent'
-                    }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { legend: { position: 'right', labels: { color: '#ccc' } } }
+    /** UI 엘리먼트 존재 여부 확인 후 안전하게 값 업데이트 */
+    updateStat(id, value, subtext = null) {
+        const el = document.getElementById(id);
+        if (el) {
+            el.innerText = value;
+            if (subtext) {
+                const sub = document.querySelector(`#${id} + .sub-text`);
+                if (sub) sub.innerHTML = subtext;
             }
-        });
+        } else {
+            console.warn(`[Dashboard] Element not found: ${id}`);
+        }
     }
 }

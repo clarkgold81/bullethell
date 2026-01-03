@@ -111,10 +111,15 @@ class AdminApp {
         document.getElementById('btn-login')?.addEventListener('click', () => this.login());
 
         // Platform Selector
-        document.getElementById('platform-selector')?.addEventListener('change', (e) => {
-            this.state.globalPlatform = /** @type {HTMLSelectElement} */ (e.target).value;
-            this.refreshCurrentTab();
-        });
+        const platSelect = document.getElementById('platform-selector');
+        if (platSelect && !platSelect.dataset.bound) {
+            platSelect.addEventListener('change', (e) => {
+                this.state.globalPlatform = /** @type {HTMLSelectElement} */ (e.target).value;
+                this.refreshCurrentTab();
+            });
+            // @ts-ignore
+            platSelect.dataset.bound = 'true';
+        }
 
         // Dashboard Actions
         document.getElementById('btn-refresh-dash')?.addEventListener('click', () => {
@@ -360,7 +365,7 @@ class AdminApp {
     async login() {
         const { error } = await this.state.client.auth.signInWithOAuth({
             provider: 'google',
-            options: { redirectTo: window.location.href }
+            options: { redirectTo: window.location.origin + window.location.pathname }
         });
         if (error) alert('로그인 실패: ' + error.message);
     }
@@ -393,6 +398,9 @@ class AdminApp {
     }
 
     onLoginSuccess(user) {
+        if (this.state.currentUser && this.state.currentUser.id === user.id) return;
+        console.log(`[Auth] Login Success: ${user.email}`);
+
         this.state.currentUser = user;
         document.getElementById('auth-container').classList.add('hidden');
         document.getElementById('admin-container').classList.remove('hidden');

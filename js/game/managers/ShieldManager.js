@@ -21,7 +21,7 @@ export default class ShieldManager {
     }
 
     /**
-     * 저장된 실드 개수 로드 (Firestore 우선, localStorage fallback)
+     * 저장된 실드 개수 로드 (Supabase 우선, localStorage fallback)
      */
     async loadFromStorage() {
         // 1. 먼저 로컬 값을 읽어둠
@@ -38,15 +38,17 @@ export default class ShieldManager {
                     // [Fix] 로컬 값이 서버 값보다 작다면, 소모 내역이 아직 서버에 반영되지 않은 것으로 판단하고
                     // 로컬 값을 신뢰하여 서버에 강제 동기화 (새로고침 시 실드 복구 방지)
                     if (localCountStr !== null && localCount < serverCount) {
-                        console.log(`Local shield count (${localCount}) < Server (${serverCount}). Consumption might be pending.`);
-                        // 여기서 직접 saveToStorage를 부르면 규칙 에러가 나므로, 
-                        // 실제로는 서버에서 소모 처리를 다시 부르거나 무시해야 함. 
+                        console.log(
+                            `Local shield count (${localCount}) < Server (${serverCount}). Consumption might be pending.`
+                        );
+                        // 여기서 직접 saveToStorage를 부르면 규칙 에러가 나므로,
+                        // 실제로는 서버에서 소모 처리를 다시 부르거나 무시해야 함.
                         // 일단은 서버 값을 따르되 로깅만 남김 (서버가 진실의 원천이 됨)
                     }
 
                     // localStorage도 동기화
                     localStorage.setItem(STORAGE_KEYS.SHIELD_COUNT, this.count.toString());
-                    
+
                     // [Analytics] 초기 로드 시 실드 보유량 설정
                     AnalyticsManager.setTotalShields(this.count);
                     return;
@@ -97,7 +99,7 @@ export default class ShieldManager {
             count: this.count,
             isSelected: this.isSelected
         });
-        
+
         // [Analytics] 실드 개수 변경 시마다 유저 속성 업데이트
         AnalyticsManager.setTotalShields(this.count);
     }
@@ -182,10 +184,10 @@ export default class ShieldManager {
      */
     async claimDailyReward(forceLocal = false) {
         if (forceLocal) {
-             this.count++;
-             this.saveToLocalOnly();
-             this.updateUI();
-             return { success: true, shieldCount: this.count };
+            this.count++;
+            this.saveToLocalOnly();
+            this.updateUI();
+            return { success: true, shieldCount: this.count };
         }
 
         const userId = authManager.getUserId();
@@ -200,7 +202,7 @@ export default class ShieldManager {
         try {
             // 서버에 요청
             const res = await supabaseManager.claimDailyReward(userId);
-            
+
             if (res.success && res.shieldCount !== undefined) {
                 this.syncFromCount(res.shieldCount);
                 return { success: true, shieldCount: res.shieldCount };
@@ -224,15 +226,15 @@ export default class ShieldManager {
         try {
             const result = await supabaseManager.claimRankReward(userId);
             if (result && result.rewardCount > 0) {
-                 // 동기화
-                 const currentCount = await supabaseManager.getShieldCount(userId);
-                 if (currentCount !== null) {
-                     this.syncFromCount(currentCount);
-                 } else {
-                     // Fallback
-                     this.addShields(result.rewardCount);
-                 }
-                 return { success: true, rewardCount: result.rewardCount };
+                // 동기화
+                const currentCount = await supabaseManager.getShieldCount(userId);
+                if (currentCount !== null) {
+                    this.syncFromCount(currentCount);
+                } else {
+                    // Fallback
+                    this.addShields(result.rewardCount);
+                }
+                return { success: true, rewardCount: result.rewardCount };
             }
             return { success: false, rewardCount: 0 };
         } catch (e) {
@@ -250,17 +252,17 @@ export default class ShieldManager {
 
     /**
      * 실드 선택 상태 설정
-     * @param {boolean} isSelected 
+     * @param {boolean} isSelected
      */
     setSelected(isSelected) {
         this.isSelected = isSelected;
         if (this.game.player) {
             this.game.player.isShieldActive = this.isSelected;
         }
-        
+
         // 선택 상태 변경 이벤트 발행
         eventBus.emit(EVENTS.ASSETS.SHIELD_SELECTION_CHANGED, this.isSelected);
-        
+
         return this.isSelected;
     }
 
@@ -279,7 +281,7 @@ export default class ShieldManager {
             // 서버에 소모 상태 비동기로 보고
             const userId = authManager.getUserId();
             if (userId) {
-                supabaseManager.useShield(userId).then(res => {
+                supabaseManager.useShield(userId).then((res) => {
                     if (res.success && res.shieldCount !== undefined) {
                         this.syncFromCount(res.shieldCount);
                     }

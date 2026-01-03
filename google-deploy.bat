@@ -3,17 +3,17 @@ setlocal
 
 :: Extract version and build code from package.json
 for /f "usebackq tokens=*" %%a in (`powershell -NoProfile -Command "(Get-Content package.json | ConvertFrom-Json).version"`) do set VERSION=%%a
-for /f "usebackq tokens=*" %%a in (`powershell -NoProfile -Command "(Get-Content package.json | ConvertFrom-Json).androidVersionCode"`) do set VERSION_CODE=%%a
+
 
 echo ==========================================
-echo  Starting GOOGLE Deployment: v%VERSION% (Build %VERSION_CODE%)
+echo  Starting GOOGLE Deployment: v%VERSION%
 echo ==========================================
 
 set DIST_WEB=dist\web
 
 echo [1/3] Syncing version...
 set "PS_VERSION=%VERSION%"
-set "PS_VERSION_CODE=%VERSION_CODE%"
+
 
 :: Update Config.js
 powershell -NoProfile -Command "$ErrorActionPreference = 'Stop'; $v=$env:PS_VERSION; (Get-Content js/config/Config.js) -replace 'version:\s*[''\"].*[''\"]', ('version: ' + [char]39 + $v + [char]39) | Set-Content js/config/Config.js -Encoding UTF8"

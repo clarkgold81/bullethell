@@ -35,21 +35,14 @@ export class AuditManager {
         tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">로딩 중...</td></tr>';
 
         try {
-            let query = this.client.from('admin_audit_logs').select('*', { count: 'exact' });
+            let query = this.client
+                .from('admin_audit_logs')
+                .select('*, user_profiles(player_name, platform)', { count: 'exact' });
 
-            // Global Platform Filter
+            // Global Platform Filter (DB 레벨 Join Filter)
             const gp = this.app.state.globalPlatform;
             if (gp && gp !== 'all') {
-                const { data: platformUsers } = await this.client
-                    .from('user_profiles')
-                    .select('id')
-                    .eq('platform', gp);
-                const uids = platformUsers?.map((u) => u.id) || [];
-                if (uids.length > 0) {
-                    query = query.in('target_user_id', uids);
-                } else {
-                    query = query.eq('target_user_id', 'no_match_platform_user');
-                }
+                query = query.filter('user_profiles.platform', 'eq', gp);
             }
 
             const { data, error, count } = await query
@@ -83,12 +76,13 @@ export class AuditManager {
                         if (JSON.stringify(log.details).length > 50) details += '...';
                     }
 
+                    const targetName = log.user_profiles?.player_name || log.target_user_id || '-';
                     return `
                     <tr>
                         <td><span style="font-size:0.8rem; color:#888;">${time}</span></td>
                         <td>${log.admin_email}</td>
                         <td style="color:#00f2ff">${log.action_type}</td>
-                        <td><code>${log.target_user_id || '-'}</code></td>
+                        <td><span title="${log.target_user_id || ''}">${targetName}</span></td>
                         <td style="font-size:0.8rem; color:#aaa;">${details}</td>
                     </tr>
                 `;

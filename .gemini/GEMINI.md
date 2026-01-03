@@ -7,6 +7,7 @@
 5. 모든 주석은 한글로.
 6. build 와 deploy 는 사용자가 직접 한다.
 7. Multi Language: 화면에 나오는 모든 텍스트들은 다국어 처리 되어야 한다.
+8. 터미널에서 파일 열어볼 때는 -Encoding UTF8 추가.
 
 # TDD (Test-Driven Development)
 

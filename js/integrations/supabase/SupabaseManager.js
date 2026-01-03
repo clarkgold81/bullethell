@@ -279,6 +279,10 @@ class SupabaseManager {
         this._claimingDailyReward = true;
 
         try {
+            // 수령 전 수량 파악을 위해 프로필 재조회 (로그용)
+            const profile = await this.getUserProfile(userId);
+            const prevShields = profile?.shield_count || 0;
+
             const { data, error } = await this.client.rpc('claim_daily_reward', {
                 p_user_id: userId
             });
@@ -293,9 +297,12 @@ class SupabaseManager {
                 };
             }
 
+            const newShields = data.shieldCount;
             this.logger?.log('ECONOMY', 'DAILY_REWARD_CLAIMED', {
                 day_count: data.dayCount,
-                shield_total: data.shieldCount
+                prev_shields: prevShields,
+                curr_shields: newShields,
+                reward_amount: newShields - prevShields
             });
 
             return {
@@ -417,7 +424,8 @@ class SupabaseManager {
             // [Log] 실드 지급 성공
             this.logger?.log('ECONOMY', 'SHIELD_GRANT', {
                 amount: amount,
-                shield_total: data
+                prev_total: data - amount,
+                curr_total: data
             });
 
             return { success: true, shieldCount: data };
@@ -448,7 +456,8 @@ class SupabaseManager {
 
             // [Log] 실드 사용 성공
             this.logger?.log('ECONOMY', 'SHIELD_USE', {
-                shield_total: data.shieldCount
+                prev_total: data.shieldCount + 1,
+                curr_total: data.shieldCount
             });
 
             return { success: true, shieldCount: data.shieldCount };
@@ -488,16 +497,22 @@ class SupabaseManager {
     async claimRankReward(userId) {
         if (!this.client || !userId) return { success: false };
         try {
+            // 수령 전 수량 파악 (로그용)
+            const profile = await this.getUserProfile(userId);
+            const prevShields = profile?.shield_count || 0;
+
             const { data, error } = await this.client.rpc('claim_rank_reward', {
                 p_user_id: userId
             });
 
             if (error) throw error;
 
+            const newShields = data.shieldCount || 0;
             // [Log] 랭킹 보상 수령 성공
             this.logger?.log('ECONOMY', 'RANK_REWARD', {
                 reward_count: data.rewardCount || 0,
-                shield_count: data.shieldCount || 0
+                prev_shields: prevShields,
+                curr_shields: newShields
             });
 
             return {

@@ -15,7 +15,9 @@ export class LogManager {
         const from = (page - 1) * limit;
         const to = from + limit - 1;
 
-        let query = this.client.from('game_logs').select('*', { count: 'exact' });
+        let query = this.client
+            .from('game_logs')
+            .select('*, user_profiles(player_name, platform)', { count: 'exact' });
 
         // 에러 로그(SYSTEM 카테고리 또는 _fail 포함) 제외
         query = query.neq('event_category', 'SYSTEM').not('event_type', 'ilike', '%_fail%');
@@ -24,33 +26,15 @@ export class LogManager {
 
         if (search) {
             if (category === 'user_name') {
-                const { data: users } = await this.client
-                    .from('user_profiles')
-                    .select('id')
-                    .ilike('player_name', `%${search}%`);
-
-                if (users && users.length > 0) {
-                    const uids = users.map((u) => u.id);
-                    query = query.in('user_id', uids);
-                } else {
-                    query = query.eq('user_id', 'no_match_user_id');
-                }
+                // DB 레벨 Join Filter 적용 (!inner)
+                query = query.filter('user_profiles.player_name', 'ilike', `%${search}%`);
             }
         }
 
-        // Global Platform Filter
+        // Global Platform Filter (DB 레벨 Join Filter)
         const gp = this.app.state.globalPlatform;
         if (gp && gp !== 'all') {
-            const { data: platformUsers } = await this.client
-                .from('user_profiles')
-                .select('id')
-                .eq('platform', gp);
-            const uids = platformUsers?.map((u) => u.id) || [];
-            if (uids.length > 0) {
-                query = query.in('user_id', uids);
-            } else {
-                query = query.eq('user_id', 'no_match_platform_user');
-            }
+            query = query.filter('user_profiles.platform', 'eq', gp);
         }
 
         const { data, error, count } = await query
@@ -63,21 +47,11 @@ export class LogManager {
             return;
         }
 
-        const userIds = [...new Set(data.map((l) => l.user_id))];
-        const userMap = {};
-        if (userIds.length > 0) {
-            const { data: users } = await this.client
-                .from('user_profiles')
-                .select('id, player_name, platform')
-                .in('id', userIds);
-            users?.forEach((u) => (userMap[u.id] = { name: u.player_name, platform: u.platform }));
-        }
-
         const tbody = document.querySelector('#logs-table tbody');
         if (!tbody) return;
         tbody.innerHTML = '';
 
-        if (data.length === 0) {
+        if (!data || data.length === 0) {
             tbody.innerHTML =
                 '<tr><td colspan="7" style="text-align:center;">로그가 없습니다.</td></tr>';
             return;
@@ -86,9 +60,10 @@ export class LogManager {
         data.forEach((log) => {
             const time = new Date(log.created_at).toLocaleString();
             const payloadHtml = this.formatPayload(log.payload);
-            const userInfo = userMap[log.user_id] || {
-                name: log.user_id.slice(0, 6),
-                platform: 'UNKNOWN'
+            const userProfile = log.user_profiles || {};
+            const userInfo = {
+                name: userProfile.player_name || log.user_id.slice(0, 6),
+                platform: userProfile.platform || 'UNKNOWN'
             };
             const tr = document.createElement('tr');
             tr.innerHTML = `
@@ -245,7 +220,7 @@ export class LogManager {
         // SYSTEM 카테고리이거나 event_type에 '_fail'이 포함된 로그 필터링
         let query = this.client
             .from('game_logs')
-            .select('*', { count: 'exact' })
+            .select('*, user_profiles(player_name, platform)', { count: 'exact' })
             .or('event_category.eq.SYSTEM,event_type.ilike.%_fail%');
 
         if (search) {
@@ -254,19 +229,10 @@ export class LogManager {
             );
         }
 
-        // Global Platform Filter
+        // Global Platform Filter (DB 레벨 Join Filter)
         const gp = this.app.state.globalPlatform;
         if (gp && gp !== 'all') {
-            const { data: platformUsers } = await this.client
-                .from('user_profiles')
-                .select('id')
-                .eq('platform', gp);
-            const uids = platformUsers?.map((u) => u.id) || [];
-            if (uids.length > 0) {
-                query = query.in('user_id', uids);
-            } else {
-                query = query.eq('user_id', 'no_match_platform_user');
-            }
+            query = query.filter('user_profiles.platform', 'eq', gp);
         }
 
         const { data, error, count } = await query
@@ -291,22 +257,12 @@ export class LogManager {
             return;
         }
 
-        // 유저 이름 매핑
-        const userIds = [...new Set(data.map((l) => l.user_id))];
-        const userMap = {};
-        if (userIds.length > 0) {
-            const { data: users } = await this.client
-                .from('user_profiles')
-                .select('id, player_name, platform')
-                .in('id', userIds);
-            users?.forEach((u) => (userMap[u.id] = { name: u.player_name, platform: u.platform }));
-        }
-
         data.forEach((log) => {
             const time = new Date(log.created_at).toLocaleString();
-            const userInfo = userMap[log.user_id] || {
-                name: log.user_id.slice(0, 6),
-                platform: 'UNKNOWN'
+            const userProfile = log.user_profiles || {};
+            const userInfo = {
+                name: userProfile.player_name || log.user_id.slice(0, 6),
+                platform: userProfile.platform || 'UNKNOWN'
             };
             const errMsg = log.payload?.error_message || '-';
             const stack =
