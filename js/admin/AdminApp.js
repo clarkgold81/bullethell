@@ -26,17 +26,17 @@ class AdminApp {
                 errors: { page: 1, limit: 15 },
                 audit: { page: 1, limit: 15 }
             },
+            globalPlatform: 'all',
             filters: {
                 dateRange: { start: null, end: null },
                 users: { search: '', sort: { field: 'created_at', direction: 'desc' } },
                 logs: {
                     search: '',
                     category: 'user_name',
-                    env: 'all',
                     type: 'all',
                     sort: { field: 'created_at', direction: 'desc' }
                 },
-                errors: { search: '', env: 'all', sort: { field: 'created_at', direction: 'desc' } }
+                errors: { search: '', sort: { field: 'created_at', direction: 'desc' } }
             }
         };
 
@@ -109,6 +109,12 @@ class AdminApp {
     bindEvents() {
         // Login
         document.getElementById('btn-login')?.addEventListener('click', () => this.login());
+
+        // Platform Selector
+        document.getElementById('platform-selector')?.addEventListener('change', (e) => {
+            this.state.globalPlatform = /** @type {HTMLSelectElement} */ (e.target).value;
+            this.refreshCurrentTab();
+        });
 
         // Dashboard Actions
         document.getElementById('btn-refresh-dash')?.addEventListener('click', () => {
@@ -298,6 +304,31 @@ class AdminApp {
         setTimeout(() => {
             toast.remove();
         }, 3000);
+    }
+
+    refreshCurrentTab() {
+        const activeTab = document.querySelector('.nav-btn.active')?.getAttribute('data-tab');
+        console.log(
+            `[Admin] Refreshing tab: ${activeTab} with platform: ${this.state.globalPlatform}`
+        );
+
+        switch (activeTab) {
+            case 'dashboard':
+                this.dashboard.loadDashboard();
+                break;
+            case 'users':
+                this.users.loadUsers(1);
+                break;
+            case 'logs':
+                this.logs.loadLogs();
+                break;
+            case 'errors':
+                this.logs.loadErrors();
+                break;
+            case 'audit':
+                this.audit.loadAuditLogs();
+                break;
+        }
     }
 
     // --- AUTHENTICATION ---

@@ -357,7 +357,7 @@ class SupabaseManager {
 
             if (error) throw error;
 
-            this.logger?.log('SYSTEM', 'NAME_CHANGE', {
+            this.logger?.log('GAMEPLAY', 'NAME_CHANGE', {
                 user_id: userId,
                 old_count: currentCount,
                 old_name: oldName || 'unknown',

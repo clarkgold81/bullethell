@@ -2,11 +2,11 @@
 .granite
 node_modules/
 dist/
-.env
-.env.*
 android/
 game sounds/
 dev-dist/
 temp/
-docs/
 .idea/
+docs/
+flash-dodge.ait
+.env

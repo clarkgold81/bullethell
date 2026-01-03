@@ -90,7 +90,7 @@ export default class LogManager {
                 user_id: user.uid,
                 event_category: category,
                 event_type: type,
-                payload: { ...payload, session_id: this.sessionId }, // session_id 자동 주입
+                payload: { session_id: this.sessionId, ...payload }, // session_id를 최상단에 배치하여 가독성 확보
                 client_version: CONFIG.version, // CONFIG.version과 동기화
                 expires_at: expiresAt
             });

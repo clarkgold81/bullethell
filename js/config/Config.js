@@ -1,5 +1,5 @@
 ﻿const CONFIG = {
-    version: '0.0.93',
+    version: '0.0.94',
 
     /** 개발 모드 여부 반환 */
     get isDev() {

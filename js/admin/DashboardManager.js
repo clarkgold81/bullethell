@@ -33,55 +33,60 @@ export class DashboardManager {
         }
 
         try {
-            // 0. Fetch User Platform Map (Whole)
+            // 0. Fetch Platform Map (필터용)
+            const gp = this.app.state.globalPlatform;
             const { data: profiles } = await this.client
                 .from('user_profiles')
                 .select('id, platform');
             const platformMap = {};
-            const platformCounts = { GOOGLE: 0, TOSS: 0 };
-            profiles?.forEach((p) => {
-                platformMap[p.id] = p.platform || 'TOSS';
-                platformCounts[platformMap[p.id]]++;
-            });
+            profiles?.forEach((p) => (platformMap[p.id] = p.platform || 'TOSS'));
 
-            // 1. Basic Counts (Total)
-            const [playCountRes, adCountRes] = await Promise.all([
+            const filterByPlatform = (record) => {
+                if (!gp || gp === 'all') return true;
+                return platformMap[record.user_id || record.id] === gp;
+            };
+
+            // 1. Basic Counts
+            const [userCountRes, playCountRes, adCountRes] = await Promise.all([
+                this.client.from('user_profiles').select('*', { count: 'exact' }),
                 this.client
                     .from('game_logs')
-                    .select('*', { count: 'exact', head: true })
+                    .select('user_id', { count: 'exact' })
                     .eq('event_type', 'GAME_START')
                     .gte('created_at', startDate)
                     .lte('created_at', endDate),
                 this.client
                     .from('game_logs')
-                    .select('*', { count: 'exact', head: true })
+                    .select('user_id', { count: 'exact' })
                     .eq('event_category', 'ECONOMY')
                     .ilike('event_type', '%AD%')
                     .gte('created_at', startDate)
                     .lte('created_at', endDate)
             ]);
 
-            const userCount = profiles?.length || 0;
-            const playCount = playCountRes.count;
-            const adCount = adCountRes.count;
+            // 필터링 적용된 카운트 (데이터가 적을 때 정확한 집계)
+            // 실제로는 로그를 전부 가져와서 필터링해야 하므로 아래 로그 페치 결과를 활용함
 
-            // 2. Trend & Active Data Fetch
+            // 2. Trend Data Fetch
             const { data: logs } = await this.client
                 .from('game_logs')
                 .select('created_at, user_id, event_type, event_category')
                 .gte('created_at', startDate)
                 .lte('created_at', endDate)
                 .order('created_at', { ascending: true })
-                .limit(5000);
+                .limit(10000);
 
-            // 3. Process DAU & Platform Breakdown
+            const filteredLogs = logs?.filter(filterByPlatform) || [];
+            const filteredProfiles = profiles?.filter(filterByPlatform) || [];
+
+            const userCount = filteredProfiles.length;
+            const playCount = filteredLogs.filter((l) => l.event_type === 'GAME_START').length;
+            const adCount = filteredLogs.filter(
+                (l) => l.event_category === 'ECONOMY' && l.event_type.includes('AD')
+            ).length;
+
+            // 3. Process DAU
             const dailyActiveMap = {};
-            const platformStats = {
-                DAU: { GOOGLE: 0, TOSS: 0, TOTAL: 0 },
-                PLAYS: { GOOGLE: 0, TOSS: 0 },
-                ADS: { GOOGLE: 0, TOSS: 0 },
-                ERRORS: { GOOGLE: 0, TOSS: 0 }
-            };
             const dates = [];
             const todayStr = new Date().toISOString().split('T')[0];
 
@@ -94,71 +99,50 @@ export class DashboardManager {
                 curr.setDate(curr.getDate() + 1);
             }
 
-            logs?.forEach((log) => {
+            filteredLogs.forEach((log) => {
                 const d = log.created_at.split('T')[0];
-                const p = platformMap[log.user_id] || 'TOSS';
-
                 if (dailyActiveMap[d]) dailyActiveMap[d].add(log.user_id);
-
-                // 오늘(투데이) 활성 유저 플랫폼 통계
-                if (d === todayStr) {
-                    // 세트 기반이므로 여기서 직접 카운트하면 중복됨. 아래에서 Set 순회하며 계산.
-                }
-
-                // 플레이/광고/에러 플랫폼 통계
-                if (log.event_type === 'GAME_START') platformStats.PLAYS[p]++;
-                if (log.event_category === 'ECONOMY' && log.event_type.includes('AD'))
-                    platformStats.ADS[p]++;
-                if (log.event_category === 'SYSTEM') platformStats.ERRORS[p]++;
             });
 
-            // 오늘 DAU 플랫폼 분해
-            if (dailyActiveMap[todayStr]) {
-                dailyActiveMap[todayStr].forEach((userId) => {
-                    const p = platformMap[userId] || 'TOSS';
-                    platformStats.DAU[p]++;
-                });
-                platformStats.DAU.TOTAL = dailyActiveMap[todayStr].size;
-            }
-
             const dauData = dates.map((d) => dailyActiveMap[d].size);
-            const todayDau = platformStats.DAU.TOTAL;
+            const todayDau = dailyActiveMap[todayStr] ? dailyActiveMap[todayStr].size : 0;
 
             // 4. Calculate Derived Stats
             const adsPerUser = todayDau > 0 ? (adCount / todayDau).toFixed(2) : '0.00';
 
-            // 5. Update UI (All Stats)
+            // 5. Update UI
             document.getElementById('stat-total-users').innerText = (
                 userCount || 0
             ).toLocaleString();
-            document.querySelector(
-                '#stat-total-users + .sub-text'
-            ).innerHTML = `G: ${platformCounts.GOOGLE.toLocaleString()} | T: ${platformCounts.TOSS.toLocaleString()}`;
+            document.querySelector('#stat-total-users + .sub-text').innerHTML = '누적 가입자';
 
             document.getElementById('stat-total-plays').innerText = (
                 playCount || 0
             ).toLocaleString();
-            document.querySelector(
-                '#stat-total-plays + .sub-text'
-            ).innerHTML = `G: ${platformStats.PLAYS.GOOGLE.toLocaleString()} | T: ${platformStats.PLAYS.TOSS.toLocaleString()}`;
+            document.querySelector('#stat-total-plays + .sub-text').innerHTML =
+                '기간 내 총 플레이 횟수';
 
             document.getElementById('stat-revenue').innerText = (adCount || 0).toLocaleString();
-            document.querySelector(
-                '#stat-revenue + .sub-text'
-            ).innerHTML = `G: ${platformStats.ADS.GOOGLE.toLocaleString()} | T: ${platformStats.ADS.TOSS.toLocaleString()}`;
+            document.querySelector('#stat-revenue + .sub-text').innerHTML =
+                '기간 내 광고 노출 합계';
 
             document.getElementById('stat-dau').innerText = todayDau.toLocaleString();
-            document.querySelector(
-                '#stat-dau + .sub-text'
-            ).innerHTML = `오늘 - G: ${platformStats.DAU.GOOGLE.toLocaleString()} | T: ${platformStats.DAU.TOSS.toLocaleString()}`;
+            document.querySelector('#stat-dau + .sub-text').innerHTML = '오늘 기준 활성 사용자';
 
             document.getElementById('stat-avg-ads').innerText = adsPerUser;
+
+            // System Events
+            const { count: sysEventCount } = await this.client
+                .from('game_logs')
+                .select('*', { count: 'exact', head: true })
+                .eq('event_category', 'SYSTEM')
+                .gte('created_at', startDate)
+                .lte('created_at', endDate);
+
             document.getElementById('stat-errors').innerText = (
-                platformStats.ERRORS.GOOGLE + platformStats.ERRORS.TOSS || 0
+                sysEventCount || 0
             ).toLocaleString();
-            document.querySelector(
-                '#stat-errors + .sub-text'
-            ).innerHTML = `G: ${platformStats.ERRORS.GOOGLE.toLocaleString()} | T: ${platformStats.ERRORS.TOSS.toLocaleString()}`;
+            document.querySelector('#stat-errors + .sub-text').innerHTML = '시스템/에러 로그 건수';
 
             // 4. Score Distribution (Latest Snapshot)
             const { data: scoreStats } = await this.client

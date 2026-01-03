@@ -35,10 +35,21 @@ export class LogManager {
                 } else {
                     query = query.eq('user_id', 'no_match_user_id');
                 }
-            } else if (category === 'session_id') {
-                query = query.filter('payload->>session_id', 'eq', search);
-            } else if (category === 'message') {
-                query = query.ilike('event_type', `%${search}%`);
+            }
+        }
+
+        // Global Platform Filter
+        const gp = this.app.state.globalPlatform;
+        if (gp && gp !== 'all') {
+            const { data: platformUsers } = await this.client
+                .from('user_profiles')
+                .select('id')
+                .eq('platform', gp);
+            const uids = platformUsers?.map((u) => u.id) || [];
+            if (uids.length > 0) {
+                query = query.in('user_id', uids);
+            } else {
+                query = query.eq('user_id', 'no_match_platform_user');
             }
         }
 
@@ -79,11 +90,6 @@ export class LogManager {
                 name: log.user_id.slice(0, 6),
                 platform: 'UNKNOWN'
             };
-            const platformBadge =
-                userInfo.platform === 'GOOGLE'
-                    ? '<span class="env-badge prod">GOOGLE</span>'
-                    : `<span class="env-badge dev">${userInfo.platform || 'TOSS'}</span>`;
-
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td><span style="font-size:0.8rem; color:#888;">${time}</span></td>
@@ -91,7 +97,6 @@ export class LogManager {
                     log.client_version || '-'
                 }</span></td>
                 <td><span class="log-type ${log.event_category}">${log.event_category}</span></td>
-                <td>${platformBadge}</td>
                 <td>${log.event_type}</td>
                 <td><span title="${log.user_id}">${userInfo.name}</span></td>
                 <td>${payloadHtml}</td>
@@ -249,6 +254,21 @@ export class LogManager {
             );
         }
 
+        // Global Platform Filter
+        const gp = this.app.state.globalPlatform;
+        if (gp && gp !== 'all') {
+            const { data: platformUsers } = await this.client
+                .from('user_profiles')
+                .select('id')
+                .eq('platform', gp);
+            const uids = platformUsers?.map((u) => u.id) || [];
+            if (uids.length > 0) {
+                query = query.in('user_id', uids);
+            } else {
+                query = query.eq('user_id', 'no_match_platform_user');
+            }
+        }
+
         const { data, error, count } = await query
             .order(sort?.field || 'created_at', { ascending: sort?.direction === 'asc' })
             .range(from, to);
@@ -288,10 +308,6 @@ export class LogManager {
                 name: log.user_id.slice(0, 6),
                 platform: 'UNKNOWN'
             };
-            const platformBadge =
-                userInfo.platform === 'GOOGLE'
-                    ? '<span class="env-badge prod">GOOGLE</span>'
-                    : `<span class="env-badge dev">${userInfo.platform || 'TOSS'}</span>`;
             const errMsg = log.payload?.error_message || '-';
             const stack =
                 log.payload?.stack_trace || (log.payload ? JSON.stringify(log.payload) : '-');
@@ -300,7 +316,7 @@ export class LogManager {
             tr.style.cursor = 'pointer';
 
             tr.onclick = (e) => {
-                if (/** @type {HTMLElement} */ (e.target).closest('.delete-btn')) return;
+                if (/** @type {any} */ (e.target).closest('.delete-btn')) return;
                 /** @type {any} */ (window).adminAction('viewError', log.id);
             };
 
@@ -309,7 +325,6 @@ export class LogManager {
                 <td><span style="color:#00f2ff; font-family:'JetBrains Mono'; font-size:0.85rem;">v${
                     log.client_version || '-'
                 }</span></td>
-                <td>${platformBadge}</td>
                 <td style="color:#ff3333; font-weight:bold;">${log.event_type}</td>
                 <td style="max-width:300px; overflow:hidden; text-overflow:ellipsis;">${errMsg}</td>
                 <td><span title="${log.user_id}">${userInfo.name}</span></td>
