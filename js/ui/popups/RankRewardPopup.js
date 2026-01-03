@@ -12,7 +12,7 @@ export default class RankRewardPopup extends BaseComponent {
     constructor(popupManager) {
         super('rank-reward-modal');
         this.popupManager = popupManager;
-        
+
         this.btnConfirm = this.qs('#btn-rank-reward-confirm');
         this.rankValueText = this.qs('#rank-reward-value');
         this.rankMessageText = this.qs('#rank-reward-message');
@@ -50,7 +50,10 @@ export default class RankRewardPopup extends BaseComponent {
 
             this.rankValueText.classList.remove('rank-1st', 'rank-2nd', 'rank-3rd');
             if (this.element) {
-                this.element.classList.remove('rank-reward-modal-silver', 'rank-reward-modal-bronze');
+                this.element.classList.remove(
+                    'rank-reward-modal-silver',
+                    'rank-reward-modal-bronze'
+                );
             }
 
             if (rank === 1) {
@@ -81,7 +84,9 @@ export default class RankRewardPopup extends BaseComponent {
                 const img = document.createElement('img');
                 img.src = 'assets/ui/shield.png';
                 img.className = 'rank-reward-shield-icon';
-                img.style.animation = `rewardPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) ${i * landingInterval + initialDelay}s forwards`;
+                img.style.animation = `rewardPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) ${
+                    i * landingInterval + initialDelay
+                }s forwards`;
                 img.style.opacity = '0';
 
                 const impactTiming = (i * landingInterval + initialDelay + 0.35) * 1000;
@@ -149,8 +154,8 @@ export default class RankRewardPopup extends BaseComponent {
 
             particle.className = `confetti-particle confetti-${colorClass}`;
 
-            const angle = (Math.PI * 1.1) + Math.random() * (Math.PI * 0.8);
-            let power = isFinale ? (400 + Math.random() * 600) : (150 + Math.random() * 350);
+            const angle = Math.PI * 1.1 + Math.random() * (Math.PI * 0.8);
+            let power = isFinale ? 400 + Math.random() * 600 : 150 + Math.random() * 350;
             if (rank === 1) power *= 1.4;
 
             const tx = Math.cos(angle) * power;
@@ -173,7 +178,7 @@ export default class RankRewardPopup extends BaseComponent {
             const txScaled = tx * 2;
             const vx = txScaled;
             const ay = (0.7 * ty - 0.3 * fallDistance) / -0.21;
-            const vy = (ty + fallDistance) - ay;
+            const vy = ty + fallDistance - ay;
 
             const update = (now) => {
                 if (now < startTime) {
@@ -187,10 +192,13 @@ export default class RankRewardPopup extends BaseComponent {
                 const curX = vx * t;
                 const curY = ay * t * t + vy * t;
                 const curRot = rotation * t;
-                const curScale = t < 0.1 ? (t / 0.1) * 1.5 : (1.5 - (t - 0.1) * 1.1);
-                const curOpacity = t < 0.1 ? (t / 0.1) : (1 - (t - 0.8) / 0.2);
+                const curScale = t < 0.1 ? (t / 0.1) * 1.5 : 1.5 - (t - 0.1) * 1.1;
+                const curOpacity = t < 0.1 ? t / 0.1 : 1 - (t - 0.8) / 0.2;
 
-                particle.style.transform = `translate(${curX}px, ${curY}px) rotate(${curRot}deg) scale(${Math.max(0, curScale)})`;
+                particle.style.transform = `translate(${curX}px, ${curY}px) rotate(${curRot}deg) scale(${Math.max(
+                    0,
+                    curScale
+                )})`;
                 particle.style.opacity = Math.max(0, Math.min(1, curOpacity)).toString();
 
                 if (t < 1) {
@@ -236,34 +244,36 @@ export default class RankRewardPopup extends BaseComponent {
         }
 
         if (result && result.rewardCount > 0) {
-            if (soundManager) soundManager.playSFX('score_count'); 
+            if (soundManager) soundManager.playSFX('score_count');
             setTimeout(() => {
                 this.hide();
             }, 500);
         } else {
-             if (!this.isTestMode) { 
-                 this.hide(); 
-             }
+            if (!this.isTestMode) {
+                this.hide();
+            }
         }
     }
 
     getOrdinal(n) {
-        const s = ["th", "st", "nd", "rd"];
+        const s = ['th', 'st', 'nd', 'rd'];
         const v = n % 100;
         return s[(v - 20) % 10] || s[v] || s[0];
     }
 }
 
 if (import.meta.env.DEV || import.meta.env.VITE_DEBUG === 'true') {
-    (/** @type {any} */ (window)).testRank = async (rank = 1, count = 3, lang) => {
-        const game = (/** @type {any} */ (window)).game;
+    /** @type {any} */ (window).testRank = async (rank = 1, count = 3, lang) => {
+        const game = /** @type {any} */ (window).game;
         if (!game) return;
 
         let popup = game.uiManager?.popupManager?.rankRewardPopup;
 
         if (!popup && game.uiManager?.popupManager) {
             const { default: RankRewardPopupClass } = await import('./RankRewardPopup.js');
-            game.uiManager.popupManager.rankRewardPopup = new RankRewardPopupClass(game.uiManager.popupManager);
+            game.uiManager.popupManager.rankRewardPopup = new RankRewardPopupClass(
+                game.uiManager.popupManager
+            );
             popup = game.uiManager.popupManager.rankRewardPopup;
         }
 

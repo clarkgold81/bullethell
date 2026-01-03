@@ -24,7 +24,7 @@ export default class StartScreen extends BaseComponent {
         this.shieldTargetValue = 0.0;
         this.lastFrameTime = performance.now();
 
-        this.virtualCanvas = (/** @type {HTMLCanvasElement} */ (this.qs('#virtual-player-canvas')));
+        this.virtualCanvas = /** @type {HTMLCanvasElement} */ (this.qs('#virtual-player-canvas'));
         this.virtualCtx = null;
         this.playerRenderer = null;
 
@@ -35,7 +35,7 @@ export default class StartScreen extends BaseComponent {
 
         this.animState = 'idle'; // 'idle' | 'exiting'
         this.exitStartTime = 0;
-        
+
         // 초기 마운트 실행 (항상 상주하는 메인 화면이므로)
         this.mount();
     }
@@ -66,7 +66,7 @@ export default class StartScreen extends BaseComponent {
                 this.setShieldActive(isActive);
             })
         );
-        
+
         // 유저 이름 변경 시 타이틀 등 갱신이 필요할 경우 대비
         this.addUnsubscribe(
             eventBus.on(EVENTS.USER.NAME_CHANGED, () => {
@@ -84,7 +84,7 @@ export default class StartScreen extends BaseComponent {
         const lockedSlot = this.qs('#locked-item-slot');
 
         if (btnStart) {
-            UIUtils.bindFastClick((/** @type {any} */ (btnStart)), () => {
+            UIUtils.bindFastClick(/** @type {any} */ (btnStart), () => {
                 if (this.callbacks.onClick) this.callbacks.onClick();
                 this.playExitAnimations();
                 setTimeout(() => {
@@ -94,20 +94,22 @@ export default class StartScreen extends BaseComponent {
         }
 
         if (btnGodMode) {
-            UIUtils.bindFastClick((/** @type {any} */ (btnGodMode)), () => {
+            UIUtils.bindFastClick(/** @type {any} */ (btnGodMode), () => {
                 if (this.callbacks.onGodMode) this.callbacks.onGodMode();
             });
         }
 
         if (btnShieldToggle) {
-            UIUtils.bindFastClick((/** @type {any} */ (btnShieldToggle)), (e) => {
+            UIUtils.bindFastClick(/** @type {any} */ (btnShieldToggle), (e) => {
                 e.stopPropagation();
                 if (this.callbacks.onClick) this.callbacks.onClick();
 
                 const shieldCountLabel = this.qs('#shield-count-label');
-                const countMatch = shieldCountLabel ? shieldCountLabel.textContent.match(/\d+/) : null;
+                const countMatch = shieldCountLabel
+                    ? shieldCountLabel.textContent.match(/\d+/)
+                    : null;
                 const count = countMatch ? parseInt(countMatch[0]) : 0;
-                
+
                 if (count === 0) {
                     this.showTooltip('shield-slot', this.localization.get('shield_empty_guide'));
                 } else if (this.callbacks.onShieldToggle) {
@@ -118,7 +120,7 @@ export default class StartScreen extends BaseComponent {
         }
 
         if (shieldTooltip) {
-            UIUtils.bindFastClick((/** @type {any} */ (shieldTooltip)), (e) => {
+            UIUtils.bindFastClick(/** @type {any} */ (shieldTooltip), (e) => {
                 e.stopPropagation();
                 if (this.callbacks.onShieldCharge) this.callbacks.onShieldCharge();
                 this.hideAllTooltips();
@@ -126,7 +128,7 @@ export default class StartScreen extends BaseComponent {
         }
 
         if (lockedSlot) {
-            UIUtils.bindFastClick((/** @type {any} */ (lockedSlot)), (e) => {
+            UIUtils.bindFastClick(/** @type {any} */ (lockedSlot), (e) => {
                 e.stopPropagation();
                 if (this.callbacks.onClick) this.callbacks.onClick();
                 this.showTooltip('locked-item-slot', this.localization.get('item_coming_soon'));
@@ -134,14 +136,14 @@ export default class StartScreen extends BaseComponent {
         }
 
         if (btnLeaderboard) {
-            UIUtils.bindFastClick((/** @type {any} */ (btnLeaderboard)), () => {
+            UIUtils.bindFastClick(/** @type {any} */ (btnLeaderboard), () => {
                 if (this.callbacks.onLeaderboard) this.callbacks.onLeaderboard();
             });
         }
 
         // --- 모바일 터치 최적화 ---
         const itemSlots = this.qsa('.btn-square-item');
-        itemSlots.forEach(btn => {
+        itemSlots.forEach((btn) => {
             const handlePress = () => {
                 btn.classList.add('pressed');
                 hapticManager.light();
@@ -199,7 +201,9 @@ export default class StartScreen extends BaseComponent {
 
             // 퇴장 애니메이션 리셋
             const exits = this.qsa('.exit-up, .exit-down, .exit-left, .exit-right');
-            exits.forEach(el => el.classList.remove('exit-up', 'exit-down', 'exit-left', 'exit-right'));
+            exits.forEach((el) =>
+                el.classList.remove('exit-up', 'exit-down', 'exit-left', 'exit-right')
+            );
 
             this.render();
         }
@@ -212,7 +216,9 @@ export default class StartScreen extends BaseComponent {
         this.exitStartTime = performance.now();
 
         // UP: 힌트, 상단 컨트롤, 연령 제한
-        this.qsa('.hint-banner, .top-controls, .age-rating').forEach(el => el.classList.add('exit-up'));
+        this.qsa('.hint-banner, .top-controls, .age-rating').forEach((el) =>
+            el.classList.add('exit-up')
+        );
 
         // LEFT: 타이틀, 시작 버튼
         const titleMain = this.qs('.flash-title-main');
@@ -276,7 +282,15 @@ export default class StartScreen extends BaseComponent {
         }
 
         ctx.clearRect(0, 0, width, height);
-        this.playerRenderer.draw(ctx, width / 2, height / 2, false, 1.0, currentScale, this.shieldAnimValue > 0.1);
+        this.playerRenderer.draw(
+            ctx,
+            width / 2,
+            height / 2,
+            false,
+            1.0,
+            currentScale,
+            this.shieldAnimValue > 0.1
+        );
     }
 
     updateTitle(localization) {
@@ -322,7 +336,7 @@ export default class StartScreen extends BaseComponent {
     }
 
     hideAllTooltips() {
-        this.qsa('.show-tooltip').forEach(slot => {
+        this.qsa('.show-tooltip').forEach((slot) => {
             slot.classList.remove('show-tooltip');
             slot.style.zIndex = '';
             const slotId = slot.id;
@@ -332,6 +346,6 @@ export default class StartScreen extends BaseComponent {
             }
         });
 
-        this.qsa('.tooltip').forEach(t => t.parentElement?.classList.remove('show-tooltip'));
+        this.qsa('.tooltip').forEach((t) => t.parentElement?.classList.remove('show-tooltip'));
     }
 }

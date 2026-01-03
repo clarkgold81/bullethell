@@ -16,7 +16,7 @@ export default class SettingsPopup extends BaseComponent {
     constructor(popupManager) {
         super('settings-modal');
         this.popupManager = popupManager;
-        
+
         this.btnClose = this.qs('#btn-settings-close');
         this.btnToggleSound = this.qs('#btn-toggle-sound-settings');
         this.btnTerms = this.qs('#btn-link-terms');
@@ -36,7 +36,7 @@ export default class SettingsPopup extends BaseComponent {
 
         this.createUserInfoSection();
         this.createLanguageSection();
-        
+
         // 초기 마운트
         this.mount();
     }
@@ -106,13 +106,18 @@ export default class SettingsPopup extends BaseComponent {
                 if (soundManager) soundManager.playSFX('click');
                 const userId = this.authManager.getUserId();
                 if (userId) {
-                    navigator.clipboard.writeText(userId).then(() => {
-                        this.popupManager.systemPopup.showAlert(
-                            localization ? localization.get('msg_id_copied') : '유저 ID가 복사되었습니다.'
-                        );
-                    }).catch(err => {
-                        console.error('Failed to copy: ', err);
-                    });
+                    navigator.clipboard
+                        .writeText(userId)
+                        .then(() => {
+                            this.popupManager.systemPopup.showAlert(
+                                localization
+                                    ? localization.get('msg_id_copied')
+                                    : '유저 ID가 복사되었습니다.'
+                            );
+                        })
+                        .catch((err) => {
+                            console.error('Failed to copy: ', err);
+                        });
                 }
             });
         }
@@ -132,8 +137,9 @@ export default class SettingsPopup extends BaseComponent {
 
         if (!userId) {
             if (this.userNameDisplay) {
-                this.userNameDisplay.textContent = localization ?
-                    localization.get('user_not_logged_in') : '로그인되지 않음';
+                this.userNameDisplay.textContent = localization
+                    ? localization.get('user_not_logged_in')
+                    : '로그인되지 않음';
             }
             if (this.userIdDisplay) {
                 this.userIdDisplay.textContent = '-';
@@ -180,8 +186,12 @@ export default class SettingsPopup extends BaseComponent {
         langSection.innerHTML = `
             <h3 class="settings-section-title" data-i18n="language_setting">언어 설정</h3>
             <div class="settings-row">
-                <button id="btn-lang-ko" class="btn-lang ${localization.lang === 'ko' ? 'active' : ''}">한국어</button>
-                <button id="btn-lang-en" class="btn-lang ${localization.lang === 'en' ? 'active' : ''}">English</button>
+                <button id="btn-lang-ko" class="btn-lang ${
+                    localization.lang === 'ko' ? 'active' : ''
+                }">한국어</button>
+                <button id="btn-lang-en" class="btn-lang ${
+                    localization.lang === 'en' ? 'active' : ''
+                }">English</button>
             </div>
         `;
 
@@ -292,7 +302,9 @@ export default class SettingsPopup extends BaseComponent {
                 if (this.callbacks && this.callbacks.getLink && this.popupManager) {
                     const url = this.callbacks.getLink('privacy');
                     if (url) {
-                        const title = localization ? localization.get('btn_privacy') : '개인정보처리방침';
+                        const title = localization
+                            ? localization.get('btn_privacy')
+                            : '개인정보처리방침';
                         this.popupManager.webViewPopup.show(url, title);
                     }
                 }

@@ -32,7 +32,7 @@ export default class DailyRewardPopup extends BaseComponent {
             { day: 4, shields: 2 },
             { day: 5, shields: 1 },
             { day: 6, shields: 1 },
-            { day: 7, shields: 3 }
+            { day: 7, shields: 3 },
         ];
 
         this.hadShieldsAtOpen = false;
@@ -77,7 +77,7 @@ export default class DailyRewardPopup extends BaseComponent {
             if (remote) {
                 const data = {
                     lastClaimTime: remote.lastClaimTime,
-                    currentDay: remote.currentDay
+                    currentDay: remote.currentDay,
                 };
                 console.log('[DailyReward] Supabase 데이터 수신 성공:', data);
                 this.cachedData = data;
@@ -91,7 +91,7 @@ export default class DailyRewardPopup extends BaseComponent {
 
         this.cachedData = {
             lastClaimTime: null,
-            currentDay: 1
+            currentDay: 1,
         };
         return this.cachedData;
     }
@@ -99,19 +99,25 @@ export default class DailyRewardPopup extends BaseComponent {
     isTodayKST(date) {
         if (!date) return false;
         const now = new Date();
-        const kstLast = new Date(date.getTime() + (9 * 60 * 60 * 1000));
-        const kstNow = new Date(now.getTime() + (9 * 60 * 60 * 1000));
+        const kstLast = new Date(date.getTime() + 9 * 60 * 60 * 1000);
+        const kstNow = new Date(now.getTime() + 9 * 60 * 60 * 1000);
 
-        return kstLast.getUTCFullYear() === kstNow.getUTCFullYear() &&
-               kstLast.getUTCMonth() === kstNow.getUTCMonth() &&
-               kstLast.getUTCDate() === kstNow.getUTCDate();
+        return (
+            kstLast.getUTCFullYear() === kstNow.getUTCFullYear() &&
+            kstLast.getUTCMonth() === kstNow.getUTCMonth() &&
+            kstLast.getUTCDate() === kstNow.getUTCDate()
+        );
     }
 
     canClaimTodayUI(verbose = false) {
         if (!this.cachedData) return false;
         const canClaim = !this.isTodayKST(this.cachedData.lastClaimTime);
         if (verbose) {
-            console.log(`[DailyReward] 상태 확인: 마지막수령(${this.cachedData.lastClaimTime || '없음'}) -> ${canClaim ? '수령가능' : '수령완료'}`);
+            console.log(
+                `[DailyReward] 상태 확인: 마지막수령(${
+                    this.cachedData.lastClaimTime || '없음'
+                }) -> ${canClaim ? '수령가능' : '수령완료'}`
+            );
         }
         return canClaim;
     }
@@ -134,7 +140,9 @@ export default class DailyRewardPopup extends BaseComponent {
 
     render(forcedCanClaim) {
         const currentDay = this.calculateDayUI();
-        const isAlreadyClaimed = !(forcedCanClaim !== undefined ? forcedCanClaim : this.canClaimTodayUI());
+        const isAlreadyClaimed = !(forcedCanClaim !== undefined
+            ? forcedCanClaim
+            : this.canClaimTodayUI());
 
         if (this.element) {
             const days = this.qsa('.attendance-day');
@@ -207,7 +215,7 @@ export default class DailyRewardPopup extends BaseComponent {
 
             this.cachedData = {
                 lastClaimTime: new Date(),
-                currentDay: currentDay
+                currentDay: currentDay,
             };
 
             if (soundManager) {
@@ -243,7 +251,7 @@ export default class DailyRewardPopup extends BaseComponent {
         this.rewardEarnedThisSession = false;
 
         super.show(canClaim);
-        
+
         if (this.popupManager && this.element) {
             this.popupManager.showPopup(this.element);
         }
@@ -276,7 +284,7 @@ if (import.meta.env.DEV || import.meta.env.VITE_DEBUG === 'true') {
         date.setDate(date.getDate() - daysAgo);
 
         if (!this.cachedData) this.cachedData = { lastClaimTime: null, currentDay: 1 };
-        
+
         this.cachedData.lastClaimTime = date;
         if (currentDay !== undefined) {
             this.cachedData.currentDay = currentDay;
@@ -286,8 +294,8 @@ if (import.meta.env.DEV || import.meta.env.VITE_DEBUG === 'true') {
         await this.show(true, true);
     };
 
-    (/** @type {any} */ (window)).testDaily = async (daysAgo = 1, currentDay, lang) => {
-        const popup = (/** @type {any} */ (window)).game?.uiManager?.popupManager?.dailyRewardPopup;
+    /** @type {any} */ (window).testDaily = async (daysAgo = 1, currentDay, lang) => {
+        const popup = /** @type {any} */ (window).game?.uiManager?.popupManager?.dailyRewardPopup;
         if (lang) {
             localization.setLanguage(lang);
         }

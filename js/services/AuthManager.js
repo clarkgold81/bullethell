@@ -69,9 +69,9 @@ export class AuthManager {
      * @param {string} newName
      * @returns {Promise<{success: boolean, name?: string, error?: any}>}
      */
-    async updateName(newName) {
+    async updateName(newName, oldName) {
         if (!this.user) return { success: false, error: 'Not logged in' };
-        return await supabaseManager.updatePlayerName(this.user.uid, newName);
+        return await supabaseManager.updatePlayerName(this.user.uid, newName, oldName);
     }
 
     /**

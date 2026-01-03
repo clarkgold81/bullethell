@@ -30,7 +30,7 @@ export default class LeaderboardPopup extends BaseComponent {
         console.log('[LeaderboardPopup] Constructed. Elements found:', {
             timerEl: !!this.timerEl,
             element: !!this.element,
-            closeBtn: !!this.btnClose
+            closeBtn: !!this.btnClose,
         });
 
         this.game = null;
@@ -52,10 +52,10 @@ export default class LeaderboardPopup extends BaseComponent {
         if (this.listContainer) {
             this.kineticScroll = new KineticScroll(this.listContainer, {
                 velocityMultiplier: 2.0,
-                friction: 0.96
+                friction: 0.96,
             });
         }
-        
+
         this.mount();
     }
 
@@ -80,7 +80,7 @@ export default class LeaderboardPopup extends BaseComponent {
     bindEvents() {
         if (this.btnTabDaily) this.btnTabDaily.onclick = () => this.switchTab('daily');
         if (this.btnTabAll) this.btnTabAll.onclick = () => this.switchTab('all');
-        
+
         if (this.btnClose) {
             this.btnClose.onclick = () => {
                 if (soundManager) soundManager.playSFX('click');
@@ -98,16 +98,11 @@ export default class LeaderboardPopup extends BaseComponent {
         if (this.btnTabDaily) this.btnTabDaily.classList.toggle('active', tab === 'daily');
         if (this.btnTabAll) this.btnTabAll.classList.toggle('active', tab === 'all');
 
-        // 타이머 제어
-        if (tab === 'daily') {
-            this.startTimer();
-        } else {
-            this.stopTimer();
-        }
+        // 타이머는 탭 구분 없이 항상 유지
 
         await this.fetchLeaderboard(this.game);
     }
-    
+
     startTimer() {
         console.log('[LeaderboardPopup] startTimer called. timerEl:', this.timerEl);
         this.stopTimer(); // 기존 타이머 제거
@@ -150,9 +145,10 @@ export default class LeaderboardPopup extends BaseComponent {
             clearInterval(this.timerInterval);
             this.timerInterval = null;
         }
-        if (this.timerEl) {
-            this.timerEl.style.display = 'none';
-        }
+        // 탭 전환 시에도 타이머가 보여야 하므로 display: none 제거
+        // if (this.timerEl) {
+        //     this.timerEl.style.display = 'none';
+        // }
     }
 
     async fetchLeaderboard(game, forceRefresh = false) {
@@ -174,7 +170,7 @@ export default class LeaderboardPopup extends BaseComponent {
             lastFetch = this.lastAllFetchTime;
         }
 
-        const canUseCache = !forceRefresh && cachedData && (now - lastFetch < this.FETCH_COOLDOWN);
+        const canUseCache = !forceRefresh && cachedData && now - lastFetch < this.FETCH_COOLDOWN;
 
         if (canUseCache && cachedData) {
             this.render(cachedData.topEntries, cachedData.myEntry);
@@ -182,13 +178,15 @@ export default class LeaderboardPopup extends BaseComponent {
             return;
         }
 
-        this.listContainer.innerHTML = `<div class="loading-text">${localization ? localization.get('loading_data') || 'Loading...' : 'Loading...'}</div>`;
+        this.listContainer.innerHTML = `<div class="loading-text">${
+            localization ? localization.get('loading_data') || 'Loading...' : 'Loading...'
+        }</div>`;
         if (this.myRankContainer) this.myRankContainer.innerHTML = '';
 
         try {
             const userId = authManager.getUserId();
             const topEntries = await supabaseManager.getLeaderboard(20, mode, userId);
-            const myEntryInTop = topEntries.find(entry => entry.isMe);
+            const myEntryInTop = topEntries.find((entry) => entry.isMe);
 
             let myEntry = myEntryInTop;
             if (!myEntry && userId) {
@@ -197,7 +195,8 @@ export default class LeaderboardPopup extends BaseComponent {
                     myEntry = { ...userEntry, isMe: true };
                 } else {
                     const localBest = localStorage.getItem(STORAGE_KEYS.BEST_SCORE);
-                    const localName = localStorage.getItem(STORAGE_KEYS.USER_NAME) || userId || 'Unknown';
+                    const localName =
+                        localStorage.getItem(STORAGE_KEYS.USER_NAME) || userId || 'Unknown';
 
                     myEntry = {
                         id: userId,
@@ -205,7 +204,7 @@ export default class LeaderboardPopup extends BaseComponent {
                         name: localName,
                         score: localBest ? parseInt(localBest) : 0,
                         date: '-',
-                        isMe: true
+                        isMe: true,
                     };
                 }
             }
@@ -220,11 +219,12 @@ export default class LeaderboardPopup extends BaseComponent {
 
             this.render(topEntries, myEntry);
             if (this.onLoaded) this.onLoaded(true);
-
         } catch (error) {
             console.error(`리더보드(${mode}) 로딩 실패:`, error);
             if (this.listContainer) {
-                const errorMsg = localization ? localization.get('error_load_failed') || 'Failed to load' : 'Failed to load';
+                const errorMsg = localization
+                    ? localization.get('error_load_failed') || 'Failed to load'
+                    : 'Failed to load';
                 this.listContainer.innerHTML = `<div class="error-text">${errorMsg}</div>`;
             }
             if (this.onLoaded) this.onLoaded(false);
@@ -244,7 +244,7 @@ export default class LeaderboardPopup extends BaseComponent {
         const dayNum = d.getUTCDay() || 7;
         d.setUTCDate(d.getUTCDate() + 4 - dayNum);
         const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-        const weekNo = Math.ceil((((d.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
+        const weekNo = Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
         return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
     }
 
@@ -253,7 +253,9 @@ export default class LeaderboardPopup extends BaseComponent {
         if (!this.element) {
             this.element = document.getElementById('leaderboard-modal');
             if (this.element) {
-                console.log('[LeaderboardPopup] Element found eagerly in show(). Re-initializing references.');
+                console.log(
+                    '[LeaderboardPopup] Element found eagerly in show(). Re-initializing references.'
+                );
                 this.timerEl = this.qs('#leaderboard-timer');
                 this.btnClose = this.qs('#btn-leaderboard-close');
                 this.btnTabDaily = this.qs('#tab-daily');
@@ -271,17 +273,15 @@ export default class LeaderboardPopup extends BaseComponent {
         if (this.btnTabAll) this.btnTabAll.classList.remove('active');
 
         super.show();
-        
+
         console.log('[LeaderboardPopup] super.show() called. this.element:', this.element);
 
         if (this.element) {
             this.popupManager.showPopup(this.element);
         }
 
-        // 초기 탭이 daily이므로 타이머 시작
-        if (this.currentTab === 'daily') {
-            this.startTimer();
-        }
+        // 항상 타이머 시작 (어떤 탭이든 타이머는 데일리 탭 버튼에 계속 떠있음)
+        this.startTimer();
 
         this.fetchLeaderboard(game);
     }
@@ -297,7 +297,7 @@ export default class LeaderboardPopup extends BaseComponent {
         if (!this.listContainer || !entries || !Array.isArray(entries)) return;
         this.listContainer.innerHTML = '';
 
-        entries.forEach(entry => {
+        entries.forEach((entry) => {
             const el = this.createItem(entry, false);
             this.listContainer.appendChild(el);
         });
@@ -309,7 +309,7 @@ export default class LeaderboardPopup extends BaseComponent {
                 this.myRankContainer.appendChild(myEl);
             }
         }
-        
+
         if (this.kineticScroll) {
             this.kineticScroll.refresh();
         }
@@ -362,7 +362,9 @@ export default class LeaderboardPopup extends BaseComponent {
             </div>
             <div class="log-score">
                 <span class="log-score-val">${item.score}</span>
-                <span class="log-unit">${localization ? localization.get('points_suffix') : ' pt'}</span>
+                <span class="log-unit">${
+                    localization ? localization.get('points_suffix') : ' pt'
+                }</span>
             </div>
         `;
 
@@ -376,7 +378,9 @@ export default class LeaderboardPopup extends BaseComponent {
 
                     if (soundManager) soundManager.playSFX('click');
 
-                    const newName = await this.popupManager.handleNameChangeFlow(currentNameFromDom);
+                    const newName = await this.popupManager.handleNameChangeFlow(
+                        currentNameFromDom
+                    );
                     if (newName) {
                         this.updateCurrentUserName(newName);
                     }
@@ -391,10 +395,10 @@ export default class LeaderboardPopup extends BaseComponent {
         const userId = authManager.getUserId();
         if (!userId) return;
 
-        [this.cachedDailyData, this.cachedWeeklyData, this.cachedAllData].forEach(cache => {
+        [this.cachedDailyData, this.cachedWeeklyData, this.cachedAllData].forEach((cache) => {
             if (cache) {
                 if (cache.myEntry) cache.myEntry.name = newName;
-                cache.topEntries.forEach(entry => {
+                cache.topEntries.forEach((entry) => {
                     if (entry.id === userId || entry.isMe) {
                         entry.name = newName;
                     }
@@ -411,7 +415,7 @@ export default class LeaderboardPopup extends BaseComponent {
 
         if (this.listContainer) {
             const myItems = this.listContainer.querySelectorAll('.log-item.is-me .log-date');
-            myItems.forEach(el => {
+            myItems.forEach((el) => {
                 el.textContent = newName;
             });
         }

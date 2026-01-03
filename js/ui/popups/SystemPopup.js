@@ -8,7 +8,7 @@ export default class SystemPopup extends BaseComponent {
         this.titleEl = this.qs('#sys-popup-title');
         this.msgEl = this.qs('#sys-popup-msg');
         this.inputContainer = this.qs('#sys-popup-input-container');
-        this.inputEl = (/** @type {HTMLInputElement | null} */ (this.qs('#sys-popup-input')));
+        this.inputEl = /** @type {HTMLInputElement | null} */ (this.qs('#sys-popup-input'));
         this.errorEl = this.qs('#sys-popup-error');
 
         this.btnCancel = this.qs('#btn-sys-cancel');
@@ -148,7 +148,7 @@ export default class SystemPopup extends BaseComponent {
                 title: title,
                 message: message,
                 onConfirm: () => resolve(),
-                onCancel: () => resolve()
+                onCancel: () => resolve(),
             });
         });
     }
@@ -161,12 +161,19 @@ export default class SystemPopup extends BaseComponent {
                 message: message,
                 useAdButton: useAdButton,
                 onConfirm: () => resolve(true),
-                onCancel: () => resolve(false)
+                onCancel: () => resolve(false),
             });
         });
     }
 
-    async showPrompt(message, defaultValue = '', title = '입력', validator = undefined, keepOpen = false, maxLength = undefined) {
+    async showPrompt(
+        message,
+        defaultValue = '',
+        title = '입력',
+        validator = undefined,
+        keepOpen = false,
+        maxLength = undefined
+    ) {
         return new Promise((resolve) => {
             this.show({
                 type: 'prompt',
@@ -177,7 +184,7 @@ export default class SystemPopup extends BaseComponent {
                 keepOpen: keepOpen,
                 maxLength: maxLength,
                 onConfirm: (val) => resolve(val),
-                onCancel: () => resolve(null)
+                onCancel: () => resolve(null),
             });
         });
     }

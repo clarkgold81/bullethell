@@ -13,5 +13,7 @@ declare global {
             openAdInspector: () => void;
         };
         addDebugLog: (msg: string) => void;
+        // globally exposed game instance
+        game?: any;
     }
 }

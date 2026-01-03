@@ -14,6 +14,7 @@ export class SoundManager {
         }
         SoundManager.instance = this;
         // Initialize AudioContext
+        // @ts-ignore
         const AudioContext = window.AudioContext || window.webkitAudioContext;
         this.context = new AudioContext();
 
@@ -193,7 +194,7 @@ export class SoundManager {
     }
 
     stopAllSFX() {
-        this.activeSFXSources.forEach(source => {
+        this.activeSFXSources.forEach((source) => {
             try {
                 source.stop();
             } catch (e) {

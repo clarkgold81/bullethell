@@ -18,7 +18,7 @@ export default class GameOverPopup extends BaseComponent {
 
         this.sparkles = this.qsa('.sparkle');
         this.titleElement = this.qs('h2');
-        
+
         this.mount();
     }
 
@@ -54,7 +54,7 @@ export default class GameOverPopup extends BaseComponent {
         }
 
         // 각 애니메이션 주기마다 불꽃 위치 랜덤화
-        this.sparkles.forEach(sparkle => {
+        this.sparkles.forEach((sparkle) => {
             sparkle.addEventListener('animationiteration', () => {
                 this.randomizeSparkle(sparkle);
             });
@@ -80,9 +80,9 @@ export default class GameOverPopup extends BaseComponent {
     }
 
     /**
-     * @param {Object} data 
-     * @param {number} data.points 
-     * @param {number} data.time 
+     * @param {Object} data
+     * @param {number} data.points
+     * @param {number} data.time
      * @param {boolean} data.hasRevived
      */
     show(data) {
@@ -102,7 +102,7 @@ export default class GameOverPopup extends BaseComponent {
             }
 
             // 표시 전 불꽃 위치 랜덤화
-            this.sparkles.forEach(s => this.randomizeSparkle(s));
+            this.sparkles.forEach((s) => this.randomizeSparkle(s));
 
             super.show(data);
 
@@ -188,7 +188,9 @@ export default class GameOverPopup extends BaseComponent {
                 btnRevive.classList.remove('revive-fade-out');
                 btnRevive.style.opacity = '';
 
-                let timerEl = (/** @type {HTMLElement | null} */ (btnRevive.parentNode?.querySelector('.virtual-timer')));
+                let timerEl = /** @type {HTMLElement | null} */ (
+                    btnRevive.parentNode?.querySelector('.virtual-timer')
+                );
                 if (!timerEl && btnRevive.parentNode) {
                     timerEl = document.createElement('div');
                     timerEl.className = 'virtual-timer';
@@ -246,7 +248,8 @@ export default class GameOverPopup extends BaseComponent {
 
         if (rankNum > 0) {
             const btnRevive = this.qs('#btn-revive');
-            const isReviveActive = btnRevive &&
+            const isReviveActive =
+                btnRevive &&
                 btnRevive.style.display !== 'none' &&
                 !btnRevive.classList.contains('revive-fade-out');
 
@@ -256,13 +259,19 @@ export default class GameOverPopup extends BaseComponent {
                     if (rankNum === 1) {
                         msg = this.localization.get('rank_first_message');
                     } else {
-                        msg = (this.localization.get('rank_cheer_message') || '').replace('{rank}', rankNum.toString());
+                        msg = (this.localization.get('rank_cheer_message') || '').replace(
+                            '{rank}',
+                            rankNum.toString()
+                        );
                     }
                 } else if (dailyRankNum <= 10) {
                     if (dailyRankNum === 1) {
                         msg = this.localization.get('rank_daily_first_message');
                     } else {
-                        msg = (this.localization.get('rank_daily_cheer_message') || '').replace('{dailyRank}', dailyRankNum.toString());
+                        msg = (this.localization.get('rank_daily_cheer_message') || '').replace(
+                            '{dailyRank}',
+                            dailyRankNum.toString()
+                        );
                     }
                 }
                 rankEl.innerText = msg;
@@ -290,9 +299,14 @@ export default class GameOverPopup extends BaseComponent {
         let isTodayStyle = false;
 
         if (rank && rank <= 3) {
-            badgeText = (this.localization.get('label_all_time_rank') || 'Top {rank} All Time').replace('{rank}', rank.toString());
+            badgeText = (
+                this.localization.get('label_all_time_rank') || 'Top {rank} All Time'
+            ).replace('{rank}', rank.toString());
         } else if (dailyRank && dailyRank <= 3) {
-            badgeText = (this.localization.get('label_daily_rank') || 'Top {rank} Today').replace('{rank}', dailyRank.toString());
+            badgeText = (this.localization.get('label_daily_rank') || 'Top {rank} Today').replace(
+                '{rank}',
+                dailyRank.toString()
+            );
             isTodayStyle = true;
         } else if (isNewRecord) {
             badgeText = this.localization.get('label_new_best') || 'NEW BEST!';
@@ -314,7 +328,8 @@ export default class GameOverPopup extends BaseComponent {
 
     updateLocalization() {
         const btnRevive = this.qs('#btn-revive');
-        const isReviveVisible = btnRevive &&
+        const isReviveVisible =
+            btnRevive &&
             btnRevive.style.display !== 'none' &&
             !btnRevive.classList.contains('revive-fade-out');
         this.updateTitle(isReviveVisible);

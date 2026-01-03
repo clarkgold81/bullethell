@@ -1,5 +1,6 @@
 import Game from './core/Game.js';
 import CONFIG from './config/Config.js';
+import './core/Bootstrapper.js';
 import { platformManager } from './services/PlatformManager.js';
 import { migrateStorage } from './utils/StorageMigration.js';
 import './integrations/firebase/FirebaseManager.js';
@@ -77,8 +78,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 네이티브 앱 전용 체크
     const isLocalhost = ['localhost', '127.0.0.1', ''].includes(window.location.hostname);
-    const isTWA = window.location.search.includes('utm_source=twa') || window.matchMedia('(display-mode: standalone)').matches;
-    const isNativeApp = typeof (/** @type {any} */ (window)).AndroidAdMob !== 'undefined' || CONFIG.PLATFORM === 'TOSS' || isTWA;
+    const isTWA =
+        window.location.search.includes('utm_source=twa') ||
+        window.matchMedia('(display-mode: standalone)').matches;
+    const isNativeApp =
+        typeof (/** @type {any} */ (window).AndroidAdMob) !== 'undefined' ||
+        CONFIG.PLATFORM === 'TOSS' ||
+        isTWA;
 
     if (!isLocalhost && !isNativeApp) {
         window.location.replace('/blocked.html');
@@ -109,7 +115,9 @@ document.addEventListener('DOMContentLoaded', () => {
             isResizing = true;
             resizeCount++;
             resizeGame();
-            setTimeout(() => { isResizing = false; }, 100);
+            setTimeout(() => {
+                isResizing = false;
+            }, 100);
         }, 100);
     });
 

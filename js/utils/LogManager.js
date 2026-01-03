@@ -85,6 +85,10 @@ export default class LogManager {
                 }
             }
 
+            // 플랫폼 정보 (env 컬럼에 저장)
+            // .env 파일의 VITE_PLATFORM 값 사용 (GOOGLE, TOSS 등)
+            const platform = import.meta.env.VITE_PLATFORM || 'WEB';
+
             await supabaseManager.supabase
                 .from('game_logs')
                 .insert({
@@ -93,7 +97,7 @@ export default class LogManager {
                     event_type: type,
                     payload: { ...payload, session_id: this.sessionId }, // session_id 자동 주입
                     client_version: '0.0.9', // package.json 버전과 동기화 필요
-                    env: isDev ? 'dev' : 'prod',
+                    env: platform, // Prod/Dev가 아니라 플랫폼 정보 저장 (GOOGLE/TOSS)
                     expires_at: expiresAt
                 });
         } catch (e) {

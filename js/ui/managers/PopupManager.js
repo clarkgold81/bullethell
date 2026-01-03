@@ -52,8 +52,6 @@ export default class PopupManager {
         // ModalPopup handles its own event binding
     }
 
-    
-
     /**
      * Centralized Show/Hide Effects
      */
@@ -72,8 +70,8 @@ export default class PopupManager {
         // --z-modal-base(1000) 부터 시작하여 순차적으로 쌓습니다.
         this.activePopups.forEach((popup, idx) => {
             // System Popup은 항상 최상위 (예외 처리 혹은 별도 스택 관리 가능하지만, 여기서는 단순 z-index로 처리)
-            let zIndex = 1000 + (idx * 10);
-            
+            let zIndex = 1000 + idx * 10;
+
             // 만약 SystemPopup이라면 훨씬 높은 값을 부여 (CSS --z-system: 2000)
             if (popup.id === 'system-popup') {
                 zIndex = 2000;
@@ -187,7 +185,9 @@ export default class PopupManager {
         while (true) {
             // 입력창 표시
             const inputName = await this.systemPopup.showPrompt(
-                localization ? localization.get('name_change_desc') : '새로운 이름을 입력해주세요 (최대 20자)',
+                localization
+                    ? localization.get('name_change_desc')
+                    : '새로운 이름을 입력해주세요 (최대 20자)',
                 currentInput,
                 '이름 변경',
                 validator,
@@ -209,7 +209,8 @@ export default class PopupManager {
 
             if (count > 0) {
                 // 유료 변경 안내 메시지 추가
-                const paidNotice = '<br><span style="color:#ffcc00; font-size:0.9em; display:block; margin-top:10px;">2회부터는 광고를 시청하고 닉네임을 수정할 수 있습니다.</span>';
+                const paidNotice =
+                    '<br><span style="color:#ffcc00; font-size:0.9em; display:block; margin-top:10px;">2회부터는 광고를 시청하고 닉네임을 수정할 수 있습니다.</span>';
                 confirmMsg += paidNotice;
                 useAdButton = true;
             }
@@ -222,7 +223,9 @@ export default class PopupManager {
                     const success = await adsManager.showRewardedAd('name'); // 이름 변경용 광고
                     if (!success) {
                         await this.systemPopup.showAlert(
-                            localization ? localization.get('name_change_ad_failed') : '광고를 보지 않으면 이름을 변경할 수 없습니다.'
+                            localization
+                                ? localization.get('name_change_ad_failed')
+                                : '광고를 보지 않으면 이름을 변경할 수 없습니다.'
                         );
                         return null; // 광고 실패 시 저장하지 않고 종료
                     }
@@ -232,16 +235,18 @@ export default class PopupManager {
                 try {
                     console.log('이름 변경 시작:', { userId, newName: trimmedName });
 
-                    const res = await authManager.updateName(trimmedName);
-                    
+                    const res = await authManager.updateName(trimmedName, currentName);
+
                     if (res.success) {
                         AnalyticsManager.logNameChangeSuccess();
-    
+
                         console.log('이름 변경 성공');
                         await this.systemPopup.showAlert(
-                            localization ? localization.get('name_change_success') : '이름이 변경되었습니다!'
+                            localization
+                                ? localization.get('name_change_success')
+                                : '이름이 변경되었습니다!'
                         );
-    
+
                         // 성공 콜백 (리더보드 새로고침 등)
                         if (onSuccessCallback) {
                             await onSuccessCallback();
@@ -250,11 +255,12 @@ export default class PopupManager {
                     } else {
                         throw new Error(res.error || 'Unknown error');
                     }
-
                 } catch (error) {
                     console.error('이름 변경 실패:', error);
                     await this.systemPopup.showAlert(
-                        localization ? localization.get('name_change_error') : '이름 변경에 실패했습니다.'
+                        localization
+                            ? localization.get('name_change_error')
+                            : '이름 변경에 실패했습니다.'
                     );
                     return null;
                 }
