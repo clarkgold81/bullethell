@@ -1,0 +1,55 @@
+<header>
+    <h2>시스템 로그</h2>
+    <div class="actions">
+        <select id="log-search-category" class="glass-select">
+            <option value="user_name">유저 이름</option>
+            <option value="session_id">세션 ID</option>
+            <option value="message">메시지/타입</option>
+        </select>
+        <input
+            type="text"
+            id="log-search-input"
+            placeholder="검색어 입력..."
+            class="glass-input"
+            style="width: 200px"
+        />
+        <select id="log-filter-type" class="glass-select">
+            <option value="all">모든 타입</option>
+            <option value="SYSTEM">시스템/운영 (SYSTEM)</option>
+            <option value="ECONOMY">경제 (ECONOMY)</option>
+            <option value="GAMEPLAY">게임플레이 (GAMEPLAY)</option>
+        </select>
+        <button id="btn-refresh-logs" class="icon-btn">↻</button>
+    </div>
+</header>
+<div class="table-container glass-panel">
+    <table id="logs-table">
+        <thead>
+            <tr>
+                <th class="sortable" data-sort="created_at">시간</th>
+                <th class="sortable" data-sort="client_version">버전</th>
+                <th>구분</th>
+                <th>타입</th>
+                <th>유저</th>
+                <th>데이터 (Payload)</th>
+                <th>관리</th>
+            </tr>
+        </thead>
+        <tbody id="logs-table-body">
+            <!-- JS Generated -->
+        </tbody>
+    </table>
+</div>
+<div class="pagination">
+    <button id="btn-prev-logs">&lt;</button>
+    <div id="page-numbers-logs" class="page-numbers"></div>
+    <button id="btn-next-logs">&gt;</button>
+    <select id="log-limit-select" class="glass-select-sm">
+        <option value="15">15개씩</option>
+        <option value="10">10개씩</option>
+        <option value="50">50개씩</option>
+        <option value="100">100개씩</option>
+        <option value="200">200개씩</option>
+    </select>
+    <span id="page-info-logs" class="pagination-total"></span>
+</div>

@@ -1,0 +1,35 @@
+<header>
+    <h2>감사 로그 (Audit Logs)</h2>
+    <div class="actions">
+        <button id="btn-refresh-audit" class="icon-btn">↻</button>
+    </div>
+</header>
+<div class="table-container glass-panel">
+    <table id="audit-table">
+        <thead>
+            <tr>
+                <th>시간</th>
+                <th>관리자</th>
+                <th>작업 유형</th>
+                <th>대상 유저</th>
+                <th>상세 내역</th>
+            </tr>
+        </thead>
+        <tbody id="audit-table-body">
+            <!-- JS Generated -->
+        </tbody>
+    </table>
+</div>
+<div class="pagination">
+    <button id="btn-prev-audit">&lt;</button>
+    <div id="page-numbers-audit" class="page-numbers"></div>
+    <button id="btn-next-audit">&gt;</button>
+    <select id="audit-limit-select" class="glass-select-sm">
+        <option value="15">15개씩</option>
+        <option value="10">10개씩</option>
+        <option value="50">50개씩</option>
+        <option value="100">100개씩</option>
+        <option value="200">200개씩</option>
+    </select>
+    <span id="page-info-audit" class="pagination-total"></span>
+</div>

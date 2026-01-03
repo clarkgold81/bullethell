@@ -16,7 +16,9 @@ export class UserManager {
         const from = (page - 1) * limit;
         const to = from + limit - 1;
 
-        console.log(`[Users] Loading Page ${page}, Search: ${search}, Sort: ${sort}`);
+        console.log(
+            `[Users] Loading Page ${page}, Search: ${search}, Sort: ${sort.field} ${sort.direction}`
+        );
 
         // Base Query
         let query = this.client.from('profiles').select('*', { count: 'exact' });
@@ -26,13 +28,9 @@ export class UserManager {
             query = query.or(`id.eq.${search},player_name.ilike.%${search}%`);
         }
 
-        // Sort (Simple implementation)
-        if (sort === 'score_desc') {
-            query = query.order('score', { ascending: false });
-        } else if (sort === 'shield_desc') {
-            query = query.order('shield_count', { ascending: false });
-        } else if (sort === 'play_count_desc') {
-            query = query.order('name_change_count', { ascending: false }); // 임시
+        // Sort
+        if (sort && sort.field) {
+            query = query.order(sort.field, { ascending: sort.direction === 'asc' });
         } else {
             query = query.order('created_at', { ascending: false });
         }
@@ -50,15 +48,17 @@ export class UserManager {
 
         if (!data || data.length === 0) {
             tbody.innerHTML =
-                '<tr><td colspan="6" style="text-align:center;">검색 결과가 없습니다.</td></tr>';
+                '<tr><td colspan="8" style="text-align:center;">검색 결과가 없습니다.</td></tr>';
             return;
         }
 
         data.forEach((user) => {
             const tr = document.createElement('tr');
+            const dailyScore = user.daily_score || 0;
             const score = user.score || 0;
+            const playCount = user.play_count || 0;
             const shields = user.shield_count || 0;
-            const lastActive = new Date(user.updated_at).toLocaleString();
+            const lastActive = user.updated_at ? new Date(user.updated_at).toLocaleString() : '-';
 
             tr.innerHTML = `
                 <td><code style="color:#888" title="${user.id}">${user.id}</code></td>
@@ -68,9 +68,11 @@ export class UserManager {
                        ${user.player_name}
                     </b>
                 </td>
+                <td style="color:#ffd700">${dailyScore.toLocaleString()}</td>
                 <td>${score.toLocaleString()}</td>
+                <td style="color:#aaa">${playCount.toLocaleString()}</td>
                 <td>🛡️ ${shields}</td>
-                <td>${lastActive}</td>
+                <td><span style="font-size:0.85rem; color:#888;">${lastActive}</span></td>
                 <td>
                     <button class="neon-btn small" onclick="window.adminAction('gift', '${
                         user.id
@@ -80,9 +82,30 @@ export class UserManager {
             tbody.appendChild(tr);
         });
 
-        // Update Pagination Info
-        const pageInfo = document.getElementById('page-info-users');
-        if (pageInfo) pageInfo.innerText = `${page} 페이지`;
+        // Update Pagination UI
+        const pageNumbersContainer = document.getElementById('page-numbers-users');
+        const totalItemsSpan = document.getElementById('page-info-users');
+        if (pageNumbersContainer) {
+            pageNumbersContainer.innerHTML = '';
+            const totalPages = Math.ceil((count || 0) / limit) || 1;
+
+            // 표시할 페이지 범위 결정 (최대 5개)
+            let startPage = Math.max(1, page - 2);
+            let endPage = Math.min(totalPages, startPage + 4);
+            if (endPage - startPage < 4) startPage = Math.max(1, endPage - 4);
+
+            for (let i = startPage; i <= endPage; i++) {
+                const btn = document.createElement('button');
+                btn.innerText = i.toString();
+                if (i === page) btn.classList.add('active');
+                btn.onclick = () => this.loadUsers(i);
+                pageNumbersContainer.appendChild(btn);
+            }
+
+            if (totalItemsSpan) {
+                totalItemsSpan.innerText = `Total: ${count?.toLocaleString() || 0}`;
+            }
+        }
 
         const prevBtn = /** @type {HTMLButtonElement} */ (
             document.getElementById('btn-prev-users')
@@ -90,8 +113,14 @@ export class UserManager {
         const nextBtn = /** @type {HTMLButtonElement} */ (
             document.getElementById('btn-next-users')
         );
-        if (prevBtn) prevBtn.disabled = page === 1;
-        if (nextBtn) nextBtn.disabled = to >= (count || 0);
+        if (prevBtn) {
+            prevBtn.disabled = page <= 1;
+            prevBtn.onclick = () => this.loadUsers(page - 1);
+        }
+        if (nextBtn) {
+            nextBtn.disabled = page * limit >= (count || 0);
+            nextBtn.onclick = () => this.loadUsers(page + 1);
+        }
     }
 
     async showUserDetail(userId) {
@@ -105,7 +134,7 @@ export class UserManager {
                     .select('*')
                     .eq('user_id', userId)
                     .order('created_at', { ascending: false })
-                    .limit(5),
+                    .limit(5)
             ]);
 
             if (profileRes.error) throw profileRes.error;
@@ -189,7 +218,7 @@ export class UserManager {
         try {
             const { error } = await this.client.rpc('admin_add_shields', {
                 target_user_id: userId,
-                amount: amount,
+                amount: amount
             });
 
             if (error) throw error;

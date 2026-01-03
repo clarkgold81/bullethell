@@ -201,10 +201,18 @@ export default class DailyRewardPopup extends BaseComponent {
                 this.isClaiming = false;
                 if (this.btnClaim) this.btnClaim.classList.remove('disabled');
 
+                // 실패 시 팝업 닫고 경고창 호출
+                this.hide();
+
                 if (this.popupManager && this.popupManager.uiManager) {
+                    const errorMsg = result.isAlreadyClaimed
+                        ? localization.get('daily_already_claimed')
+                        : localization.get('reward_claim_fail_desc') ||
+                          '보상 수령에 실패했습니다. 다시 시도해 주세요.';
+
                     this.popupManager.uiManager.showModal(
                         localization.get('modal_error_title'),
-                        localization.get('daily_already_claimed'),
+                        errorMsg,
                         null
                     );
                 }

@@ -1,0 +1,45 @@
+<header>
+    <h2>유저 관리</h2>
+    <div class="actions">
+        <input
+            type="text"
+            id="user-search"
+            placeholder="이름 또는 ID 검색..."
+            class="glass-input"
+        />
+        <button id="btn-user-search" class="icon-btn">🔍</button>
+        <button id="btn-refresh-users" class="icon-btn">↻</button>
+    </div>
+</header>
+<div class="table-container glass-panel">
+    <table id="users-table">
+        <thead>
+            <tr>
+                <th>UID</th>
+                <th class="sortable" data-sort="player_name">이름</th>
+                <th class="sortable" data-sort="daily_score">오늘 점수</th>
+                <th class="sortable" data-sort="score">최고 점수</th>
+                <th class="sortable" data-sort="play_count">플레이 횟수</th>
+                <th class="sortable" data-sort="shield_count">자산</th>
+                <th class="sortable" data-sort="updated_at">최근 활동</th>
+                <th>작업</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- JS Generated -->
+        </tbody>
+    </table>
+</div>
+<div class="pagination">
+    <button id="btn-prev-users">&lt;</button>
+    <div id="page-numbers-users" class="page-numbers"></div>
+    <button id="btn-next-users">&gt;</button>
+    <select id="user-limit-select" class="glass-select-sm">
+        <option value="15">15개씩</option>
+        <option value="10">10개씩</option>
+        <option value="50">50개씩</option>
+        <option value="100">100개씩</option>
+        <option value="200">200개씩</option>
+    </select>
+    <span id="page-info-users" class="pagination-total"></span>
+</div>

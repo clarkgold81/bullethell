@@ -1,3 +1,4 @@
+import CONFIG from '../config/Config.js';
 import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
 import Game from '../core/Game.js';
 
@@ -8,15 +9,15 @@ import Game from '../core/Game.js';
  */
 export default class LogManager {
     /**
-     * @param {Game} game 
+     * @param {Game} game
      */
     constructor(game) {
         this.game = game;
         this.errorCache = new Map(); // 에러 중복 체크용 캐시 (Key: ErrorMsg, Value: Timestamp)
-        this.throttleLimit = 5;      // 1분당 최대 전송 에러 수
-        this.errorCount = 0;         // 현재 1분 간격 내 전송된 에러 수
+        this.throttleLimit = 5; // 1분당 최대 전송 에러 수
+        this.errorCount = 0; // 현재 1분 간격 내 전송된 에러 수
         this.lastResetTime = Date.now();
-        
+
         // 세션 ID 생성 (브라우저/탭 단위 고유 식별자)
         this.sessionId = this.generateSessionId();
 
@@ -89,17 +90,15 @@ export default class LogManager {
             // .env 파일의 VITE_PLATFORM 값 사용 (GOOGLE, TOSS 등)
             const platform = import.meta.env.VITE_PLATFORM || 'WEB';
 
-            await supabaseManager.supabase
-                .from('game_logs')
-                .insert({
-                    user_id: user.uid,
-                    event_category: category,
-                    event_type: type,
-                    payload: { ...payload, session_id: this.sessionId }, // session_id 자동 주입
-                    client_version: '0.0.9', // package.json 버전과 동기화 필요
-                    env: platform, // Prod/Dev가 아니라 플랫폼 정보 저장 (GOOGLE/TOSS)
-                    expires_at: expiresAt
-                });
+            await supabaseManager.supabase.from('game_logs').insert({
+                user_id: user.uid,
+                event_category: category,
+                event_type: type,
+                payload: { ...payload, session_id: this.sessionId }, // session_id 자동 주입
+                client_version: CONFIG.version, // CONFIG.version과 동기화
+                env: platform, // Prod/Dev가 아니라 플랫폼 정보 저장 (GOOGLE/TOSS)
+                expires_at: expiresAt,
+            });
         } catch (e) {
             console.warn('[LogManager] Failed to send log:', e);
         }
@@ -112,8 +111,20 @@ export default class LogManager {
      * @param {object} extra 추가 정보
      */
     async logError(type, error, extra = {}) {
-        const msg = error instanceof Error ? error.message : String(error);
-        const stack = error instanceof Error ? error.stack : '';
+        let msg = '';
+        let stack = '';
+
+        if (error instanceof Error) {
+            msg = error.message;
+            stack = error.stack || '';
+        } else if (error !== null && typeof error === 'object') {
+            // Supabase 에러 객체 등 일반 객체 형태인 경우
+            const errObj = /** @type {any} */ (error);
+            msg = errObj.message || errObj.msg || JSON.stringify(errObj);
+            stack = errObj.stack || (errObj.details ? `Details: ${errObj.details}` : '');
+        } else {
+            msg = String(error);
+        }
 
         // 1. 중복 필터링: 동일 에러 메시지는 10분 내 재전송 안함
         if (this.errorCache.has(msg)) {
@@ -135,7 +146,7 @@ export default class LogManager {
         await this.log('SYSTEM', type, {
             error_message: msg,
             stack_trace: stack,
-            ...extra
+            ...extra,
         });
     }
 }

@@ -19,20 +19,25 @@ set "PS_VERSION_CODE=%VERSION_CODE%"
 powershell -NoProfile -Command "$ErrorActionPreference = 'Stop'; $v=$env:PS_VERSION; (Get-Content js/config/Config.js) -replace 'version:\s*[''\"].*[''\"]', ('version: ' + [char]39 + $v + [char]39) | Set-Content js/config/Config.js -Encoding UTF8"
 if errorlevel 1 goto :error_sync
 
-:: Update twa-manifest.json
-powershell -NoProfile -Command "$ErrorActionPreference = 'Stop'; $j = Get-Content android/twa-manifest.json | ConvertFrom-Json; $j.appVersionName=$env:PS_VERSION; $j.appVersion=$env:PS_VERSION; $j.appVersionCode=[int]$env:PS_VERSION_CODE; $json = $j | ConvertTo-Json -Depth 10; [System.IO.File]::WriteAllText('android/twa-manifest.json', $json, (New-Object System.Text.UTF8Encoding $false))"
-if errorlevel 1 goto :error_sync
-
-:: Update build.gradle
-powershell -NoProfile -Command "$ErrorActionPreference = 'Stop'; $v=$env:PS_VERSION; $vc=$env:PS_VERSION_CODE; $content = (Get-Content android/app/build.gradle) -replace 'versionCode\s+\d+', ('versionCode ' + $vc) -replace 'versionName\s+[''\"].*[''\"]', ('        versionName ' + [char]34 + $v + [char]34) | Out-String; [System.IO.File]::WriteAllText('android/app/build.gradle', $content.Trim(), (New-Object System.Text.UTF8Encoding $false))"
-if errorlevel 1 goto :error_sync
 
 echo [2/3] Building Web (GOOGLE mode)...
 if exist "%DIST_WEB%" rd /s /q "%DIST_WEB%"
 mkdir "%DIST_WEB%"
 
+:: Backup and swap .env for Google
+if exist .env copy /y .env .env.backup > nul
+copy /y .env.google .env > nul
+
 call npx vite build --mode google --outDir "%DIST_WEB%" --base "./"
-if errorlevel 1 goto :error_build
+set BUILD_STATUS=%errorlevel%
+
+:: Restore .env
+if exist .env.backup (
+    copy /y .env.backup .env > nul
+    del .env.backup > nul
+)
+
+if %BUILD_STATUS% neq 0 goto :error_build
 
 echo [3/3] Deploying to Firebase Hosting (GOOGLE)...
 call firebase deploy --only hosting -P google

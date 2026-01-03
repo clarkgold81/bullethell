@@ -1,39 +1,57 @@
-/**
- * 시스템 로그 탭 관리자
+﻿/**
+ * 시스템 로그 관리자
  * 게임 실행 로그 조회, 페이로드 포맷팅, 세션 로그 상세 조회를 담당합니다.
  */
 export class LogManager {
     constructor(adminApp) {
         this.app = adminApp;
         this.client = adminApp.state.client;
+        this.currentErrors = [];
     }
 
     async loadLogs() {
         const { page, limit } = this.app.state.pagination.logs;
-        const { search, env, type } = this.app.state.filters.logs;
+        const { search, category, type, sort } = this.app.state.filters.logs;
         const from = (page - 1) * limit;
         const to = from + limit - 1;
 
         let query = this.client.from('game_logs').select('*', { count: 'exact' });
 
-        if (env !== 'all') query = query.eq('env', env);
+        // 에러 로그(SYSTEM 카테고리 또는 _fail 포함) 제외
+        query = query.neq('event_category', 'SYSTEM').not('event_type', 'ilike', '%_fail%');
+
         if (type !== 'all') query = query.eq('event_category', type);
 
         if (search) {
-            query = query.or(`user_id.eq.${search},event_type.ilike.%${search}%`);
+            if (category === 'user_name') {
+                const { data: users } = await this.client
+                    .from('user_profiles')
+                    .select('id')
+                    .ilike('player_name', `%${search}%`);
+
+                if (users && users.length > 0) {
+                    const uids = users.map((u) => u.id);
+                    query = query.in('user_id', uids);
+                } else {
+                    query = query.eq('user_id', 'no_match_user_id');
+                }
+            } else if (category === 'session_id') {
+                query = query.filter('payload->>session_id', 'eq', search);
+            } else if (category === 'message') {
+                query = query.ilike('event_type', `%${search}%`);
+            }
         }
 
-        const { data, error } = await query
-            .order('created_at', { ascending: false })
+        const { data, error, count } = await query
+            .order(sort?.field || 'created_at', { ascending: sort?.direction === 'asc' })
             .range(from, to);
 
         if (error) {
             const tbody = document.querySelector('#logs-table tbody');
-            if (tbody) tbody.innerHTML = `<tr><td colspan="6">Error: ${error.message}</td></tr>`;
+            if (tbody) tbody.innerHTML = `<tr><td colspan="7">Error: ${error.message}</td></tr>`;
             return;
         }
 
-        // User Name Mapping
         const userIds = [...new Set(data.map((l) => l.user_id))];
         const userMap = {};
         if (userIds.length > 0) {
@@ -50,7 +68,7 @@ export class LogManager {
 
         if (data.length === 0) {
             tbody.innerHTML =
-                '<tr><td colspan="6" style="text-align:center;">로그가 없습니다.</td></tr>';
+                '<tr><td colspan="7" style="text-align:center;">로그가 없습니다.</td></tr>';
             return;
         }
 
@@ -62,15 +80,26 @@ export class LogManager {
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td><span style="font-size:0.8rem; color:#888;">${time}</span></td>
-                <td><span class="env-badge ${log.env === 'GOOGLE' ? 'prod' : 'dev'}">${
-                log.env
-            }</span></td>
+                <td><span style="color:#00f2ff; font-family:'JetBrains Mono'; font-size:0.85rem;">v${
+                    log.client_version || '-'
+                }</span></td>
                 <td><span class="log-type ${log.event_category}">${log.event_category}</span></td>
                 <td>${log.event_type}</td>
                 <td><span title="${log.user_id}">${name}</span></td>
                 <td>${payloadHtml}</td>
+                <td>
+                    <button class="icon-btn delete-btn" onclick="/** @type {any} */ (window).adminAction('deleteLog', '${
+                        log.id
+                    }')" title="삭제">❌</button>
+                </td>
              `;
             tbody.appendChild(tr);
+        });
+
+        // Update Pagination UI
+        updatePaginationUI('logs', page, limit, count, (p) => {
+            this.app.state.pagination.logs.page = p;
+            this.loadLogs();
         });
     }
 
@@ -78,19 +107,30 @@ export class LogManager {
         if (!payload || Object.keys(payload).length === 0)
             return '<span style="color:#666">-</span>';
 
-        let html = '<div style="display:flex; flex-wrap:wrap; gap:6px; font-size:0.75rem;">';
+        let html = '<div style="display:flex; flex-wrap:wrap; gap:6px; font-size:0.85rem;">';
         for (const [key, val] of Object.entries(payload)) {
-            let valStr = String(val);
-            let displayVal = valStr;
+            let displayVal = '';
+            let valStr = '';
+
+            if (val !== null && typeof val === 'object') {
+                valStr = JSON.stringify(val);
+                displayVal = valStr.length > 20 ? valStr.slice(0, 20) + '...' : valStr;
+            } else {
+                valStr = String(val);
+                displayVal = valStr;
+            }
 
             if (key === 'session_id') {
                 if (valStr.length > 8) displayVal = valStr.slice(0, 8) + '..';
-                html += `<span style="background:rgba(0,255,255,0.1); padding:2px 6px; border-radius:4px; color:#00ffff; cursor:pointer; text-decoration:underline;" onclick="window.adminAction('viewSession', '${valStr}')" title="세션 로그 보기">
+                html += `<span style="background:rgba(0,255,255,0.1); padding:2px 6px; border-radius:4px; color:#00ffff; cursor:pointer; text-decoration:underline;" onclick="/** @type {any} */ (window).adminAction('viewSession', '${valStr}')" title="세션 로그 보기">
                     <span style="color:#888; margin-right:2px;">${key}:</span>${displayVal}
                 </span>`;
             } else {
                 if (key.includes('id') && valStr.length > 8) displayVal = valStr.slice(0, 8) + '..';
-                html += `<span style="background:rgba(255,255,255,0.1); padding:2px 6px; border-radius:4px; color:#ccc;">
+                html += `<span style="background:rgba(255,255,255,0.1); padding:2px 6px; border-radius:4px; color:#ccc;" title="${valStr.replace(
+                    /"/g,
+                    '&quot;'
+                )}">
                     <span style="color:#888; margin-right:2px;">${key}:</span>${displayVal}
                 </span>`;
             }
@@ -181,5 +221,235 @@ export class LogManager {
             content.innerHTML = `<div style="padding:20px; color:#ff4444;">오류 발생: ${err.message}</div>`;
             setTimeout(() => modal.classList.remove('active'), 2000);
         }
+    }
+
+    async loadErrors() {
+        const { page, limit } = this.app.state.pagination.errors;
+        const { search, sort } = this.app.state.filters.errors;
+        const from = (page - 1) * limit;
+        const to = from + limit - 1;
+
+        // SYSTEM 카테고리이거나 event_type에 '_fail'이 포함된 로그 필터링
+        let query = this.client
+            .from('game_logs')
+            .select('*', { count: 'exact' })
+            .or('event_category.eq.SYSTEM,event_type.ilike.%_fail%');
+
+        if (search) {
+            query = query.or(
+                `event_type.ilike.%${search}%,payload->>error_message.ilike.%${search}%`
+            );
+        }
+
+        const { data, error, count } = await query
+            .order(sort?.field || 'created_at', { ascending: sort?.direction === 'asc' })
+            .range(from, to);
+
+        // 상세 보기를 위해 현재 에러 데이터 저장
+        this.currentErrors = data || [];
+
+        const tbody = document.querySelector('#errors-table-body');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+
+        if (error) {
+            tbody.innerHTML = `<tr><td colspan="7">Error: ${error.message}</td></tr>`;
+            return;
+        }
+
+        if (!data || data.length === 0) {
+            tbody.innerHTML =
+                '<tr><td colspan="7" style="text-align:center;">에러 로그가 없습니다.</td></tr>';
+            return;
+        }
+
+        // 유저 이름 매핑
+        const userIds = [...new Set(data.map((l) => l.user_id))];
+        const userMap = {};
+        if (userIds.length > 0) {
+            const { data: users } = await this.client
+                .from('user_profiles')
+                .select('id, player_name')
+                .in('id', userIds);
+            users?.forEach((u) => (userMap[u.id] = u.player_name));
+        }
+
+        data.forEach((log) => {
+            const time = new Date(log.created_at).toLocaleString();
+            const name = userMap[log.user_id] || log.user_id.slice(0, 6);
+            const errMsg = log.payload?.error_message || '-';
+            const stack =
+                log.payload?.stack_trace || (log.payload ? JSON.stringify(log.payload) : '-');
+
+            const tr = document.createElement('tr');
+            tr.style.cursor = 'pointer';
+
+            tr.onclick = (e) => {
+                if (/** @type {HTMLElement} */ (e.target).closest('.delete-btn')) return;
+                /** @type {any} */ (window).adminAction('viewError', log.id);
+            };
+
+            tr.innerHTML = `
+                <td><span style="font-size:0.8rem; color:#888;">${time}</span></td>
+                <td><span style="color:#00f2ff; font-family:'JetBrains Mono'; font-size:0.85rem;">v${
+                    log.client_version || '-'
+                }</span></td>
+                <td style="color:#ff3333; font-weight:bold;">${log.event_type}</td>
+                <td style="max-width:300px; overflow:hidden; text-overflow:ellipsis;">${errMsg}</td>
+                <td><span title="${log.user_id}">${name}</span></td>
+                <td style="max-width:400px; overflow:hidden; text-overflow:ellipsis; color:#888; font-family:monospace; font-size:0.8rem;">${stack}</td>
+                <td>
+                    <button class="icon-btn delete-btn" onclick="/** @type {any} */ (window).adminAction('deleteLog', '${
+                        log.id
+                    }')" title="삭제">❌</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        // Update Pagination UI
+        updatePaginationUI('errors', page, limit, count, (p) => {
+            this.app.state.pagination.errors.page = p;
+            this.loadErrors();
+        });
+    }
+
+    async deleteLog(logId) {
+        if (!confirm('해당 로그를 삭제하시겠습니까? (영구 삭제)')) return;
+
+        try {
+            // 실제 삭제된 행의 수를 확인하기 위해 count 옵션 추가
+            const { error, count } = await this.client
+                .from('game_logs')
+                .delete({ count: 'exact' })
+                .eq('id', logId);
+
+            if (error) throw error;
+
+            if (count === 0) {
+                alert('로그를 찾을 수 없거나 삭제 권한이 없습니다.');
+                return;
+            }
+
+            console.log(`[Admin] Log deleted: ${logId} (Count: ${count})`);
+
+            // 현재 활성 탭에 따라 데이터 새로고침
+            if (this.app.state.currentTab === 'logs') this.loadLogs();
+            if (this.app.state.currentTab === 'errors') this.loadErrors();
+
+            // 성공 알림
+            this.app.showToast('로그가 삭제되었습니다.', 'success');
+        } catch (err) {
+            console.error('[Admin] Delete Error:', err);
+            alert('로그 삭제 실패: ' + err.message);
+        }
+    }
+
+    async viewErrorDetail(logId) {
+        const log = this.currentErrors?.find((l) => l.id === logId);
+        if (!log) return;
+
+        const modal = document.getElementById('user-detail-modal');
+        const content = modal.querySelector('.modal-content');
+        modal.classList.add('active');
+
+        const errMsg = log.payload?.error_message || 'N/A';
+        const stack = log.payload?.stack_trace || 'No stack trace available.';
+        const extra = { ...log.payload };
+        delete extra.error_message;
+        delete extra.stack_trace;
+
+        content.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; border-bottom:1px solid #444; padding-bottom:10px;">
+                <h2 style="margin:0; color:#ff4444;"><i class="fas fa-bug"></i> 에러 상세 정보</h2>
+                <button class="neon-btn close-btn" style="padding:4px 12px;">닫기</button>
+            </div>
+            
+            <div style="margin-bottom:20px;">
+                <label style="color:#888; font-size:0.9rem; display:block; margin-bottom:5px;">에러 메시지</label>
+                <div style="background:rgba(255,0,0,0.1); border:1px solid rgba(255,0,0,0.2); padding:15px; border-radius:8px; color:#fff; font-size:1.1rem; word-break:break-all;">
+                    ${errMsg}
+                </div>
+            </div>
+
+            <div style="margin-bottom:20px;">
+                <label style="color:#888; font-size:0.9rem; display:block; margin-bottom:5px;">스택 트레이스 (Stack Trace)</label>
+                <pre style="background:#111; border:1px solid #333; padding:15px; border-radius:8px; color:#aaa; font-family:'JetBrains Mono', monospace; font-size:0.85rem; overflow-x:auto; max-height:300px; white-space:pre-wrap;">${stack}</pre>
+            </div>
+
+            ${
+                Object.keys(extra).length > 0
+                    ? `
+                <div style="margin-bottom:20px;">
+                    <label style="color:#888; font-size:0.9rem; display:block; margin-bottom:5px;">추가 데이터 (Payload)</label>
+                    <pre style="background:#1a1a1a; padding:10px; border-radius:4px; color:#88d8ff; font-size:0.85rem;">${JSON.stringify(
+                        extra,
+                        null,
+                        2
+                    )}</pre>
+                </div>
+            `
+                    : ''
+            }
+
+            <div style="font-size:0.8rem; color:#666; border-top:1px solid #333; pt:10px;">
+                Log ID: ${log.id} | 시간: ${new Date(log.created_at).toLocaleString()} | 버전: v${
+            log.client_version
+        }
+            </div>
+        `;
+
+        content.querySelector('.close-btn').addEventListener('click', () => {
+            modal.classList.remove('active');
+        });
+    }
+}
+
+/**
+ * 페이지네이션 UI 업데이트 유틸리티
+ * @param {string} suffix - ID 접미사 (logs, errors 등)
+ * @param {number} page - 현재 페이지
+ * @param {number} limit - 페이지당 아이템 수
+ * @param {number|null} count - 전체 아이템 수
+ * @param {Function} onPageChange - 페이지 변경 콜백
+ */
+function updatePaginationUI(suffix, page, limit, count, onPageChange) {
+    const pageNumbersContainer = document.getElementById(`page-numbers-${suffix}`);
+    const totalItemsSpan = document.getElementById(`page-info-${suffix}`);
+    const prevBtn = /** @type {HTMLButtonElement} */ (
+        document.getElementById(`btn-prev-${suffix}`)
+    );
+    const nextBtn = /** @type {HTMLButtonElement} */ (
+        document.getElementById(`btn-next-${suffix}`)
+    );
+
+    if (pageNumbersContainer) {
+        pageNumbersContainer.innerHTML = '';
+        const totalPages = Math.ceil((count || 0) / limit) || 1;
+
+        let startPage = Math.max(1, page - 2);
+        let endPage = Math.min(totalPages, startPage + 4);
+        if (endPage - startPage < 4) startPage = Math.max(1, endPage - 4);
+
+        for (let i = startPage; i <= endPage; i++) {
+            const btn = document.createElement('button');
+            btn.innerText = i.toString();
+            if (i === page) btn.classList.add('active');
+            btn.onclick = () => onPageChange(i);
+            pageNumbersContainer.appendChild(btn);
+        }
+
+        if (totalItemsSpan) {
+            totalItemsSpan.innerText = `Total: ${count?.toLocaleString() || 0}`;
+        }
+    }
+
+    if (prevBtn) {
+        prevBtn.disabled = page <= 1;
+        prevBtn.onclick = () => onPageChange(page - 1);
+    }
+    if (nextBtn) {
+        nextBtn.disabled = page * limit >= (count || 0);
+        nextBtn.onclick = () => onPageChange(page + 1);
     }
 }

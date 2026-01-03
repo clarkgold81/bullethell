@@ -15,7 +15,7 @@ const NATIVE_EVENTS = {
     SHOWED: 'onAdShowedFullScreenContent',
     DISMISSED: 'onAdDismissedFullScreenContent',
     FAILED_TO_SHOW: 'onAdFailedToShowFullScreenContent',
-    EARNED_REWARD: 'onUserEarnedReward'
+    EARNED_REWARD: 'onUserEarnedReward',
 };
 
 export class GoogleAdMobProvider extends BaseAdsProvider {
@@ -23,23 +23,38 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
         super();
         this.bannerId = CONFIG.ads.google.bannerId;
         this.interstitialId = CONFIG.ads.google.interstitialId;
-        
+
         // Concurrent Event Handling
         this._handlers = new Map(); // adType -> callback function
         this._isLoading = new Map(); // adKey -> boolean
 
         // Constants
         this.PRELOAD_TIMEOUT_MS = 15000; // 15초 타임아웃
-        this.PRELOAD_DELAY_MS = 3000;    // 광고 닫은 후 재로드 대기 시간 (리소스 해제 확보)
+        this.PRELOAD_DELAY_MS = 3000; // 광고 닫은 후 재로드 대기 시간 (리소스 해제 확보)
 
         // Native Bridge 설정
         this._setupNativeBridge();
     }
 
+    get isAndroid() {
+        return /android/i.test(navigator.userAgent);
+    }
+
+    _log(msg) {
+        if (!this.isAndroid) return;
+        super._log(msg);
+    }
+
+    _error(msg, error) {
+        if (!this.isAndroid) return;
+        super._error(msg, error);
+    }
+
     _setupNativeBridge() {
+        if (!this.isAndroid) return;
         window.onNativeAdEvent = (type, adType) => {
             this._log(`Native Ad Event - ${type} (${adType})`);
-            
+
             // 1. 글로벌 핸들러 (showAd 등에서 사용)
             if (this._globalEventHandler) {
                 this._globalEventHandler(type, adType);
@@ -58,11 +73,16 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
     getRewardedId(adUnitType = 'shield') {
         const googleAds = CONFIG.ads.google;
         switch (adUnitType) {
-            case 'daily': return googleAds.rewardedDailyId;
-            case 'name': return googleAds.rewardedNameId;
-            case 'revive': return googleAds.rewardedReviveId;
-            case 'shield': return googleAds.rewardedShieldId;
-            default: return googleAds.rewardedShieldId;
+            case 'daily':
+                return googleAds.rewardedDailyId;
+            case 'name':
+                return googleAds.rewardedNameId;
+            case 'revive':
+                return googleAds.rewardedReviveId;
+            case 'shield':
+                return googleAds.rewardedShieldId;
+            default:
+                return googleAds.rewardedShieldId;
         }
     }
 
@@ -97,6 +117,8 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
      * 광고 프리로드
      */
     async preloadAd(type, adUnitType = 'shield') {
+        if (!this.isAndroid) return false;
+
         const adKey = this._getAdKey(type, adUnitType);
 
         // 이미 로딩 중이면 건너뜀
@@ -106,16 +128,19 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
         }
 
         this._log(`Starting preload: ${type} (${adUnitType})`);
-        
+
         // 브릿지가 준비될 때까지 최대 2초 대기
         await this._waitForBridge();
 
         return new Promise((resolve) => {
-            const adUnitId = type === 'rewarded' ? this.getRewardedId(adUnitType) : this.interstitialId;
+            const adUnitId =
+                type === 'rewarded' ? this.getRewardedId(adUnitType) : this.interstitialId;
             const bridge = window[BRIDGE_NAME];
 
             if (!bridge) {
-                this._error(`AndroidAdMob bridge not found for preload: ${type}`);
+                if (this.isAndroid) {
+                    this._error(`AndroidAdMob bridge not found for preload: ${type}`);
+                }
                 resolve(false);
                 return;
             }
@@ -153,12 +178,12 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
                 isResolved = true;
                 this._isLoading.set(adKey, false);
                 // 성공했든 실패했든 핸들러는 유지할 필요 없음 (다음 요청 때 새로 등록)
-                // 하지만 showAd 때도 이벤트를 받을 수 있어야 하므로, 
+                // 하지만 showAd 때도 이벤트를 받을 수 있어야 하므로,
                 // LOADED 이후 SHOWED는 _globalEventHandler에서 처리됨.
                 // 여기서는 LOADED/FAILED만 관심 있음.
                 // 다만 type별로 핸들러를 맵핑했으므로, 덮어쓰기 방식으로 동작함.
                 // 완료 후 삭제해도 무방 (showAd는 preloadAd를 호출하지 않고 직접 show 호출 후 globalHandler 대기)
-                this._handlers.delete(type); 
+                this._handlers.delete(type);
                 resolve(result);
             };
 
@@ -169,20 +194,19 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
     }
 
     async _waitForBridge(timeout = 2000) {
-        const start = Date.now();
-        if (window[BRIDGE_NAME]) {
-            // this._log(`Native Bridge [${BRIDGE_NAME}] is already available.`);
-            return;
-        }
+        if (window[BRIDGE_NAME]) return;
+        if (!this.isAndroid) return;
 
+        const start = Date.now();
         this._log(`Waiting for Native Bridge [${BRIDGE_NAME}]... (max ${timeout}ms)`);
-        while (!window[BRIDGE_NAME] && (Date.now() - start < timeout)) {
-            await new Promise(resolve => setTimeout(resolve, 100));
+        while (!window[BRIDGE_NAME] && Date.now() - start < timeout) {
+            await new Promise((resolve) => setTimeout(resolve, 100));
         }
 
         if (window[BRIDGE_NAME]) {
             this._log(`Native Bridge [${BRIDGE_NAME}] connected after ${Date.now() - start}ms.`);
         } else {
+            // Android인데도 없는 경우에만 에러 출력
             this._error(`Native Bridge [${BRIDGE_NAME}] connection TIMEOUT.`);
         }
     }
@@ -195,7 +219,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
         const bridge = window[BRIDGE_NAME];
 
         if (!bridge) {
-            return this.showMockAd("보상형 광고");
+            return this.showMockAd('보상형 광고');
         }
 
         // 광고가 만료되었다면 새로 로드 후 표시
@@ -238,7 +262,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
                 this._log(`Showing rewarded ad: ${adUnitType} (${adUnitId})`);
                 bridge.showRewarded(adUnitId);
             } catch (e) {
-                this._error("Native Bridge Error", e);
+                this._error('Native Bridge Error', e);
                 soundManager.unmute();
                 this._showToast('광고를 불러올 수 없습니다.');
                 this._globalEventHandler = null;
@@ -251,7 +275,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
         setTimeout(() => {
             this.preloadAd('rewarded', adUnitType);
         }, this.PRELOAD_DELAY_MS);
-        
+
         return result;
     }
 
@@ -262,7 +286,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
         const bridge = window[BRIDGE_NAME];
 
         if (!bridge) {
-            return this.showMockAd("전면 광고");
+            return this.showMockAd('전면 광고');
         }
 
         // 광고가 만료되었다면 새로 로드 후 표시
@@ -300,7 +324,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
             try {
                 bridge.showInterstitial();
             } catch (e) {
-                this._error("Native Bridge Error", e);
+                this._error('Native Bridge Error', e);
                 soundManager.unmute();
                 this._showToast('광고를 불러올 수 없습니다.');
                 this._globalEventHandler = null; // 핸들러 해제
@@ -321,6 +345,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
      * 배너 광고 표시
      */
     async showBanner() {
+        if (!this.isAndroid) return;
         await this._waitForBridge();
         this._log(`Requesting banner ad: ${this.bannerId}`);
 
@@ -341,6 +366,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
      * 배너 광고 숨기기
      */
     async hideBanner() {
+        if (!this.isAndroid) return;
         await this._waitForBridge();
         this._log('Hiding banner ad');
 

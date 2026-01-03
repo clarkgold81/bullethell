@@ -1,0 +1,44 @@
+<header>
+    <h2>에러 로그</h2>
+    <div class="actions">
+        <input
+            type="text"
+            id="error-search-input"
+            placeholder="에러 메시지 검색..."
+            class="glass-input"
+            style="width: 250px"
+        />
+        <button id="btn-refresh-errors" class="icon-btn">↻</button>
+    </div>
+</header>
+<div class="table-container glass-panel">
+    <table id="errors-table">
+        <thead>
+            <tr>
+                <th class="sortable" data-sort="created_at">시간</th>
+                <th class="sortable" data-sort="client_version">버전</th>
+                <th>타입 (Type)</th>
+                <th>에러 메시지 (Error Message)</th>
+                <th>유저</th>
+                <th>스택 트레이스 / 상세</th>
+                <th>관리</th>
+            </tr>
+        </thead>
+        <tbody id="errors-table-body">
+            <!-- JS Generated -->
+        </tbody>
+    </table>
+</div>
+<div class="pagination">
+    <button id="btn-prev-errors">&lt;</button>
+    <div id="page-numbers-errors" class="page-numbers"></div>
+    <button id="btn-next-errors">&gt;</button>
+    <select id="error-limit-select" class="glass-select-sm">
+        <option value="15">15개씩</option>
+        <option value="10">10개씩</option>
+        <option value="50">50개씩</option>
+        <option value="100">100개씩</option>
+        <option value="200">200개씩</option>
+    </select>
+    <span id="page-info-errors" class="pagination-total"></span>
+</div>

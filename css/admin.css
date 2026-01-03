@@ -22,6 +22,7 @@ body {
     color: var(--text-main);
     font-family: var(--font-ui);
     height: 100vh;
+    font-size: 14px;
     overflow: hidden;
     /* Optional: Hex Grid Background */
     background-image: radial-gradient(#1a1a1a 1px, transparent 1px);
@@ -48,14 +49,23 @@ body {
     color: #000;
     box-shadow: 0 0 15px var(--primary-color);
 }
+.neon-btn.small {
+    padding: 4px 10px;
+    font-size: 0.72rem;
+    letter-spacing: 0.5px;
+}
 .icon-btn {
     background: none;
     border: 1px solid var(--glass-border);
     color: var(--text-main);
-    width: 36px;
-    height: 36px;
+    width: 28px;
+    height: 28px; /* 36px에서 28px로 축소 */
     border-radius: 4px;
     cursor: pointer;
+    font-size: 0.9rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
 .icon-btn:hover {
     background: rgba(255, 255, 255, 0.1);
@@ -108,7 +118,7 @@ body {
     transition: background 0.2s;
     color: var(--text-muted);
     font-family: var(--font-ui);
-    font-size: 0.95rem;
+    font-size: 1rem;
 }
 .nav-btn i {
     width: 24px;
@@ -292,29 +302,72 @@ header h2 {
     background: var(--glass-bg);
     border: 1px solid var(--glass-border);
     border-radius: 8px;
-    overflow: hidden;
+    overflow-x: auto;
     backdrop-filter: blur(10px);
 }
 table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.9rem;
+    font-size: 0.85rem; /* 0.9rem에서 축소 */
 }
 th,
 td {
-    padding: 12px 16px;
+    padding: 2px 8px; /* 4px에서 2px로 더 축소 */
     text-align: left;
     border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    white-space: nowrap;
+    line-height: 1.2;
 }
 th {
     background: rgba(0, 0, 0, 0.3);
     color: var(--text-muted);
     font-family: var(--font-mono);
-    font-size: 0.8rem;
+    font-size: 0.8rem; /* 0.9rem에서 축소 */
     font-weight: normal;
+    white-space: nowrap;
+    padding: 6px 8px;
+}
+th.sortable {
+    cursor: pointer;
+    position: relative;
+    user-select: none;
+}
+th.sortable:hover {
+    background: rgba(0, 242, 255, 0.1) !important;
+    color: var(--primary-color);
+}
+th.sortable::after {
+    content: '↕';
+    position: absolute;
+    right: 4px;
+    opacity: 0.3;
+    font-size: 0.7rem;
+}
+th.sortable.asc::after {
+    content: '↑';
+    opacity: 1;
+    color: var(--primary-color);
+}
+th.sortable.desc::after {
+    content: '↓';
+    opacity: 1;
+    color: var(--primary-color);
 }
 tr:hover {
     background: rgba(0, 242, 255, 0.03);
+}
+
+/* Specific column styles for logs */
+#logs-table td:last-child {
+    max-width: 500px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+#logs-table td:last-child:hover {
+    max-width: none;
+    white-space: normal;
+    word-break: break-all;
+    cursor: help;
 }
 
 /* Inputs & Forms */
@@ -352,6 +405,14 @@ tr:hover {
 .log-type {
     font-family: var(--font-mono);
     font-size: 0.8rem;
+}
+
+code {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    background: rgba(255, 255, 255, 0.05);
+    padding: 2px 4px;
+    border-radius: 3px;
 }
 .log-type.SYSTEM {
     color: var(--danger-color);
@@ -415,6 +476,48 @@ tr:hover {
     gap: 10px;
     margin-top: 20px;
 }
+
+/* Pagination */
+.pagination {
+    display: flex;
+    justify-content: center; /* 중앙 정렬 */
+    align-items: center;
+    gap: 10px;
+    margin-top: 20px;
+}
+.pagination button {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--glass-border);
+    color: var(--text-muted);
+    padding: 5px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: var(--font-mono);
+    transition: all 0.2s;
+}
+.pagination button:hover:not(:disabled) {
+    background: rgba(0, 242, 255, 0.1);
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+}
+.pagination button.active {
+    background: var(--primary-color);
+    color: #000;
+    border-color: var(--primary-color);
+}
+.pagination button:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+.page-numbers {
+    display: flex;
+    gap: 5px;
+}
+.pagination-total {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-left: 10px;
+}
 .btn-cancel {
     background: transparent;
     border: 1px solid #444;
@@ -461,4 +564,66 @@ tr:hover {
     background: #ff3333;
     color: #fff;
     box-shadow: 0 0 10px #ff3333;
+}
+
+/* Toast Notification */
+#toast-container {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 9999;
+}
+.toast {
+    background: rgba(0, 0, 0, 0.8);
+    border: 1px solid var(--primary-color);
+    color: #fff;
+    padding: 12px 24px;
+    border-radius: 4px;
+    margin-bottom: 10px;
+    box-shadow: 0 4px 12px rgba(0, 242, 255, 0.2);
+    animation: toastIn 0.3s ease, toastOut 0.3s ease 2.7s forwards;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.9rem;
+    backdrop-filter: blur(10px);
+}
+.toast.success {
+    border-color: var(--success-color);
+}
+.toast.error {
+    border-color: var(--danger-color);
+}
+
+@keyframes toastIn {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+@keyframes toastOut {
+    from {
+        transform: translateX(0);
+        opacity: 1;
+    }
+    to {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+}
+
+.tab-loading {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 200px;
+    color: var(--primary-color);
+    font-size: 1.1rem;
+    font-family: var(--font-mono);
+    letter-spacing: 2px;
+    text-shadow: 0 0 10px var(--primary-color);
 }

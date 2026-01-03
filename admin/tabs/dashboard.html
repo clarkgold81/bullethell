@@ -1,0 +1,67 @@
+<header>
+    <h2>라이브 현황 (KPI Dashboard)</h2>
+    <div class="actions">
+        <div class="date-range-picker">
+            <input type="date" id="dash-start-date" />
+            <span style="color: #666">~</span>
+            <input type="date" id="dash-end-date" />
+            <button id="btn-refresh-dash" class="icon-btn" title="조회">🔍</button>
+        </div>
+        <span class="live-indicator">● 실시간 연결 됨</span>
+    </div>
+</header>
+
+<!-- Key Metrics Cards -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3>전체 유저 (Total User)</h3>
+        <div class="value" id="stat-total-users">-</div>
+        <div class="sub-text">누적 가입자</div>
+    </div>
+    <div class="stat-card">
+        <h3>오늘 활동 (DAU)</h3>
+        <div class="value" id="stat-dau">-</div>
+        <div class="sub-text">조회 기간 내 평균</div>
+    </div>
+    <div class="stat-card">
+        <h3>총 플레이 수</h3>
+        <div class="value" id="stat-total-plays">-</div>
+        <div class="sub-text">기간 내 플레이</div>
+    </div>
+    <div class="stat-card">
+        <h3>총 광고 노출수</h3>
+        <div class="value" id="stat-revenue">-</div>
+        <div class="sub-text">조회 기간 내 합계</div>
+    </div>
+    <div class="stat-card">
+        <h3>평균 시청 (유저당)</h3>
+        <div class="value" id="stat-avg-ads">-</div>
+        <div class="sub-text">오늘 기준 (Ads/User)</div>
+    </div>
+    <div class="stat-card">
+        <h3>시스템 이벤트</h3>
+        <div class="value" id="stat-errors">-</div>
+        <div class="sub-text">이름 변경/초기화 등</div>
+    </div>
+</div>
+
+<!-- Charts Area -->
+<div class="chart-container-grid">
+    <!-- 1. Trend -->
+    <div class="glass-panel chart-panel large">
+        <h4>📅 유저 추이 (User Trend)</h4>
+        <canvas id="chart-dau"></canvas>
+    </div>
+
+    <!-- 2. Balance -->
+    <div class="glass-panel chart-panel">
+        <h4>⚖️ 점수 분포 (Score Dist.)</h4>
+        <canvas id="chart-score"></canvas>
+    </div>
+
+    <!-- 3. Economy/Ads -->
+    <div class="glass-panel chart-panel">
+        <h4>💰 플레이 vs 광고 (Ads Ratio)</h4>
+        <canvas id="chart-action"></canvas>
+    </div>
+</div>

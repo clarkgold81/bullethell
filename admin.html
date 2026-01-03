@@ -60,6 +60,23 @@
                 border-radius: 4px;
                 min-width: 200px;
             }
+            .project-selector {
+                padding: 15px;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+                margin-bottom: 10px;
+            }
+            .project-selector select {
+                width: 100%;
+                background: rgba(0, 242, 255, 0.05);
+                border: 1px solid rgba(0, 242, 255, 0.2);
+                color: #00f2ff;
+                font-weight: bold;
+                cursor: pointer;
+            }
+            .project-selector select option {
+                background: #111;
+                color: #fff;
+            }
         </style>
     </head>
     <body class="dark-theme">
@@ -81,6 +98,12 @@
         <div id="admin-container" class="hidden">
             <nav class="sidebar">
                 <div class="logo">FLASH DODGE<br /><span class="badge">관리자</span></div>
+                <div class="project-selector">
+                    <select id="project-switch" class="glass-select">
+                        <option value="google">Flash Dodge (Google)</option>
+                        <option value="toss">Flash Dodge (Toss)</option>
+                    </select>
+                </div>
                 <div class="nav-links">
                     <button class="nav-btn active" data-tab="dashboard">
                         <i class="fas fa-chart-line"></i> 대시보드
@@ -90,6 +113,9 @@
                     </button>
                     <button class="nav-btn" data-tab="logs">
                         <i class="fas fa-terminal"></i> 시스템 로그
+                    </button>
+                    <button class="nav-btn" data-tab="errors">
+                        <i class="fas fa-exclamation-triangle"></i> 에러 로그
                     </button>
                     <button class="nav-btn" data-tab="audit">
                         <i class="fas fa-shield-alt"></i> 감사 로그
@@ -104,186 +130,27 @@
             <main class="content-area">
                 <!-- Tab: Dashboard -->
                 <section id="tab-dashboard" class="tab-content active">
-                    <header>
-                        <h2>라이브 현황 (KPI Dashboard)</h2>
-                        <div class="actions">
-                            <div class="date-range-picker">
-                                <input type="date" id="dash-start-date" />
-                                <span style="color: #666">~</span>
-                                <input type="date" id="dash-end-date" />
-                                <button id="btn-refresh-dash" class="icon-btn" title="조회">
-                                    🔍
-                                </button>
-                            </div>
-                            <span class="live-indicator">● 실시간 연결 됨</span>
-                        </div>
-                    </header>
-
-                    <!-- Key Metrics Cards -->
-                    <div class="stats-grid">
-                        <div class="stat-card">
-                            <h3>전체 유저 (Total User)</h3>
-                            <div class="value" id="stat-total-users">-</div>
-                            <div class="sub-text">누적 가입자</div>
-                        </div>
-                        <div class="stat-card">
-                            <h3>오늘 활동 (DAU)</h3>
-                            <div class="value" id="stat-dau">-</div>
-                            <div class="sub-text">조회 기간 내 평균</div>
-                        </div>
-                        <div class="stat-card">
-                            <h3>총 플레이 수</h3>
-                            <div class="value" id="stat-total-plays">-</div>
-                            <div class="sub-text">기간 내 플레이</div>
-                        </div>
-                        <div class="stat-card">
-                            <h3>추정 수익 (Revenue)</h3>
-                            <div class="value" id="stat-revenue">-</div>
-                            <div class="sub-text">광고 노출 기준</div>
-                        </div>
-                        <div class="stat-card alert">
-                            <h3>오늘의 에러</h3>
-                            <div class="value" id="stat-errors">-</div>
-                            <div class="sub-text">시스템 로그 기준</div>
-                        </div>
-                    </div>
-
-                    <!-- Charts Area -->
-                    <div class="chart-container-grid">
-                        <!-- 1. Trend -->
-                        <div class="glass-panel chart-panel large">
-                            <h4>📅 유저 추이 (User Trend)</h4>
-                            <canvas id="chart-dau"></canvas>
-                        </div>
-
-                        <!-- 2. Balance -->
-                        <div class="glass-panel chart-panel">
-                            <h4>⚖️ 점수 분포 (Score Dist.)</h4>
-                            <canvas id="chart-score"></canvas>
-                        </div>
-
-                        <!-- 3. Economy/Ads -->
-                        <div class="glass-panel chart-panel">
-                            <h4>💰 플레이 vs 광고 (Ads Ratio)</h4>
-                            <canvas id="chart-action"></canvas>
-                        </div>
-                    </div>
+                    <div class="tab-loading">대시보드 로딩 중...</div>
                 </section>
 
                 <!-- Tab: Users -->
                 <section id="tab-users" class="tab-content">
-                    <header>
-                        <h2>유저 관리</h2>
-                        <div class="actions">
-                            <select id="user-sort-select" class="glass-select">
-                                <option value="created_at_desc">가입일 (최신순)</option>
-                                <option value="score_desc">최고 점수 (높은순)</option>
-                                <option value="shield_desc">실드 보유 (많은순)</option>
-                                <option value="play_count_desc">플레이 횟수 (많은순)</option>
-                            </select>
-                            <input
-                                type="text"
-                                id="user-search"
-                                placeholder="이름 또는 ID 검색..."
-                                class="glass-input"
-                            />
-                            <button id="btn-user-search" class="icon-btn">🔍</button>
-                            <button id="btn-refresh-users" class="icon-btn">↻</button>
-                        </div>
-                    </header>
-                    <div class="table-container glass-panel">
-                        <table id="users-table">
-                            <thead>
-                                <tr>
-                                    <th>UID (User ID)</th>
-                                    <th>이름</th>
-                                    <th>점수 (최고)</th>
-                                    <th>자산</th>
-                                    <th>최근 활동</th>
-                                    <th>작업</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <!-- JS Generated -->
-                            </tbody>
-                        </table>
-                    </div>
-                    <div class="pagination">
-                        <button id="btn-prev-users" disabled>&lt;</button>
-                        <span id="page-info-users">1 페이지</span>
-                        <button id="btn-next-users">&gt;</button>
-                    </div>
+                    <div class="tab-loading">유저 관리 로딩 중...</div>
                 </section>
 
                 <!-- Tab: Logs -->
                 <section id="tab-logs" class="tab-content">
-                    <header>
-                        <h2>시스템 로그</h2>
-                        <div class="actions">
-                            <input
-                                type="text"
-                                id="log-search-input"
-                                placeholder="에러 메시지, 유저ID..."
-                                class="glass-input"
-                                style="width: 200px"
-                            />
-                            <select id="log-filter-env" class="glass-select">
-                                <option value="all">모든 플랫폼</option>
-                                <option value="GOOGLE">구글 (GOOGLE)</option>
-                                <option value="TOSS">토스 (TOSS)</option>
-                            </select>
-                            <select id="log-filter-type" class="glass-select">
-                                <option value="all">모든 타입</option>
-                                <option value="SYSTEM">시스템 (SYSTEM)</option>
-                                <option value="ECONOMY">경제 (ECONOMY)</option>
-                                <option value="GAMEPLAY">게임플레이 (GAMEPLAY)</option>
-                            </select>
-                            <button id="btn-refresh-logs" class="icon-btn">Start Search</button>
-                        </div>
-                    </header>
-                    <div class="table-container glass-panel">
-                        <table id="logs-table">
-                            <thead>
-                                <tr>
-                                    <th>시간</th>
-                                    <th>환경</th>
-                                    <th>구분</th>
-                                    <th>타입</th>
-                                    <th>유저</th>
-                                    <th>데이터 (Payload)</th>
-                                </tr>
-                            </thead>
-                            <tbody id="logs-table-body">
-                                <!-- JS Generated -->
-                            </tbody>
-                        </table>
-                    </div>
+                    <div class="tab-loading">시스템 로그 로딩 중...</div>
+                </section>
+
+                <!-- Tab: Error Logs -->
+                <section id="tab-errors" class="tab-content">
+                    <div class="tab-loading">에러 로그 로딩 중...</div>
                 </section>
 
                 <!-- Tab: Audit Logs -->
                 <section id="tab-audit" class="tab-content">
-                    <header>
-                        <h2>감사 로그 (Audit Logs)</h2>
-                        <div class="actions">
-                            <button id="btn-refresh-audit" class="icon-btn">↻</button>
-                        </div>
-                    </header>
-                    <div class="table-container glass-panel">
-                        <table id="audit-table">
-                            <thead>
-                                <tr>
-                                    <th>시간</th>
-                                    <th>관리자</th>
-                                    <th>작업 유형</th>
-                                    <th>대상 유저</th>
-                                    <th>상세 내역</th>
-                                </tr>
-                            </thead>
-                            <tbody id="audit-table-body">
-                                <!-- JS Generated -->
-                            </tbody>
-                        </table>
-                    </div>
+                    <div class="tab-loading">감사 로그 로딩 중...</div>
                 </section>
             </main>
         </div>
@@ -308,5 +175,6 @@
         </div>
 
         <script type="module" src="./js/admin/AdminApp.js"></script>
+        <div id="toast-container"></div>
     </body>
 </html>

@@ -33,37 +33,29 @@ export class DashboardManager {
         }
 
         try {
-            // 1. Basic Stats (Total User, Total Plays, etc.)
-            const { count: userCount } = await this.client
-                .from('user_profiles')
-                .select('*', { count: 'exact', head: true });
+            // 1. Basic Counts (Total)
+            const [userCountRes, playCountRes, adCountRes] = await Promise.all([
+                this.client.from('user_profiles').select('*', { count: 'exact', head: true }),
+                this.client
+                    .from('game_logs')
+                    .select('*', { count: 'exact', head: true })
+                    .eq('event_type', 'GAME_START')
+                    .gte('created_at', startDate)
+                    .lte('created_at', endDate),
+                this.client
+                    .from('game_logs')
+                    .select('*', { count: 'exact', head: true })
+                    .eq('event_category', 'ECONOMY')
+                    .ilike('event_type', '%AD%')
+                    .gte('created_at', startDate)
+                    .lte('created_at', endDate),
+            ]);
 
-            const { count: playCount } = await this.client
-                .from('game_logs')
-                .select('*', { count: 'exact', head: true })
-                .eq('event_type', 'GAME_START')
-                .gte('created_at', startDate)
-                .lte('created_at', endDate);
+            const userCount = userCountRes.count;
+            const playCount = playCountRes.count;
+            const adCount = adCountRes.count;
 
-            const { count: adCount } = await this.client
-                .from('game_logs')
-                .select('*', { count: 'exact', head: true })
-                .eq('event_category', 'ECONOMY')
-                .ilike('event_type', '%AD%')
-                .gte('created_at', startDate)
-                .lte('created_at', endDate);
-
-            document.getElementById('stat-total-users').innerText = userCount
-                ? userCount.toLocaleString()
-                : 0;
-            document.getElementById('stat-total-plays').innerText = playCount
-                ? playCount.toLocaleString()
-                : 0;
-            document.getElementById('stat-revenue').innerText = adCount
-                ? `약 ${adCount * 10}원`
-                : '-';
-
-            // 2. DAU Trend
+            // 2. Trend & Active Data Fetch
             const { data: logs } = await this.client
                 .from('game_logs')
                 .select('created_at, user_id, event_type, event_category')
@@ -72,8 +64,10 @@ export class DashboardManager {
                 .order('created_at', { ascending: true })
                 .limit(5000);
 
+            // 3. Process DAU & Today Data
             const dailyActiveMap = {};
             const dates = [];
+            const todayStr = new Date().toISOString().split('T')[0];
 
             let curr = new Date(start);
             const last = new Date(end);
@@ -90,20 +84,36 @@ export class DashboardManager {
             });
 
             const dauData = dates.map((d) => dailyActiveMap[d].size);
-            const todayStr = new Date().toISOString().split('T')[0];
-            document.getElementById('stat-dau').innerText = dailyActiveMap[todayStr]
-                ? dailyActiveMap[todayStr].size
-                : 0;
+            const todayDau = dailyActiveMap[todayStr] ? dailyActiveMap[todayStr].size : 0;
 
-            // 3. Error Count
-            const { count: errorCount } = await this.client
-                .from('game_logs')
-                .select('*', { count: 'exact', head: true })
-                .eq('event_category', 'SYSTEM')
-                .gte('created_at', startDate)
-                .lte('created_at', endDate);
+            // 4. Calculate Derived Stats
+            const adsPerUser = todayDau > 0 ? (adCount / todayDau).toFixed(2) : '0.00';
 
-            document.getElementById('stat-errors').innerText = errorCount || 0;
+            // 5. Update UI (All Stats)
+            document.getElementById('stat-total-users').innerText = (
+                userCount || 0
+            ).toLocaleString();
+            document.getElementById('stat-total-plays').innerText = (
+                playCount || 0
+            ).toLocaleString();
+            document.getElementById('stat-revenue').innerText = (adCount || 0).toLocaleString();
+            document.getElementById('stat-avg-ads').innerText = adsPerUser;
+            document.getElementById('stat-dau').innerText = todayDau.toLocaleString();
+
+            // 6. System Events & Score Dist
+            const [sysEventRes, scoreRes] = await Promise.all([
+                this.client
+                    .from('game_logs')
+                    .select('*', { count: 'exact', head: true })
+                    .eq('event_category', 'SYSTEM')
+                    .gte('created_at', startDate)
+                    .lte('created_at', endDate),
+                this.client.from('user_stats').select('score').gt('score', 0).limit(1000),
+            ]);
+
+            document.getElementById('stat-errors').innerText = (
+                sysEventRes.count || 0
+            ).toLocaleString();
 
             // 4. Score Distribution (Latest Snapshot)
             const { data: scoreStats } = await this.client
