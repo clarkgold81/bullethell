@@ -1,0 +1,205 @@
+/**
+ * 유저 관리 탭 관리자
+ * 유저 목록 조회, 상세 정보 모달, 자산(실드) 지급 기능을 담당합니다.
+ */
+export class UserManager {
+    constructor(adminApp) {
+        this.app = adminApp;
+        this.client = adminApp.state.client;
+    }
+
+    async loadUsers(targetPage = null) {
+        if (targetPage !== null) this.app.state.pagination.users.page = targetPage;
+
+        const { page, limit } = this.app.state.pagination.users;
+        const { search, sort } = this.app.state.filters.users;
+        const from = (page - 1) * limit;
+        const to = from + limit - 1;
+
+        console.log(`[Users] Loading Page ${page}, Search: ${search}, Sort: ${sort}`);
+
+        // Base Query
+        let query = this.client.from('profiles').select('*', { count: 'exact' });
+
+        // Search Filter
+        if (search) {
+            query = query.or(`id.eq.${search},player_name.ilike.%${search}%`);
+        }
+
+        // Sort (Simple implementation)
+        if (sort === 'score_desc') {
+            query = query.order('score', { ascending: false });
+        } else if (sort === 'shield_desc') {
+            query = query.order('shield_count', { ascending: false });
+        } else if (sort === 'play_count_desc') {
+            query = query.order('name_change_count', { ascending: false }); // 임시
+        } else {
+            query = query.order('created_at', { ascending: false });
+        }
+
+        const { data, error, count } = await query.range(from, to);
+
+        if (error) {
+            console.error('User Load Error:', error);
+            return;
+        }
+
+        const tbody = document.querySelector('#users-table tbody');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+
+        if (!data || data.length === 0) {
+            tbody.innerHTML =
+                '<tr><td colspan="6" style="text-align:center;">검색 결과가 없습니다.</td></tr>';
+            return;
+        }
+
+        data.forEach((user) => {
+            const tr = document.createElement('tr');
+            const score = user.score || 0;
+            const shields = user.shield_count || 0;
+            const lastActive = new Date(user.updated_at).toLocaleString();
+
+            tr.innerHTML = `
+                <td><code style="color:#888" title="${user.id}">${user.id}</code></td>
+                <td>
+                    <b style="color:#00f2ff; cursor:pointer; text-decoration:underline;" 
+                       onclick="window.adminAction('user', '${user.id}')">
+                       ${user.player_name}
+                    </b>
+                </td>
+                <td>${score.toLocaleString()}</td>
+                <td>🛡️ ${shields}</td>
+                <td>${lastActive}</td>
+                <td>
+                    <button class="neon-btn small" onclick="window.adminAction('gift', '${
+                        user.id
+                    }')">🎁 선물</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        // Update Pagination Info
+        const pageInfo = document.getElementById('page-info-users');
+        if (pageInfo) pageInfo.innerText = `${page} 페이지`;
+
+        const prevBtn = /** @type {HTMLButtonElement} */ (
+            document.getElementById('btn-prev-users')
+        );
+        const nextBtn = /** @type {HTMLButtonElement} */ (
+            document.getElementById('btn-next-users')
+        );
+        if (prevBtn) prevBtn.disabled = page === 1;
+        if (nextBtn) nextBtn.disabled = to >= (count || 0);
+    }
+
+    async showUserDetail(userId) {
+        document.getElementById('loading-overlay').classList.remove('hidden');
+
+        try {
+            const [profileRes, logsRes] = await Promise.all([
+                this.client.from('profiles').select('*').eq('id', userId).single(),
+                this.client
+                    .from('game_logs')
+                    .select('*')
+                    .eq('user_id', userId)
+                    .order('created_at', { ascending: false })
+                    .limit(5),
+            ]);
+
+            if (profileRes.error) throw profileRes.error;
+
+            const user = profileRes.data;
+            const logs = logsRes.data || [];
+
+            const modalContent = `
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+                    <div>
+                        <h4 style="color:#888; margin-bottom:5px;">프로필</h4>
+                        <p><b>이름:</b> ${user.player_name}</p>
+                        <p><b>ID:</b> <code style="font-size:0.8rem">${user.id}</code></p>
+                        <p><b>가입일:</b> ${new Date(user.created_at).toLocaleDateString()}</p>
+                        <p><b>최근 활동:</b> ${new Date(user.updated_at).toLocaleString()}</p>
+                    </div>
+                    <div>
+                        <h4 style="color:#888; margin-bottom:5px;">통계</h4>
+                        <p><b>최고 점수:</b> ${user.score?.toLocaleString() || 0}</p>
+                        <p><b>주간 점수:</b> ${user.weekly_score?.toLocaleString() || 0}</p>
+                        <p><b>보유 실드:</b> ${user.shield_count || 0}</p>
+                    </div>
+                </div>
+                
+                <h4 style="color:#888; margin-bottom:10px;">최근 활동 로그 (5건)</h4>
+                <div style="background:rgba(0,0,0,0.3); padding:10px; border-radius:4px;">
+                    ${logs
+                        .map(
+                            (log) => `
+                        <div style="font-size:0.8rem; border-bottom:1px solid #333; padding:4px 0;">
+                            <span style="color:#888">[${new Date(
+                                log.created_at
+                            ).toLocaleTimeString()}]</span>
+                            <span style="color:${
+                                log.event_category === 'SYSTEM' ? '#ff3333' : '#00f2ff'
+                            }">${log.event_type}</span>
+                            <span style="color:#aaa"> - 환경: ${log.env}</span>
+                        </div>
+                    `
+                        )
+                        .join('')}
+                    ${logs.length === 0 ? '<p style="color:#555">최근 로그가 없습니다.</p>' : ''}
+                </div>
+            `;
+
+            document.getElementById(
+                'modal-title'
+            ).innerText = `유저 상세 정보: ${user.player_name}`;
+            document.getElementById('modal-content').innerHTML = modalContent;
+
+            const confirmBtn = /** @type {HTMLButtonElement} */ (
+                document.getElementById('btn-modal-confirm')
+            );
+            confirmBtn.innerText = '닫기';
+            confirmBtn.onclick = () => {
+                document.getElementById('modal-overlay').classList.add('hidden');
+            };
+
+            document.getElementById('btn-modal-cancel').classList.add('hidden');
+            document.getElementById('modal-overlay').classList.remove('hidden');
+        } catch (e) {
+            console.error('Detailed View Error', e);
+            alert('유저 정보를 불러오는데 실패했습니다.');
+        } finally {
+            document.getElementById('loading-overlay').classList.add('hidden');
+        }
+    }
+
+    async showGiftShield(userId) {
+        const amountStr = prompt('지급할 실드 개수를 입력하세요 (예: 10)');
+        if (!amountStr) return;
+
+        const amount = parseInt(amountStr);
+        if (isNaN(amount) || amount <= 0) {
+            alert('유효한 숫자를 입력해주세요.');
+            return;
+        }
+
+        if (!confirm(`유저(${userId})에게 실드 ${amount}개를 지급하시겠습니까?`)) return;
+
+        try {
+            const { error } = await this.client.rpc('admin_add_shields', {
+                target_user_id: userId,
+                amount: amount,
+            });
+
+            if (error) throw error;
+
+            alert('성공적으로 지급되었습니다.');
+            this.app.audit.logAdminAction('GRANT_SHIELD', userId, { amount: amount });
+            this.loadUsers();
+        } catch (e) {
+            console.error('Shield Grant Error:', e);
+            alert(`실패: ${e.message}`);
+        }
+    }
+}
