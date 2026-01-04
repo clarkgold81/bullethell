@@ -148,6 +148,25 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
             this._isLoading.set(adKey, true);
             let isResolved = false;
 
+            // [Rate Limiting] 과도한 요청 방지 (5초 쿨다운)
+            const lastRequest = this._lastRequestTimes?.get(adKey) || 0;
+            const now = Date.now();
+            const COOLDOWN_MS = 5000;
+
+            if (now - lastRequest < COOLDOWN_MS) {
+                this._log(
+                    `Rate limit prevented request for ${adKey}. Wait ${COOLDOWN_MS / 1000}s.`
+                );
+                this._isLoading.set(adKey, false);
+                // 쿨다운 중에는 false 반환하여 UI에서 적절히 처리하게 함
+                resolve(false);
+                return;
+            }
+
+            // 요청 시간 기록
+            if (!this._lastRequestTimes) this._lastRequestTimes = new Map();
+            this._lastRequestTimes.set(adKey, now);
+
             // 타임아웃 설정
             const timeoutId = setTimeout(() => {
                 if (!isResolved) {

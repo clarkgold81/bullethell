@@ -2,10 +2,7 @@
     "compilerOptions": {
         "target": "ESNext",
         "module": "ESNext",
-        "lib": [
-            "ESNext",
-            "DOM"
-        ],
+        "lib": ["ESNext", "DOM"],
         "moduleResolution": "bundler",
         "allowJs": true,
         "checkJs": true,
@@ -17,15 +14,8 @@
         "allowSyntheticDefaultImports": true,
         "forceConsistentCasingInFileNames": true,
         "skipLibCheck": true,
-        "types": [
-            "vite/client"
-        ]
+        "types": ["vite/client", "vite-plugin-pwa/client"]
     },
-    "include": [
-        "js/**/*.js",
-        "js/**/*.ts"
-    ],
-    "exclude": [
-        "node_modules"
-    ]
+    "include": ["js/**/*.js", "js/**/*.ts"],
+    "exclude": ["node_modules"]
 }

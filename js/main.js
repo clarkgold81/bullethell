@@ -4,6 +4,29 @@ import './core/Bootstrapper.js';
 import { platformManager } from './services/PlatformManager.js';
 import { migrateStorage } from './utils/StorageMigration.js';
 import './integrations/firebase/FirebaseManager.js';
+import { registerSW } from 'virtual:pwa-register';
+
+// [Dev] 개발 모드에서는 Service Worker 자동 해제 (캐싱 문제 방지)
+if (import.meta.env.DEV && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.ready.then((registration) => {
+        registration.unregister().then(() => {
+            console.log('[Dev] Service Worker unregistered automatically.');
+            // window.location.reload(); // 필요 시 리로드
+        });
+    });
+} else {
+    // [Prod] PWA Service Worker 등록
+    registerSW({
+        immediate: true,
+        onNeedRefresh() {
+            // 추후 업데이트 모달 띄우기 가능
+            console.log('[PWA] New content available, reload to update.');
+        },
+        onOfflineReady() {
+            console.log('[PWA] App ready to work offline');
+        }
+    });
+}
 
 let resizeCount = 0;
 

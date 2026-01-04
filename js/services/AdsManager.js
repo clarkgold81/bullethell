@@ -134,17 +134,32 @@ export class AdsManager {
         AnalyticsManager.logAdRequest('rewarded', adUnitType);
 
         try {
-            const result = await this.provider.showRewardedAd(adUnitType);
+            let result = await this.provider.showRewardedAd(adUnitType);
+
+            // [Modified] Strict Type Policy
+            // shield/revive는 광고 시청 필수. 그 외(Daily 등)는 No Fill(실패)시에도 보상 지급.
+            const strictTypes = ['shield', 'revive'];
+            if (!result && !strictTypes.includes(adUnitType)) {
+                this._log(
+                    `Ad failed/cancelled for lenient type '${adUnitType}'. Granting reward anyway.`
+                );
+                result = true;
+            }
+
             if (result) {
                 AnalyticsManager.logAdComplete('rewarded', adUnitType);
-            } else {
-                // 단순 유저 취소가 아닌 '표시 실패' 상황일 때 토스트를 띄우고 싶지만
-                // provider에서 세부 정보를 받지 못하므로, 일단 result가 false일 때
-                // 특정 조건(예: Toss 전용 로그)에서 띄우거나 provider 내부에서 띄우는 것이 정확함.
-                // 여기서는 우선 UI 피드백을 위해 false일 때 안내가 필요한지 판단.
             }
+
             return result;
         } catch (e) {
+            // Exception handling with same policy
+            const strictTypes = ['shield', 'revive'];
+            if (!strictTypes.includes(adUnitType)) {
+                this._log(`Ad exception for lenient type '${adUnitType}'. Granting reward anyway.`);
+                return true;
+            }
+
+            console.warn('[AdsManager] Ad failed:', e);
             this.showToast(localization.get('msg_ad_failed'));
             return false;
         } finally {

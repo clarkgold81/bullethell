@@ -1,5 +1,5 @@
 ﻿const CONFIG = {
-    version: '0.0.95',
+    version: '0.0.96',
 
     /** 개발 모드 여부 반환 */
     get isDev() {
@@ -63,7 +63,7 @@
     bulletRadius: 8,
     difficulty: {
         rampDuration: 10,
-        baseInterval: 300,
+        baseInterval: 500,
         homingChance: 0.05,
         homingSpeedMult: 1.3,
         speedIncreasePerLevel: 0.08
