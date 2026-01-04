@@ -111,17 +111,22 @@ export default class Game {
      */
     setupSettingsCallbacks() {
         this.uiManager.popupManager.settingsPopup.setCallbacks({
-            onSoundToggle: () => {
-                const isEnabled = this.soundManager.toggleGlobalSound();
-                this.soundManager.playSFX('click');
-                this.uiManager.popupManager.settingsPopup.updateSoundButtons();
-
-                if (
-                    isEnabled &&
-                    (this.state === GameState.PLAYING || this.state === GameState.GAME_OVER)
-                ) {
-                    this.soundManager.playBGM('bgm', 0.1);
+            onBGMToggle: (isEnabled) => {
+                if (isEnabled) {
+                    if (this.state === GameState.START) {
+                        this.soundManager.playBGM(SoundKeys.BGM_LOBBY);
+                    } else if (
+                        this.state === GameState.PLAYING ||
+                        this.state === GameState.GAME_OVER
+                    ) {
+                        this.soundManager.playBGM('bgm', 0.1);
+                    }
+                } else {
+                    this.soundManager.stopBGM();
                 }
+            },
+            onSFXToggle: (isEnabled) => {
+                // SFX 토글 시 필요한 로직이 있다면 여기에 추가
             },
             getLink: (type) => {
                 const lang = this.localization.lang;

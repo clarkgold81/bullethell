@@ -139,3 +139,12 @@ export const AnalyticsEvents = {
     MODAL_CANCEL: 'modal_cancel',
     ERROR_BOUNDARY: 'error_boundary'
 };
+
+/**
+ * AdPolicy
+ * 광고 정책 관련 설정
+ */
+export const AdPolicy = {
+    // 광고 시청이 필수인 타입 (실패 시 보상 미지급)
+    STRICT_TYPES: ['shield', 'revive', 'daily', 'name']
+};

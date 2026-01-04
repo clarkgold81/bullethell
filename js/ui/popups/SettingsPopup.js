@@ -20,7 +20,8 @@ export default class SettingsPopup extends BaseComponent {
         this.popupManager = popupManager;
 
         this.btnClose = this.qs('#btn-settings-close');
-        this.btnToggleSound = this.qs('#btn-toggle-sound-settings');
+        this.btnToggleBGM = this.qs('#btn-toggle-bgm-settings');
+        this.btnToggleSFX = this.qs('#btn-toggle-sfx-settings');
         this.btnTerms = this.qs('#btn-link-terms');
         this.btnPrivacy = this.qs('#btn-link-privacy');
         this.btnDeleteAccount = this.qs('#btn-link-delete-account');
@@ -285,14 +286,34 @@ export default class SettingsPopup extends BaseComponent {
             });
         }
 
-        if (this.btnToggleSound) {
-            this.addListener(this.btnToggleSound, 'click', () => {
-                const willEnable = !soundManager.isSoundEnabled; // Current state vs intended toggle
+        if (this.btnToggleBGM) {
+            this.addListener(this.btnToggleBGM, 'click', () => {
+                const isEnabled = soundManager.toggleBGM();
+                this.updateSoundButtons();
                 AnalyticsManager.logEvent(AnalyticsEvents.SETTINGS_SOUND_TOGGLE, {
-                    enabled: willEnable
-                }); // [Analytics]
-                if (this.callbacks && this.callbacks.onSoundToggle) {
-                    this.callbacks.onSoundToggle();
+                    type: 'bgm',
+                    enabled: isEnabled
+                });
+                if (soundManager) soundManager.playSFX(SoundKeys.CLICK); // Click sound feedback
+
+                if (this.callbacks && this.callbacks.onBGMToggle) {
+                    this.callbacks.onBGMToggle(isEnabled);
+                }
+            });
+        }
+
+        if (this.btnToggleSFX) {
+            this.addListener(this.btnToggleSFX, 'click', () => {
+                const isEnabled = soundManager.toggleSFX();
+                this.updateSoundButtons();
+                AnalyticsManager.logEvent(AnalyticsEvents.SETTINGS_SOUND_TOGGLE, {
+                    type: 'sfx',
+                    enabled: isEnabled
+                });
+                if (soundManager && isEnabled) soundManager.playSFX(SoundKeys.CLICK); // Click sound feedback
+
+                if (this.callbacks && this.callbacks.onSFXToggle) {
+                    this.callbacks.onSFXToggle(isEnabled);
                 }
             });
         }
@@ -361,12 +382,18 @@ export default class SettingsPopup extends BaseComponent {
     }
 
     updateSoundButtons() {
-        const isSoundEnabled = soundManager.isSoundEnabled;
-        if (this.btnToggleSound) {
-            if (isSoundEnabled) {
-                this.btnToggleSound.classList.add('active');
+        if (this.btnToggleBGM) {
+            if (soundManager.isBgmEnabled) {
+                this.btnToggleBGM.classList.add('active');
             } else {
-                this.btnToggleSound.classList.remove('active');
+                this.btnToggleBGM.classList.remove('active');
+            }
+        }
+        if (this.btnToggleSFX) {
+            if (soundManager.isSfxEnabled) {
+                this.btnToggleSFX.classList.add('active');
+            } else {
+                this.btnToggleSFX.classList.remove('active');
             }
         }
     }

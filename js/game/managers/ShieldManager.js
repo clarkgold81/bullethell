@@ -139,13 +139,9 @@ export default class ShieldManager {
                     const res = await supabaseManager.grantShield(userId);
                     if (res.success && res.shieldCount !== undefined) {
                         this.syncFromCount(res.shieldCount);
-                    } else {
-                        // 실패 시 로컬에서라도 추가 (네트워크 오류 대비)
-                        this.count++;
-                        this.saveToLocalOnly();
-                        this.updateUI();
                     }
                 } else {
+                    // 비로그인 상태: 로컬에서만 증가 (게스트 정책 유지)
                     this.count++;
                     this.saveToLocalOnly();
                     this.updateUI();

@@ -1,5 +1,5 @@
 import CONFIG from '../config/Config.js';
-import { AnalyticsEvents } from '../config/Constants.js';
+import { SoundKeys, AnalyticsEvents, AdPolicy } from '../config/Constants.js';
 import { TossAdsProvider } from './ads/TossAdsProvider.js';
 import { GoogleAdMobProvider } from './ads/GoogleAdMobProvider.js';
 import AnalyticsManager from './AnalyticsManager.js';
@@ -151,8 +151,7 @@ export class AdsManager {
 
             // [Modified] Strict Type Policy
             // shield/revive는 광고 시청 필수. 그 외(Daily 등)는 No Fill(실패)시에도 보상 지급.
-            const strictTypes = ['shield', 'revive'];
-            if (!adActuallySeen && !strictTypes.includes(adUnitType)) {
+            if (!adActuallySeen && !AdPolicy.STRICT_TYPES.includes(adUnitType)) {
                 this._log(
                     `Ad failed/cancelled for lenient type '${adUnitType}'. Granting reward anyway.`
                 );
@@ -182,8 +181,7 @@ export class AdsManager {
             return result;
         } catch (e) {
             // Exception handling with same policy
-            const strictTypes = ['shield', 'revive'];
-            if (!strictTypes.includes(adUnitType)) {
+            if (!AdPolicy.STRICT_TYPES.includes(adUnitType)) {
                 this._log(`Ad exception for lenient type '${adUnitType}'. Granting reward anyway.`);
                 return true;
             }

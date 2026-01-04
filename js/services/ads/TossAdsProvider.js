@@ -1,6 +1,7 @@
 import { BaseAdsProvider } from './BaseAdsProvider.js';
 import { GoogleAdMob } from '@apps-in-toss/web-framework';
 import { soundManager } from '../SoundManager.js';
+import { SoundKeys, AdPolicy } from '../../config/Constants.js';
 import CONFIG from '../../config/Config.js';
 import { adsManager } from '../AdsManager.js';
 import { delay } from '../../utils/AsyncUtils.js';
@@ -121,6 +122,9 @@ export class TossAdsProvider extends BaseAdsProvider {
             let resolved = false;
             let rewardEarned = false; // 보상 획득 여부 추적용
 
+            // 부활/실드는 광고 실패 시 보상을 주지 않는 엄격한 정책 적용
+            const isStrict = type === 'rewarded' && AdPolicy.STRICT_TYPES.includes(adUnitType);
+
             soundManager.mute();
 
             try {
@@ -157,12 +161,20 @@ export class TossAdsProvider extends BaseAdsProvider {
                                 );
 
                                 if (isFailure) {
-                                    this._log('광고 보여주기 실패 -> 성공으로 처리 (Free Pass)');
-                                    // 팝업 삭제됨
-                                    if (adsManager) {
-                                        adsManager.showToast(
-                                            '광고 로드 실패로 보상이 즉시 지급됩니다.'
+                                    if (isStrict) {
+                                        this._log(
+                                            `광고 보여주기 실패 (${adUnitType}) -> 보상 미지급 (Strict Policy)`
                                         );
+                                    } else {
+                                        this._log(
+                                            `광고 보여주기 실패 (${adUnitType}) -> 보상 지급 (Free Pass)`
+                                        );
+                                        // 팝업 삭제됨
+                                        if (adsManager) {
+                                            adsManager.showToast(
+                                                '광고 로드 실패로 보상이 즉시 지급됩니다.'
+                                            );
+                                        }
                                     }
                                 }
 
@@ -171,30 +183,48 @@ export class TossAdsProvider extends BaseAdsProvider {
 
                                 if (!resolved) {
                                     resolved = true;
-                                    // 실패 시에도 true(성공) 반환하여 Free Pass 처리
-                                    resolve(isFailure ? true : rewardEarned);
+                                    // 실패 시 엄격 정책이면 false, 아니면 true(Free Pass)
+                                    if (isFailure) {
+                                        resolve(!isStrict);
+                                    } else {
+                                        resolve(rewardEarned);
+                                    }
                                 }
                                 break;
                         }
                     },
                     onError: (error) => {
-                        this._error(`${type} Show Failed (OnError) -> Scucess (Free Pass)`, error);
-                        if (adsManager) adsManager.showToast('광고 오류로 보상이 즉시 지급됩니다.');
+                        this._error(
+                            `${type} Show Failed (${adUnitType}) -> ${
+                                isStrict ? 'Failure' : 'Success (Free Pass)'
+                            }`,
+                            error
+                        );
+                        if (!isStrict && adsManager) {
+                            adsManager.showToast('광고 오류로 보상이 즉시 지급됩니다.');
+                        }
                         if (typeof cleanup === 'function') cleanup();
                         soundManager.unmute();
                         if (!resolved) {
                             resolved = true;
-                            resolve(true); // 에러 발생 시에도 성공 처리
+                            resolve(!isStrict); // 엄격 정책이면 에러 시에도 보상 미지급
                         }
                     }
                 });
             } catch (e) {
-                this._error('SDK Error during show -> Success (Free Pass)', e.message);
-                if (adsManager) adsManager.showToast('광고 오류로 보상이 즉시 지급됩니다.');
+                this._error(
+                    `SDK Error during show (${adUnitType}) -> ${
+                        isStrict ? 'Failure' : 'Success (Free Pass)'
+                    }`,
+                    e.message
+                );
+                if (!isStrict && adsManager) {
+                    adsManager.showToast('광고 오류로 보상이 즉시 지급됩니다.');
+                }
                 soundManager.unmute();
                 if (!resolved) {
                     resolved = true;
-                    resolve(true); // 에러 발생 시에도 성공 처리
+                    resolve(!isStrict);
                 }
             }
         });
@@ -220,7 +250,15 @@ export class TossAdsProvider extends BaseAdsProvider {
         if (loaded) {
             result = await this._executeShowAd(adId, 'rewarded', adUnitType);
         } else {
-            result = await this.showMockAd(`보상형 광고(${adUnitType})`);
+            // 프리로드 자체가 실패한 경우에도 엄격 정책 체크
+            const isStrict = AdPolicy.STRICT_TYPES.includes(adUnitType);
+
+            if (isStrict) {
+                this._log(`Ad preload failed for strict type (${adUnitType}). Informing user.`);
+                result = false;
+            } else {
+                result = await this.showMockAd(`보상형 광고(${adUnitType})`);
+            }
         }
 
         // 사용이 완료되었으므로 해당 ID의 로드 프로미스 캐시 삭제 (다음에 새로 로드하기 위함)

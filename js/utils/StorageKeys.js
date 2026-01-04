@@ -29,7 +29,8 @@ const STORAGE_KEYS = {
     CONSENT_MARKETING: 'flash_dodge_consent_marketing',
 
     // 가이드 확인 여부
-    HAS_SEEN_NAME_CHANGE_GUIDE: 'flash_dodge_seen_name_change_guide'
+    HAS_SEEN_NAME_CHANGE_GUIDE: 'flash_dodge_seen_name_change_guide',
+    PENDING_SCORES: 'flash_dodge_pending_scores'
 };
 
 export default STORAGE_KEYS;

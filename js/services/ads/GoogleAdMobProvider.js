@@ -1,6 +1,7 @@
 import { BaseAdsProvider } from './BaseAdsProvider.js';
 import { soundManager } from '../SoundManager.js';
 import CONFIG from '../../config/Config.js';
+import { AdPolicy } from '../../config/Constants.js';
 import { delay } from '../../utils/AsyncUtils.js';
 
 /**
@@ -239,9 +240,15 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
         if (this._isAdExpired('rewarded', adUnitType)) {
             this._log(`Rewarded ad (${adUnitType}) expired or not loaded. Preloading first...`);
             const loaded = await this.preloadAd('rewarded', adUnitType);
+            const isStrict = AdPolicy.STRICT_TYPES.includes(adUnitType);
             if (!loaded) {
-                this._showToast('광고를 불러올 수 없습니다.');
-                return false;
+                if (isStrict) {
+                    this._log(`Ad preload failed for strict type (${adUnitType}). Informing user.`);
+                    this._showToast('광고를 불러올 수 없습니다.');
+                    return false;
+                } else {
+                    return this.showMockAd(`보상형 광고(${adUnitType})`);
+                }
             }
         }
 

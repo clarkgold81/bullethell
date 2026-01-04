@@ -3,6 +3,7 @@ import CONFIG from '../../config/Config.js';
 import { eventBus } from '../../core/EventEmitter.js';
 import { EVENTS } from '../../config/Events.js';
 import { delay } from '../../utils/AsyncUtils.js';
+import STORAGE_KEYS from '../../utils/StorageKeys.js';
 
 /**
  * Supabase 매니저
@@ -164,6 +165,8 @@ class SupabaseManager {
             this.logAccess(userId).catch((err) =>
                 console.error('[Supabase] Access Log Error:', err)
             );
+            // 오프라인 점수 동기화 시도 (Non-blocking)
+            this.processPendingScores(userId).catch((e) => console.warn(e));
             return profile;
         }
 
@@ -196,6 +199,8 @@ class SupabaseManager {
             this.logAccess(userId, { type: 'new_user' }).catch((err) =>
                 console.error('[Supabase] Access Log Error:', err)
             );
+            // 오프라인 점수 동기화 시도
+            this.processPendingScores(userId).catch((e) => console.warn(e));
             return await this.getUserProfile(userId);
         } catch (error) {
             console.error('[Supabase] 유저 초기화 실패:', error);
@@ -241,7 +246,112 @@ class SupabaseManager {
         } catch (error) {
             console.error('[Supabase] 점수 제출 실패:', error);
             this.logger?.logError('SCORE_SUBMIT_FAIL', error, { score: safeScore });
-            return { success: false };
+
+            // [Offline Support] 실패 시 로컬에 저장
+            this._savePendingScore(userId, safeScore, metadata);
+
+            return { success: false, offline: true };
+        }
+    }
+
+    /**
+     * 보류 중인 점수 저장 (Offline Queue)
+     */
+    _savePendingScore(userId, score, metadata) {
+        try {
+            const pendingKey = STORAGE_KEYS.PENDING_SCORES;
+            const pendingJson = localStorage.getItem(pendingKey);
+            let pendingScores = pendingJson ? JSON.parse(pendingJson) : [];
+
+            // 중복 방지 (완전히 동일한 타임스탬프/점수 방지 등은 생략하고 단순 추가)
+            pendingScores.push({
+                userId,
+                score,
+                metadata,
+                timestamp: new Date().toISOString()
+            });
+
+            // 최대 5개 유지 (최신순 정렬)
+            if (pendingScores.length > 5) {
+                pendingScores.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+                pendingScores = pendingScores.slice(0, 5);
+            }
+
+            localStorage.setItem(pendingKey, JSON.stringify(pendingScores));
+            console.log('[Supabase] 점수 오프라인 저장 완료');
+        } catch (e) {
+            console.error('[Supabase] 로컬 저장 실패:', e);
+        }
+    }
+
+    /**
+     * 보류 중인 점수 일괄 처리
+     */
+    async processPendingScores(userId) {
+        if (!userId) return;
+        const pendingKey = STORAGE_KEYS.PENDING_SCORES;
+        const pendingJson = localStorage.getItem(pendingKey);
+        if (!pendingJson) return;
+
+        let pendingScores = [];
+        try {
+            pendingScores = JSON.parse(pendingJson);
+        } catch (e) {
+            localStorage.removeItem(pendingKey);
+            return;
+        }
+
+        if (pendingScores.length === 0) return;
+
+        console.log(`[Supabase] 오프라인 점수 동기화 시작 (${pendingScores.length}건)`);
+
+        let successCount = 0;
+        const remainingScores = [];
+
+        for (const item of pendingScores) {
+            // 다른 유저의 데이터는 처리하지 않음 (보안/무결성)
+            if (item.userId !== userId) {
+                // 본인이 아니면 남겨두거나 폐기? -> 남겨두기 (다중 접속 환경 고려 미비하지만 안전하게)
+                remainingScores.push(item);
+                continue;
+            }
+
+            // 1주일 지난 데이터 폐기
+            if (new Date() - new Date(item.timestamp) > 7 * 24 * 60 * 60 * 1000) {
+                continue;
+            }
+
+            try {
+                // RPC 직접 호출 (submitScore 재호출 시 무한 루프 가능성 배제 위해 raw RPC 사용)
+                const { error } = await this.client.rpc('submit_score', {
+                    p_user_id: item.userId,
+                    p_score: item.score
+                });
+
+                if (error) throw error;
+
+                successCount++;
+                console.log(`[Supabase] Sync Success: ${item.score}`);
+
+                // 로깅 (Delayed Log)
+                this.logger?.log('GAMEPLAY', 'SCORE_SUBMIT_DELAYED', {
+                    score: item.score,
+                    original_time: item.timestamp
+                });
+            } catch (err) {
+                console.error('[Supabase] Sync Fail (Retrying later):', err);
+                remainingScores.push(item);
+            }
+        }
+
+        if (remainingScores.length > 0) {
+            localStorage.setItem(pendingKey, JSON.stringify(remainingScores));
+        } else {
+            localStorage.removeItem(pendingKey);
+        }
+
+        if (successCount > 0) {
+            console.log('[Supabase] 오프라인 점수 동기화 완료');
         }
     }
 
