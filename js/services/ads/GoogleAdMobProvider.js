@@ -15,7 +15,7 @@ const NATIVE_EVENTS = {
     SHOWED: 'onAdShowedFullScreenContent',
     DISMISSED: 'onAdDismissedFullScreenContent',
     FAILED_TO_SHOW: 'onAdFailedToShowFullScreenContent',
-    EARNED_REWARD: 'onUserEarnedReward',
+    EARNED_REWARD: 'onUserEarnedReward'
 };
 
 export class GoogleAdMobProvider extends BaseAdsProvider {
@@ -243,7 +243,8 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
                 this._log(`Rewarded Event: ${event}`);
 
                 if (event === NATIVE_EVENTS.SHOWED) {
-                    // 광고 실제 표시됨
+                    // 광고 실제 표시됨 -> 캐시 무효화
+                    this.invalidateAd('rewarded', adUnitType);
                 } else if (event === NATIVE_EVENTS.EARNED_REWARD) {
                     userEarnedReward = true;
                 } else if (event === NATIVE_EVENTS.DISMISSED) {
@@ -308,7 +309,8 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
                 this._log(`Interstitial Event: ${event}`);
 
                 if (event === NATIVE_EVENTS.SHOWED) {
-                    // 광고 표시됨
+                    // 광고 표시됨 -> 캐시 무효화
+                    this.invalidateAd('interstitial');
                 } else if (event === NATIVE_EVENTS.DISMISSED) {
                     soundManager.unmute();
                     this._globalEventHandler = null;

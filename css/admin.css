@@ -414,7 +414,7 @@ code {
     padding: 2px 4px;
     border-radius: 3px;
 }
-.log-type.SYSTEM {
+.log-type.ERROR {
     color: var(--danger-color);
 }
 .log-type.ECONOMY {

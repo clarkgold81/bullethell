@@ -4,6 +4,7 @@ import { Sidebar } from './Sidebar.js';
 import { DashboardManager } from './DashboardManager.js';
 import { UserManager } from './UserManager.js';
 import { LogManager } from './LogManager.js';
+import { AccessManager } from './AccessManager.js';
 import { AuditManager } from './AuditManager.js';
 
 // --- CONFIG ---
@@ -23,6 +24,7 @@ class AdminApp {
             pagination: {
                 users: { page: 1, limit: 15, total: 0 },
                 logs: { page: 1, limit: 15 },
+                access: { page: 1, limit: 15 },
                 errors: { page: 1, limit: 15 },
                 audit: { page: 1, limit: 15 }
             },
@@ -36,7 +38,8 @@ class AdminApp {
                     type: 'all',
                     sort: { field: 'created_at', direction: 'desc' }
                 },
-                errors: { search: '', sort: { field: 'created_at', direction: 'desc' } }
+                errors: { search: '', sort: { field: 'created_at', direction: 'desc' } },
+                access: { search: '', category: 'user_name' }
             }
         };
 
@@ -76,6 +79,7 @@ class AdminApp {
         this.dashboard = new DashboardManager(this);
         this.users = new UserManager(this);
         this.logs = new LogManager(this);
+        this.access = new AccessManager(this);
         this.audit = new AuditManager(this);
 
         // 5. Event Listeners
@@ -89,7 +93,7 @@ class AdminApp {
     }
 
     async loadTemplates() {
-        const tabs = ['dashboard', 'users', 'logs', 'errors', 'audit'];
+        const tabs = ['dashboard', 'users', 'logs', 'access', 'errors', 'audit'];
         const promises = tabs.map(async (tab) => {
             try {
                 const response = await fetch(`./admin/tabs/${tab}.html`);
@@ -222,6 +226,33 @@ class AdminApp {
             this.logs.loadErrors();
         });
 
+        // Access Log Actions
+        const accessSearchHandler = () => {
+            const category = /** @type {HTMLSelectElement} */ (
+                document.getElementById('access-search-category')
+            ).value;
+            const search = /** @type {HTMLInputElement} */ (
+                document.getElementById('access-search-input')
+            ).value;
+
+            this.state.filters.access.category = category;
+            this.state.filters.access.search = search;
+            this.access.loadAccessLogs(1);
+        };
+        document
+            .getElementById('btn-refresh-access')
+            ?.addEventListener('click', accessSearchHandler);
+        document.getElementById('access-search-input')?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') accessSearchHandler();
+        });
+        document.getElementById('access-limit-select')?.addEventListener('change', (e) => {
+            this.state.pagination.access.limit = parseInt(
+                /** @type {HTMLSelectElement} */ (e.target).value
+            );
+            this.state.pagination.access.page = 1;
+            this.access.loadAccessLogs(1);
+        });
+
         // Audit Log Actions
         document
             .getElementById('btn-refresh-audit')
@@ -241,6 +272,7 @@ class AdminApp {
             if (action === 'viewSession') this.logs.viewSessionLogs(id);
             if (action === 'viewError') this.logs.viewErrorDetail(id);
             if (action === 'deleteLog') this.logs.deleteLog(id);
+            if (action === 'deleteAccess') this.access.deleteAccess(id);
         };
     }
 
@@ -327,6 +359,9 @@ class AdminApp {
             case 'logs':
                 this.logs.loadLogs();
                 break;
+            case 'access':
+                this.access.loadAccessLogs();
+                break;
             case 'errors':
                 this.logs.loadErrors();
                 break;
@@ -409,6 +444,7 @@ class AdminApp {
         this.dashboard.loadDashboard();
         this.users.loadUsers();
         this.logs.loadLogs();
+        this.access.loadAccessLogs();
     }
 
     // --- UI LOGIC ---
@@ -422,10 +458,56 @@ class AdminApp {
         if (tabName === 'dashboard') this.dashboard.loadDashboard();
         else if (tabName === 'users') this.users.loadUsers();
         else if (tabName === 'logs') this.logs.loadLogs();
+        else if (tabName === 'access') this.access.loadAccessLogs();
         else if (tabName === 'errors') this.logs.loadErrors();
         else if (tabName === 'audit') this.audit.loadAuditLogs();
     }
 }
+
+/**
+ * 페이지네이션 UI 업데이트 유틸리티 (Global)
+ */
+// @ts-ignore
+window.updatePaginationUI = function (suffix, page, limit, count, onPageChange) {
+    const pageNumbersContainer = document.getElementById(`page-numbers-${suffix}`);
+    const totalItemsSpan = document.getElementById(`page-info-${suffix}`);
+    const prevBtn = /** @type {HTMLButtonElement} */ (
+        document.getElementById(`btn-prev-${suffix}`)
+    );
+    const nextBtn = /** @type {HTMLButtonElement} */ (
+        document.getElementById(`btn-next-${suffix}`)
+    );
+
+    if (pageNumbersContainer) {
+        pageNumbersContainer.innerHTML = '';
+        const totalPages = Math.ceil((count || 0) / limit) || 1;
+
+        let startPage = Math.max(1, page - 2);
+        let endPage = Math.min(totalPages, startPage + 4);
+        if (endPage - startPage < 4) startPage = Math.max(1, endPage - 4);
+
+        for (let i = startPage; i <= endPage; i++) {
+            const btn = document.createElement('button');
+            btn.innerText = i.toString();
+            if (i === page) btn.classList.add('active');
+            btn.onclick = () => onPageChange(i);
+            pageNumbersContainer.appendChild(btn);
+        }
+
+        if (totalItemsSpan) {
+            totalItemsSpan.innerText = `Total: ${count?.toLocaleString() || 0}`;
+        }
+    }
+
+    if (prevBtn) {
+        prevBtn.disabled = page <= 1;
+        prevBtn.onclick = () => onPageChange(page - 1);
+    }
+    if (nextBtn) {
+        nextBtn.disabled = page * limit >= (count || 0);
+        nextBtn.onclick = () => onPageChange(page + 1);
+    }
+};
 
 // Start App
 new AdminApp();

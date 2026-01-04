@@ -44,7 +44,7 @@ export default class LogManager {
 
     /**
      * 일반 로그 전송
-     * @param {string} category 'ECONOMY' | 'GAMEPLAY' | 'SYSTEM'
+     * @param {string} category 'ECONOMY' | 'GAMEPLAY' | 'ERROR'
      * @param {string} type 'GAME_OVER', 'ITEM_PURCHASE' 등
      * @param {object} payload 추가 데이터
      */
@@ -65,8 +65,8 @@ export default class LogManager {
             const expireDate = new Date();
 
             if (isDev) {
-                // 1. 개발/테스트 로그: 카테고리 상관없이 3일 (단, SYSTEM은 영구)
-                if (category !== 'SYSTEM') {
+                // 1. 개발/테스트 로그: 카테고리 상관없이 3일 (단, ERROR는 영구)
+                if (category !== 'ERROR') {
                     expireDate.setDate(expireDate.getDate() + 3);
                     expiresAt = expireDate.toISOString();
                 }
@@ -76,7 +76,7 @@ export default class LogManager {
                     // 경제/결제 관련: 1년 보관 (CS 및 감사용)
                     expireDate.setFullYear(expireDate.getFullYear() + 1);
                     expiresAt = expireDate.toISOString();
-                } else if (category === 'SYSTEM') {
+                } else if (category === 'ERROR') {
                     // 시스템 에러: 영구 보관 (장기 히스토리 추적)
                     expiresAt = null;
                 } else {

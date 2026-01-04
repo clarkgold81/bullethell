@@ -13,6 +13,7 @@ class SupabaseManager {
         this.logger = null;
         this._claimingDailyReward = false;
         this._claimingRankReward = false;
+        this._hasLoggedAccess = false; // 세션 당 1회 로깅 제한
     }
 
     setLogger(logger) {
@@ -97,10 +98,15 @@ class SupabaseManager {
 
         // 1단계: 기존 프로필 존재 여부 확인 (편집증적 재확인)
         const profile = await this.getUserProfile(userId);
-        if (profile) return profile;
+        if (profile) {
+            this.logAccess(userId).catch((err) =>
+                console.error('[Supabase] Access Log Error:', err)
+            );
+            return profile;
+        }
 
         try {
-            this.logger?.log('SYSTEM', 'USER_INIT_START', { user_id: userId });
+            this.logger?.log('GAMEPLAY', 'USER_INIT_START', { user_id: userId });
 
             // 이름 생성 규칙 (편집증: 유효하지 않은 문자 제거)
             const initialName = (userId || 'User').substring(0, 15).replace(/[<>]/g, '');
@@ -120,7 +126,10 @@ class SupabaseManager {
                 throw error;
             }
 
-            this.logger?.log('SYSTEM', 'USER_INIT_SUCCESS', { user_id: userId });
+            this.logger?.log('GAMEPLAY', 'USER_INIT_SUCCESS', { user_id: userId });
+            this.logAccess(userId, { type: 'new_user' }).catch((err) =>
+                console.error('[Supabase] Access Log Error:', err)
+            );
             return await this.getUserProfile(userId);
         } catch (error) {
             console.error('[Supabase] 유저 초기화 실패:', error);
@@ -524,6 +533,43 @@ class SupabaseManager {
             console.error('[Supabase] 순위 보상 수령 실패:', error);
             this.logger?.logError('RANK_REWARD_CLAIM_FAIL', error);
             return { success: false, rewardCount: 0 };
+        }
+    }
+
+    /**
+     * 접속 로그 기록 (세션 당 1회)
+     * @param {string} userId
+     * @param {object} metadata
+     */
+    async logAccess(userId, metadata = {}) {
+        if (!userId) return;
+        if (this._hasLoggedAccess) return; // 이미 기록됨
+
+        try {
+            this._hasLoggedAccess = true;
+
+            // 메타데이터에 접속 환경 정보 추가
+            const enrichedMetadata = {
+                ...metadata,
+                platform: import.meta.env.VITE_PLATFORM || 'WEB',
+                userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
+                timestamp: new Date().toISOString()
+            };
+
+            const { error } = await this.client.from('access_logs').insert([
+                {
+                    user_id: userId,
+                    metadata: enrichedMetadata
+                }
+            ]);
+
+            if (error) throw error;
+        } catch (error) {
+            console.error('[Supabase] 접속 로그 기록 실패:', error);
+            this._hasLoggedAccess = false; // 실패 시 재시도 가능하게? 아니면 그냥 패스? -> 패스(Too many retries might spam)
+            // 하지만 실패했다면 다음 호출때 시도는 해볼수 있게 false로 돌리는게 나을수도.
+            // 여기서는 네트워크 오류 등을 고려해 false로 리셋
+            this._hasLoggedAccess = false;
         }
     }
 }

@@ -7,7 +7,7 @@
     "scripts": {
         "test": "echo \"Error: no test specified\" && exit 1",
         "dev:toss": "copy .env.toss .env /y && granite dev",
-        "dev:google": "copy .env.google .env /y && vite --host --mode google",
+        "dev": "copy .env.google .env /y && vite --host --mode google",
         "build": "granite build",
         "deploy:toss": "npx ait deploy",
         "toss": "toss-build.bat",

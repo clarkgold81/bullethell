@@ -19,8 +19,8 @@ export class LogManager {
             .from('game_logs')
             .select('*, user_profiles(player_name, platform)', { count: 'exact' });
 
-        // 에러 로그(SYSTEM 카테고리 또는 _fail 포함) 제외
-        query = query.neq('event_category', 'SYSTEM').not('event_type', 'ilike', '%_fail%');
+        // 에러 로그(ERROR 카테고리 또는 _fail 포함) 제외
+        query = query.neq('event_category', 'ERROR').not('event_type', 'ilike', '%_fail%');
 
         if (type !== 'all') query = query.eq('event_category', type);
 
@@ -43,7 +43,7 @@ export class LogManager {
 
         if (error) {
             const tbody = document.querySelector('#logs-table tbody');
-            if (tbody) tbody.innerHTML = `<tr><td colspan="7">Error: ${error.message}</td></tr>`;
+            if (tbody) tbody.innerHTML = `<tr><td colspan="8">Error: ${error.message}</td></tr>`;
             return;
         }
 
@@ -53,7 +53,7 @@ export class LogManager {
 
         if (!data || data.length === 0) {
             tbody.innerHTML =
-                '<tr><td colspan="7" style="text-align:center;">로그가 없습니다.</td></tr>';
+                '<tr><td colspan="8" style="text-align:center;">로그가 없습니다.</td></tr>';
             return;
         }
 
@@ -63,7 +63,8 @@ export class LogManager {
             const userProfile = log.user_profiles || {};
             const userInfo = {
                 name: userProfile.player_name || log.user_id.slice(0, 6),
-                platform: userProfile.platform || 'UNKNOWN'
+                platform: userProfile.platform || 'UNKNOWN',
+                country: log.country || '-'
             };
             const tr = document.createElement('tr');
             tr.innerHTML = `
@@ -74,6 +75,7 @@ export class LogManager {
                 <td><span class="log-type ${log.event_category}">${log.event_category}</span></td>
                 <td>${log.event_type}</td>
                 <td><span title="${log.user_id}">${userInfo.name}</span></td>
+                <td><span style="font-size:0.8rem; color:#aaa;">${userInfo.country}</span></td>
                 <td>${payloadHtml}</td>
                 <td>
                     <button class="icon-btn delete-btn" onclick="/** @type {any} */ (window).adminAction('deleteLog', '${
@@ -85,7 +87,8 @@ export class LogManager {
         });
 
         // Update Pagination UI
-        updatePaginationUI('logs', page, limit, count, (p) => {
+        // @ts-ignore
+        window.updatePaginationUI('logs', page, limit, count, (p) => {
             this.app.state.pagination.logs.page = p;
             this.loadLogs();
         });
@@ -217,11 +220,11 @@ export class LogManager {
         const from = (page - 1) * limit;
         const to = from + limit - 1;
 
-        // SYSTEM 카테고리이거나 event_type에 '_fail'이 포함된 로그 필터링
+        // ERROR 카테고리이거나 event_type에 '_fail'이 포함된 로그 필터링
         let query = this.client
             .from('game_logs')
             .select('*, user_profiles(player_name, platform)', { count: 'exact' })
-            .or('event_category.eq.SYSTEM,event_type.ilike.%_fail%');
+            .or('event_category.eq.ERROR,event_type.ilike.%_fail%');
 
         if (search) {
             query = query.or(
@@ -295,7 +298,8 @@ export class LogManager {
         });
 
         // Update Pagination UI
-        updatePaginationUI('errors', page, limit, count, (p) => {
+        // @ts-ignore
+        window.updatePaginationUI('errors', page, limit, count, (p) => {
             this.app.state.pagination.errors.page = p;
             this.loadErrors();
         });
@@ -389,54 +393,5 @@ export class LogManager {
         content.querySelector('.close-btn').addEventListener('click', () => {
             modal.classList.remove('active');
         });
-    }
-}
-
-/**
- * 페이지네이션 UI 업데이트 유틸리티
- * @param {string} suffix - ID 접미사 (logs, errors 등)
- * @param {number} page - 현재 페이지
- * @param {number} limit - 페이지당 아이템 수
- * @param {number|null} count - 전체 아이템 수
- * @param {Function} onPageChange - 페이지 변경 콜백
- */
-function updatePaginationUI(suffix, page, limit, count, onPageChange) {
-    const pageNumbersContainer = document.getElementById(`page-numbers-${suffix}`);
-    const totalItemsSpan = document.getElementById(`page-info-${suffix}`);
-    const prevBtn = /** @type {HTMLButtonElement} */ (
-        document.getElementById(`btn-prev-${suffix}`)
-    );
-    const nextBtn = /** @type {HTMLButtonElement} */ (
-        document.getElementById(`btn-next-${suffix}`)
-    );
-
-    if (pageNumbersContainer) {
-        pageNumbersContainer.innerHTML = '';
-        const totalPages = Math.ceil((count || 0) / limit) || 1;
-
-        let startPage = Math.max(1, page - 2);
-        let endPage = Math.min(totalPages, startPage + 4);
-        if (endPage - startPage < 4) startPage = Math.max(1, endPage - 4);
-
-        for (let i = startPage; i <= endPage; i++) {
-            const btn = document.createElement('button');
-            btn.innerText = i.toString();
-            if (i === page) btn.classList.add('active');
-            btn.onclick = () => onPageChange(i);
-            pageNumbersContainer.appendChild(btn);
-        }
-
-        if (totalItemsSpan) {
-            totalItemsSpan.innerText = `Total: ${count?.toLocaleString() || 0}`;
-        }
-    }
-
-    if (prevBtn) {
-        prevBtn.disabled = page <= 1;
-        prevBtn.onclick = () => onPageChange(page - 1);
-    }
-    if (nextBtn) {
-        nextBtn.disabled = page * limit >= (count || 0);
-        nextBtn.onclick = () => onPageChange(page + 1);
     }
 }

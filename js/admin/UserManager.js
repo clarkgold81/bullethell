@@ -175,7 +175,7 @@ export class UserManager {
                                 log.created_at
                             ).toLocaleTimeString()}]</span>
                             <span style="color:${
-                                log.event_category === 'SYSTEM' ? '#ff3333' : '#00f2ff'
+                                log.event_category === 'ERROR' ? '#ff3333' : '#00f2ff'
                             }">${log.event_type}</span>
                         </div>
                     `

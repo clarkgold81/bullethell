@@ -29,6 +29,16 @@ export class BaseAdsProvider {
         const elapsed = Date.now() - timestamp;
         return elapsed >= this.AD_EXPIRATION_MS;
     }
+    /**
+     * 광고 캐시 무효화 (사용됨 처리)
+     */
+    invalidateAd(type, adUnitType) {
+        const key = this._getAdKey(type, adUnitType);
+        if (this._preloadTimestamps.has(key)) {
+            this._log(`Invalidating ad cache: ${key}`);
+            this._preloadTimestamps.delete(key);
+        }
+    }
 
     /**
      * 만료된 광고를 체크하고 새로 프리로드
@@ -39,7 +49,11 @@ export class BaseAdsProvider {
         for (const [key, timestamp] of this._preloadTimestamps.entries()) {
             const elapsed = Date.now() - timestamp;
             if (elapsed >= this.AD_EXPIRATION_MS) {
-                this._log(`Ad expired: ${key} (${Math.floor(elapsed / 1000 / 60)} min passed). Refreshing...`);
+                this._log(
+                    `Ad expired: ${key} (${Math.floor(
+                        elapsed / 1000 / 60
+                    )} min passed). Refreshing...`
+                );
 
                 if (key === 'interstitial') {
                     await this.preloadAd('interstitial');
@@ -78,7 +92,8 @@ export class BaseAdsProvider {
             const btnSuccess = document.createElement('button');
             btnSuccess.id = 'mock-ad-success-btn';
             btnSuccess.textContent = '✅ 보상 받기';
-            btnSuccess.style.cssText = 'padding: 15px 30px; font-size: 16px; cursor: pointer; background: #4CAF50; color: white; border: none; border-radius: 5px;';
+            btnSuccess.style.cssText =
+                'padding: 15px 30px; font-size: 16px; cursor: pointer; background: #4CAF50; color: white; border: none; border-radius: 5px;';
             btnSuccess.onclick = () => {
                 document.body.removeChild(overlay);
                 resolve(true);
@@ -87,7 +102,8 @@ export class BaseAdsProvider {
             const btnCancel = document.createElement('button');
             btnCancel.id = 'mock-ad-close-btn';
             btnCancel.textContent = '❌ 닫기';
-            btnCancel.style.cssText = 'padding: 15px 30px; font-size: 16px; cursor: pointer; background: #f44336; color: white; border: none; border-radius: 5px;';
+            btnCancel.style.cssText =
+                'padding: 15px 30px; font-size: 16px; cursor: pointer; background: #f44336; color: white; border: none; border-radius: 5px;';
             btnCancel.onclick = () => {
                 document.body.removeChild(overlay);
                 resolve(false);

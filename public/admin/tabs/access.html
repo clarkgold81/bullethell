@@ -1,0 +1,44 @@
+<header>
+    <h2>접속 로그 (Access Logs)</h2>
+    <div class="actions">
+        <select id="access-search-category" class="glass-select">
+            <option value="user_name">유저 이름</option>
+            <option value="user_id">ID</option>
+        </select>
+        <input
+            type="text"
+            id="access-search-input"
+            placeholder="검색어 입력..."
+            class="glass-input"
+            style="width: 200px"
+        />
+        <button id="btn-refresh-access" class="icon-btn">↻</button>
+    </div>
+</header>
+<div class="table-container glass-panel">
+    <table id="access-table">
+        <thead>
+            <tr>
+                <th class="sortable" data-sort="visited_at">접속 시간</th>
+                <th>유저</th>
+                <th>플랫폼</th>
+                <th>메타데이터 (Environment)</th>
+                <th>관리</th>
+            </tr>
+        </thead>
+        <tbody id="access-table-body">
+            <!-- JS Generated -->
+        </tbody>
+    </table>
+</div>
+<div class="pagination">
+    <button id="btn-prev-access">&lt;</button>
+    <div id="page-numbers-access" class="page-numbers"></div>
+    <button id="btn-next-access">&gt;</button>
+    <select id="access-limit-select" class="glass-select-sm">
+        <option value="15">15개씩</option>
+        <option value="50">50개씩</option>
+        <option value="100">100개씩</option>
+    </select>
+    <span id="page-info-access" class="pagination-total"></span>
+</div>

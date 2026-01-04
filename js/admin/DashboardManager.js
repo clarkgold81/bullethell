@@ -20,7 +20,15 @@ export class DashboardManager {
 
         // Chart.js 및 템플릿 요소 로딩 대기
         let retries = 0;
-        const requiredIds = ['stat-total-users', 'chart-dau', 'chart-score', 'chart-action'];
+        const requiredIds = [
+            'stat-total-users',
+            'stat-new-users',
+            'stat-total-connections',
+            'stat-errors',
+            'chart-dau',
+            'chart-score',
+            'chart-action'
+        ];
 
         while (retries < 20) {
             // @ts-ignore
@@ -56,10 +64,39 @@ export class DashboardManager {
 
             if (error) throw error;
 
+            // 1.5 Fetch New Users Count (Client Level - Today Only)
+            const todayStart = new Date();
+            todayStart.setHours(0, 0, 0, 0);
+            const todayEnd = new Date();
+            todayEnd.setHours(23, 59, 59, 999);
+
+            let newUsersQuery = this.client
+                .from('profiles')
+                .select('*', { count: 'exact', head: true })
+                .gte('created_at', todayStart.toISOString())
+                .lte('created_at', todayEnd.toISOString());
+
+            if (gp && gp !== 'all') {
+                newUsersQuery = newUsersQuery.eq('platform', gp);
+            }
+
+            const { count: newUsersCount, error: newUsersError } = await newUsersQuery;
+
+            if (newUsersError) {
+                console.error('[Dashboard] Failed to fetch new users count:', newUsersError);
+            }
+
             console.log('[Dashboard] Stats loaded via RPC:', stats);
 
-            const { total_users, total_plays, total_ads, error_count, dau_trend, action_dist } =
-                stats;
+            const {
+                total_users,
+                total_plays,
+                total_ads,
+                total_connections,
+                error_count,
+                dau_trend,
+                action_dist
+            } = stats;
 
             // 2. Process DAU for Charts
             const dates = dau_trend.map((i) => i.day);
@@ -73,6 +110,11 @@ export class DashboardManager {
             // 4. Update UI Safely
             this.updateStat('stat-total-users', total_users.toLocaleString(), '누적 가입자');
             this.updateStat(
+                'stat-new-users',
+                (newUsersCount || 0).toLocaleString(),
+                '오늘 기준 (Today)'
+            );
+            this.updateStat(
                 'stat-total-plays',
                 total_plays.toLocaleString(),
                 '기간 내 총 플레이 횟수'
@@ -80,6 +122,11 @@ export class DashboardManager {
             this.updateStat('stat-revenue', total_ads.toLocaleString(), '기간 내 광고 노출 합계');
             this.updateStat('stat-dau', todayDau.toLocaleString(), '오늘 기준 활성 사용자');
             this.updateStat('stat-avg-ads', adsPerUser);
+            this.updateStat(
+                'stat-total-connections',
+                (total_connections || 0).toLocaleString(),
+                '기간 내 총 접속 횟수'
+            );
             this.updateStat(
                 'stat-errors',
                 (error_count || 0).toLocaleString(),
