@@ -5,6 +5,7 @@
 import CONFIG from '../config/Config.js';
 import VersionManager from '../config/VersionManager.js';
 import GameState from '../states/GameState.js';
+import { SoundKeys } from '../config/Constants.js';
 
 /**
  * @typedef {import('../core/Game.js').default} Game
@@ -18,7 +19,7 @@ import GameState from '../states/GameState.js';
 export function createStartScreenCallbacks(game) {
     return {
         onClick: () => {
-            game.soundManager.playSFX('click');
+            game.soundManager.playSFX(SoundKeys.CLICK);
         },
 
         onStart: async () => {
@@ -28,7 +29,7 @@ export function createStartScreenCallbacks(game) {
         },
 
         onGodMode: () => {
-            game.soundManager.playSFX('click');
+            game.soundManager.playSFX(SoundKeys.CLICK);
             // 무적 모드에서는 실드를 소모하지 않도록 선택 해제
             if (game.shieldManager) {
                 game.shieldManager.setSelected(false);
@@ -37,7 +38,7 @@ export function createStartScreenCallbacks(game) {
         },
 
         onShieldCharge: async () => {
-            game.soundManager.playSFX('click');
+            game.soundManager.playSFX(SoundKeys.CLICK);
             if (!VersionManager.isFeatureEnabled('shieldItem')) return;
             await game.handleShieldAdReward();
         },
@@ -45,16 +46,17 @@ export function createStartScreenCallbacks(game) {
         onShieldToggle: () => {
             if (!VersionManager.isFeatureEnabled('shieldItem')) return;
 
-            game.isShieldSelected = !game.isShieldSelected;
-            game.player.isShieldActive = game.isShieldSelected;
+            const newStatus = !game.shieldManager.isSelected;
 
-            if (game.isShieldSelected) {
-                game.soundManager.playSFX('revive', 1.0, 1.0, 1.3);
-            } else {
-                game.soundManager.playSFX('click');
+            // 해제할 때만 클릭음 재생 (선택 시에는 setSelected 내부에서 shield_equip 재생됨)
+            if (!newStatus) {
+                game.soundManager.playSFX(SoundKeys.CLICK);
             }
 
-            game.shieldManager.setSelected(game.isShieldSelected);
+            game.shieldManager.setSelected(newStatus);
+
+            // 레거시 상태 동기화
+            game.isShieldSelected = newStatus;
         },
 
         onZeroShieldTouch: () => {
@@ -62,7 +64,7 @@ export function createStartScreenCallbacks(game) {
         },
 
         onLeaderboard: async () => {
-            game.soundManager.playSFX('click');
+            game.soundManager.playSFX(SoundKeys.CLICK);
             // Use PopupManager
             if (game.uiManager && game.uiManager.popupManager) {
                 await game.uiManager.popupManager.leaderboardPopup.show(game);
@@ -79,8 +81,8 @@ export function createStartScreenCallbacks(game) {
 export function createGameOverCallbacks(game) {
     return {
         onHome: async () => {
-            game.soundManager.playSFX('click');
-            game.soundManager.playSFX('transition', 0.8);
+            game.soundManager.playSFX(SoundKeys.CLICK);
+            game.soundManager.playSFX(SoundKeys.TRANSITION, 0.8);
 
             game.soundManager.fadeOutBGM(0.5);
             // 홈으로 돌아올 때 전면 광고 조건부 노출 (예: 3게임당 1회)
@@ -118,12 +120,12 @@ export function createGameOverCallbacks(game) {
         },
 
         onRestart: async () => {
-            game.soundManager.playSFX('click');
+            game.soundManager.playSFX(SoundKeys.CLICK);
             game.startGame(false);
         },
 
         onRevive: () => {
-            game.soundManager.playSFX('click');
+            game.soundManager.playSFX(SoundKeys.CLICK);
             game.gameFlowManager.handleRevive();
         }
     };

@@ -4,6 +4,7 @@ import { localization } from '../../config/Localization.js';
 import { hapticManager } from '../../services/HapticManager.js';
 import authManager from '../../services/AuthManager.js';
 import { delay } from '../../utils/AsyncUtils.js';
+import { GameConfig, SoundKeys } from '../../config/Constants.js';
 
 /**
  * 순위 보상 팝업 클래스
@@ -32,7 +33,7 @@ export default class RankRewardPopup extends BaseComponent {
     bindEvents() {
         if (this.btnConfirm) {
             this.addListener(this.btnConfirm, 'click', async () => {
-                if (soundManager) soundManager.playSFX('click');
+                if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
                 this.btnConfirm.classList.add('disabled');
                 await this.claimReward();
                 this.btnConfirm.classList.remove('disabled');
@@ -75,8 +76,8 @@ export default class RankRewardPopup extends BaseComponent {
 
         if (this.iconsContainer) {
             this.iconsContainer.innerHTML = '';
-            const landingInterval = 0.45;
-            const initialDelay = 0.3;
+            const landingInterval = GameConfig.RankReward.LANDING_INTERVAL;
+            const initialDelay = GameConfig.RankReward.INITIAL_DELAY;
 
             for (let i = 0; i < rewardCount; i++) {
                 const wrapper = document.createElement('div');
@@ -90,8 +91,17 @@ export default class RankRewardPopup extends BaseComponent {
                 }s forwards`;
                 img.style.opacity = '0';
 
-                const impactTiming = (i * landingInterval + initialDelay + 0.35) * 1000;
+                const startTiming = (i * landingInterval + initialDelay) * 1000;
+                const impactTiming =
+                    (i * landingInterval + initialDelay + GameConfig.RankReward.IMPACT_OFFSET) *
+                    1000;
 
+                // 낙하 시작 사운드
+                delay(startTiming).then(() => {
+                    if (soundManager) soundManager.playSFX(SoundKeys.SHIELD_DROPED);
+                });
+
+                // 낙하 완료 및 충격 효과
                 delay(impactTiming).then(() => {
                     img.style.opacity = '1';
                     img.style.animation = '';
@@ -99,7 +109,7 @@ export default class RankRewardPopup extends BaseComponent {
 
                     this.spawnConfetti(rank, wrapper);
 
-                    if (soundManager) soundManager.playSFX('shield_shatter');
+                    if (soundManager) soundManager.playSFX(SoundKeys.SHIELD_SHATTER);
                     if (hapticManager) hapticManager.medium();
                 });
 
@@ -107,10 +117,19 @@ export default class RankRewardPopup extends BaseComponent {
                 this.iconsContainer.appendChild(wrapper);
             }
 
-            const finalBoomTiming = (rewardCount * landingInterval + initialDelay + 0.6) * 1000;
+            const finalBoomTiming =
+                (rewardCount * landingInterval +
+                    initialDelay +
+                    GameConfig.RankReward.FINAL_BOOM_DELAY) *
+                1000;
             delay(finalBoomTiming).then(() => {
                 this.spawnConfetti(rank, this.visualContainer, true);
-                if (soundManager) soundManager.playSFX('score_count');
+
+                if (soundManager) {
+                    soundManager.playSFX(SoundKeys.CONGRATULATIONS);
+                    soundManager.playSFX(SoundKeys.BOOM);
+                    soundManager.playSFX(SoundKeys.SCORE_COUNT);
+                }
                 if (hapticManager) hapticManager.heavy();
             });
         }
@@ -140,7 +159,9 @@ export default class RankRewardPopup extends BaseComponent {
             this.element.appendChild(container);
         }
 
-        let count = isFinale ? 100 : 30;
+        let count = isFinale
+            ? GameConfig.RankReward.CONFETTI_COUNT_FINALE
+            : GameConfig.RankReward.CONFETTI_COUNT_DEFAULT;
         if (rank === 1) count *= 1.5;
         else if (rank === 3) count *= 0.7;
 
@@ -209,7 +230,7 @@ export default class RankRewardPopup extends BaseComponent {
             requestAnimationFrame(update);
         }
 
-        delay(6000).then(() => {
+        delay(GameConfig.RankReward.CLEANUP_DELAY).then(() => {
             if (container.parentNode) {
                 container.parentNode.removeChild(container);
             }
@@ -263,7 +284,7 @@ export default class RankRewardPopup extends BaseComponent {
             }
 
             if (result && result.rewardCount > 0) {
-                if (soundManager) soundManager.playSFX('score_count');
+                if (soundManager) soundManager.playSFX(SoundKeys.SCORE_COUNT);
                 delay(500).then(() => {
                     this.hide();
                 });

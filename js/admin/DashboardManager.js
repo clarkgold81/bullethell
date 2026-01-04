@@ -144,9 +144,144 @@ export class DashboardManager {
             this.renderDauChart(dates, dauValues);
             this.renderScoreChart(scoreStats || []);
             this.renderActionChartFromDist(action_dist);
+
+            // 7. Interactions
+            this.setupInteractions();
         } catch (e) {
             console.error('Dashboard Load Error:', e);
         }
+    }
+
+    setupInteractions() {
+        // Remove old listeners if any? (Ideally, weak refs or just overwriting)
+        // With simple addEventListener, duplication is possible if loadDashboard is called multiple times.
+        // But loadDashboard is usually called on tab switch.
+
+        const bind = (id, fn) => {
+            const el = document.getElementById(id);
+            if (el) {
+                // Clone to strip listeners
+                const newEl = el.cloneNode(true);
+                el.parentNode.replaceChild(newEl, el);
+                newEl.addEventListener('click', fn.bind(this));
+            }
+        };
+
+        bind('card-new-users', this.showNewUsersTrend);
+        bind('card-dau', this.showTodayHourlyTrend);
+        bind('card-total-plays', this.showPlaysTrend);
+        bind('card-access', this.showAccessTrend);
+    }
+
+    updateChartTitle(title) {
+        const el = document.getElementById('dashboard-main-chart-title');
+        if (el) el.innerText = title;
+    }
+
+    async showNewUsersTrend() {
+        this.updateChartTitle('📅 일별 신규 가입 (Daily New Users)');
+        const { start, end } = this.app.state.filters.dateRange;
+        const { data } = await this.client
+            .from('profiles')
+            .select('created_at')
+            .gte('created_at', new Date(start).toISOString())
+            .lte('created_at', new Date(end + 'T23:59:59').toISOString());
+
+        if (!data) return;
+        const trend = this.aggregateByDay(data);
+        this.renderDauChart(Object.keys(trend), Object.values(trend), 'New Users', '#33ff99');
+    }
+
+    async showTodayHourlyTrend() {
+        this.updateChartTitle('⏰ 시간대별 활동 (Today Hourly Activity)');
+        const start = new Date();
+        start.setHours(0, 0, 0, 0);
+        const end = new Date();
+        end.setHours(23, 59, 59, 999);
+
+        // Use access logs for activity
+        const { data, error } = await this.client
+            .from('access_logs')
+            .select('visited_at')
+            .gte('visited_at', start.toISOString())
+            .lte('visited_at', end.toISOString());
+
+        if (error) {
+            console.error('[Dashboard] showTodayHourlyTrend Error:', error);
+            return;
+        }
+
+        if (!data) return;
+
+        const hours = new Array(24).fill(0);
+        data.forEach((d) => {
+            const h = new Date(d.visited_at).getHours();
+            hours[h]++;
+        });
+
+        this.renderDauChart(
+            hours.map((_, i) => `${i}시`),
+            hours,
+            'Hourly Connections',
+            '#ff00ff'
+        );
+    }
+
+    async showPlaysTrend() {
+        this.updateChartTitle('🎮 일별 플레이 횟수 (Daily Plays)');
+        const { start, end } = this.app.state.filters.dateRange;
+        const { data, error } = await this.client
+            .from('game_logs')
+            .select('created_at')
+            .eq('event_type', 'GAME_START')
+            .gte('created_at', new Date(start).toISOString())
+            .lte('created_at', new Date(end + 'T23:59:59').toISOString());
+
+        if (error) {
+            console.error('[Dashboard] showPlaysTrend Error:', error);
+            return;
+        }
+
+        if (!data) return;
+        const trend = this.aggregateByDay(data);
+        this.renderDauChart(Object.keys(trend), Object.values(trend), 'Plays', '#ffff00');
+    }
+
+    async showAccessTrend() {
+        this.updateChartTitle('📊 일별 접속 횟수 (Daily Access)');
+        const { start, end } = this.app.state.filters.dateRange;
+        const { data, error } = await this.client
+            .from('access_logs')
+            .select('visited_at')
+            .gte('visited_at', new Date(start).toISOString())
+            .lte('visited_at', new Date(end + 'T23:59:59').toISOString());
+
+        if (error) {
+            console.error('[Dashboard] showAccessTrend Error:', error);
+            return;
+        }
+
+        if (!data) return;
+        const trend = this.aggregateByDay(data);
+        this.renderDauChart(Object.keys(trend), Object.values(trend), 'Access', '#0099ff');
+    }
+
+    aggregateByDay(data) {
+        const trend = {};
+        // Initialize range? (Optional, skipping for brevity)
+        data.forEach((d) => {
+            const dateStr = d.created_at || d.visited_at;
+            if (!dateStr) return;
+            const day = dateStr.split('T')[0];
+            trend[day] = (trend[day] || 0) + 1;
+        });
+        // Sort keys
+        return Object.keys(trend)
+            .sort()
+            .reduce((obj, key) => {
+                obj[key] = trend[key];
+                return obj;
+            }, {});
     }
 
     renderActionChartFromDist(dist) {
@@ -178,7 +313,7 @@ export class DashboardManager {
         });
     }
 
-    renderDauChart(labels, data) {
+    renderDauChart(labels, data, label = 'Active Users', color = '#00f2ff') {
         // @ts-ignore
         if (typeof Chart === 'undefined') return;
         const ctx = document.getElementById('chart-dau');
@@ -190,13 +325,13 @@ export class DashboardManager {
         this.chartDau = new Chart(ctx, {
             type: 'line',
             data: {
-                labels: labels.map((d) => d.slice(5)), // MM-DD
+                labels: labels.map((d) => (d.includes('-') ? d.slice(5) : d)), // MM-DD or keep as is
                 datasets: [
                     {
-                        label: 'Active Users',
+                        label: label,
                         data: data,
-                        borderColor: '#00f2ff',
-                        backgroundColor: 'rgba(0, 242, 255, 0.1)',
+                        borderColor: color,
+                        backgroundColor: this.hexToRgba(color, 0.1),
                         tension: 0.4,
                         fill: true
                     }
@@ -206,6 +341,10 @@ export class DashboardManager {
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: { legend: { display: false } },
+                interaction: {
+                    mode: 'index',
+                    intersect: false
+                },
                 scales: {
                     x: { grid: { color: 'rgba(255,255,255,0.1)' }, ticks: { color: '#888' } },
                     y: {
@@ -215,6 +354,23 @@ export class DashboardManager {
                 }
             }
         });
+    }
+
+    hexToRgba(hex, alpha) {
+        if (!hex) return `rgba(0, 242, 255, ${alpha})`;
+        let r = 0,
+            g = 0,
+            b = 0;
+        if (hex.length === 4) {
+            r = parseInt(hex[1] + hex[1], 16);
+            g = parseInt(hex[2] + hex[2], 16);
+            b = parseInt(hex[3] + hex[3], 16);
+        } else if (hex.length === 7) {
+            r = parseInt(hex[1] + hex[2], 16);
+            g = parseInt(hex[3] + hex[4], 16);
+            b = parseInt(hex[5] + hex[6], 16);
+        }
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
     }
 
     renderScoreChart(stats) {

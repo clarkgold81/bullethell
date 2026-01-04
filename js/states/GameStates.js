@@ -10,6 +10,7 @@ import { eventBus } from '../core/EventEmitter.js';
 import { EVENTS } from '../config/Events.js';
 import AnalyticsManager from '../services/AnalyticsManager.js';
 import { platformManager } from '../services/PlatformManager.js';
+import { SoundKeys, GameConfig } from '../config/Constants.js';
 
 /**
  * START: 시작 화면 상태
@@ -52,7 +53,7 @@ export class IntroState extends BaseState {
         this.game.playCount++;
 
         // 사운드 페이드아웃 및 시작음
-        this.game.soundManager.playSFX('start', 1.0, 1.8);
+        this.game.soundManager.playSFX(SoundKeys.START, 1.0, 1.8);
         this.game.soundManager.fadeOutBGM(1.5);
 
         // UI 정리
@@ -159,7 +160,7 @@ export class PlayingState extends BaseState {
         // BGM 재생 연출 (인트로 직후)
         setTimeout(() => {
             if (this.game.state === GameState.PLAYING) {
-                this.game.soundManager.playBGM('bgm', 0.1);
+                this.game.soundManager.playBGM(SoundKeys.BGM_MAIN, 0.1);
             }
         }, 300);
     }
@@ -183,7 +184,7 @@ export class PlayingState extends BaseState {
                 if (this.game.player.isShieldActive) {
                     this.game.player.isShieldActive = false;
                     this.game.player.setInvincible(true, 1500);
-                    this.game.soundManager.playSFX('revive');
+                    this.game.soundManager.playSFX(SoundKeys.REVIVE);
                     hapticManager.medium();
                     this.game.effectManager.createExplosion(
                         this.game.player.x,
@@ -228,12 +229,12 @@ export class GameOverState extends BaseState {
         this.game.deathTime = performance.now();
 
         // 효과 및 사운드
-        this.game.soundManager.playSFX('explosion');
+        this.game.soundManager.playSFX(SoundKeys.EXPLOSION);
         hapticManager.heavy();
         this.game.soundManager.fadeOutBGM(0.5);
 
         setTimeout(() => {
-            this.game.soundManager.playSFX('gameover');
+            this.game.soundManager.playSFX(SoundKeys.GAMEOVER);
         }, 2200);
 
         // 카메라 연출

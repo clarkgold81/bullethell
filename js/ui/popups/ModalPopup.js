@@ -1,5 +1,6 @@
 import BaseComponent from '../BaseComponent.js';
 import { soundManager } from '../../services/SoundManager.js';
+import { SoundKeys } from '../../config/Constants.js';
 
 /**
  * 일반 확인/취소 모달 팝업
@@ -22,14 +23,14 @@ export default class ModalPopup extends BaseComponent {
     bindEvents() {
         if (this.btnConfirm) {
             this.btnConfirm.onclick = () => {
-                if (soundManager) soundManager.playSFX('click');
+                if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
                 if (this.callbacks.onConfirm) this.callbacks.onConfirm();
                 this.hide();
             };
         }
         if (this.btnCancel) {
             this.btnCancel.onclick = () => {
-                if (soundManager) soundManager.playSFX('click');
+                if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
                 if (this.callbacks.onCancel) this.callbacks.onCancel();
                 this.hide();
             };

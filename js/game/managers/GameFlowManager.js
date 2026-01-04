@@ -1,6 +1,6 @@
 import CONFIG from '../../config/Config.js';
 import GameState from '../../states/GameState.js';
-import { GameConfig } from '../../config/Constants.js';
+import { GameConfig, SoundKeys } from '../../config/Constants.js';
 import AnalyticsManager from '../../services/AnalyticsManager.js';
 import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
 import authManager from '../../services/AuthManager.js';
@@ -143,7 +143,7 @@ export default class GameFlowManager {
                     this.game.effectManager.reset();
 
                     // Effects
-                    this.game.soundManager.playSFX('revive');
+                    this.game.soundManager.playSFX(SoundKeys.REVIVE);
                     this.game.effectManager.createImplosion(
                         this.game.player.x,
                         this.game.player.y,
@@ -154,7 +154,7 @@ export default class GameFlowManager {
 
                     // Resume Timer
                     setTimeout(() => {
-                        this.game.soundManager.playSFX('complete');
+                        this.game.soundManager.playSFX(SoundKeys.IMPLOSION);
                         this.resumeGameAfterRevive();
                     }, GameConfig.Animation.REVIVE_PROCESS_WAIT);
                 }

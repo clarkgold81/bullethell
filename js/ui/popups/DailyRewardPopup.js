@@ -8,6 +8,7 @@ import authManager from '../../services/AuthManager.js';
 import { localization } from '../../config/Localization.js';
 import AnalyticsManager from '../../services/AnalyticsManager.js';
 import { delay } from '../../utils/AsyncUtils.js';
+import { GameConfig, SoundKeys } from '../../config/Constants.js';
 
 /**
  * 일일 보상 팝업 클래스
@@ -49,21 +50,21 @@ export default class DailyRewardPopup extends BaseComponent {
     bindEvents() {
         if (this.btnClaim) {
             this.addListener(this.btnClaim, 'click', async () => {
-                if (soundManager) soundManager.playSFX('click');
+                if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
                 await this.claimReward();
             });
         }
 
         if (this.btnLater) {
             this.addListener(this.btnLater, 'click', () => {
-                if (soundManager) soundManager.playSFX('click');
+                if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
                 this.hide();
             });
         }
 
         if (this.btnConfirm) {
             this.addListener(this.btnConfirm, 'click', () => {
-                if (soundManager) soundManager.playSFX('click');
+                if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
                 this.hide();
             });
         }
@@ -241,7 +242,10 @@ export default class DailyRewardPopup extends BaseComponent {
                 };
 
                 if (soundManager) {
-                    soundManager.playSFX(currentDay === 7 ? 'complete' : 'click');
+                    // 'complete' 사운드가 없으므로 7일차에는 CONGRATULATIONS 재생
+                    soundManager.playSFX(
+                        currentDay === 7 ? SoundKeys.CONGRATULATIONS : SoundKeys.CLICK
+                    );
                 }
 
                 this.rewardEarnedThisSession = true;
@@ -291,7 +295,7 @@ export default class DailyRewardPopup extends BaseComponent {
                     delay(200).then(() => {
                         if (this.shieldManager && !this.shieldManager.isSelected) {
                             this.shieldManager.autoSelectIfAvailable();
-                            if (soundManager) soundManager.playSFX('revive', 1.0, 1.0, 1.3);
+                            if (soundManager) soundManager.playSFX(SoundKeys.REVIVE, 1.0, 1.0, 1.3);
                         }
                         if (this.onHide) this.onHide();
                     });

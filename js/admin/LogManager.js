@@ -70,7 +70,6 @@ export class LogManager {
                 <td><span style="color:#00f2ff; font-family:'JetBrains Mono'; font-size:0.85rem;">v${
                     log.client_version || '-'
                 }</span></td>
-                <td><span class="log-type ${log.event_category}">${log.event_category}</span></td>
                 <td>${log.event_type}</td>
                 <td><span title="${log.user_id}">${userInfo.name}</span></td>
                 <td><span style="font-size:0.8rem; color:#aaa;">${userInfo.country}</span></td>

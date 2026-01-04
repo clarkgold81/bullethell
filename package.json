@@ -1,6 +1,6 @@
 {
     "name": "flash-dodge",
-    "version": "0.0.82",
+    "version": "0.0.9",
     "description": "",
     "main": "index.js",
     "type": "module",

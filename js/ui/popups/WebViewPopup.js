@@ -1,5 +1,6 @@
 import BaseComponent from '../BaseComponent.js';
 import { soundManager } from '../../services/SoundManager.js';
+import { SoundKeys } from '../../config/Constants.js';
 
 export default class WebViewPopup extends BaseComponent {
     constructor(popupManager) {
@@ -15,7 +16,7 @@ export default class WebViewPopup extends BaseComponent {
     bindEvents() {
         if (this.btnClose) {
             this.bindFastClick(this.btnClose, () => {
-                if (soundManager) soundManager.playSFX('click');
+                if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
                 this.hide();
             });
         }

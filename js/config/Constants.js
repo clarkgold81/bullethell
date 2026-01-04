@@ -4,6 +4,30 @@
  */
 import CONFIG from './Config.js';
 
+/**
+ * SoundKeys
+ * 모든 SFX 및 BGM 키 상수를 정의합니다.
+ */
+export const SoundKeys = {
+    // BGM
+    BGM_MAIN: 'bgm',
+
+    // SFX
+    EXPLOSION: 'explosion',
+    IMPLOSION: 'implosion',
+    GAMEOVER: 'gameover',
+    CLICK: 'click',
+    START: 'start',
+    REVIVE: 'revive',
+    SHIELD_EQUIP: 'shield_equip',
+    TRANSITION: 'transition',
+    SHIELD_DROPED: 'shield_droped',
+    CONGRATULATIONS: 'congraulations',
+    BOOM: 'boom',
+    SCORE_COUNT: 'score_count',
+    SHIELD_SHATTER: 'shield_shatter'
+};
+
 export const GameConfig = {
     // 캔버스 해상도 (Config.js 참조)
     Resolution: {
@@ -21,7 +45,19 @@ export const GameConfig = {
         SCORE_COUNT: 800, // 점수 카운팅 애니메이션 소요 시간 (ms)
         REVIVE_PROCESS_WAIT: 2500, // 부활 광고 시청 후 게임 재개까지 대기 시간 (ms)
         START_MESSAGE_HOLD: 45, // 시작 메시지 화면 유지 프레임 수
-        FLOATING_AMPLITUDE: 8 // 시작 화면 플레이어 부유 진폭 (px)
+        FLOATING_AMPLITUDE: 8, // 시작 화면 플레이어 부유 진폭 (px)
+        TOOLTIP_DURATION: 3000 // 툴팁 노출 시간 (ms)
+    },
+
+    // 랭킹 보상 연출 관련
+    RankReward: {
+        LANDING_INTERVAL: 0.45,
+        INITIAL_DELAY: 0.3,
+        IMPACT_OFFSET: 0.35,
+        FINAL_BOOM_DELAY: 0.6,
+        CONFETTI_COUNT_DEFAULT: 30,
+        CONFETTI_COUNT_FINALE: 100,
+        CLEANUP_DELAY: 6000
     },
 
     // 물리 및 게임플레이 관련 수치

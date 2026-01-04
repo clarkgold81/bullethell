@@ -629,3 +629,26 @@ code {
     letter-spacing: 2px;
     text-shadow: 0 0 10px var(--primary-color);
 }
+
+/* Clickable Stat Cards */
+.stat-card.clickable {
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border: 1px solid rgba(0, 242, 255, 0.3);
+}
+.stat-card.clickable:hover {
+    background: rgba(0, 242, 255, 0.1);
+    transform: translateY(-5px);
+    box-shadow: 0 5px 15px rgba(0, 242, 255, 0.2);
+}
+.stat-card .indicator {
+    font-size: 0.75rem;
+    color: var(--primary-color);
+    margin-top: 10px;
+    opacity: 0.8;
+    font-family: var(--font-mono);
+    display: none;
+}
+.stat-card.clickable .indicator {
+    display: block;
+}

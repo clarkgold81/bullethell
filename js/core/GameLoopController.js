@@ -23,6 +23,12 @@ export class GameLoopController {
         // Game 인스턴스에 매니저 노출 (상태 변경용)
         this.game.stateManager = this.stateManager;
 
+        // FPS 제어 및 고정 타임스텝 설정
+        this.fps = 60;
+        this.fpsInterval = 1000 / this.fps;
+        this.lastFrameTime = 0;
+        this.accumulator = 0;
+
         // [Optimization] Loop Binding
         this.boundLoop = this.loop.bind(this);
         this.rafId = null;
@@ -35,6 +41,8 @@ export class GameLoopController {
     start() {
         if (this.isRunning) return;
         this.isRunning = true;
+        this.lastFrameTime = performance.now();
+        this.accumulator = 0;
         this.rafId = requestAnimationFrame(this.boundLoop);
     }
 
@@ -55,6 +63,7 @@ export class GameLoopController {
     update(dt) {
         if (this.game.state === GameState.PAUSED) return;
 
+        // dt는 항상 고정된 fpsInterval(16.66ms)이 들어오므로 timeScale은 1.0에 수렴함
         const timeScale = dt / (1000 / 60);
 
         this.game.backgroundManager.update(0.1, timeScale, {
@@ -103,25 +112,30 @@ export class GameLoopController {
     loop(timestamp) {
         if (!this.isRunning) return;
 
-        // [Optimization] Schedule next frame immediately
+        // 다음 프레임 예약
         this.rafId = requestAnimationFrame(this.boundLoop);
 
-        if (!this.game.lastTime) this.game.lastTime = timestamp;
+        // 경과 시간 계산
+        const elapsed = timestamp - this.lastFrameTime;
+        this.lastFrameTime = timestamp;
 
-        // Calculate dt using the provided high-resolution timestamp
-        let dt = timestamp - this.game.lastTime;
+        // 누적 시간에 실제 경과 시간 추가
+        this.accumulator += elapsed;
 
-        // [Improvement] Remove 60FPS cap to support high refresh rates (90Hz, 120Hz, 144Hz)
-        if (dt <= 0) return;
-
-        // Cap dt to prevent time jumps
-        if (dt > 100) {
-            dt = 16.6;
+        // 너무 큰 누적 방지 (예: 탭 전환 후 복귀 시 총알 폭풍 방지)
+        if (this.accumulator > 100) {
+            this.accumulator = this.fpsInterval;
         }
 
-        this.game.lastTime = timestamp;
+        // 고정 타임스텝(Fixed Timestep) 방식으로 업데이트 실행
+        // accumulator가 fpsInterval보다 크면, 그 횟수만큼 동일한 dt로 update를 호출합니다.
+        // 이를 통해 하드웨어 주사율에 관계없이 일정한 이동 속도를 보장합니다.
+        while (this.accumulator >= this.fpsInterval) {
+            this.update(this.fpsInterval);
+            this.accumulator -= this.fpsInterval;
+        }
 
-        this.update(dt);
+        // 화면 그리기는 모니터 주사율에 맞춰 수행 (부드러운 화면 전환)
         this.draw();
     }
 }

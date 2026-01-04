@@ -5,8 +5,10 @@
 import STORAGE_KEYS from '../../utils/StorageKeys.js';
 import authManager from '../../services/AuthManager.js';
 import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
-
 import AnalyticsManager from '../../services/AnalyticsManager.js';
+import CONFIG from '../../config/Config.js';
+import GameState from '../../states/GameState.js';
+import { GameConfig, SoundKeys } from '../../config/Constants.js';
 import { eventBus } from '../../core/EventEmitter.js';
 import { EVENTS } from '../../config/Events.js';
 import { delay } from '../../utils/AsyncUtils.js';
@@ -108,7 +110,7 @@ export default class ShieldManager {
                 await this.handleAdReward();
             },
             () => {
-                this.game.soundManager.playSFX('click');
+                this.game.soundManager.playSFX(SoundKeys.CLICK);
             }
         );
     }
@@ -125,7 +127,7 @@ export default class ShieldManager {
         }
 
         try {
-            this.game.soundManager.playSFX('click');
+            this.game.soundManager.playSFX(SoundKeys.CLICK);
             const earned = await this.game.adsManager.showRewardedAd('shield'); // 실드 획득용 광고
             if (earned) {
                 // 광고 시청 전 실드 상태 저장
@@ -156,11 +158,9 @@ export default class ShieldManager {
                 if (!hadShieldsBefore && this.count > 0) {
                     // 실드가 활성화되어 있지 않은 경우에만 자동 활성화
                     if (!this.isSelected) {
-                        this.isSelected = true;
+                        this.setSelected(true);
                         this.saveToLocalOnly();
                         this.updateUI();
-                        // 장착 사운드 재생
-                        this.game.soundManager.playSFX('revive', 1.0, 1.0, 1.3);
                     }
                 }
             }
@@ -249,11 +249,19 @@ export default class ShieldManager {
     /**
      * 실드 선택 상태 설정
      * @param {boolean} isSelected
+     * @param {boolean} playSound 사운드 재생 여부 (기본 true)
      */
-    setSelected(isSelected) {
+    setSelected(isSelected, playSound = true) {
+        const wasSelected = this.isSelected;
         this.isSelected = isSelected;
+
         if (this.game.player) {
             this.game.player.isShieldActive = this.isSelected;
+        }
+
+        // 선택 시 사운드 재생 (상태가 변경되었고 선택된 경우에만)
+        if (playSound && isSelected && !wasSelected) {
+            this.game.soundManager.playSFX(SoundKeys.SHIELD_EQUIP);
         }
 
         // 선택 상태 변경 이벤트 발행

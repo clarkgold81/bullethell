@@ -2,6 +2,7 @@ import BaseComponent from '../BaseComponent.js';
 import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
 import { tossManager } from '../../integrations/toss/TossManager.js';
 import CONFIG from '../../config/Config.js';
+import { SoundKeys } from '../../config/Constants.js';
 import STORAGE_KEYS from '../../utils/StorageKeys.js';
 import { localization } from '../../config/Localization.js';
 import { soundManager } from '../../services/SoundManager.js';
@@ -23,7 +24,6 @@ export default class LeaderboardPopup extends BaseComponent {
         this.myRankContainer = this.qs('#my-rank-container');
         this.btnClose = this.qs('#btn-leaderboard-close');
         this.btnTabDaily = this.qs('#tab-daily');
-        this.btnTabAll = this.qs('#tab-all');
         this.btnTabAll = this.qs('#tab-all');
         this.timerEl = this.qs('#leaderboard-timer'); // 타이머 엘리먼트
 
@@ -87,7 +87,7 @@ export default class LeaderboardPopup extends BaseComponent {
 
         if (this.btnClose) {
             this.addListener(this.btnClose, 'click', () => {
-                if (soundManager) soundManager.playSFX('click');
+                if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
                 this.hide();
             });
         }
@@ -95,7 +95,7 @@ export default class LeaderboardPopup extends BaseComponent {
 
     async switchTab(tab) {
         if (this.currentTab === tab) return;
-        if (soundManager) soundManager.playSFX('click');
+        if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
 
         this.currentTab = tab;
 
@@ -380,7 +380,7 @@ export default class LeaderboardPopup extends BaseComponent {
                     const nameEl = el.querySelector('.log-date');
                     const currentNameFromDom = nameEl ? nameEl.textContent : mainText;
 
-                    if (soundManager) soundManager.playSFX('click');
+                    if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
 
                     const newName =
                         await this.popupManager.handleNameChangeFlow(currentNameFromDom);

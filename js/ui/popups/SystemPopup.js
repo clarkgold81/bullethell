@@ -1,6 +1,7 @@
 import BaseComponent from '../BaseComponent.js';
 import { soundManager } from '../../services/SoundManager.js';
 import { delay } from '../../utils/AsyncUtils.js';
+import { SoundKeys } from '../../config/Constants.js';
 
 export default class SystemPopup extends BaseComponent {
     constructor(popupManager) {
@@ -26,7 +27,7 @@ export default class SystemPopup extends BaseComponent {
     bindEvents() {
         if (this.btnConfirm) {
             this.addListener(this.btnConfirm, 'click', () => {
-                if (soundManager) soundManager.playSFX('click');
+                if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
                 const inputValue = this.inputEl ? this.inputEl.value : null;
 
                 if (this.validator && inputValue !== null) {
@@ -47,7 +48,7 @@ export default class SystemPopup extends BaseComponent {
 
         if (this.btnCancel) {
             this.addListener(this.btnCancel, 'click', () => {
-                if (soundManager) soundManager.playSFX('click');
+                if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
                 if (this.onCancel) this.onCancel();
                 this.hide();
             });

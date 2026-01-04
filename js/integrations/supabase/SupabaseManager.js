@@ -91,14 +91,76 @@ class SupabaseManager {
     }
 
     /**
-     * 유저 초기화
+     * 기기 ID로 유저 프로필 조회
      */
-    async ensureUserInitialized(userId) {
+    async getUserByDeviceId(deviceId) {
+        if (!deviceId) return null;
+        try {
+            const { data, error } = await this.client
+                .from('profiles')
+                .select('*')
+                .eq('device_id', deviceId)
+                .maybeSingle();
+
+            if (error) throw error;
+            return data;
+        } catch (error) {
+            console.error('[Supabase] 기기 ID 조회 실패:', error);
+            return null;
+        }
+    }
+
+    /**
+     * 유저 초기화 및 계정 복구
+     */
+    async ensureUserInitialized(userId, deviceId = null) {
         if (!userId) return null;
 
-        // 1단계: 기존 프로필 존재 여부 확인 (편집증적 재확인)
-        const profile = await this.getUserProfile(userId);
+        // 1단계: 현재 UID로 프로필이 있는지 확인
+        let profile = await this.getUserProfile(userId);
+
+        // 2단계: 프로필이 없고 기기 ID가 있다면, 기기 ID로 기존 유저 검색 (계정 복구)
+        if (!profile && deviceId) {
+            console.log(`[Supabase] 프로필 없음, 기기 ID(${deviceId})로 복구 시도...`);
+            const oldProfile = await this.getUserByDeviceId(deviceId);
+
+            if (oldProfile && oldProfile.id !== userId) {
+                console.log(
+                    `[Supabase] 기존 계정 발견(${oldProfile.id}). 현재 UID(${userId})로 이전 중...`
+                );
+                try {
+                    // ID 업데이트 (이전 UID -> 현재 UID)
+                    const { error: updateError } = await this.client
+                        .from('user_profiles')
+                        .update({ id: userId, updated_at: new Date().toISOString() })
+                        .eq('id', oldProfile.id);
+
+                    if (!updateError) {
+                        console.log('[Supabase] 계정 복구 성공!');
+                        this.logger?.log('GAMEPLAY', 'USER_RECOVERED', {
+                            old_uid: oldProfile.id,
+                            new_uid: userId,
+                            device_id: deviceId
+                        });
+                        profile = await this.getUserProfile(userId);
+                    } else {
+                        throw updateError;
+                    }
+                } catch (err) {
+                    console.error('[Supabase] 계정 복구 실패:', err);
+                }
+            }
+        }
+
+        // 3단계: 여전히 프로필이 없다면 신규 생성
         if (profile) {
+            // 기존 유저인데 device_id가 없는 경우 업데이트
+            if (deviceId && !profile.device_id) {
+                await this.client
+                    .from('user_profiles')
+                    .update({ device_id: deviceId })
+                    .eq('id', userId);
+            }
             this.logAccess(userId).catch((err) =>
                 console.error('[Supabase] Access Log Error:', err)
             );
@@ -106,9 +168,12 @@ class SupabaseManager {
         }
 
         try {
-            this.logger?.log('GAMEPLAY', 'USER_INIT_START', { user_id: userId });
+            this.logger?.log('GAMEPLAY', 'USER_INIT_START', {
+                user_id: userId,
+                device_id: deviceId
+            });
 
-            // 이름 생성 규칙 (편집증: 유효하지 않은 문자 제거)
+            // 이름 생성 규칙
             const initialName = (userId || 'User').substring(0, 15).replace(/[<>]/g, '');
 
             const { error } = await this.client.from('user_profiles').insert([
@@ -116,7 +181,8 @@ class SupabaseManager {
                     id: userId,
                     player_name: initialName,
                     name_change_count: 0,
-                    platform: import.meta.env.VITE_PLATFORM || 'TOSS'
+                    platform: import.meta.env.VITE_PLATFORM || 'TOSS',
+                    device_id: deviceId
                 }
             ]);
 

@@ -33,10 +33,22 @@ export class AuthManager {
 
         this.loginPromise = (async () => {
             try {
+                // 안드로이드 하이브리드 환경에서 기기 ID 가져오기
+                let deviceId = null;
+                const androidDevice = window['AndroidDevice'];
+                if (androidDevice && typeof androidDevice.getDeviceId === 'function') {
+                    deviceId = androidDevice.getDeviceId();
+                    console.log('[Auth] Android Device ID Detected:', deviceId);
+                }
+
                 const currentAuth = firebaseManager.auth;
                 if (currentAuth.currentUser) {
                     this.user = currentAuth.currentUser;
                     this.isLoggedIn = true;
+
+                    // Supabase 유저 초기화 (기기 ID 포함)
+                    await supabaseManager.ensureUserInitialized(this.user.uid, deviceId);
+
                     return currentAuth.currentUser;
                 }
 
@@ -44,8 +56,9 @@ export class AuthManager {
                 this.user = userCredential.user;
                 this.isLoggedIn = true;
 
-                // Supabase 유저 초기화
-                await supabaseManager.ensureUserInitialized(this.user.uid);
+                // Supabase 유저 초기화 (기기 ID 포함)
+                // 만약 이 기기 ID로 이미 등록된 다른 유저가 있다면? (복구 로직은 supabaseManager 내에서 고도화 가능)
+                await supabaseManager.ensureUserInitialized(this.user.uid, deviceId);
 
                 return this.user;
             } catch (error) {

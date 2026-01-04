@@ -13,25 +13,28 @@
 
 <!-- Key Metrics Cards -->
 <div class="stats-grid">
-    <div class="stat-card">
+    <div class="stat-card" id="card-total-users">
         <h3>전체 유저 (Total User)</h3>
         <div class="value" id="stat-total-users">-</div>
         <div class="sub-text">누적 가입자</div>
     </div>
-    <div class="stat-card">
+    <div class="stat-card clickable" id="card-new-users">
         <h3>신규 유저 (New Users)</h3>
         <div class="value" id="stat-new-users">-</div>
         <div class="sub-text">조회 기간 내 가입</div>
+        <div class="indicator">👆 Click to View</div>
     </div>
-    <div class="stat-card">
+    <div class="stat-card clickable" id="card-dau">
         <h3>오늘 활동 (DAU)</h3>
         <div class="value" id="stat-dau">-</div>
         <div class="sub-text">조회 기간 내 평균</div>
+        <div class="indicator">👆 Click to View</div>
     </div>
-    <div class="stat-card">
+    <div class="stat-card clickable" id="card-total-plays">
         <h3>총 플레이 수</h3>
         <div class="value" id="stat-total-plays">-</div>
         <div class="sub-text">기간 내 플레이</div>
+        <div class="indicator">👆 Click to View</div>
     </div>
     <div class="stat-card">
         <h3>총 광고 노출수</h3>
@@ -48,10 +51,11 @@
         <div class="value" id="stat-errors">-</div>
         <div class="sub-text">이름 변경/초기화 등</div>
     </div>
-    <div class="stat-card">
+    <div class="stat-card clickable" id="card-access">
         <h3>총 접속 횟수 (Access)</h3>
         <div class="value" id="stat-total-connections">-</div>
         <div class="sub-text">신규 접속 로그 기반</div>
+        <div class="indicator">👆 Click to View</div>
     </div>
 </div>
 
@@ -59,7 +63,7 @@
 <div class="chart-container-grid">
     <!-- 1. Trend -->
     <div class="glass-panel chart-panel large">
-        <h4>📅 유저 추이 (User Trend)</h4>
+        <h4 id="dashboard-main-chart-title">📅 유저 추이 (User Trend)</h4>
         <canvas id="chart-dau"></canvas>
     </div>
 

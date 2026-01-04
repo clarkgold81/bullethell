@@ -7,6 +7,7 @@ import { soundManager } from '../../services/SoundManager.js';
 import { localization } from '../../config/Localization.js';
 import { eventBus } from '../../core/EventEmitter.js';
 import { EVENTS } from '../../config/Events.js';
+import { SoundKeys } from '../../config/Constants.js';
 
 /**
  * 설정 팝업 클래스
@@ -96,14 +97,14 @@ export default class SettingsPopup extends BaseComponent {
 
         if (this.btnEditName) {
             this.addListener(this.btnEditName, 'click', () => {
-                if (soundManager) soundManager.playSFX('click');
+                if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
                 this.openNameChangeDialog();
             });
         }
 
         if (this.btnCopyUid) {
             this.addListener(this.btnCopyUid, 'click', () => {
-                if (soundManager) soundManager.playSFX('click');
+                if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
                 const userId = this.authManager.getUserId();
                 if (userId) {
                     navigator.clipboard
@@ -210,7 +211,7 @@ export default class SettingsPopup extends BaseComponent {
 
     setLanguage(lang) {
         if (localization.lang === lang) return;
-        if (soundManager) soundManager.playSFX('click');
+        if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
 
         localization.lang = lang;
         localization.apply();
@@ -265,14 +266,14 @@ export default class SettingsPopup extends BaseComponent {
         const btnSettings = document.getElementById('btn-settings');
         if (btnSettings) {
             this.addListener(btnSettings, 'click', () => {
-                if (soundManager) soundManager.playSFX('click');
+                if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
                 this.show();
             });
         }
 
         if (this.btnClose) {
             this.addListener(this.btnClose, 'click', () => {
-                if (soundManager) soundManager.playSFX('click');
+                if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
                 this.hide();
             });
         }
@@ -313,7 +314,7 @@ export default class SettingsPopup extends BaseComponent {
 
         if (this.btnDeleteAccount) {
             this.addListener(this.btnDeleteAccount, 'click', () => {
-                if (soundManager) soundManager.playSFX('click');
+                if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
                 if (this.callbacks && this.callbacks.onDeleteAccount) {
                     this.callbacks.onDeleteAccount();
                 }

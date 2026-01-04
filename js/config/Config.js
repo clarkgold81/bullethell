@@ -1,5 +1,5 @@
 ﻿const CONFIG = {
-    version: '0.0.81',
+    version: '0.0.9',
 
     /** 개발 모드 여부 반환 */
     get isDev() {
@@ -50,12 +50,16 @@
     sounds: {
         bgm: 'assets/sounds/bgm_main.ogg',
         explosion: 'assets/sounds/sfx_explosion.ogg',
+        implosion: 'assets/sounds/sfx_implosion.ogg',
         gameover: 'assets/sounds/sfx_gameover.ogg',
         click: 'assets/sounds/sfx_click.ogg',
         start: 'assets/sounds/sfx_start.ogg',
         revive: 'assets/sounds/sfx_revive.ogg',
-        complete: 'assets/sounds/sfx_complete.ogg',
-        transition: 'assets/sounds/sfx_transition.ogg'
+        shield_equip: 'assets/sounds/sfx_shield_equip.ogg',
+        transition: 'assets/sounds/sfx_transition.ogg',
+        shield_droped: 'assets/sounds/sfx_shield_droped.ogg',
+        congraulations: 'assets/sounds/sfx_congraulations.ogg',
+        boom: 'assets/sounds/sfx_boom.ogg'
     },
 
     particleCount: 100,
