@@ -70,47 +70,62 @@
             </p>
 
             <h2>1. Information Collection</h2>
-            <p>
-                The Game does not directly collect sensitive personal information. However, certain
-                information may be generated or collected during the service provision.
-            </p>
+            <p>We collect and store minimum necessary information to provide seamless services.</p>
             <ul>
                 <li>
-                    <strong>In-game Data</strong>: High scores, survival time, items owned, etc.
-                    (Stored locally on the device using Local Storage)
+                    <strong>Server-Stored Data (Supabase)</strong>: User Identifier (UID), Nickname,
+                    High Scores, Game Play Logs, Item Inventory
+                </li>
+                <li>
+                    <strong>Local Data</strong>: Game Settings, Temporary States (Stored in Device
+                    Local Storage)
                 </li>
                 <li>
                     <strong>Automatically Collected Information</strong>: Advertising Identifiers
-                    (ADID/IDFA), service usage records (Collected via third-party SDKs and
-                    advertising platforms)
+                    (ADID/IDFA), Service Usage Records (Collected via third-party SDKs and analytics
+                    tools)
                 </li>
             </ul>
 
             <h2>2. Use of Information</h2>
             <p>The collected information is used for the following purposes:</p>
             <ul>
-                <li>Providing and maintaining game services and records (using local storage)</li>
-                <li>Providing advertising services (personalized ads and tracking)</li>
-                <li>Analyzing service performance and debugging</li>
+                <li>
+                    Service Provision: Leaderboard ranking calculation, Cloud save (Progress
+                    protection)
+                </li>
+                <li>
+                    Service Improvement: Bug fixing and balance adjustment through game log analysis
+                </li>
+                <li>Advertising: Delivering personalized advertisements</li>
             </ul>
 
             <h2>3. Data Retention and Storage</h2>
-            <p>In principle, the Game does not store personal information on an external server.</p>
+            <p>
+                We retain your personal information until the purpose of collection is achieved. The
+                specific retention periods are as follows:
+            </p>
             <ul>
                 <li>
-                    Local Data: Retained on your device until the app is deleted or browser
-                    cache/data is cleared.
+                    <strong>Account & Play Data</strong>: Retained during the service usage period
+                    (until account deletion).
                 </li>
                 <li>
-                    Advertising IDs: Governed by the policies of the advertising platforms. Users
-                    can reset or opt-out of these through device settings.
+                    <strong>Game Play Logs</strong>: Retained for up to
+                    <strong>90 days</strong> from creation for service quality improvement, then
+                    destroyed.
+                </li>
+                <li>
+                    <strong>Advertising IDs</strong>: Subject to platform policies and user device
+                    settings (reset/opt-out).
                 </li>
             </ul>
 
             <h2>4. Data Destruction</h2>
             <p>
                 When a user deletes the app or clears browser data, all game data stored on the
-                device is immediately and permanently destroyed.
+                device is immediately and permanently destroyed. Server-stored data will be deleted
+                upon account deletion request.
             </p>
 
             <h2>5. Third-Party Sharing and Outsourcing</h2>
