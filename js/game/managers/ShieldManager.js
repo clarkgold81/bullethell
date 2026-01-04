@@ -117,6 +117,9 @@ export default class ShieldManager {
      * 실제 광고를 노출하고 시청 시 실드 보상을 처리합니다.
      */
     async handleAdReward() {
+        if (this.isProcessingReward) return;
+        this.isProcessingReward = true;
+
         if (this.game.uiManager) {
             this.game.uiManager.setInteractionLocked(true);
         }
@@ -166,6 +169,7 @@ export default class ShieldManager {
             if (this.game.uiManager) {
                 this.game.uiManager.setInteractionLocked(false);
             }
+            this.isProcessingReward = false;
         }
     }
 

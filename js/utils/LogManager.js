@@ -72,15 +72,11 @@ export default class LogManager {
                 }
             } else {
                 // 2. 상용(Production) 로그 정책
-                if (category === 'ECONOMY') {
-                    // 경제/결제 관련: 1년 보관 (CS 및 감사용)
-                    expireDate.setFullYear(expireDate.getFullYear() + 1);
-                    expiresAt = expireDate.toISOString();
-                } else if (category === 'ERROR') {
+                if (category === 'ERROR') {
                     // 시스템 에러: 영구 보관 (장기 히스토리 추적)
                     expiresAt = null;
                 } else {
-                    // 일반 게임플레이 로그: 90일 보관 (지표 분석 및 데이터 관리 효율화)
+                    // 일반 게임플레이 로그 (ECONOMY 포함): 90일 보관
                     expireDate.setDate(expireDate.getDate() + 90);
                     expiresAt = expireDate.toISOString();
                 }

@@ -63,13 +63,12 @@ class SupabaseManager {
                     .from('profiles')
                     .select('*')
                     .eq('id', userId)
-                    .single();
+                    .maybeSingle();
 
                 if (error) {
-                    if (error.code === 'PGRST116') return null; // 데이터 없음
                     throw error;
                 }
-                return data;
+                return data; // 데이터가 없으면 null 반환됨
             } catch (error) {
                 lastError = error;
                 // 'Failed to fetch'는 보통 일시적인 네트워크 문제이거나
@@ -308,7 +307,7 @@ class SupabaseManager {
             }
 
             const newShields = data.shieldCount;
-            this.logger?.log('ECONOMY', 'DAILY_REWARD_CLAIMED', {
+            this.logger?.log('GAMEPLAY', 'DAILY_REWARD_CLAIMED', {
                 day_count: data.dayCount,
                 prev_shields: prevShields,
                 curr_shields: newShields,
@@ -339,10 +338,10 @@ class SupabaseManager {
                 .from('profiles')
                 .select('name_change_count')
                 .eq('id', userId)
-                .single();
+                .maybeSingle();
 
             if (error) throw error;
-            return data.name_change_count || 0;
+            return data?.name_change_count || 0;
         } catch (error) {
             console.error('[Supabase] 이름 변경 횟수 조회 실패:', error);
             return 0;
@@ -408,10 +407,10 @@ class SupabaseManager {
                 .from('profiles')
                 .select('shield_count')
                 .eq('id', userId)
-                .single();
+                .maybeSingle();
 
             if (error) throw error;
-            return data.shield_count;
+            return data?.shield_count ?? null; // 데이터가 없으면 null 리턴
         } catch (error) {
             console.error('[Supabase] 실드 개수 조회 실패:', error);
             return null;
@@ -432,7 +431,7 @@ class SupabaseManager {
             if (error) throw error;
 
             // [Log] 실드 지급 성공
-            this.logger?.log('ECONOMY', 'SHIELD_GRANT', {
+            this.logger?.log('GAMEPLAY', 'SHIELD_GRANT', {
                 amount: amount,
                 prev_total: data - amount,
                 curr_total: data
@@ -465,7 +464,7 @@ class SupabaseManager {
             }
 
             // [Log] 실드 사용 성공
-            this.logger?.log('ECONOMY', 'SHIELD_USE', {
+            this.logger?.log('GAMEPLAY', 'SHIELD_USE', {
                 prev_total: data.shieldCount + 1,
                 curr_total: data.shieldCount
             });
@@ -519,7 +518,7 @@ class SupabaseManager {
 
             const newShields = data.shieldCount || 0;
             // [Log] 랭킹 보상 수령 성공
-            this.logger?.log('ECONOMY', 'RANK_REWARD', {
+            this.logger?.log('GAMEPLAY', 'RANK_REWARD', {
                 reward_count: data.rewardCount || 0,
                 prev_shields: prevShields,
                 curr_shields: newShields

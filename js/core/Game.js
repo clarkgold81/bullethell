@@ -94,7 +94,6 @@ export default class Game {
         // 설정 모달 및 사운드 토글 콜백 등록
         this.setupSettingsCallbacks();
 
-        this.loop = this.loop.bind(this);
         this.handleVisibilityChange = this.handleVisibilityChange.bind(this);
 
         // 화면 리사이즈 처리 리스너
@@ -125,10 +124,21 @@ export default class Game {
             },
             getLink: (type) => {
                 const lang = this.localization.lang;
+                const platform = CONFIG.PLATFORM;
+
                 if (type === 'terms') {
                     return lang === 'ko' ? 'terms_ko.html' : 'terms_en.html';
                 }
-                return lang === 'ko' ? 'privacy_ko.html' : 'privacy_en.html';
+
+                // 개인정보처리방침
+                if (platform === 'TOSS') {
+                    return lang === 'ko' ? 'privacy_toss_ko.html' : 'privacy_toss_en.html';
+                }
+                if (platform === 'GOOGLE') {
+                    return lang === 'ko' ? 'privacy_google_ko.html' : 'privacy_google_en.html';
+                }
+
+                return lang === 'ko' ? 'privacy_google_ko.html' : 'privacy_google_en.html';
             },
             onNameChange: async (currentName) => {
                 if (this.uiManager.popupManager) {
@@ -320,7 +330,8 @@ export default class Game {
             await this.shieldManager.loadFromStorage();
         }
 
-        requestAnimationFrame(this.loop);
+        // [Refactor] Use LoopController to start game loop
+        this.loopController.start();
 
         document.addEventListener('visibilitychange', this.handleVisibilityChange.bind(this));
 
@@ -397,6 +408,11 @@ export default class Game {
     }
 
     destroy() {
+        // [Refactor] Stop game loop
+        if (this.loopController) {
+            this.loopController.stop();
+        }
+
         document.removeEventListener('visibilitychange', this.handleVisibilityChange);
         if (this.backEventCleanup) {
             this.backEventCleanup();
@@ -469,10 +485,6 @@ export default class Game {
 
     updateStartScreenPlayerPosition() {
         this.uiController.updateStartScreenPlayerPosition();
-    }
-
-    loop(timestamp) {
-        this.loopController.loop(timestamp);
     }
 
     showShieldOfferModal() {

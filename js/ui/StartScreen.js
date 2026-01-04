@@ -323,20 +323,16 @@ export default class StartScreen extends BaseComponent {
         slot.style.zIndex = '1000';
         slot.classList.add('show-tooltip');
 
+        // 이전 타이머가 있다면 취소 (Promise delay는 취소가 어려우므로 setTimeout 사용)
         if (this._tooltipTimeouts[slotId]) {
-            // clearTimeout is still valid for native setTimeout, but we can't easily clear 'delay' unless we store the resolve.
-            // For tooltips, native setTimeout is actually fine if we just want simple 'set and forget' with cancel support.
-            // But let's follow the rule and use delay.
-            // Note: cancelling a Promise-based delay is harder.
+            clearTimeout(this._tooltipTimeouts[slotId]);
         }
 
-        this._tooltipTimeouts[slotId] = delay(duration).then(() => {
-            if (this._tooltipTimeouts[slotId]) {
-                slot.classList.remove('show-tooltip');
-                slot.style.zIndex = '';
-                delete this._tooltipTimeouts[slotId];
-            }
-        });
+        this._tooltipTimeouts[slotId] = setTimeout(() => {
+            slot.classList.remove('show-tooltip');
+            slot.style.zIndex = '';
+            delete this._tooltipTimeouts[slotId];
+        }, duration);
     }
 
     hideAllTooltips() {
@@ -345,7 +341,7 @@ export default class StartScreen extends BaseComponent {
             slot.style.zIndex = '';
             const slotId = slot.id;
             if (this._tooltipTimeouts[slotId]) {
-                this._tooltipTimeouts[slotId] = null; // Mark as cancelled for the delay promise
+                clearTimeout(this._tooltipTimeouts[slotId]);
                 delete this._tooltipTimeouts[slotId];
             }
         });

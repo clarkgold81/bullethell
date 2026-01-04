@@ -131,6 +131,12 @@ export class AdsManager {
      * 보상형 광고 표시 (로딩 오버레이 포함)
      */
     async showRewardedAd(adUnitType = 'shield') {
+        if (this.isShowingAd) {
+            this._log('Ad is already showing. Ignoring request.');
+            return false;
+        }
+
+        this.isShowingAd = true;
         this._createLoadingOverlay();
         AnalyticsManager.logAdRequest('rewarded', adUnitType);
 
@@ -165,6 +171,10 @@ export class AdsManager {
             return false;
         } finally {
             this._removeLoadingOverlay();
+            // 약간의 쿨타임 후 플래그 해제 (실수/더블클릭 방지)
+            delay(500).then(() => {
+                this.isShowingAd = false;
+            });
         }
     }
 
@@ -172,6 +182,12 @@ export class AdsManager {
      * 전면 광고 표시 (로딩 오버레이 포함)
      */
     async showInterstitialAd() {
+        if (this.isShowingAd) {
+            this._log('Ad is already showing. Ignoring request.');
+            return false;
+        }
+
+        this.isShowingAd = true;
         this._createLoadingOverlay();
         AnalyticsManager.logAdRequest('interstitial', 'interstitial');
 
@@ -186,6 +202,10 @@ export class AdsManager {
             return false;
         } finally {
             this._removeLoadingOverlay();
+            // 약간의 쿨타임 후 플래그 해제
+            delay(500).then(() => {
+                this.isShowingAd = false;
+            });
         }
     }
 

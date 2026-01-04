@@ -197,11 +197,6 @@ class AdminApp {
             this.state.pagination.logs.page = 1;
             this.logs.loadLogs();
         });
-        document.getElementById('log-filter-type')?.addEventListener('change', (e) => {
-            this.state.filters.logs.type = /** @type {HTMLSelectElement} */ (e.target).value;
-            this.state.pagination.logs.page = 1;
-            this.logs.loadLogs();
-        });
 
         // Error Log Actions
         const errorSearchHandler = () => {

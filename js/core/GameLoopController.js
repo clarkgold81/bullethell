@@ -22,6 +22,31 @@ export class GameLoopController {
 
         // Game 인스턴스에 매니저 노출 (상태 변경용)
         this.game.stateManager = this.stateManager;
+
+        // [Optimization] Loop Binding
+        this.boundLoop = this.loop.bind(this);
+        this.rafId = null;
+        this.isRunning = false;
+    }
+
+    /**
+     * 루프 시작
+     */
+    start() {
+        if (this.isRunning) return;
+        this.isRunning = true;
+        this.rafId = requestAnimationFrame(this.boundLoop);
+    }
+
+    /**
+     * 루프 정지
+     */
+    stop() {
+        this.isRunning = false;
+        if (this.rafId) {
+            cancelAnimationFrame(this.rafId);
+            this.rafId = null;
+        }
     }
 
     /**
@@ -76,8 +101,10 @@ export class GameLoopController {
      * 메인 게임 루프
      */
     loop(timestamp) {
-        // [Optimization] Schedule next frame immediately to ensure loop continuity
-        requestAnimationFrame(this.loop.bind(this));
+        if (!this.isRunning) return;
+
+        // [Optimization] Schedule next frame immediately
+        this.rafId = requestAnimationFrame(this.boundLoop);
 
         if (!this.game.lastTime) this.game.lastTime = timestamp;
 
@@ -85,13 +112,9 @@ export class GameLoopController {
         let dt = timestamp - this.game.lastTime;
 
         // [Improvement] Remove 60FPS cap to support high refresh rates (90Hz, 120Hz, 144Hz)
-        // High-end devices like S25 will now run smoothly at their native refresh rate.
-        // We only skip if dt is 0 or negative (rare engine glitch).
         if (dt <= 0) return;
 
-        // If the gap is too large (tab background or extreme lag),
-        // cap it to 1 frame (approx 60fps) to prevent "time jumps"
-        // which can cause player/bullets to teleport.
+        // Cap dt to prevent time jumps
         if (dt > 100) {
             dt = 16.6;
         }

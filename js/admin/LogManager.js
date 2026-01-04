@@ -11,7 +11,7 @@ export class LogManager {
 
     async loadLogs() {
         const { page, limit } = this.app.state.pagination.logs;
-        const { search, category, type, sort } = this.app.state.filters.logs;
+        const { search, category, sort } = this.app.state.filters.logs;
         const from = (page - 1) * limit;
         const to = from + limit - 1;
 
@@ -21,8 +21,6 @@ export class LogManager {
 
         // 에러 로그(ERROR 카테고리 또는 _fail 포함) 제외
         query = query.neq('event_category', 'ERROR').not('event_type', 'ilike', '%_fail%');
-
-        if (type !== 'all') query = query.eq('event_category', type);
 
         if (search) {
             if (category === 'user_name') {
