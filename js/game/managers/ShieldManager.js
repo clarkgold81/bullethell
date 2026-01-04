@@ -248,6 +248,13 @@ export default class ShieldManager {
      * @param {boolean} playSound 사운드 재생 여부 (기본 true)
      */
     setSelected(isSelected, playSound = true) {
+        // [Add] 실드가 0개이면 선택할 수 없음
+        if (isSelected && this.count <= 0) {
+            this.isSelected = false;
+            eventBus.emit(EVENTS.ASSETS.SHIELD_SELECTION_CHANGED, false);
+            return false;
+        }
+
         const wasSelected = this.isSelected;
         this.isSelected = isSelected;
 
@@ -314,6 +321,8 @@ export default class ShieldManager {
      * 실드 추가 지급 (로컬 UI 업데이트용)
      */
     addShields(amount) {
+        if (amount <= 0) return; // [Add] 0 이하는 무시
+
         this.count += amount;
         this.saveToLocalOnly();
         this.updateUI();
