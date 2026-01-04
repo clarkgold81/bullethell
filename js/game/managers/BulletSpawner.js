@@ -17,13 +17,22 @@ export default class BulletSpawner {
 
         this.totalElapsed = elapsed; // Store for spawn logic
         this.timer += dt;
-        const difficulty = 1 + Math.floor(elapsed / CONFIG.difficulty.rampDuration);
-        const interval = CONFIG.difficulty.baseInterval / difficulty;
+        const interval = this.getSpawnInterval(elapsed);
 
         if (this.timer > interval) {
+            const difficulty = this.getDifficulty(elapsed);
             this.spawnBullet(player, difficulty);
             this.timer = 0;
         }
+    }
+
+    getDifficulty(elapsed) {
+        return 1 + Math.floor(elapsed / CONFIG.difficulty.rampDuration);
+    }
+
+    getSpawnInterval(elapsed) {
+        const difficulty = this.getDifficulty(elapsed);
+        return CONFIG.difficulty.baseInterval / difficulty;
     }
 
     spawnBullet(player, difficulty) {

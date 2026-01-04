@@ -30,6 +30,7 @@ export class GameScenarioTest {
 
         try {
             await this.testInitialState();
+            await this.testEngineStability(); // 신규: 엔진 안정성 및 스트레스 테스트
             await this.testGameStartFlow();
             await this.testGameplayAndGameOver();
 
@@ -39,6 +40,68 @@ export class GameScenarioTest {
             console.error('[FullGameTest] 테스트 중 중단됨:', error);
             return false;
         }
+    }
+
+    /**
+     * 2. 엔진 안정성 및 극한 상황 검증 (TDD 편집증적 테스트)
+     */
+    async testEngineStability() {
+        this.log('--- 엔진 안정성 테스트 시작 ---');
+
+        // 2-1. BulletSpawner 난이도 한계 테스트 (1시간 플레이 시뮬레이션)
+        const spawner = this.game.bulletSpawner;
+        if (spawner) {
+            const oneHourInterval = spawner.getSpawnInterval(3600);
+            const difficulty = spawner.getDifficulty(3600);
+
+            await this.log(`1시간 경과 시 난이도 확인: ${difficulty}`, difficulty > 0);
+            await this.log(
+                `1시간 경과 시 스폰 주기 확인: ${oneHourInterval}ms`,
+                oneHourInterval > 0 && isFinite(oneHourInterval)
+            );
+
+            if (oneHourInterval <= 0 || !isFinite(oneHourInterval)) {
+                throw new Error('BulletSpawner: 극한 상황에서 스폰 주기가 비정상적입니다.');
+            }
+        }
+
+        // 2-2. EventEmitter 스트레스 및 메모리 누수 테스트
+        this.log('EventEmitter 10,000회 구독/해제 스트레스 테스트 중...');
+        const stressEvent = 'STRESS_TEST_EVENT';
+        let callCount = 0;
+        const dummyCallback = () => {
+            callCount++;
+        };
+
+        // 구독 및 즉시 해제 반복
+        for (let i = 0; i < 10000; i++) {
+            eventBus.on(stressEvent, dummyCallback);
+            eventBus.off(stressEvent, dummyCallback);
+        }
+
+        const hasRemnants = eventBus.hasListener(stressEvent);
+        await this.log('구독 해제 후 리스너 완전 제거 확인', !hasRemnants);
+
+        // Map 객체 내부에서 키 자체가 삭제되었는지 확인 (앞서 구현한 리팩토링 검증)
+        const isMapClean = !eventBus.events.has(stressEvent);
+        await this.log('EventEmitter 메모리 정리(Map Key 삭제) 확인', isMapClean);
+
+        if (hasRemnants || !isMapClean) {
+            throw new Error('EventEmitter: 메모리 누수 위험이 감지되었습니다.');
+        }
+
+        // 2-3. 고속 이벤트 발행 테스트
+        this.log('고속 이벤트 발행(1,000회) 테스트 중...');
+        eventBus.on(stressEvent, dummyCallback);
+        for (let i = 0; i < 1000; i++) {
+            eventBus.emit(stressEvent, { i });
+        }
+        eventBus.off(stressEvent, dummyCallback);
+
+        await this.log(`이벤트 누락 확인 (1,000/1,000회)`, callCount === 1000);
+        if (callCount !== 1000) throw new Error('EventEmitter: 이벤트 발행 누락 발생');
+
+        this.log('--- 엔진 안정성 테스트 통과 ---');
     }
 
     /**

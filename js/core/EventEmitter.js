@@ -44,7 +44,11 @@ export default class EventEmitter {
      */
     off(eventName, callback) {
         if (!this.events.has(eventName)) return;
-        this.events.get(eventName).delete(callback);
+        const listeners = this.events.get(eventName);
+        listeners.delete(callback);
+        if (listeners.size === 0) {
+            this.events.delete(eventName);
+        }
     }
 
     /**
@@ -64,6 +68,15 @@ export default class EventEmitter {
                 console.error(`[EventEmitter] Error in listener for "${eventName}":`, error);
             }
         });
+    }
+
+    /**
+     * 리스너 존재 여부 확인
+     * @param {string} eventName
+     * @returns {boolean}
+     */
+    hasListener(eventName) {
+        return this.events.has(eventName) && this.events.get(eventName).size > 0;
     }
 
     /**
