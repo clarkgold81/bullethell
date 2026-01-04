@@ -1,7 +1,9 @@
 import CONFIG from '../config/Config.js';
+import { AnalyticsEvents } from '../config/Constants.js';
 import { TossAdsProvider } from './ads/TossAdsProvider.js';
 import { GoogleAdMobProvider } from './ads/GoogleAdMobProvider.js';
 import AnalyticsManager from './AnalyticsManager.js';
+import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
 import { localization } from '../config/Localization.js';
 import { delay } from '../utils/AsyncUtils.js';
 
@@ -138,23 +140,43 @@ export class AdsManager {
 
         this.isShowingAd = true;
         this._createLoadingOverlay();
-        AnalyticsManager.logAdRequest('rewarded', adUnitType);
+        AnalyticsManager.logEvent(AnalyticsEvents.AD_REQUEST, {
+            ad_type: 'rewarded',
+            ad_unit: adUnitType
+        });
 
         try {
-            let result = await this.provider.showRewardedAd(adUnitType);
+            const adActuallySeen = await this.provider.showRewardedAd(adUnitType);
+            let result = adActuallySeen;
 
             // [Modified] Strict Type Policy
             // shield/revive는 광고 시청 필수. 그 외(Daily 등)는 No Fill(실패)시에도 보상 지급.
             const strictTypes = ['shield', 'revive'];
-            if (!result && !strictTypes.includes(adUnitType)) {
+            if (!adActuallySeen && !strictTypes.includes(adUnitType)) {
                 this._log(
                     `Ad failed/cancelled for lenient type '${adUnitType}'. Granting reward anyway.`
                 );
                 result = true;
             }
 
-            if (result) {
-                AnalyticsManager.logAdComplete('rewarded', adUnitType);
+            // 실제 광고 시청 완료 시에만 외부 분석 및 DB 통계 로그 기록
+            if (adActuallySeen) {
+                AnalyticsManager.logEvent(AnalyticsEvents.AD_COMPLETE, {
+                    ad_type: 'rewarded',
+                    ad_unit: adUnitType
+                });
+
+                // DB 통계를 위한 서버 로그 기록 (ECONOMY 카테고리)
+                if (supabaseManager.logger) {
+                    supabaseManager.logger.log(
+                        'ECONOMY',
+                        `AD_${adUnitType.toUpperCase()}_COMPLETE`,
+                        {
+                            ad_type: 'rewarded',
+                            ad_unit: adUnitType
+                        }
+                    );
+                }
             }
 
             return result;
@@ -189,12 +211,26 @@ export class AdsManager {
 
         this.isShowingAd = true;
         this._createLoadingOverlay();
-        AnalyticsManager.logAdRequest('interstitial', 'interstitial');
+        AnalyticsManager.logEvent(AnalyticsEvents.AD_REQUEST, {
+            ad_type: 'interstitial',
+            ad_unit: 'interstitial'
+        });
 
         try {
             const result = await this.provider.showInterstitialAd();
             if (result) {
-                AnalyticsManager.logAdComplete('interstitial', 'interstitial');
+                AnalyticsManager.logEvent(AnalyticsEvents.AD_COMPLETE, {
+                    ad_type: 'interstitial',
+                    ad_unit: 'interstitial'
+                });
+
+                // DB 통계를 위한 서버 로그 기록 (ECONOMY 카테고리)
+                if (supabaseManager.logger) {
+                    supabaseManager.logger.log('ECONOMY', 'AD_INTERSTITIAL_COMPLETE', {
+                        ad_type: 'interstitial',
+                        ad_unit: 'interstitial'
+                    });
+                }
             }
             return result;
         } catch (e) {

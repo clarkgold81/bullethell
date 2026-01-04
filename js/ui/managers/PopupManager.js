@@ -14,6 +14,7 @@ import { adsManager } from '../../services/AdsManager.js';
 import STORAGE_KEYS from '../../utils/StorageKeys.js';
 import { eventBus } from '../../core/EventEmitter.js';
 import { EVENTS } from '../../config/Events.js';
+import { AnalyticsEvents } from '../../config/Constants.js';
 
 /**
  * 팝업 관리 클래스
@@ -155,7 +156,7 @@ export default class PopupManager {
      * @returns {Promise<string|null>}
      */
     async handleNameChangeFlow(currentName, onSuccessCallback) {
-        AnalyticsManager.logNameChangeClick();
+        AnalyticsManager.logEvent(AnalyticsEvents.NAME_CHANGE_CLICK);
         const userId = authManager.getUserId();
 
         if (!userId) {
@@ -239,7 +240,7 @@ export default class PopupManager {
                     const res = await authManager.updateName(trimmedName, currentName);
 
                     if (res.success) {
-                        AnalyticsManager.logNameChangeSuccess();
+                        AnalyticsManager.logEvent(AnalyticsEvents.NAME_CHANGE_SUCCESS);
 
                         console.log('이름 변경 성공');
                         await this.systemPopup.showAlert(

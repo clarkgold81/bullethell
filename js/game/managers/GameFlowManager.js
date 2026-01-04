@@ -1,6 +1,6 @@
 import CONFIG from '../../config/Config.js';
 import GameState from '../../states/GameState.js';
-import { GameConfig, SoundKeys } from '../../config/Constants.js';
+import { GameConfig, SoundKeys, AnalyticsEvents } from '../../config/Constants.js';
 import AnalyticsManager from '../../services/AnalyticsManager.js';
 import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
 import authManager from '../../services/AuthManager.js';
@@ -121,7 +121,7 @@ export default class GameFlowManager {
         try {
             // 부활 버튼 클릭 시 잔여 SFX(폭발음 등) 즉시 중단
             this.game.soundManager.stopAllSFX();
-            AnalyticsManager.logReviveClick();
+            // AnalyticsManager.logReviveClick(); // Moved to UI layer (GameOverPopup)
 
             const success = await this.game.adsManager.showRewardedAd('revive'); // 부활용 광고
             if (success) {
@@ -155,6 +155,7 @@ export default class GameFlowManager {
                     // Resume Timer
                     setTimeout(() => {
                         this.game.soundManager.playSFX(SoundKeys.IMPLOSION);
+                        AnalyticsManager.logEvent(AnalyticsEvents.GAME_REVIVE_SUCCESS); // [Analytics] Revive Success
                         this.resumeGameAfterRevive();
                     }, GameConfig.Animation.REVIVE_PROCESS_WAIT);
                 }

@@ -1,6 +1,6 @@
 {
     "name": "flash-dodge",
-    "version": "0.0.9",
+    "version": "0.0.92",
     "description": "",
     "main": "index.js",
     "type": "module",
@@ -10,7 +10,7 @@
         "dev": "copy .env.google .env /y && vite --host --mode google",
         "build": "granite build",
         "deploy:toss": "npx ait deploy",
-        "toss": "toss-build.bat",
+        "toss": "toss.bat",
         "deploy": "google-deploy.bat",
         "preview": "vite preview",
         "typecheck": "tsc --noEmit"

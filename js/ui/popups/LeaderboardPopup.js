@@ -1,12 +1,12 @@
 import BaseComponent from '../BaseComponent.js';
+import AnalyticsManager from '../../services/AnalyticsManager.js';
 import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
 import { tossManager } from '../../integrations/toss/TossManager.js';
 import CONFIG from '../../config/Config.js';
-import { SoundKeys } from '../../config/Constants.js';
+import { SoundKeys, AnalyticsEvents } from '../../config/Constants.js';
 import STORAGE_KEYS from '../../utils/StorageKeys.js';
 import { localization } from '../../config/Localization.js';
 import { soundManager } from '../../services/SoundManager.js';
-import AnalyticsManager from '../../services/AnalyticsManager.js';
 import authManager from '../../services/AuthManager.js';
 import { KineticScroll } from '../../utils/KineticScroll.js';
 import { eventBus } from '../../core/EventEmitter.js';
@@ -88,6 +88,7 @@ export default class LeaderboardPopup extends BaseComponent {
         if (this.btnClose) {
             this.addListener(this.btnClose, 'click', () => {
                 if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
+                AnalyticsManager.logEvent(AnalyticsEvents.LEADERBOARD_CLOSE); // [Analytics] Close Leaderboard
                 this.hide();
             });
         }
@@ -97,6 +98,7 @@ export default class LeaderboardPopup extends BaseComponent {
         if (this.currentTab === tab) return;
         if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
 
+        AnalyticsManager.logEvent(AnalyticsEvents.LEADERBOARD_TAB_SWITCH, { tab }); // [Analytics] Tab Switch
         this.currentTab = tab;
 
         if (this.btnTabDaily) this.btnTabDaily.classList.toggle('active', tab === 'daily');
@@ -158,7 +160,7 @@ export default class LeaderboardPopup extends BaseComponent {
     async fetchLeaderboard(game, forceRefresh = false) {
         if (!this.listContainer) return;
         this.game = game;
-        AnalyticsManager.logLeaderboardOpen();
+        AnalyticsManager.logEvent(AnalyticsEvents.LEADERBOARD_OPEN);
 
         const now = Date.now();
         const mode = this.currentTab;

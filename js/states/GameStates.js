@@ -10,7 +10,7 @@ import { eventBus } from '../core/EventEmitter.js';
 import { EVENTS } from '../config/Events.js';
 import AnalyticsManager from '../services/AnalyticsManager.js';
 import { platformManager } from '../services/PlatformManager.js';
-import { SoundKeys, GameConfig } from '../config/Constants.js';
+import { SoundKeys, GameConfig, AnalyticsEvents } from '../config/Constants.js';
 
 /**
  * START: 시작 화면 상태
@@ -23,6 +23,9 @@ export class StartState extends BaseState {
 
         // 리더보드 등에서 돌아올 때 상호작용 잠금 해제 안전장치
         this.game.uiManager.setInteractionLocked(false);
+
+        // 로비 BGM 재생
+        this.game.soundManager.playBGM(SoundKeys.BGM_LOBBY);
     }
 
     update(dt, timeScale) {
@@ -48,7 +51,9 @@ export class IntroState extends BaseState {
         // 광고 및 분석
         this.game.adsManager.hideBanner();
         this.game.adsManager.updateContextualPreload('game_start');
-        AnalyticsManager.logGameStart(this.game.isShieldActive);
+        AnalyticsManager.logEvent(AnalyticsEvents.GAME_START, {
+            is_shield_active: this.game.isShieldActive
+        });
 
         this.game.playCount++;
 
@@ -254,11 +259,11 @@ export class GameOverState extends BaseState {
         const finalElapsed = (this.game.deathTime - this.game.startTime) / 1000;
         this.game.score = Math.round(finalElapsed * CONFIG.gameplay.scoreMultiplier);
 
-        AnalyticsManager.logGameOver(
-            this.game.score,
-            finalElapsed,
-            this.game.player.isShieldActive
-        );
+        AnalyticsManager.logEvent(AnalyticsEvents.GAME_OVER, {
+            score: this.game.score,
+            survival_time: parseFloat(finalElapsed.toFixed(2)),
+            with_shield: this.game.player.isShieldActive
+        });
         this.game.uiManager.updateTime(finalElapsed);
     }
 

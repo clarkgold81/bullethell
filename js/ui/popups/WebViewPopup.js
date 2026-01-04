@@ -1,6 +1,7 @@
 import BaseComponent from '../BaseComponent.js';
 import { soundManager } from '../../services/SoundManager.js';
-import { SoundKeys } from '../../config/Constants.js';
+import { SoundKeys, AnalyticsEvents } from '../../config/Constants.js';
+import AnalyticsManager from '../../services/AnalyticsManager.js';
 
 export default class WebViewPopup extends BaseComponent {
     constructor(popupManager) {
@@ -47,12 +48,14 @@ export default class WebViewPopup extends BaseComponent {
         super.show({ url, title });
         if (this.popupManager && this.element) {
             this.popupManager.showPopup(this.element);
+            AnalyticsManager.logEvent(AnalyticsEvents.WEBVIEW_OPEN, { url, title });
         }
     }
 
     hide() {
         if (this.popupManager && this.element) {
             this.popupManager.hidePopup(this.element, () => {
+                AnalyticsManager.logEvent(AnalyticsEvents.WEBVIEW_CLOSE);
                 if (this.frame) {
                     this.frame.src = 'about:blank';
                 }

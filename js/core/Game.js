@@ -9,6 +9,7 @@ import { delay } from '../utils/AsyncUtils.js';
 import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
 import DailyRewardPopup from '../ui/popups/DailyRewardPopup.js';
 import RankRewardPopup from '../ui/popups/RankRewardPopup.js';
+import { AnalyticsEvents, SoundKeys } from '../config/Constants.js';
 
 /**
  * Game.js
@@ -219,7 +220,7 @@ export default class Game {
         this.localization.apply();
 
         // 앱 오픈 로그
-        AnalyticsManager.logAppOpen();
+        AnalyticsManager.logEvent(AnalyticsEvents.APP_OPEN);
 
         // 개발 도구 초기화 (비동기)
         bootstrapper.initDevTools(this);
@@ -262,17 +263,18 @@ export default class Game {
             const alreadyConsented = this.uiManager.popupManager.consentPopup.hasConsented();
             if (alreadyConsented) {
                 loadingScreen.classList.remove('is-initial');
-                AnalyticsManager.logLoadingComplete();
+                AnalyticsManager.logEvent(AnalyticsEvents.LOADING_COMPLETE);
 
                 delay(500).then(() => {
                     loadingScreen.classList.add('hidden');
                     this.screens.start.show();
-                    AnalyticsManager.logStartScreenView();
+                    AnalyticsManager.logEvent(AnalyticsEvents.START_SCREEN_VIEW);
+                    this.soundManager.playBGM(SoundKeys.BGM_LOBBY);
                 });
             } else {
-                AnalyticsManager.logLoadingComplete();
+                AnalyticsManager.logEvent(AnalyticsEvents.LOADING_COMPLETE);
                 loadingScreen.classList.add('awaiting-consent');
-                AnalyticsManager.logConsentView();
+                AnalyticsManager.logEvent(AnalyticsEvents.CONSENT_VIEW);
 
                 this.uiManager.popupManager.consentPopup.show(
                     () => {
@@ -282,7 +284,8 @@ export default class Game {
                         loadingScreen.classList.add('hidden');
 
                         this.screens.start.show();
-                        AnalyticsManager.logStartScreenView();
+                        AnalyticsManager.logEvent(AnalyticsEvents.START_SCREEN_VIEW);
+                        this.soundManager.playBGM(SoundKeys.BGM_LOBBY);
 
                         // 신규 유저도 약관 동의 후에는 오늘의 선물을 확인해야 함
                         console.log('[Game] New user consented. Checking for daily reward.');
@@ -425,10 +428,12 @@ export default class Game {
 
     handleVisibilityChange() {
         if (document.hidden) {
+            AnalyticsManager.logEvent(AnalyticsEvents.GAME_PAUSE);
             this.soundManager.suspendContext();
             this.soundManager.stopBGM();
             this.pauseStartTime = performance.now();
         } else {
+            AnalyticsManager.logEvent(AnalyticsEvents.GAME_RESUME);
             this.soundManager.resumeContext();
 
             if (this.pauseStartTime > 0) {

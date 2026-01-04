@@ -1,6 +1,7 @@
 import BaseComponent from '../BaseComponent.js';
+import AnalyticsManager from '../../services/AnalyticsManager.js';
 import { UIUtils } from '../../utils/UIUtils.js';
-import { GameConfig } from '../../config/Constants.js';
+import { GameConfig, AnalyticsEvents } from '../../config/Constants.js';
 import { delay } from '../../utils/AsyncUtils.js';
 
 /**
@@ -40,12 +41,14 @@ export default class GameOverPopup extends BaseComponent {
 
         if (btnHome) {
             this.bindFastClick(btnHome, () => {
+                AnalyticsManager.logEvent(AnalyticsEvents.GAMEOVER_HOME_CLICK); // [Analytics] Home Click
                 if (this.callbacks.onHome) this.callbacks.onHome();
             });
         }
 
         if (btnRevive) {
             this.bindFastClick(btnRevive, () => {
+                AnalyticsManager.logEvent(AnalyticsEvents.GAMEOVER_REVIVE_CLICK); // [Analytics] Revive Click
                 if (this.homeTimer) {
                     // clearTimeout(this.homeTimer); // Replaced by delay().then()
                     this.homeTimer = null;

@@ -1,5 +1,5 @@
 ﻿const CONFIG = {
-    version: '0.0.9',
+    version: '0.0.92',
 
     /** 개발 모드 여부 반환 */
     get isDev() {
@@ -49,6 +49,7 @@
 
     sounds: {
         bgm: 'assets/sounds/bgm_main.ogg',
+        bgm_lobby: 'assets/sounds/bgm_lobby.ogg',
         explosion: 'assets/sounds/sfx_explosion.ogg',
         implosion: 'assets/sounds/sfx_implosion.ogg',
         gameover: 'assets/sounds/sfx_gameover.ogg',

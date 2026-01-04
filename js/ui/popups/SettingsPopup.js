@@ -1,4 +1,5 @@
 import BaseComponent from '../BaseComponent.js';
+import AnalyticsManager from '../../services/AnalyticsManager.js';
 import CONFIG from '../../config/Config.js';
 import STORAGE_KEYS from '../../utils/StorageKeys.js';
 import authManager from '../../services/AuthManager.js';
@@ -7,7 +8,7 @@ import { soundManager } from '../../services/SoundManager.js';
 import { localization } from '../../config/Localization.js';
 import { eventBus } from '../../core/EventEmitter.js';
 import { EVENTS } from '../../config/Events.js';
-import { SoundKeys } from '../../config/Constants.js';
+import { SoundKeys, AnalyticsEvents } from '../../config/Constants.js';
 
 /**
  * 설정 팝업 클래스
@@ -98,6 +99,7 @@ export default class SettingsPopup extends BaseComponent {
         if (this.btnEditName) {
             this.addListener(this.btnEditName, 'click', () => {
                 if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
+                AnalyticsManager.logEvent(AnalyticsEvents.SETTINGS_NAME_EDIT_CLICK); // [Analytics]
                 this.openNameChangeDialog();
             });
         }
@@ -105,6 +107,7 @@ export default class SettingsPopup extends BaseComponent {
         if (this.btnCopyUid) {
             this.addListener(this.btnCopyUid, 'click', () => {
                 if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
+                AnalyticsManager.logEvent(AnalyticsEvents.SETTINGS_UID_COPY); // [Analytics]
                 const userId = this.authManager.getUserId();
                 if (userId) {
                     navigator.clipboard
@@ -213,6 +216,8 @@ export default class SettingsPopup extends BaseComponent {
         if (localization.lang === lang) return;
         if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
 
+        AnalyticsManager.logEvent(AnalyticsEvents.SETTINGS_LANGUAGE_CHANGE, { lang }); // [Analytics]
+
         localization.lang = lang;
         localization.apply();
         this.updateLanguageUI();
@@ -267,6 +272,7 @@ export default class SettingsPopup extends BaseComponent {
         if (btnSettings) {
             this.addListener(btnSettings, 'click', () => {
                 if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
+                AnalyticsManager.logEvent(AnalyticsEvents.SETTINGS_BUTTON_CLICK); // [Analytics]
                 this.show();
             });
         }
@@ -274,12 +280,17 @@ export default class SettingsPopup extends BaseComponent {
         if (this.btnClose) {
             this.addListener(this.btnClose, 'click', () => {
                 if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
+                AnalyticsManager.logEvent(AnalyticsEvents.SETTINGS_CLOSE); // [Analytics]
                 this.hide();
             });
         }
 
         if (this.btnToggleSound) {
             this.addListener(this.btnToggleSound, 'click', () => {
+                const willEnable = !soundManager.isSoundEnabled; // Current state vs intended toggle
+                AnalyticsManager.logEvent(AnalyticsEvents.SETTINGS_SOUND_TOGGLE, {
+                    enabled: willEnable
+                }); // [Analytics]
                 if (this.callbacks && this.callbacks.onSoundToggle) {
                     this.callbacks.onSoundToggle();
                 }
@@ -288,6 +299,7 @@ export default class SettingsPopup extends BaseComponent {
 
         if (this.btnTerms) {
             this.addListener(this.btnTerms, 'click', () => {
+                AnalyticsManager.logEvent(AnalyticsEvents.SETTINGS_LINK_CLICK, { type: 'terms' }); // [Analytics]
                 if (this.callbacks && this.callbacks.getLink && this.popupManager) {
                     const url = this.callbacks.getLink('terms');
                     if (url) {
@@ -300,6 +312,7 @@ export default class SettingsPopup extends BaseComponent {
 
         if (this.btnPrivacy) {
             this.addListener(this.btnPrivacy, 'click', () => {
+                AnalyticsManager.logEvent(AnalyticsEvents.SETTINGS_LINK_CLICK, { type: 'privacy' }); // [Analytics]
                 if (this.callbacks && this.callbacks.getLink && this.popupManager) {
                     const url = this.callbacks.getLink('privacy');
                     if (url) {
@@ -315,6 +328,7 @@ export default class SettingsPopup extends BaseComponent {
         if (this.btnDeleteAccount) {
             this.addListener(this.btnDeleteAccount, 'click', () => {
                 if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
+                AnalyticsManager.logEvent(AnalyticsEvents.SETTINGS_DELETE_ACCOUNT_CLICK); // [Analytics]
                 if (this.callbacks && this.callbacks.onDeleteAccount) {
                     this.callbacks.onDeleteAccount();
                 }

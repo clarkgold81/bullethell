@@ -1,4 +1,5 @@
 import CONFIG from '../config/Config.js';
+import { AnalyticsEvents } from '../config/Constants.js';
 import { graniteEvent } from '@apps-in-toss/web-framework';
 import {
     logEvent as firebaseLogEvent,
@@ -44,95 +45,6 @@ export class AnalyticsManager {
                 // 에러 방지
             }
         }
-    }
-
-    // --- 1. 유입 및 리텐션 관련 ---
-
-    /** 앱 진입 로깅 */
-    static logAppOpen() {
-        this.logEvent('app_open');
-    }
-
-    /** 로딩 완료 (메인 리소스 로드됨) */
-    static logLoadingComplete() {
-        this.logEvent('loading_complete');
-    }
-
-    /** 약관 동의 팝업 노출 */
-    static logConsentView() {
-        this.logEvent('consent_view');
-    }
-
-    /** 약관 동의 완료 */
-    static logConsentAgree() {
-        this.logEvent('consent_agree');
-    }
-
-    /** 시작 화면(메인) 진입 */
-    static logStartScreenView() {
-        this.logEvent('start_screen_view');
-    }
-
-    /** 유저의 첫 상호작용 (터치/클릭) */
-    static logFirstTouch() {
-        this.logEvent('first_touch');
-    }
-
-    /** 일일 보상 획득 성공 */
-    static logDailyRewardClaim(day) {
-        this.logEvent('daily_reward_claim', { day });
-    }
-
-    // --- 2. 게임 코어 루프 관련 ---
-
-    /** 게임 시작 */
-    static logGameStart(isShieldActive) {
-        this.logEvent('game_start', {
-            is_shield_active: isShieldActive
-        });
-    }
-
-    /** 게임 오버 (결과 기록) */
-    static logGameOver(score, survivalTime, withShield) {
-        this.logEvent('game_over', {
-            score,
-            survival_time: parseFloat(survivalTime.toFixed(2)),
-            with_shield: withShield
-        });
-    }
-
-    /** 부활 시도 */
-    static logReviveClick() {
-        this.logEvent('revive_click');
-    }
-
-    // --- 3. 광고 관련 ---
-
-    /** 광고 요청 시작 */
-    static logAdRequest(type, unit) {
-        this.logEvent('ad_request', { ad_type: type, ad_unit: unit });
-    }
-
-    /** 광고 시청 완료 (보상 지급 시점) */
-    static logAdComplete(type, unit) {
-        this.logEvent('ad_complete', { ad_type: type, ad_unit: unit });
-    }
-
-    // --- 4. 사용자 행동 패턴 ---
-
-    /** 리더보드 오픈 */
-    static logLeaderboardOpen() {
-        this.logEvent('leaderboard_open');
-    }
-
-    /** 이름 변경 시도 */
-    static logNameChangeClick() {
-        this.logEvent('name_change_click');
-    }
-
-    /** 이름 변경 성공 */
-    static logNameChangeSuccess() {
-        this.logEvent('name_change_success');
     }
 
     // --- 5. 유저 속성 (User Properties) ---

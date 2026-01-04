@@ -4,7 +4,8 @@ import { localization } from '../../config/Localization.js';
 import { hapticManager } from '../../services/HapticManager.js';
 import authManager from '../../services/AuthManager.js';
 import { delay } from '../../utils/AsyncUtils.js';
-import { GameConfig, SoundKeys } from '../../config/Constants.js';
+import { GameConfig, SoundKeys, AnalyticsEvents } from '../../config/Constants.js';
+import AnalyticsManager from '../../services/AnalyticsManager.js';
 
 /**
  * 순위 보상 팝업 클래스
@@ -239,8 +240,14 @@ export default class RankRewardPopup extends BaseComponent {
 
     show(rank, rewardCount) {
         super.show({ rank, rewardCount });
+        this.lastRank = rank;
+        this.lastRewardCount = rewardCount;
         if (this.popupManager && this.element) {
             this.popupManager.showPopup(this.element);
+            AnalyticsManager.logEvent(AnalyticsEvents.RANK_REWARD_POPUP_OPEN, {
+                rank,
+                rewardCount
+            });
         }
     }
 
@@ -285,6 +292,10 @@ export default class RankRewardPopup extends BaseComponent {
 
             if (result && result.rewardCount > 0) {
                 if (soundManager) soundManager.playSFX(SoundKeys.SCORE_COUNT);
+                AnalyticsManager.logEvent(AnalyticsEvents.RANK_REWARD_CLAIM_CLICK, {
+                    rank: this.lastRank,
+                    rewardCount: result.rewardCount
+                });
                 delay(500).then(() => {
                     this.hide();
                 });

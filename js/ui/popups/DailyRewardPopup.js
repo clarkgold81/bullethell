@@ -8,7 +8,7 @@ import authManager from '../../services/AuthManager.js';
 import { localization } from '../../config/Localization.js';
 import AnalyticsManager from '../../services/AnalyticsManager.js';
 import { delay } from '../../utils/AsyncUtils.js';
-import { GameConfig, SoundKeys } from '../../config/Constants.js';
+import { GameConfig, SoundKeys, AnalyticsEvents } from '../../config/Constants.js';
 
 /**
  * 일일 보상 팝업 클래스
@@ -234,7 +234,7 @@ export default class DailyRewardPopup extends BaseComponent {
                     return;
                 }
 
-                AnalyticsManager.logDailyRewardClaim(currentDay);
+                AnalyticsManager.logEvent(AnalyticsEvents.DAILY_REWARD_CLAIM, { day: currentDay });
 
                 this.cachedData = {
                     lastClaimTime: new Date(),
@@ -284,6 +284,9 @@ export default class DailyRewardPopup extends BaseComponent {
 
         if (this.popupManager && this.element) {
             this.popupManager.showPopup(this.element);
+            AnalyticsManager.logEvent(AnalyticsEvents.DAILY_REWARD_POPUP_OPEN, {
+                day: this.calculateDayUI()
+            }); // [Analytics]
         }
         return true;
     }
@@ -291,6 +294,7 @@ export default class DailyRewardPopup extends BaseComponent {
     hide() {
         if (this.popupManager && this.element) {
             this.popupManager.hidePopup(this.element, () => {
+                AnalyticsManager.logEvent(AnalyticsEvents.DAILY_REWARD_CLOSE); // [Analytics]
                 if (this.rewardEarnedThisSession && !this.hadShieldsAtOpen) {
                     delay(200).then(() => {
                         if (this.shieldManager && !this.shieldManager.isSelected) {

@@ -1,7 +1,8 @@
 import BaseComponent from './BaseComponent.js';
+import AnalyticsManager from '../services/AnalyticsManager.js';
 import PlayerRenderer from '../entities/PlayerRenderer.js';
 import { UIUtils } from '../utils/UIUtils.js';
-import { GameConfig } from '../config/Constants.js';
+import { GameConfig, AnalyticsEvents } from '../config/Constants.js';
 import CONFIG from '../config/Config.js';
 import { hapticManager } from '../services/HapticManager.js';
 import { eventBus } from '../core/EventEmitter.js';
@@ -80,6 +81,7 @@ export default class StartScreen extends BaseComponent {
 
         if (btnStart) {
             this.bindFastClick(btnStart, () => {
+                AnalyticsManager.logEvent(AnalyticsEvents.START_BUTTON_CLICK); // [Analytics] Start Button Click
                 if (this.callbacks.onClick) this.callbacks.onClick();
                 this.playExitAnimations();
 
@@ -92,6 +94,7 @@ export default class StartScreen extends BaseComponent {
 
         if (btnGodMode) {
             this.bindFastClick(btnGodMode, () => {
+                AnalyticsManager.logEvent(AnalyticsEvents.GOD_MODE_CLICK); // [Analytics] God Mode Click
                 if (this.callbacks.onGodMode) this.callbacks.onGodMode();
             });
         }
@@ -112,6 +115,16 @@ export default class StartScreen extends BaseComponent {
                 } else if (this.callbacks.onShieldToggle) {
                     this.hideAllTooltips();
                     this.callbacks.onShieldToggle();
+
+                    // Let's assume the callback handles state, so we log the intent.)
+                    // Actually, we can check the 'active' class *after* toggle, but here we are *triggering* it.
+                    // Ideally ShieldManager logs the state change, but UI click is also meaningful.
+                    // Let's rely on ShieldManager's event for state, but here we log the User Action.
+                    // For now, let's log the click with current state derived or just 'toggle'.
+                    const willTurnOn = !btnShieldToggle.classList.contains('active');
+                    AnalyticsManager.logEvent(AnalyticsEvents.SHIELD_TOGGLE, {
+                        state: willTurnOn ? 'on' : 'off'
+                    });
                 }
             });
         }
@@ -119,6 +132,7 @@ export default class StartScreen extends BaseComponent {
         if (shieldTooltip) {
             this.bindFastClick(shieldTooltip, (e) => {
                 e.stopPropagation();
+                AnalyticsManager.logEvent(AnalyticsEvents.SHIELD_CHARGE_CLICK); // [Analytics] Shield Charge/Tooltip Click
                 if (this.callbacks.onShieldCharge) this.callbacks.onShieldCharge();
                 this.hideAllTooltips();
             });
@@ -127,6 +141,7 @@ export default class StartScreen extends BaseComponent {
         if (lockedSlot) {
             this.bindFastClick(lockedSlot, (e) => {
                 e.stopPropagation();
+                AnalyticsManager.logEvent(AnalyticsEvents.ITEM_LOCKED_CLICK); // [Analytics] Locked Item Click
                 if (this.callbacks.onClick) this.callbacks.onClick();
                 this.showTooltip('locked-item-slot', this.localization.get('item_coming_soon'));
             });
@@ -134,6 +149,7 @@ export default class StartScreen extends BaseComponent {
 
         if (btnLeaderboard) {
             this.bindFastClick(btnLeaderboard, () => {
+                AnalyticsManager.logEvent(AnalyticsEvents.RANK_BUTTON_CLICK); // [Analytics] Rank/Leaderboard Button Click
                 if (this.callbacks.onLeaderboard) this.callbacks.onLeaderboard();
             });
         }
