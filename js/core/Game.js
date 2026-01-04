@@ -5,6 +5,10 @@ import ServiceInitializer from './ServiceInitializer.js';
 import { platformManager } from '../services/PlatformManager.js';
 import { bootstrapper } from './Bootstrapper.js';
 import AnalyticsManager from '../services/AnalyticsManager.js';
+import { delay } from '../utils/AsyncUtils.js';
+import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
+import DailyRewardPopup from '../ui/popups/DailyRewardPopup.js';
+import RankRewardPopup from '../ui/popups/RankRewardPopup.js';
 
 /**
  * Game.js
@@ -238,7 +242,7 @@ export default class Game {
 
         if (remainingTime > 0) {
             console.log(`[Game] Waiting for minimum loading time: ${remainingTime.toFixed(0)}ms`);
-            await new Promise((resolve) => setTimeout(resolve, remainingTime));
+            await delay(remainingTime);
         }
         console.log('[Game] Boot completed. Transitioning to start screen sequence.');
 
@@ -250,11 +254,11 @@ export default class Game {
                 loadingScreen.classList.remove('is-initial');
                 AnalyticsManager.logLoadingComplete();
 
-                setTimeout(() => {
+                delay(500).then(() => {
                     loadingScreen.classList.add('hidden');
                     this.screens.start.show();
                     AnalyticsManager.logStartScreenView();
-                }, 500);
+                });
             } else {
                 AnalyticsManager.logLoadingComplete();
                 loadingScreen.classList.add('awaiting-consent');
@@ -282,14 +286,12 @@ export default class Game {
             }
         }
 
-        // 팝업 클래스 비동기 임포트 및 초기화
-        const DailyRewardPopup = (await import('../ui/popups/DailyRewardPopup.js')).default;
+        // 팝업 초기화 (이미 상단에서 static import 됨)
         this.uiManager.popupManager.dailyRewardPopup = new DailyRewardPopup(
             this.uiManager.popupManager,
             this.shieldManager
         );
 
-        const RankRewardPopup = (await import('../ui/popups/RankRewardPopup.js')).default;
         this.uiManager.popupManager.rankRewardPopup = new RankRewardPopup(
             this.uiManager.popupManager
         );
@@ -324,12 +326,12 @@ export default class Game {
 
         // 약관 동의가 된 상태에서만 5초 후 강제 해제 타이머 가동 (보상 팝업 무한 대기 방지용)
         if (alreadyConsented) {
-            setTimeout(() => {
+            delay(5000).then(() => {
                 if (document.body.classList.contains('interact-lock')) {
                     console.warn('[Game] Interaction still locked after 5s. Forcing unlock.');
                     this.uiManager.setInteractionLocked(false);
                 }
-            }, 5000);
+            });
         }
 
         // 광고 배너 노출
@@ -339,9 +341,9 @@ export default class Game {
     /**
      * 일일 보상 팝업 자동 표시 처리
      */
-    async _handleDailyRewardAutoShow(delay = 0) {
+    async _handleDailyRewardAutoShow(delayTime = 0) {
         if (this.uiManager.popupManager.dailyRewardPopup) {
-            setTimeout(async () => {
+            delay(delayTime).then(async () => {
                 try {
                     const shown = await this.uiManager.popupManager.dailyRewardPopup.show();
                     if (!shown) {
@@ -351,7 +353,7 @@ export default class Game {
                     console.error('[DailyReward] Auto-show failed', e);
                     await this._handleRankRewardAutoShow();
                 }
-            }, delay);
+            });
         } else {
             await this._handleRankRewardAutoShow();
         }
@@ -370,7 +372,6 @@ export default class Game {
         }
 
         try {
-            const { supabaseManager } = await import('../integrations/supabase/SupabaseManager.js');
             const status = /** @type {any} */ (await supabaseManager.getRankRewardStatus(userId));
 
             if (

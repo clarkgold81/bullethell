@@ -232,6 +232,7 @@ export default class PopupManager {
                 }
 
                 // 4. AuthManager를 통해 업데이트
+                if (this.uiManager) this.uiManager.setInteractionLocked(true);
                 try {
                     console.log('이름 변경 시작:', { userId, newName: trimmedName });
 
@@ -248,21 +249,20 @@ export default class PopupManager {
                         );
 
                         // 성공 콜백 (리더보드 새로고침 등)
-                        if (onSuccessCallback) {
-                            await onSuccessCallback();
-                        }
-                        return trimmedName; // 완료 및 종료 (새 이름 반환)
+                        if (onSuccessCallback) onSuccessCallback(trimmedName);
+
+                        return trimmedName;
                     } else {
-                        throw new Error(res.error || 'Unknown error');
+                        console.error('이름 변경 서버 오류:', res.error);
+                        await this.systemPopup.showAlert(
+                            res.error || '이름 변경 중 오류가 발생했습니다.'
+                        );
                     }
-                } catch (error) {
-                    console.error('이름 변경 실패:', error);
-                    await this.systemPopup.showAlert(
-                        localization
-                            ? localization.get('name_change_error')
-                            : '이름 변경에 실패했습니다.'
-                    );
-                    return null;
+                } catch (e) {
+                    console.error('이름 변경 예외:', e);
+                    await this.systemPopup.showAlert('서버 통신 중 오류가 발생했습니다.');
+                } finally {
+                    if (this.uiManager) this.uiManager.setInteractionLocked(false);
                 }
             } else {
                 // 취소 누름 -> 루프 처음으로 돌아가서 다시 입력창 (입력했던 이름 유지)

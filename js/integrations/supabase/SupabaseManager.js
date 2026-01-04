@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import CONFIG from '../../config/Config.js';
 import { eventBus } from '../../core/EventEmitter.js';
 import { EVENTS } from '../../config/Events.js';
+import { delay } from '../../utils/AsyncUtils.js';
 
 /**
  * Supabase 매니저
@@ -75,7 +76,7 @@ class SupabaseManager {
                 // 브라우저의 요청 중단 시 발생하므로 한 번 더 시도함
                 if (error.message === 'Failed to fetch' && attempt < 2) {
                     console.warn(`[Supabase] Fetch failed, retrying... (${attempt}/2)`);
-                    await new Promise((resolve) => setTimeout(resolve, 500));
+                    await delay(500);
                     continue;
                 }
                 break;

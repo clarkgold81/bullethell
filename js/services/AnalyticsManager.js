@@ -1,6 +1,9 @@
 import CONFIG from '../config/Config.js';
 import { graniteEvent } from '@apps-in-toss/web-framework';
-import { logEvent as firebaseLogEvent } from 'firebase/analytics';
+import {
+    logEvent as firebaseLogEvent,
+    setUserProperties as firebaseSetUserProperties
+} from 'firebase/analytics';
 import { firebaseManager } from '../integrations/firebase/FirebaseManager.js';
 
 /**
@@ -149,12 +152,9 @@ export class AnalyticsManager {
 
         if (!isToss) {
             try {
-                // 동적 import로 순환 참조 방지 및 필요한 경우에만 로드
-                import('firebase/analytics').then(({ setUserProperties }) => {
-                    if (firebaseManager.analytics) {
-                        setUserProperties(firebaseManager.analytics, properties);
-                    }
-                });
+                if (firebaseManager.analytics) {
+                    firebaseSetUserProperties(firebaseManager.analytics, properties);
+                }
             } catch (e) {
                 console.warn('[Analytics] User Property Error:', e);
             }

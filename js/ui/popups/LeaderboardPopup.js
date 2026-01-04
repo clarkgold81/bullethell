@@ -78,14 +78,18 @@ export default class LeaderboardPopup extends BaseComponent {
     }
 
     bindEvents() {
-        if (this.btnTabDaily) this.btnTabDaily.onclick = () => this.switchTab('daily');
-        if (this.btnTabAll) this.btnTabAll.onclick = () => this.switchTab('all');
+        if (this.btnTabDaily) {
+            this.addListener(this.btnTabDaily, 'click', () => this.switchTab('daily'));
+        }
+        if (this.btnTabAll) {
+            this.addListener(this.btnTabAll, 'click', () => this.switchTab('all'));
+        }
 
         if (this.btnClose) {
-            this.btnClose.onclick = () => {
+            this.addListener(this.btnClose, 'click', () => {
                 if (soundManager) soundManager.playSFX('click');
                 this.hide();
-            };
+            });
         }
     }
 
@@ -371,7 +375,7 @@ export default class LeaderboardPopup extends BaseComponent {
         if (item.isMe && isMyRankContainer) {
             const editBtn = el.querySelector('.btn-edit-name');
             if (editBtn) {
-                editBtn.addEventListener('click', async (e) => {
+                this.addListener(/** @type {any} */ (editBtn), 'click', async (e) => {
                     e.stopPropagation();
                     const nameEl = el.querySelector('.log-date');
                     const currentNameFromDom = nameEl ? nameEl.textContent : mainText;

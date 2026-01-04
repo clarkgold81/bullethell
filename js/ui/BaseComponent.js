@@ -1,3 +1,5 @@
+import { UIUtils } from '../utils/UIUtils.js';
+
 /**
  * BaseComponent.js
  * 모든 DOM 기반 UI 컴포넌트 및 팝업의 공통 기반 클래스입니다.
@@ -88,6 +90,35 @@ export default class BaseComponent {
     }
 
     /**
+     * 이벤트 리스너를 추가하고 컴포넌트 파기 시 자동으로 제거되도록 등록합니다.
+     * @param {HTMLElement|Window|Document|null} target - 이벤트 대상
+     * @param {string} type - 이벤트 타입
+     * @param {Function} handler - 핸들러 함수
+     * @param {boolean|AddEventListenerOptions} [options] - 옵션
+     */
+    addListener(target, type, handler, options) {
+        if (!target) return;
+        target.addEventListener(type, /** @type {any} */ (handler), options);
+        this.addUnsubscribe(() =>
+            target.removeEventListener(type, /** @type {any} */ (handler), options)
+        );
+    }
+
+    /**
+     * UIUtils.bindFastClick을 래핑하여 컴포넌트에서 간편하게 사용합니다.
+     * @param {HTMLElement|string|null} selectorOrEl - 요소 또는 셀렉터
+     * @param {Function} callback - 콜백 함수
+     */
+    bindFastClick(selectorOrEl, callback) {
+        const el = typeof selectorOrEl === 'string' ? this.qs(selectorOrEl) : selectorOrEl;
+        if (!el) return;
+
+        // UIUtils가 이미 내부적으로 중복 방지를 하므로 addUnsubscribe 등록 없이 바로 호출
+        // (BaseComponent 상속 구조에서 일관성을 위해 제공)
+        UIUtils.bindFastClick(el, callback);
+    }
+
+    /**
      * 이벤트 버스 구독 등을 관리하기 위한 유틸리티
      * @param {Function} unsubFn - 구독 해제 함수
      */
@@ -96,7 +127,9 @@ export default class BaseComponent {
     }
 
     _unsubscribeAll() {
-        this._eventUnsubs.forEach((unsub) => unsub());
+        this._eventUnsubs.forEach((unsub) => {
+            if (typeof unsub === 'function') unsub();
+        });
         this._eventUnsubs = [];
     }
 

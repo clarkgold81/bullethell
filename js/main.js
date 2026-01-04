@@ -5,6 +5,7 @@ import { platformManager } from './services/PlatformManager.js';
 import { migrateStorage } from './utils/StorageMigration.js';
 import './integrations/firebase/FirebaseManager.js';
 import { registerSW } from 'virtual:pwa-register';
+import AnalyticsManager from './services/AnalyticsManager.js';
 
 // [Dev] 개발 모드에서는 Service Worker 자동 해제 (캐싱 문제 방지)
 if (import.meta.env.DEV && 'serviceWorker' in navigator) {
@@ -119,9 +120,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 첫 터치 분석 로깅
     const onFirstTouch = () => {
-        import('./services/AnalyticsManager.js').then(({ default: AnalyticsManager }) => {
-            AnalyticsManager.logFirstTouch();
-        });
+        AnalyticsManager.logFirstTouch();
         window.removeEventListener('pointerdown', onFirstTouch);
         window.removeEventListener('keydown', onFirstTouch);
     };

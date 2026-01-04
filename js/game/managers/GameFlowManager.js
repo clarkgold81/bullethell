@@ -109,42 +109,63 @@ export default class GameFlowManager {
     }
 
     async handleRevive() {
+        // Prevent concurrent/re-entrant revive attempts
         if (this.game.hasRevived) return;
+        if (this._reviveInProgress) return;
+        this._reviveInProgress = true;
 
-        // 부활 버튼 클릭 시 잔여 SFX(폭발음 등) 즉시 중단
-        this.game.soundManager.stopAllSFX();
-        AnalyticsManager.logReviveClick();
+        if (this.game.uiManager) {
+            this.game.uiManager.setInteractionLocked(true);
+        }
 
-        const success = await this.game.adsManager.showRewardedAd('revive'); // 부활용 광고
-        if (success) {
-            this.game.hasRevived = true;
+        try {
+            // 부활 버튼 클릭 시 잔여 SFX(폭발음 등) 즉시 중단
+            this.game.soundManager.stopAllSFX();
+            AnalyticsManager.logReviveClick();
 
-            // Camera & UI
-            this.game.camera.startZoomSequence('revive', this.game.player.x, this.game.player.y);
-            this.game.screens.gameover.hide();
+            const success = await this.game.adsManager.showRewardedAd('revive'); // 부활용 광고
+            if (success) {
+                // Ensure only applied once
+                if (!this.game.hasRevived) {
+                    this.game.hasRevived = true;
 
-            // Reset Field
-            this.game.bulletManager.reset();
-            this.game.bulletSpawner.reset();
-            this.game.effectManager.reset();
+                    // Camera & UI
+                    this.game.camera.startZoomSequence(
+                        'revive',
+                        this.game.player.x,
+                        this.game.player.y
+                    );
+                    this.game.screens.gameover.hide();
 
-            // Effects
-            this.game.soundManager.playSFX('revive');
-            this.game.effectManager.createImplosion(
-                this.game.player.x,
-                this.game.player.y,
-                CONFIG.colors.god, // Gold에서 Cyan으로 변경
-                CONFIG.effects.explosionCount * 2,
-                2.5
-            );
+                    // Reset Field
+                    this.game.bulletManager.reset();
+                    this.game.bulletSpawner.reset();
+                    this.game.effectManager.reset();
 
-            // Resume Timer
-            setTimeout(() => {
-                this.game.soundManager.playSFX('complete');
-                this.resumeGameAfterRevive();
-            }, GameConfig.Animation.REVIVE_PROCESS_WAIT);
-        } else {
-            this.game.screens.gameover.onReviveFailed();
+                    // Effects
+                    this.game.soundManager.playSFX('revive');
+                    this.game.effectManager.createImplosion(
+                        this.game.player.x,
+                        this.game.player.y,
+                        CONFIG.colors.god, // Gold에서 Cyan으로 변경
+                        CONFIG.effects.explosionCount * 2,
+                        2.5
+                    );
+
+                    // Resume Timer
+                    setTimeout(() => {
+                        this.game.soundManager.playSFX('complete');
+                        this.resumeGameAfterRevive();
+                    }, GameConfig.Animation.REVIVE_PROCESS_WAIT);
+                }
+            } else {
+                this.game.screens.gameover.onReviveFailed();
+            }
+        } finally {
+            this._reviveInProgress = false;
+            if (this.game.uiManager) {
+                this.game.uiManager.setInteractionLocked(false);
+            }
         }
     }
 
@@ -160,7 +181,44 @@ export default class GameFlowManager {
 
         // Adjust Start Time to account for pause
         const now = performance.now();
-        const pauseDuration = now - this.game.deathTime;
+        let pauseDuration = now - this.game.deathTime;
+
+        console.log(`[Revive Debug] DeathTime: ${this.game.deathTime}, Now: ${now}`);
+        console.log(`[Revive Debug] Raw Pause Duration: ${pauseDuration}`);
+
+        // 안전장치: 일시 정지 시간이 음수이거나 비정상적이면 보정
+        if (pauseDuration < 0) {
+            console.warn(`[Revive Debug] Negative pause duration detected! Resetting to 0.`);
+            pauseDuration = 0;
+        }
+
+        const oldStartTime = this.game.startTime;
         this.game.startTime += pauseDuration;
+        console.log(`[Revive Debug] Valid PauseDuration: ${pauseDuration}`);
+        console.log(`[Revive Debug] StartTime Adjusted: ${oldStartTime} -> ${this.game.startTime}`);
+
+        // BulletSpawner의 시간도 동기화 (패턴이 갑자기 건너뛰지 않도록)
+        if (this.game.bulletSpawner) {
+            // Older implementations tracked `lastSpawnTime`. Newer `BulletSpawner` uses `timer` and
+            // `totalElapsed`. Only adjust `lastSpawnTime` if it exists and is numeric. Otherwise
+            // reset `timer` to avoid an immediate spawn burst and update `totalElapsed` (seconds).
+            if (typeof this.game.bulletSpawner.lastSpawnTime === 'number') {
+                const oldSpawnTime = this.game.bulletSpawner.lastSpawnTime;
+                this.game.bulletSpawner.lastSpawnTime += pauseDuration;
+                console.log(
+                    `[Revive Debug] BulletSpawner logic adjusted: ${oldSpawnTime} -> ${this.game.bulletSpawner.lastSpawnTime}`
+                );
+            } else {
+                console.log(
+                    '[Revive Debug] BulletSpawner.lastSpawnTime not present - resetting timer and adjusting totalElapsed.'
+                );
+                if (typeof this.game.bulletSpawner.timer === 'number') {
+                    this.game.bulletSpawner.timer = 0;
+                }
+                if (typeof this.game.bulletSpawner.totalElapsed === 'number') {
+                    this.game.bulletSpawner.totalElapsed += pauseDuration / 1000;
+                }
+            }
+        }
     }
 }

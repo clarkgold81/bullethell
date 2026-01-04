@@ -12,16 +12,31 @@ export const UIUtils = {
     bindFastClick(element, callback) {
         if (!element) return;
 
+        // 동적 속성(_fastClickHandler) 사용을 위해 any 타입으로 처리
+        const el = /** @type {any} */ (element);
+
+        // 기존 바인딩 제거 (중복 방지)
+        if (el._fastClickHandler) {
+            // removeEventListener는 capture 옵션만 확인하므로 passive 불필요
+            el.removeEventListener('touchstart', el._fastClickHandler, false);
+            el.removeEventListener('mousedown', el._fastClickHandler);
+        }
+
         const handler = (e) => {
             // 중복 실행 방지 (터치 후 가상 마우스 이벤트 등)
             if (e.type === 'touchstart') {
-                e.preventDefault(); // 마우스 이뮬레이션 및 딜레이 방지
+                try {
+                    e.preventDefault(); // 마우스 이뮬레이션 및 딜레이 방지
+                } catch (err) {}
             }
             callback(e);
         };
 
+        // 나중에 제거하기 위해 핸들러 저장
+        el._fastClickHandler = handler;
+
         // Passive: false는 preventDefault() 호출을 위해 필수
-        element.addEventListener('touchstart', handler, { passive: false });
-        element.addEventListener('mousedown', handler);
+        el.addEventListener('touchstart', handler, { passive: false });
+        el.addEventListener('mousedown', handler);
     }
 };

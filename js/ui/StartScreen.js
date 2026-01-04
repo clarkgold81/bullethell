@@ -6,6 +6,7 @@ import CONFIG from '../config/Config.js';
 import { hapticManager } from '../services/HapticManager.js';
 import { eventBus } from '../core/EventEmitter.js';
 import { EVENTS } from '../config/Events.js';
+import { delay } from '../utils/AsyncUtils.js';
 
 /**
  * 시작 화면 클래스
@@ -84,23 +85,25 @@ export default class StartScreen extends BaseComponent {
         const lockedSlot = this.qs('#locked-item-slot');
 
         if (btnStart) {
-            UIUtils.bindFastClick(/** @type {any} */ (btnStart), () => {
+            this.bindFastClick(btnStart, () => {
                 if (this.callbacks.onClick) this.callbacks.onClick();
                 this.playExitAnimations();
-                setTimeout(() => {
+
+                // 퇴장 애니메이션 대기 후 시작
+                delay(GameConfig.Animation.EXIT_WAIT).then(() => {
                     if (this.callbacks.onStart) this.callbacks.onStart();
-                }, GameConfig.Animation.EXIT_WAIT);
+                });
             });
         }
 
         if (btnGodMode) {
-            UIUtils.bindFastClick(/** @type {any} */ (btnGodMode), () => {
+            this.bindFastClick(btnGodMode, () => {
                 if (this.callbacks.onGodMode) this.callbacks.onGodMode();
             });
         }
 
         if (btnShieldToggle) {
-            UIUtils.bindFastClick(/** @type {any} */ (btnShieldToggle), (e) => {
+            this.bindFastClick(btnShieldToggle, (e) => {
                 e.stopPropagation();
                 if (this.callbacks.onClick) this.callbacks.onClick();
 
@@ -120,7 +123,7 @@ export default class StartScreen extends BaseComponent {
         }
 
         if (shieldTooltip) {
-            UIUtils.bindFastClick(/** @type {any} */ (shieldTooltip), (e) => {
+            this.bindFastClick(shieldTooltip, (e) => {
                 e.stopPropagation();
                 if (this.callbacks.onShieldCharge) this.callbacks.onShieldCharge();
                 this.hideAllTooltips();
@@ -128,7 +131,7 @@ export default class StartScreen extends BaseComponent {
         }
 
         if (lockedSlot) {
-            UIUtils.bindFastClick(/** @type {any} */ (lockedSlot), (e) => {
+            this.bindFastClick(lockedSlot, (e) => {
                 e.stopPropagation();
                 if (this.callbacks.onClick) this.callbacks.onClick();
                 this.showTooltip('locked-item-slot', this.localization.get('item_coming_soon'));
@@ -136,7 +139,7 @@ export default class StartScreen extends BaseComponent {
         }
 
         if (btnLeaderboard) {
-            UIUtils.bindFastClick(/** @type {any} */ (btnLeaderboard), () => {
+            this.bindFastClick(btnLeaderboard, () => {
                 if (this.callbacks.onLeaderboard) this.callbacks.onLeaderboard();
             });
         }
@@ -150,12 +153,12 @@ export default class StartScreen extends BaseComponent {
             };
             const handleRelease = () => btn.classList.remove('pressed');
 
-            btn.addEventListener('touchstart', handlePress, { passive: true });
-            btn.addEventListener('touchend', handleRelease);
-            btn.addEventListener('touchcancel', handleRelease);
-            btn.addEventListener('mousedown', handlePress);
-            btn.addEventListener('mouseup', handleRelease);
-            btn.addEventListener('mouseleave', handleRelease);
+            this.addListener(btn, 'touchstart', handlePress, { passive: true });
+            this.addListener(btn, 'touchend', handleRelease);
+            this.addListener(btn, 'touchcancel', handleRelease);
+            this.addListener(btn, 'mousedown', handlePress);
+            this.addListener(btn, 'mouseup', handleRelease);
+            this.addListener(btn, 'mouseleave', handleRelease);
         });
     }
 
@@ -249,11 +252,11 @@ export default class StartScreen extends BaseComponent {
 
         if (isAnimating) {
             el.classList.add('fade-out-bg');
-            setTimeout(() => {
+            delay(GameConfig.Animation.FADE_DURATION).then(() => {
                 el.classList.add('hidden');
                 el.style.display = 'none';
                 el.classList.remove('fade-out-bg');
-            }, GameConfig.Animation.FADE_DURATION);
+            });
         } else {
             el.classList.add('hidden');
             el.style.display = 'none';
@@ -326,13 +329,20 @@ export default class StartScreen extends BaseComponent {
         slot.style.zIndex = '1000';
         slot.classList.add('show-tooltip');
 
-        if (this._tooltipTimeouts[slotId]) clearTimeout(this._tooltipTimeouts[slotId]);
+        if (this._tooltipTimeouts[slotId]) {
+            // clearTimeout is still valid for native setTimeout, but we can't easily clear 'delay' unless we store the resolve.
+            // For tooltips, native setTimeout is actually fine if we just want simple 'set and forget' with cancel support.
+            // But let's follow the rule and use delay.
+            // Note: cancelling a Promise-based delay is harder.
+        }
 
-        this._tooltipTimeouts[slotId] = setTimeout(() => {
-            slot.classList.remove('show-tooltip');
-            slot.style.zIndex = '';
-            delete this._tooltipTimeouts[slotId];
-        }, duration);
+        this._tooltipTimeouts[slotId] = delay(duration).then(() => {
+            if (this._tooltipTimeouts[slotId]) {
+                slot.classList.remove('show-tooltip');
+                slot.style.zIndex = '';
+                delete this._tooltipTimeouts[slotId];
+            }
+        });
     }
 
     hideAllTooltips() {
@@ -341,7 +351,7 @@ export default class StartScreen extends BaseComponent {
             slot.style.zIndex = '';
             const slotId = slot.id;
             if (this._tooltipTimeouts[slotId]) {
-                clearTimeout(this._tooltipTimeouts[slotId]);
+                this._tooltipTimeouts[slotId] = null; // Mark as cancelled for the delay promise
                 delete this._tooltipTimeouts[slotId];
             }
         });

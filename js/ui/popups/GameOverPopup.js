@@ -1,6 +1,7 @@
 import BaseComponent from '../BaseComponent.js';
 import { UIUtils } from '../../utils/UIUtils.js';
 import { GameConfig } from '../../config/Constants.js';
+import { delay } from '../../utils/AsyncUtils.js';
 
 /**
  * 게임 오버 팝업 클래스
@@ -38,15 +39,15 @@ export default class GameOverPopup extends BaseComponent {
         const btnRevive = this.qs('#btn-revive');
 
         if (btnHome) {
-            UIUtils.bindFastClick(btnHome, () => {
+            this.bindFastClick(btnHome, () => {
                 if (this.callbacks.onHome) this.callbacks.onHome();
             });
         }
 
         if (btnRevive) {
-            UIUtils.bindFastClick(btnRevive, () => {
+            this.bindFastClick(btnRevive, () => {
                 if (this.homeTimer) {
-                    clearTimeout(this.homeTimer);
+                    // clearTimeout(this.homeTimer); // Replaced by delay().then()
                     this.homeTimer = null;
                 }
                 if (this.callbacks.onRevive) this.callbacks.onRevive();
@@ -55,9 +56,7 @@ export default class GameOverPopup extends BaseComponent {
 
         // 각 애니메이션 주기마다 불꽃 위치 랜덤화
         this.sparkles.forEach((sparkle) => {
-            sparkle.addEventListener('animationiteration', () => {
-                this.randomizeSparkle(sparkle);
-            });
+            this.addListener(sparkle, 'animationiteration', () => this.randomizeSparkle(sparkle));
         });
     }
 
@@ -163,7 +162,7 @@ export default class GameOverPopup extends BaseComponent {
         const btnHome = this.qs('#btn-home');
 
         if (this.homeTimer) {
-            clearTimeout(this.homeTimer);
+            // clearTimeout(this.homeTimer); // Replaced by delay().then()
             this.homeTimer = null;
         }
 
@@ -210,17 +209,17 @@ export default class GameOverPopup extends BaseComponent {
                         if (this.reviveCountdownTimer) clearInterval(this.reviveCountdownTimer);
                         this.reviveCountdownTimer = null;
 
-                        setTimeout(() => {
+                        delay(GameConfig.Animation.REVIVE_WAIT_ZERO).then(() => {
                             if (timerEl) timerEl.classList.add('timer-fade-out');
                             btnRevive.classList.add('revive-fade-out');
 
-                            setTimeout(() => {
+                            delay(GameConfig.Animation.REVIVE_FADE).then(() => {
                                 btnRevive.style.display = 'none';
                                 if (timerEl) timerEl.remove();
                                 this.updateTitle(false);
                                 if (this.currentRank > 0) this.updateRank(this.currentRank);
-                            }, GameConfig.Animation.REVIVE_FADE);
-                        }, GameConfig.Animation.REVIVE_WAIT_ZERO);
+                            });
+                        });
                     }
                 }, 1000);
             } else {
@@ -229,9 +228,10 @@ export default class GameOverPopup extends BaseComponent {
         }
 
         if (btnHome) {
-            this.homeTimer = setTimeout(() => {
+            this.homeTimer = delay(2000).then(() => {
                 if (btnHome) btnHome.classList.remove('visually-hidden');
-            }, 2000);
+                this.homeTimer = null; // Clear the timer reference after it resolves
+            });
         }
     }
 

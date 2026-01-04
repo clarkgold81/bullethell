@@ -14,18 +14,22 @@ export default class WebViewPopup extends BaseComponent {
 
     bindEvents() {
         if (this.btnClose) {
-            this.btnClose.onclick = () => {
+            const onClose = () => {
                 if (soundManager) soundManager.playSFX('click');
                 this.hide();
             };
+            this.btnClose.addEventListener('click', onClose);
+            this.addUnsubscribe(() => this.btnClose.removeEventListener('click', onClose));
         }
 
         if (this.element) {
-            this.element.addEventListener('click', (e) => {
+            const onBgClick = (e) => {
                 if (e.target === this.element) {
                     this.hide();
                 }
-            });
+            };
+            this.element.addEventListener('click', onBgClick);
+            this.addUnsubscribe(() => this.element.removeEventListener('click', onBgClick));
         }
     }
 

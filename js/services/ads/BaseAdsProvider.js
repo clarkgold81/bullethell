@@ -1,3 +1,5 @@
+import { delay } from '../../utils/AsyncUtils.js';
+
 /**
  * 광고 제공자 베이스 클래스
  * 공통적인 만료 체크 및 개발용 Mock 광고 기능을 포함합니다.
@@ -67,57 +69,58 @@ export class BaseAdsProvider {
 
     /**
      * Mock 광고 (브릿지/SDK가 없을 때 개발용)
+     * Mock UI 대신 0.5초 로딩 스피너만 표시하고 자동으로 보상을 지급합니다.
      */
     async showMockAd(label) {
-        return new Promise((resolve) => {
-            const overlay = document.createElement('div');
-            overlay.style.cssText = `
-                position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-                background: rgba(0,0,0,0.9); z-index: 99999;
-                display: flex; flex-direction: column; justify-content: center; align-items: center;
-                color: white; font-family: Arial, sans-serif;
-            `;
+        const overlay = document.createElement('div');
+        overlay.style.cssText = `
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000000; z-index: 99999;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            color: white; font-family: Arial, sans-serif;
+        `;
 
-            const title = document.createElement('div');
-            title.textContent = `📺 ${label}`;
-            title.style.cssText = 'font-size: 24px; margin-bottom: 20px;';
+        // 간단한 CSS 스피너
+        const spinner = document.createElement('div');
+        spinner.style.cssText = `
+            width: 40px; height: 40px;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top: 4px solid #fff;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        `;
 
-            const message = document.createElement('div');
-            message.textContent = '(개발 환경에서는 광고가 표시되지 않습니다)';
-            message.style.cssText = 'font-size: 14px; margin-bottom: 30px; color: #888;';
+        const style = document.createElement('style');
+        style.id = 'mock-ad-spinner-style';
+        style.innerHTML = `
+            @keyframes spin {
+                0% { transform: rotate(0deg); }
+                100% { transform: rotate(360deg); }
+            }
+        `;
+        if (!document.getElementById('mock-ad-spinner-style')) {
+            document.head.appendChild(style);
+        }
 
-            const btnContainer = document.createElement('div');
-            btnContainer.style.cssText = 'display: flex; gap: 10px;';
+        const text = document.createElement('div');
+        text.textContent = '광고 로딩 중...'; // label은 생략하거나 간단히 표현
+        text.style.cssText = 'font-size: 16px; color: #fff;';
 
-            const btnSuccess = document.createElement('button');
-            btnSuccess.id = 'mock-ad-success-btn';
-            btnSuccess.textContent = '✅ 보상 받기';
-            btnSuccess.style.cssText =
-                'padding: 15px 30px; font-size: 16px; cursor: pointer; background: #4CAF50; color: white; border: none; border-radius: 5px;';
-            btnSuccess.onclick = () => {
-                document.body.removeChild(overlay);
-                resolve(true);
-            };
+        overlay.appendChild(spinner);
+        overlay.appendChild(text);
+        document.body.appendChild(overlay);
 
-            const btnCancel = document.createElement('button');
-            btnCancel.id = 'mock-ad-close-btn';
-            btnCancel.textContent = '❌ 닫기';
-            btnCancel.style.cssText =
-                'padding: 15px 30px; font-size: 16px; cursor: pointer; background: #f44336; color: white; border: none; border-radius: 5px;';
-            btnCancel.onclick = () => {
-                document.body.removeChild(overlay);
-                resolve(false);
-            };
+        await delay(500);
 
-            btnContainer.appendChild(btnSuccess);
-            btnContainer.appendChild(btnCancel);
-
-            overlay.appendChild(title);
-            overlay.appendChild(message);
-            overlay.appendChild(btnContainer);
-
-            document.body.appendChild(overlay);
-        });
+        if (document.body.contains(overlay)) {
+            document.body.removeChild(overlay);
+        }
+        const styleEl = document.getElementById('mock-ad-spinner-style');
+        if (styleEl && document.head.contains(styleEl)) {
+            document.head.removeChild(styleEl);
+        }
+        return true;
     }
 
     _log(msg) {
@@ -140,7 +143,8 @@ export class BaseAdsProvider {
      * 광고 프리로드 (서브클래스 구현 필요)
      */
     async preloadAd(type, adUnitType) {
-        // abstract method
+        // 500ms 안전 지연 (SDK 안정성)
+        await delay(500);
         return Promise.resolve(false);
     }
 }

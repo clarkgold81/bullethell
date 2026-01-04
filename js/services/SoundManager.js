@@ -30,13 +30,36 @@ export class SoundManager {
 
         // Master Volume Gain Nodes
         this.bgmGainNode = this.context.createGain();
-        this.bgmGainNode.connect(this.context.destination);
+        // this.bgmGainNode.connect(this.context.destination); // 기존 직결 제거
         this.bgmGainNode.gain.value = 0.1; // Default BGM volume
         this.bgmVolume = 0.1; // Store default volume
 
         this.sfxGainNode = this.context.createGain();
-        this.sfxGainNode.connect(this.context.destination);
+        // this.sfxGainNode.connect(this.context.destination); // 기존 직결 제거
         this.sfxGainNode.gain.value = 0.3; // Default SFX volume
+
+        // --- Sound Polishing (날카로운 소리 제거) ---
+
+        // 1. High-shelf Filter: 고음역대(4kHz이상)를 부드럽게 깎음
+        this.masterFilter = this.context.createBiquadFilter();
+        this.masterFilter.type = 'highshelf';
+        this.masterFilter.frequency.value = 4000; // 4000Hz 이상 대역
+        this.masterFilter.gain.value = -12; // -12dB 감소 (소리를 둥글게 만듦)
+
+        // 2. Dynamics Compressor: 갑작스런 큰 소리(피크)를 눌러줌
+        this.masterCompressor = this.context.createDynamicsCompressor();
+        this.masterCompressor.threshold.value = -24;
+        this.masterCompressor.knee.value = 30;
+        this.masterCompressor.ratio.value = 12;
+        this.masterCompressor.attack.value = 0.003;
+        this.masterCompressor.release.value = 0.25;
+
+        // 연결 순서: Source -> Gain -> Filter -> Compressor -> Destination
+        this.bgmGainNode.connect(this.masterFilter);
+        this.sfxGainNode.connect(this.masterFilter);
+
+        this.masterFilter.connect(this.masterCompressor);
+        this.masterCompressor.connect(this.context.destination);
 
         this.activeSFXSources = [];
     }

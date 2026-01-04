@@ -1,5 +1,6 @@
 import BaseComponent from '../BaseComponent.js';
 import { soundManager } from '../../services/SoundManager.js';
+import { delay } from '../../utils/AsyncUtils.js';
 
 export default class SystemPopup extends BaseComponent {
     constructor(popupManager) {
@@ -24,7 +25,7 @@ export default class SystemPopup extends BaseComponent {
 
     bindEvents() {
         if (this.btnConfirm) {
-            this.btnConfirm.addEventListener('click', () => {
+            this.addListener(this.btnConfirm, 'click', () => {
                 if (soundManager) soundManager.playSFX('click');
                 const inputValue = this.inputEl ? this.inputEl.value : null;
 
@@ -45,7 +46,7 @@ export default class SystemPopup extends BaseComponent {
         }
 
         if (this.btnCancel) {
-            this.btnCancel.addEventListener('click', () => {
+            this.addListener(this.btnCancel, 'click', () => {
                 if (soundManager) soundManager.playSFX('click');
                 if (this.onCancel) this.onCancel();
                 this.hide();
@@ -97,12 +98,12 @@ export default class SystemPopup extends BaseComponent {
                             this.inputEl.removeAttribute('maxlength');
                         }
 
-                        setTimeout(() => {
+                        delay(100).then(() => {
                             if (this.inputEl) {
                                 this.inputEl.focus();
                                 this.inputEl.select();
                             }
-                        }, 100);
+                        });
                     }
                 }
                 if (this.btnCancel) this.btnCancel.style.display = 'inline-block';

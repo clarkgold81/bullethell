@@ -1,6 +1,7 @@
 import ObjectPool from '../../utils/ObjectPool.js';
 import Particle from '../../entities/Particle.js';
 import CONFIG from '../../config/Config.js';
+import { delay } from '../../utils/AsyncUtils.js';
 
 /**
  * 이펙트 관리 클래스
@@ -227,7 +228,7 @@ export default class EffectManager {
         this.particles.push(p);
     }
 
-    shakeScreen(elementId = 'game-content') {
+    async shakeScreen(elementId = 'game-content') {
         const container = document.getElementById(elementId);
         if (!container) return;
 
@@ -235,14 +236,11 @@ export default class EffectManager {
         const step = CONFIG.effects.shake.stepDuration;
 
         container.style.transform = `translate(${intensity}px, ${intensity}px)`;
-        setTimeout(
-            () => (container.style.transform = `translate(-${intensity}px, -${intensity}px)`),
-            step
-        );
-        setTimeout(
-            () => (container.style.transform = `translate(${intensity}px, -${intensity}px)`),
-            step * 2
-        );
-        setTimeout(() => (container.style.transform = 'translate(0, 0)'), step * 3);
+        await delay(step);
+        container.style.transform = `translate(-${intensity}px, -${intensity}px)`;
+        await delay(step);
+        container.style.transform = `translate(${intensity}px, -${intensity}px)`;
+        await delay(step);
+        container.style.transform = 'translate(0, 0)';
     }
 }

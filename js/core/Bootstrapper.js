@@ -1,6 +1,8 @@
 import CONFIG from '../config/Config.js';
 import { platformManager } from '../services/PlatformManager.js';
 import authManager from '../services/AuthManager.js';
+import { delay } from '../utils/AsyncUtils.js';
+import TestManager from '../utils/dev/TestManager.js';
 
 // 배포 식별자(_deploymentId) 또는 앱 버전(CONFIG.version) 변경 시 이전 서비스워커/캐시 제거 후 새로고침
 (async () => {
@@ -60,7 +62,8 @@ class Bootstrapper {
         const loginTask = authManager
             .login()
             .catch((e) => console.warn('[Bootstrapper] 인증 실패:', e));
-        const minLoadTime = new Promise((resolve) => setTimeout(resolve, CONFIG.isDev ? 0 : 2500));
+
+        const minLoadTime = delay(CONFIG.isDev ? 0 : 2500);
 
         await Promise.all([
             gameInstance.soundManager.loadSounds(),
@@ -75,11 +78,11 @@ class Bootstrapper {
     /** 개발 도구 초기화 */
     initDevTools(gameInstance) {
         if (CONFIG.isDev) {
-            import('../utils/dev/TestManager.js')
-                .then((module) => {
-                    new module.default(gameInstance);
-                })
-                .catch((err) => console.error('[Bootstrapper] TestManager 로드 실패:', err));
+            try {
+                new TestManager(gameInstance);
+            } catch (err) {
+                console.error('[Bootstrapper] TestManager 초기화 실패:', err);
+            }
         }
     }
 }

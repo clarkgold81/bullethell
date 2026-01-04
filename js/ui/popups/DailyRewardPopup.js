@@ -7,6 +7,7 @@ import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js'
 import authManager from '../../services/AuthManager.js';
 import { localization } from '../../config/Localization.js';
 import AnalyticsManager from '../../services/AnalyticsManager.js';
+import { delay } from '../../utils/AsyncUtils.js';
 
 /**
  * 일일 보상 팝업 클래스
@@ -47,24 +48,24 @@ export default class DailyRewardPopup extends BaseComponent {
 
     bindEvents() {
         if (this.btnClaim) {
-            this.btnClaim.onclick = async () => {
+            this.addListener(this.btnClaim, 'click', async () => {
                 if (soundManager) soundManager.playSFX('click');
                 await this.claimReward();
-            };
+            });
         }
 
         if (this.btnLater) {
-            this.btnLater.onclick = () => {
+            this.addListener(this.btnLater, 'click', () => {
                 if (soundManager) soundManager.playSFX('click');
                 this.hide();
-            };
+            });
         }
 
         if (this.btnConfirm) {
-            this.btnConfirm.onclick = () => {
+            this.addListener(this.btnConfirm, 'click', () => {
                 if (soundManager) soundManager.playSFX('click');
                 this.hide();
-            };
+            });
         }
     }
 
@@ -73,17 +74,28 @@ export default class DailyRewardPopup extends BaseComponent {
 
         if (userId) {
             console.log('[DailyReward] Supabase 데이터 요청 중... (userId: ' + userId + ')');
-            const remote = await supabaseManager.getDailyRewardData(userId);
-            if (remote) {
-                const data = {
-                    lastClaimTime: remote.lastClaimTime,
-                    currentDay: remote.currentDay
-                };
-                console.log('[DailyReward] Supabase 데이터 수신 성공:', data);
-                this.cachedData = data;
-                return data;
-            } else {
-                console.warn('[DailyReward] Supabase에 유저 데이터가 없거나 보상 기록이 없습니다.');
+            if (this.popupManager && this.popupManager.uiManager) {
+                this.popupManager.uiManager.setInteractionLocked(true);
+            }
+            try {
+                const remote = await supabaseManager.getDailyRewardData(userId);
+                if (remote) {
+                    const data = {
+                        lastClaimTime: remote.lastClaimTime,
+                        currentDay: remote.currentDay
+                    };
+                    console.log('[DailyReward] Supabase 데이터 수신 성공:', data);
+                    this.cachedData = data;
+                    return data;
+                } else {
+                    console.warn(
+                        '[DailyReward] Supabase에 유저 데이터가 없거나 보상 기록이 없습니다.'
+                    );
+                }
+            } finally {
+                if (this.popupManager && this.popupManager.uiManager) {
+                    this.popupManager.uiManager.setInteractionLocked(false);
+                }
             }
         } else {
             console.warn('[DailyReward] 로그인된 유저가 없어 서버 동기화를 건너뜁니다.');
@@ -184,59 +196,65 @@ export default class DailyRewardPopup extends BaseComponent {
         if (this.btnClaim) this.btnClaim.classList.add('disabled');
         if (this.btnLater) this.btnLater.style.display = 'none';
 
-        const currentDay = this.calculateDayUI();
-        const success = await adsManager.showRewardedAd('daily');
-
-        if (success) {
-            const userId = authManager.getUserId();
-            let result;
-
-            if (userId && !this.isTestBypass) {
-                result = await this.shieldManager.claimDailyReward();
-            } else {
-                result = await this.shieldManager.claimDailyReward(true);
-            }
-
-            if (!result.success) {
-                this.isClaiming = false;
-                if (this.btnClaim) this.btnClaim.classList.remove('disabled');
-
-                // 실패 시 팝업 닫고 경고창 호출
-                this.hide();
-
-                if (this.popupManager && this.popupManager.uiManager) {
-                    const errorMsg = result.isAlreadyClaimed
-                        ? localization.get('daily_already_claimed')
-                        : localization.get('reward_claim_fail_desc') ||
-                          '보상 수령에 실패했습니다. 다시 시도해 주세요.';
-
-                    this.popupManager.uiManager.showModal(
-                        localization.get('modal_error_title'),
-                        errorMsg,
-                        null
-                    );
-                }
-                return;
-            }
-
-            AnalyticsManager.logDailyRewardClaim(currentDay);
-
-            this.cachedData = {
-                lastClaimTime: new Date(),
-                currentDay: currentDay
-            };
-
-            if (soundManager) {
-                soundManager.playSFX(currentDay === 7 ? 'complete' : 'click');
-            }
-
-            this.rewardEarnedThisSession = true;
-            this.render();
-            if (this.onClaimComplete) this.onClaimComplete(true);
+        if (this.popupManager && this.popupManager.uiManager) {
+            this.popupManager.uiManager.setInteractionLocked(true);
         }
 
-        this.isClaiming = false;
-        if (this.btnClaim) this.btnClaim.classList.remove('disabled');
+        try {
+            const currentDay = this.calculateDayUI();
+            const success = await adsManager.showRewardedAd('daily');
+
+            if (success) {
+                const userId = authManager.getUserId();
+                let result;
+
+                if (userId && !this.isTestBypass) {
+                    result = await this.shieldManager.claimDailyReward();
+                } else {
+                    result = await this.shieldManager.claimDailyReward(true);
+                }
+
+                if (!result.success) {
+                    // 실패 시 팝업 닫고 경고창 호출
+                    this.hide();
+
+                    if (this.popupManager && this.popupManager.uiManager) {
+                        const errorMsg = result.isAlreadyClaimed
+                            ? localization.get('daily_already_claimed')
+                            : localization.get('reward_claim_fail_desc') ||
+                              '보상 수령에 실패했습니다. 다시 시도해 주세요.';
+
+                        this.popupManager.uiManager.showModal(
+                            localization.get('modal_error_title'),
+                            errorMsg,
+                            null
+                        );
+                    }
+                    return;
+                }
+
+                AnalyticsManager.logDailyRewardClaim(currentDay);
+
+                this.cachedData = {
+                    lastClaimTime: new Date(),
+                    currentDay: currentDay
+                };
+
+                if (soundManager) {
+                    soundManager.playSFX(currentDay === 7 ? 'complete' : 'click');
+                }
+
+                this.rewardEarnedThisSession = true;
+                this.render();
+                if (this.onClaimComplete) this.onClaimComplete(true);
+            }
+        } finally {
+            this.isClaiming = false;
+            if (this.btnClaim) this.btnClaim.classList.remove('disabled');
+            if (this.popupManager && this.popupManager.uiManager) {
+                this.popupManager.uiManager.setInteractionLocked(false);
+            }
+        }
     }
 
     async show(force = false, skipSync = false) {
@@ -270,13 +288,13 @@ export default class DailyRewardPopup extends BaseComponent {
         if (this.popupManager && this.element) {
             this.popupManager.hidePopup(this.element, () => {
                 if (this.rewardEarnedThisSession && !this.hadShieldsAtOpen) {
-                    setTimeout(() => {
+                    delay(200).then(() => {
                         if (this.shieldManager && !this.shieldManager.isSelected) {
                             this.shieldManager.autoSelectIfAvailable();
                             if (soundManager) soundManager.playSFX('revive', 1.0, 1.0, 1.3);
                         }
                         if (this.onHide) this.onHide();
-                    }, 200);
+                    });
                 } else {
                     if (this.onHide) this.onHide();
                 }
@@ -284,31 +302,4 @@ export default class DailyRewardPopup extends BaseComponent {
             });
         }
     }
-}
-
-if (import.meta.env.DEV || import.meta.env.VITE_DEBUG === 'true') {
-    DailyRewardPopup.prototype.testSetDate = async function (daysAgo, currentDay) {
-        const date = new Date();
-        date.setDate(date.getDate() - daysAgo);
-
-        if (!this.cachedData) this.cachedData = { lastClaimTime: null, currentDay: 1 };
-
-        this.cachedData.lastClaimTime = date;
-        if (currentDay !== undefined) {
-            this.cachedData.currentDay = currentDay;
-        }
-
-        this.isTestBypass = true;
-        await this.show(true, true);
-    };
-
-    /** @type {any} */ (window).testDaily = async (daysAgo = 1, currentDay, lang) => {
-        const popup = /** @type {any} */ (window).game?.uiManager?.popupManager?.dailyRewardPopup;
-        if (lang) {
-            localization.setLanguage(lang);
-        }
-        if (popup && popup.testSetDate) {
-            await popup.testSetDate(daysAgo, currentDay);
-        }
-    };
 }

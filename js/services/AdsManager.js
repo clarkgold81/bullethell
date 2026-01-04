@@ -3,6 +3,7 @@ import { TossAdsProvider } from './ads/TossAdsProvider.js';
 import { GoogleAdMobProvider } from './ads/GoogleAdMobProvider.js';
 import AnalyticsManager from './AnalyticsManager.js';
 import { localization } from '../config/Localization.js';
+import { delay } from '../utils/AsyncUtils.js';
 
 /**
  * 광고 관리 파사드 클래스
@@ -118,12 +119,12 @@ export class AdsManager {
 
         document.body.appendChild(toast);
 
-        setTimeout(() => {
+        delay(3000).then(() => {
             toast.style.animation = 'toast-fade-out 0.3s forwards';
-            setTimeout(() => {
+            delay(300).then(() => {
                 if (toast.parentNode) toast.parentNode.removeChild(toast);
-            }, 300);
-        }, 3000);
+            });
+        });
     }
 
     /**
@@ -255,13 +256,13 @@ class MockAdsProvider {
     }
 
     async showRewardedAd() {
-        await new Promise((resolve) => setTimeout(resolve, 1000));
+        await delay(1000);
         console.log('[MockAds] Rewarded ad simulated - auto success');
         return true;
     }
 
     async showInterstitialAd() {
-        await new Promise((resolve) => setTimeout(resolve, 1000));
+        await delay(1000);
         console.log('[MockAds] Interstitial ad simulated - auto success');
         return true;
     }

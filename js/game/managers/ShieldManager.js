@@ -9,6 +9,7 @@ import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js'
 import AnalyticsManager from '../../services/AnalyticsManager.js';
 import { eventBus } from '../../core/EventEmitter.js';
 import { EVENTS } from '../../config/Events.js';
+import { delay } from '../../utils/AsyncUtils.js';
 
 export default class ShieldManager {
     constructor(game) {
@@ -124,40 +125,39 @@ export default class ShieldManager {
      * 실제 광고를 노출하고 시청 시 실드 보상을 처리합니다.
      */
     async handleAdReward() {
-        this.game.soundManager.playSFX('click');
-        const earned = await this.game.adsManager.showRewardedAd('shield'); // 실드 획듍용 광고
-        if (earned) {
-            // 광고 시청 전 실드 상태 저장
-            const hadShieldsBefore = this.count > 0;
-            const wasSelectedBefore = this.isSelected;
+        if (this.game.uiManager) {
+            this.game.uiManager.setInteractionLocked(true);
+        }
 
-            // 1. 서버에 실드 획득 요청
-            const userId = authManager.getUserId();
-            if (userId) {
-                const res = await supabaseManager.grantShield(userId);
-                if (res.success && res.shieldCount !== undefined) {
-                    this.syncFromCount(res.shieldCount);
+        try {
+            this.game.soundManager.playSFX('click');
+            const earned = await this.game.adsManager.showRewardedAd('shield'); // 실드 획득용 광고
+            if (earned) {
+                // 광고 시청 전 실드 상태 저장
+                const hadShieldsBefore = this.count > 0;
+
+                // 1. 서버에 실드 획득 요청
+                const userId = authManager.getUserId();
+                if (userId) {
+                    const res = await supabaseManager.grantShield(userId);
+                    if (res.success && res.shieldCount !== undefined) {
+                        this.syncFromCount(res.shieldCount);
+                    } else {
+                        // 실패 시 로컬에서라도 추가 (네트워크 오류 대비)
+                        this.count++;
+                        this.saveToLocalOnly();
+                        this.updateUI();
+                    }
                 } else {
-                    // 실패 시 로컬에서라도 추가 (네트워크 오류 대비)
                     this.count++;
                     this.saveToLocalOnly();
                     this.updateUI();
                 }
-            } else {
-                this.count++;
-                this.saveToLocalOnly();
-                this.updateUI();
-            }
 
-            // [Log] 중복 제거: 서버 grantShield에서 기록됨
+                // 200ms 동안 추가 처리 (사운드 연출 등) 시 대기
+                await delay(200);
 
-            // 200ms 동안 인터랙션 잠금
-            if (this.game.uiManager) {
-                this.game.uiManager.setInteractionLocked(true);
-            }
-
-            // 200ms 후 실드 자동 활성화 (0개에서 1개가 된 경우에만)
-            setTimeout(() => {
+                // 실드 자동 활성화 (0개에서 1개가 된 경우에만)
                 if (!hadShieldsBefore && this.count > 0) {
                     // 실드가 활성화되어 있지 않은 경우에만 자동 활성화
                     if (!this.isSelected) {
@@ -168,12 +168,12 @@ export default class ShieldManager {
                         this.game.soundManager.playSFX('revive', 1.0, 1.0, 1.3);
                     }
                 }
-
-                // 200ms 후 인터랙션 잠금 해제
-                if (this.game.uiManager) {
-                    this.game.uiManager.setInteractionLocked(false);
-                }
-            }, 200);
+            }
+        } finally {
+            // 인터랙션 잠금 해제
+            if (this.game.uiManager) {
+                this.game.uiManager.setInteractionLocked(false);
+            }
         }
     }
 

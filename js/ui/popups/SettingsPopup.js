@@ -95,14 +95,14 @@ export default class SettingsPopup extends BaseComponent {
         this.btnCopyUid = this.qs('#btn-copy-uid');
 
         if (this.btnEditName) {
-            this.btnEditName.addEventListener('click', () => {
+            this.addListener(this.btnEditName, 'click', () => {
                 if (soundManager) soundManager.playSFX('click');
                 this.openNameChangeDialog();
             });
         }
 
         if (this.btnCopyUid) {
-            this.btnCopyUid.addEventListener('click', () => {
+            this.addListener(this.btnCopyUid, 'click', () => {
                 if (soundManager) soundManager.playSFX('click');
                 const userId = this.authManager.getUserId();
                 if (userId) {
@@ -201,10 +201,10 @@ export default class SettingsPopup extends BaseComponent {
         const btnEn = this.qs('#btn-lang-en');
 
         if (btnKo) {
-            btnKo.onclick = () => this.setLanguage('ko');
+            this.addListener(btnKo, 'click', () => this.setLanguage('ko'));
         }
         if (btnEn) {
-            btnEn.onclick = () => this.setLanguage('en');
+            this.addListener(btnEn, 'click', () => this.setLanguage('en'));
         }
     }
 
@@ -264,29 +264,29 @@ export default class SettingsPopup extends BaseComponent {
     bindEvents() {
         const btnSettings = document.getElementById('btn-settings');
         if (btnSettings) {
-            btnSettings.onclick = () => {
+            this.addListener(btnSettings, 'click', () => {
                 if (soundManager) soundManager.playSFX('click');
                 this.show();
-            };
+            });
         }
 
         if (this.btnClose) {
-            this.btnClose.onclick = () => {
+            this.addListener(this.btnClose, 'click', () => {
                 if (soundManager) soundManager.playSFX('click');
                 this.hide();
-            };
+            });
         }
 
         if (this.btnToggleSound) {
-            this.btnToggleSound.onclick = () => {
+            this.addListener(this.btnToggleSound, 'click', () => {
                 if (this.callbacks && this.callbacks.onSoundToggle) {
                     this.callbacks.onSoundToggle();
                 }
-            };
+            });
         }
 
         if (this.btnTerms) {
-            this.btnTerms.onclick = () => {
+            this.addListener(this.btnTerms, 'click', () => {
                 if (this.callbacks && this.callbacks.getLink && this.popupManager) {
                     const url = this.callbacks.getLink('terms');
                     if (url) {
@@ -294,11 +294,11 @@ export default class SettingsPopup extends BaseComponent {
                         this.popupManager.webViewPopup.show(url, title);
                     }
                 }
-            };
+            });
         }
 
         if (this.btnPrivacy) {
-            this.btnPrivacy.onclick = () => {
+            this.addListener(this.btnPrivacy, 'click', () => {
                 if (this.callbacks && this.callbacks.getLink && this.popupManager) {
                     const url = this.callbacks.getLink('privacy');
                     if (url) {
@@ -308,16 +308,16 @@ export default class SettingsPopup extends BaseComponent {
                         this.popupManager.webViewPopup.show(url, title);
                     }
                 }
-            };
+            });
         }
 
         if (this.btnDeleteAccount) {
-            this.btnDeleteAccount.onclick = () => {
+            this.addListener(this.btnDeleteAccount, 'click', () => {
                 if (soundManager) soundManager.playSFX('click');
                 if (this.callbacks && this.callbacks.onDeleteAccount) {
                     this.callbacks.onDeleteAccount();
                 }
-            };
+            });
         }
     }
 

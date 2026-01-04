@@ -1,6 +1,7 @@
 import { BaseAdsProvider } from './BaseAdsProvider.js';
 import { soundManager } from '../SoundManager.js';
 import CONFIG from '../../config/Config.js';
+import { delay } from '../../utils/AsyncUtils.js';
 
 /**
  * Google AdMob 플랫폼 광고 제공자
@@ -105,12 +106,12 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
             toast.style.opacity = '1';
         });
 
-        setTimeout(() => {
+        delay(3000).then(() => {
             toast.style.opacity = '0';
-            setTimeout(() => {
+            delay(300).then(() => {
                 if (toast.parentNode) toast.parentNode.removeChild(toast);
-            }, 300);
-        }, 3000);
+            });
+        });
     }
 
     /**
@@ -168,7 +169,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
             this._lastRequestTimes.set(adKey, now);
 
             // 타임아웃 설정
-            const timeoutId = setTimeout(() => {
+            delay(this.PRELOAD_TIMEOUT_MS).then(() => {
                 if (!isResolved) {
                     this._error(`Preload TIMEOUT for ${type} (${adUnitType})`);
                     this._handlers.delete(type); // 핸들러 제거
@@ -176,7 +177,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
                     resolve(false);
                     isResolved = true;
                 }
-            }, this.PRELOAD_TIMEOUT_MS);
+            });
 
             // 핸들러 등록
             this._handlers.set(type, (event) => {
@@ -193,15 +194,8 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
             });
 
             const cleanup = (result) => {
-                clearTimeout(timeoutId);
                 isResolved = true;
                 this._isLoading.set(adKey, false);
-                // 성공했든 실패했든 핸들러는 유지할 필요 없음 (다음 요청 때 새로 등록)
-                // 하지만 showAd 때도 이벤트를 받을 수 있어야 하므로,
-                // LOADED 이후 SHOWED는 _globalEventHandler에서 처리됨.
-                // 여기서는 LOADED/FAILED만 관심 있음.
-                // 다만 type별로 핸들러를 맵핑했으므로, 덮어쓰기 방식으로 동작함.
-                // 완료 후 삭제해도 무방 (showAd는 preloadAd를 호출하지 않고 직접 show 호출 후 globalHandler 대기)
                 this._handlers.delete(type);
                 resolve(result);
             };
@@ -219,7 +213,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
         const start = Date.now();
         this._log(`Waiting for Native Bridge [${BRIDGE_NAME}]... (max ${timeout}ms)`);
         while (!window[BRIDGE_NAME] && Date.now() - start < timeout) {
-            await new Promise((resolve) => setTimeout(resolve, 100));
+            await delay(100);
         }
 
         if (window[BRIDGE_NAME]) {
@@ -292,9 +286,9 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
 
         // 다음 광고 프리로드 (지연 실행)
         // Webview/MediaCodec 리소스 해제를 위해 약간의 지연 시간을 둠
-        setTimeout(() => {
+        delay(this.PRELOAD_DELAY_MS).then(() => {
             this.preloadAd('rewarded', adUnitType);
-        }, this.PRELOAD_DELAY_MS);
+        });
 
         return result;
     }
@@ -355,9 +349,9 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
 
         // 다음 광고 프리로드 (지연 실행)
         // 리소스 충돌 방지
-        setTimeout(() => {
+        delay(this.PRELOAD_DELAY_MS).then(() => {
             this.preloadAd('interstitial');
-        }, this.PRELOAD_DELAY_MS);
+        });
 
         return result;
     }

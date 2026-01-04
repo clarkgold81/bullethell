@@ -3,6 +3,7 @@ import { soundManager } from '../../services/SoundManager.js';
 import { localization } from '../../config/Localization.js';
 import { hapticManager } from '../../services/HapticManager.js';
 import authManager from '../../services/AuthManager.js';
+import { delay } from '../../utils/AsyncUtils.js';
 
 /**
  * 순위 보상 팝업 클래스
@@ -30,13 +31,13 @@ export default class RankRewardPopup extends BaseComponent {
 
     bindEvents() {
         if (this.btnConfirm) {
-            this.btnConfirm.onclick = async () => {
+            this.addListener(this.btnConfirm, 'click', async () => {
                 if (soundManager) soundManager.playSFX('click');
                 this.btnConfirm.classList.add('disabled');
                 await this.claimReward();
                 this.btnConfirm.classList.remove('disabled');
                 this.hide();
-            };
+            });
         }
     }
 
@@ -91,7 +92,7 @@ export default class RankRewardPopup extends BaseComponent {
 
                 const impactTiming = (i * landingInterval + initialDelay + 0.35) * 1000;
 
-                setTimeout(() => {
+                delay(impactTiming).then(() => {
                     img.style.opacity = '1';
                     img.style.animation = '';
                     img.classList.add('landed');
@@ -100,18 +101,18 @@ export default class RankRewardPopup extends BaseComponent {
 
                     if (soundManager) soundManager.playSFX('shield_shatter');
                     if (hapticManager) hapticManager.medium();
-                }, impactTiming);
+                });
 
                 wrapper.appendChild(img);
                 this.iconsContainer.appendChild(wrapper);
             }
 
             const finalBoomTiming = (rewardCount * landingInterval + initialDelay + 0.6) * 1000;
-            setTimeout(() => {
+            delay(finalBoomTiming).then(() => {
                 this.spawnConfetti(rank, this.visualContainer, true);
                 if (soundManager) soundManager.playSFX('score_count');
                 if (hapticManager) hapticManager.heavy();
-            }, finalBoomTiming);
+            });
         }
     }
 
@@ -164,14 +165,14 @@ export default class RankRewardPopup extends BaseComponent {
             const size = (isFinale ? 12 : 9) + Math.random() * 12;
             const rotation = (Math.random() - 0.5) * 1800;
             const duration = (isFinale ? 3.5 : 2.8) + Math.random() * 1.5;
-            const delay = Math.random() * (isFinale ? 0.4 : 0.15);
+            const delayTime = Math.random() * (isFinale ? 0.4 : 0.15);
 
             particle.style.width = `${size}px`;
             particle.style.height = `${size * 0.6}px`;
 
             container.appendChild(particle);
 
-            const startTime = performance.now() + delay * 1000;
+            const startTime = performance.now() + delayTime * 1000;
             const durationMs = duration * 1000;
 
             const fallDistance = 1200;
@@ -208,11 +209,11 @@ export default class RankRewardPopup extends BaseComponent {
             requestAnimationFrame(update);
         }
 
-        setTimeout(() => {
+        delay(6000).then(() => {
             if (container.parentNode) {
                 container.parentNode.removeChild(container);
             }
-        }, 6000);
+        });
     }
 
     show(rank, rewardCount) {
@@ -240,29 +241,39 @@ export default class RankRewardPopup extends BaseComponent {
                 game.shieldManager.addShields(this.testRewardCount);
             }
             if (soundManager) soundManager.playSFX('score_count');
-            setTimeout(() => {
+            delay(500).then(() => {
                 this.hide();
-            }, 500);
+            });
             return;
         }
 
         const userId = authManager.getUserId();
         if (!userId) return;
 
-        const game = this.popupManager.game;
-        let result;
-
-        if (game && game.shieldManager) {
-            result = await game.shieldManager.claimRankReward();
+        if (this.popupManager && this.popupManager.uiManager) {
+            this.popupManager.uiManager.setInteractionLocked(true);
         }
 
-        if (result && result.rewardCount > 0) {
-            if (soundManager) soundManager.playSFX('score_count');
-            setTimeout(() => {
+        try {
+            const game = this.popupManager.game;
+            let result;
+
+            if (game && game.shieldManager) {
+                result = await game.shieldManager.claimRankReward();
+            }
+
+            if (result && result.rewardCount > 0) {
+                if (soundManager) soundManager.playSFX('score_count');
+                delay(500).then(() => {
+                    this.hide();
+                });
+            } else {
                 this.hide();
-            }, 500);
-        } else {
-            this.hide();
+            }
+        } finally {
+            if (this.popupManager && this.popupManager.uiManager) {
+                this.popupManager.uiManager.setInteractionLocked(false);
+            }
         }
     }
 
@@ -271,40 +282,4 @@ export default class RankRewardPopup extends BaseComponent {
         const v = n % 100;
         return s[(v - 20) % 10] || s[v] || s[0];
     }
-}
-
-if (import.meta.env.DEV || import.meta.env.VITE_DEBUG === 'true') {
-    /** @type {any} */ (window).testRank = async (rank = 1, count = 3, lang) => {
-        const game = /** @type {any} */ (window).game;
-        if (!game) return;
-
-        let popup = game.uiManager?.popupManager?.rankRewardPopup;
-
-        if (!popup && game.uiManager?.popupManager) {
-            const { default: RankRewardPopupClass } = await import('./RankRewardPopup.js');
-            game.uiManager.popupManager.rankRewardPopup = new RankRewardPopupClass(
-                game.uiManager.popupManager
-            );
-            popup = game.uiManager.popupManager.rankRewardPopup;
-        }
-
-        if (popup) {
-            if (lang && game.localization) {
-                game.localization.lang = lang;
-                game.localization.apply();
-                game.updateModalLocalization();
-            }
-
-            popup.isTestMode = true;
-            popup.testRankValue = rank;
-            popup.testRewardCount = count;
-
-            popup.onHide = () => {
-                game.uiManager.setInteractionLocked(false);
-                popup.isTestMode = false;
-            };
-
-            popup.show(rank, count);
-        }
-    };
 }

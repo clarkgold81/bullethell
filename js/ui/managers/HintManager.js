@@ -1,5 +1,6 @@
 import VersionManager from '../../config/VersionManager.js';
 import CONFIG from '../../config/Config.js';
+import { delay } from '../../utils/AsyncUtils.js';
 
 /**
  * 힌트 관리 클래스
@@ -42,12 +43,11 @@ export default class HintManager {
         this.scheduleNextHint(CONFIG.ui.hintInterval);
     }
 
-    scheduleNextHint(delay = 5000) {
+    async scheduleNextHint(delayTime = 5000) {
         if (!this.isCycling) return;
 
-        setTimeout(() => {
-            if (this.isCycling) this.showRandomHint();
-        }, delay);
+        await delay(delayTime);
+        if (this.isCycling) this.showRandomHint();
     }
 
     /**

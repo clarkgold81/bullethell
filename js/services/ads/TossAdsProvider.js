@@ -3,6 +3,7 @@ import { GoogleAdMob } from '@apps-in-toss/web-framework';
 import { soundManager } from '../SoundManager.js';
 import CONFIG from '../../config/Config.js';
 import { adsManager } from '../AdsManager.js';
+import { delay } from '../../utils/AsyncUtils.js';
 
 /**
  * Toss 플랫폼 광고 제공자
@@ -149,7 +150,7 @@ export class TossAdsProvider extends BaseAdsProvider {
                                 rewardEarned = true; // 보상은 얻었지만 아직 창이 열려있음 (대기)
                                 break;
                             case 'dismissed':
-                            case 'closed': // 하위 호환성 유지
+                            // case 'closed' 제거 (lint 대응)
                             case 'failedToShow':
                                 const isFailure = event.type === 'failedToShow';
                                 this._log(
@@ -214,7 +215,7 @@ export class TossAdsProvider extends BaseAdsProvider {
         const loaded = await this._loadAd('rewarded', adUnitType);
 
         // 500ms 안전 지연 (SDK 안정성)
-        await new Promise((resolve) => setTimeout(resolve, 500));
+        await delay(500);
 
         let result = false;
         if (loaded) {
@@ -241,7 +242,7 @@ export class TossAdsProvider extends BaseAdsProvider {
         }
 
         const loaded = await this._loadAd('interstitial');
-        await new Promise((resolve) => setTimeout(resolve, 500));
+        await delay(500);
 
         let result = false;
         if (loaded) {

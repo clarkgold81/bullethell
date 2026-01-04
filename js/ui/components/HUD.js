@@ -17,7 +17,8 @@ export default class HUD extends BaseComponent {
     render(data) {
         if (!data || !this.element) return;
 
-        const newText = `${data.time.toFixed(2)}s`;
+        const safeTime = typeof data.time === 'number' ? Math.max(0, data.time) : 0;
+        const newText = `${safeTime.toFixed(2)}s`;
         if (newText !== this.lastTimeText) {
             this.element.innerText = newText;
             this.lastTimeText = newText;
