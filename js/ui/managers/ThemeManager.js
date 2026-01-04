@@ -93,7 +93,7 @@ export default class ThemeManager {
 
     /**
      * 랭크에 따른 테마 자동 전환 (예시)
-     * @param {number} rank 
+     * @param {number} rank
      */
     static updateThemeByRank(rank) {
         if (rank === 1) {

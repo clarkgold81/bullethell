@@ -30,7 +30,7 @@ export const TEXTS = {
             '총알 닦는 중...',
             '회피 각 계산 중...',
             '인공지능한테 지지 마세요...',
-            '우주선 연료 채우는 중...',
+            '우주선 연료 채우는 중...'
         ],
         shield_tooltip: '광고 시청 시 실드 획득!',
         btn_leaderboard:
@@ -155,7 +155,7 @@ export const TEXTS = {
         rank_cheer_message: '너 지금 전체 {rank}위야! 좀만 힘내봐!',
         rank_daily_cheer_message: '너 지금 오늘 {dailyRank}위야! 좀만 힘내봐!',
         rank_first_message: '네가 지금 세계 1위야! 대단해!',
-        rank_daily_first_message: '네가 오늘 1위야! 대단해!',
+        rank_daily_first_message: '네가 오늘 1위야! 대단해!'
     },
     en: {
         title: 'Flash Dodge Next',
@@ -184,7 +184,7 @@ export const TEXTS = {
             'Polishing bullets...',
             'Calculating dodge angles...',
             "Don't let the AI win...",
-            'Refueling the spaceship...',
+            'Refueling the spaceship...'
         ],
         shield_tooltip: 'Watch ad to get shield!',
         btn_leaderboard:
@@ -309,6 +309,6 @@ export const TEXTS = {
         rank_cheer_message: "You're World Rank #{rank}! Keep pushing!",
         rank_daily_cheer_message: "You're Today's Rank #{dailyRank}! Keep pushing!",
         rank_first_message: "You're #1 in the world! Amazing!",
-        rank_daily_first_message: "You're #1 today! Amazing!",
-    },
+        rank_daily_first_message: "You're #1 today! Amazing!"
+    }
 };

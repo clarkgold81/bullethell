@@ -68,16 +68,24 @@ export class GameUIController {
         if (this.game.state !== GameState.START) return;
 
         // 캐싱된 좌표가 없으면 계산 시도
-        if (this.game.cachedStartPlayerX === undefined || this.game.cachedStartPlayerY === undefined) {
+        if (
+            this.game.cachedStartPlayerX === undefined ||
+            this.game.cachedStartPlayerY === undefined
+        ) {
             const pos = this.recalcStartScreenPosition();
             if (!pos) return; // 계산 실패 시 다음 프레임 기약
         }
 
-        if (this.game.cachedStartPlayerX !== undefined && this.game.cachedStartPlayerY !== undefined) {
+        if (
+            this.game.cachedStartPlayerX !== undefined &&
+            this.game.cachedStartPlayerY !== undefined
+        ) {
             this.game.player.x = this.game.cachedStartPlayerX;
             // Y좌표는 부유 효과(Floating)를 위해 현재 시간 기반 오프셋 적용
             const time = performance.now() / 1000;
-            this.game.player.y = this.game.cachedStartPlayerY + Math.sin(time * 2) * GameConfig.Animation.FLOATING_AMPLITUDE;
+            this.game.player.y =
+                this.game.cachedStartPlayerY +
+                Math.sin(time * 2) * GameConfig.Animation.FLOATING_AMPLITUDE;
 
             this.game.player.targetX = this.game.player.x;
             this.game.player.targetY = this.game.player.y;

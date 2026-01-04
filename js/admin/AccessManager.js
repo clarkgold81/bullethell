@@ -73,8 +73,8 @@ export class AccessManager {
                     <br><small style="color:#444; font-size:0.7rem;">${log.user_id}</small>
                 </td>
                 <td><span class="env-badge ${userInfo.platform === 'TOSS' ? 'prod' : 'dev'}">${
-                userInfo.platform
-            }</span></td>
+                    userInfo.platform
+                }</span></td>
                 <td><div class="payload-box">${this.formatMetadata(log.metadata)}</div></td>
                 <td>
                     <button class="icon-btn" onclick="window.adminAction('deleteAccess', '${

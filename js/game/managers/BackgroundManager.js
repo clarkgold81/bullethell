@@ -57,7 +57,7 @@ export default class BackgroundManager {
         const alphaGroups = this.alphaGroups;
 
         // 기존 배열들 비우기 (새 배열 생성하지 않음)
-        alphaGroups.forEach(arr => arr.length = 0);
+        alphaGroups.forEach((arr) => (arr.length = 0));
 
         // 알파값별로 그룹화
         for (let i = 0; i < len; i++) {
@@ -74,7 +74,6 @@ export default class BackgroundManager {
 
         // 각 알파 그룹별로 배치 렌더링 (Map.entries() 사용)
         for (const [alpha, stars] of alphaGroups.entries()) {
-
             if (stars.length === 0) continue;
 
             // [메모리 최적화] fillStyle 문자열 캐싱

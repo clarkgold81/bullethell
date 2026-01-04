@@ -31,15 +31,33 @@ export default class BulletSpawner {
 
         const offset = GameConfig.Physics.BULLET_SPAWN_OFFSET;
         switch (side) {
-            case 0: x = Math.random() * CONFIG.canvasWidth; y = -offset; break;
-            case 1: x = CONFIG.canvasWidth + offset; y = Math.random() * CONFIG.canvasHeight; break;
-            case 2: x = Math.random() * CONFIG.canvasWidth; y = CONFIG.canvasHeight + offset; break;
-            case 3: x = -offset; y = Math.random() * CONFIG.canvasHeight; break;
-            default: x = 0; y = 0; break;
+            case 0:
+                x = Math.random() * CONFIG.canvasWidth;
+                y = -offset;
+                break;
+            case 1:
+                x = CONFIG.canvasWidth + offset;
+                y = Math.random() * CONFIG.canvasHeight;
+                break;
+            case 2:
+                x = Math.random() * CONFIG.canvasWidth;
+                y = CONFIG.canvasHeight + offset;
+                break;
+            case 3:
+                x = -offset;
+                y = Math.random() * CONFIG.canvasHeight;
+                break;
+            default:
+                x = 0;
+                y = 0;
+                break;
         }
 
         const speedMult = 1 + (difficulty - 1) * CONFIG.difficulty.speedIncreasePerLevel;
-        const speed = (Math.random() * GameConfig.Physics.BULLET_BASE_SPEED_RANGE + GameConfig.Physics.BULLET_BASE_SPEED_MIN) * speedMult;
+        const speed =
+            (Math.random() * GameConfig.Physics.BULLET_BASE_SPEED_RANGE +
+                GameConfig.Physics.BULLET_BASE_SPEED_MIN) *
+            speedMult;
         let dx, dy, color;
 
         if (Math.random() < CONFIG.difficulty.homingChance) {

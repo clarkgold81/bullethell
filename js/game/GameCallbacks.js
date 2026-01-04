@@ -98,7 +98,7 @@ export function createGameOverCallbacks(game) {
 
             // [수정] 플레이어를 리셋하고 Placeholder 위치로 즉시 동기화
             game.player.reset();
-            game.recalcStartScreenPosition(); 
+            game.recalcStartScreenPosition();
             game.updateStartScreenPlayerPosition();
 
             // 홈으로 돌아올 때 배너 다시 표시

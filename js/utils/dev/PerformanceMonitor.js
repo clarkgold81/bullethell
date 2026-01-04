@@ -4,7 +4,8 @@
  */
 
 export default class PerformanceMonitor {
-    constructor(width = 100, height = 105) { // 50 (FPS) + 5 (Gap) + 50 (Mem)
+    constructor(width = 100, height = 105) {
+        // 50 (FPS) + 5 (Gap) + 50 (Mem)
         this.width = width;
         this.height = height;
         this.scaleX = 4; // 4x dense history
@@ -127,7 +128,7 @@ export default class PerformanceMonitor {
             const normalized = Math.max(0, Math.min(1, (val - minVal) / range));
 
             // Draw relative to offsetY and height
-            const y = offsetY + height - (normalized * height);
+            const y = offsetY + height - normalized * height;
             const x = i * stepX;
 
             if (i === 0) ctx.moveTo(x, y);

@@ -32,7 +32,7 @@ export default class DailyRewardPopup extends BaseComponent {
             { day: 4, shields: 2 },
             { day: 5, shields: 1 },
             { day: 6, shields: 1 },
-            { day: 7, shields: 3 },
+            { day: 7, shields: 3 }
         ];
 
         this.hadShieldsAtOpen = false;
@@ -77,7 +77,7 @@ export default class DailyRewardPopup extends BaseComponent {
             if (remote) {
                 const data = {
                     lastClaimTime: remote.lastClaimTime,
-                    currentDay: remote.currentDay,
+                    currentDay: remote.currentDay
                 };
                 console.log('[DailyReward] Supabase 데이터 수신 성공:', data);
                 this.cachedData = data;
@@ -91,7 +91,7 @@ export default class DailyRewardPopup extends BaseComponent {
 
         this.cachedData = {
             lastClaimTime: null,
-            currentDay: 1,
+            currentDay: 1
         };
         return this.cachedData;
     }
@@ -223,7 +223,7 @@ export default class DailyRewardPopup extends BaseComponent {
 
             this.cachedData = {
                 lastClaimTime: new Date(),
-                currentDay: currentDay,
+                currentDay: currentDay
             };
 
             if (soundManager) {

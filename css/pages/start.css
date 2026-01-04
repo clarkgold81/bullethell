@@ -110,13 +110,11 @@ h1 {
     font-size: 80px;
     letter-spacing: -2px;
     white-space: nowrap;
-    line-height: 1.0;
+    line-height: 1;
     font-weight: 800;
     color: var(--color-primary);
     text-shadow: var(--shadow-neon-cyan);
 }
-
-
 
 .next-title {
     display: block;
@@ -139,7 +137,6 @@ h1 {
 }
 
 @keyframes floatIcon {
-
     0%,
     100% {
         transform: translateY(0);
@@ -206,19 +203,16 @@ h1 {
     transition: opacity 0.3s ease;
 }
 
-
-
 .privacy-link {
     font-size: 12px;
     color: var(--color-text-dim);
     text-decoration: none;
-    transition: color 0.2s ease, opacity 0.2s ease;
+    transition:
+        color 0.2s ease,
+        opacity 0.2s ease;
     pointer-events: auto !important;
     opacity: 0.5;
 }
-
-
-
 
 /* --- Exit Animations for Start Screen Elements - Bounce/Back Effect --- */
 @keyframes exitUp {
@@ -284,7 +278,10 @@ h1 {
     background-color: transparent !important;
     backdrop-filter: blur(0px) !important;
     -webkit-backdrop-filter: blur(0px) !important;
-    transition: background-color 0.5s ease, backdrop-filter 0.5s ease, -webkit-backdrop-filter 0.5s ease;
+    transition:
+        background-color 0.5s ease,
+        backdrop-filter 0.5s ease,
+        -webkit-backdrop-filter 0.5s ease;
 }
 
 /* User Request: Subtle Glow Pulse for Start Button */

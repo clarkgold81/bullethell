@@ -30,8 +30,6 @@
     text-align: center;
 }
 
-
-
 /* Top Controls Container (Always visible in top-right corner) */
 .top-controls {
     position: absolute;
@@ -99,7 +97,9 @@
     font-size: 24px;
     font-weight: 700;
     letter-spacing: 1px;
-    text-shadow: 0 0 10px rgba(0, 242, 255, 0.8), 0 0 20px rgba(0, 242, 255, 0.4);
+    text-shadow:
+        0 0 10px rgba(0, 242, 255, 0.8),
+        0 0 20px rgba(0, 242, 255, 0.4);
     transform: translateX(800px);
 }
 

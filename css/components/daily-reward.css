@@ -231,10 +231,12 @@
 .attendance-day.today {
     width: 105px;
     height: 115px;
-    background: linear-gradient(135deg,
-            rgba(255, 215, 0, 0.45) 0%,
-            rgba(255, 140, 0, 0.35) 50%,
-            rgba(255, 100, 100, 0.25) 100%);
+    background: linear-gradient(
+        135deg,
+        rgba(255, 215, 0, 0.45) 0%,
+        rgba(255, 140, 0, 0.35) 50%,
+        rgba(255, 100, 100, 0.25) 100%
+    );
     border-color: rgba(255, 215, 0, 1);
     box-shadow:
         0 0 25px rgba(255, 215, 0, 0.5),
@@ -254,12 +256,14 @@
     left: -150%;
     width: 200%;
     height: 200%;
-    background: linear-gradient(115deg,
-            transparent 0%,
-            rgba(255, 255, 255, 0) 30%,
-            rgba(255, 255, 255, 0.4) 50%,
-            rgba(255, 255, 255, 0) 70%,
-            transparent 100%);
+    background: linear-gradient(
+        115deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0) 30%,
+        rgba(255, 255, 255, 0.4) 50%,
+        rgba(255, 255, 255, 0) 70%,
+        transparent 100%
+    );
     animation: todaySheen 4s infinite linear;
     pointer-events: none;
 }
@@ -271,10 +275,6 @@
         0 0 30px rgba(255, 140, 0, 0.5);
     font-weight: 900;
 }
-
-
-
-
 
 @keyframes todaySheen {
     0% {
@@ -315,7 +315,6 @@
 }
 
 @keyframes float {
-
     0%,
     100% {
         transform: translateY(0) rotate(0deg);
@@ -328,9 +327,7 @@
 
 /* 오늘의 보상 표시 */
 .today-reward {
-    background: linear-gradient(135deg,
-            rgba(255, 215, 0, 0.15) 0%,
-            rgba(255, 140, 0, 0.1) 100%);
+    background: linear-gradient(135deg, rgba(255, 215, 0, 0.15) 0%, rgba(255, 140, 0, 0.1) 100%);
     border: 2px solid rgba(255, 215, 0, 0.5);
     border-radius: 12px;
     padding: var(--spacing-md);
@@ -363,7 +360,6 @@
 }
 
 @keyframes rewardGlow {
-
     0%,
     100% {
         text-shadow: 0 0 20px rgba(0, 242, 255, 0.6);
@@ -375,7 +371,6 @@
 }
 
 @keyframes rewardShine {
-
     0%,
     100% {
         background-position: 0% 50%;
@@ -434,7 +429,6 @@
 }
 
 @keyframes claimBtnPulse {
-
     0%,
     100% {
         transform: scale(1);

@@ -66,7 +66,7 @@ class Bootstrapper {
             gameInstance.soundManager.loadSounds(),
             loginTask,
             document.fonts.ready,
-            minLoadTime,
+            minLoadTime
         ]);
 
         this.isInitialized = true;

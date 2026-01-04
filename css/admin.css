@@ -581,7 +581,9 @@ code {
     border-radius: 4px;
     margin-bottom: 10px;
     box-shadow: 0 4px 12px rgba(0, 242, 255, 0.2);
-    animation: toastIn 0.3s ease, toastOut 0.3s ease 2.7s forwards;
+    animation:
+        toastIn 0.3s ease,
+        toastOut 0.3s ease 2.7s forwards;
     display: flex;
     align-items: center;
     gap: 10px;

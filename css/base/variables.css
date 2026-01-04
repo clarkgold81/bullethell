@@ -11,17 +11,17 @@
     --color-primary: #00f2ff;
     --color-primary-rgb: 0, 242, 255;
     --color-primary-glow: rgba(var(--color-primary-rgb), 0.6);
-    
-    --color-danger: #ff0055;       /* CONFIG.colors.danger */
+
+    --color-danger: #ff0055; /* CONFIG.colors.danger */
     --color-danger-rgb: 255, 0, 85;
-    
-    --color-warning: #ff9900;      /* CONFIG.colors.warning */
+
+    --color-warning: #ff9900; /* CONFIG.colors.warning */
     --color-warning-rgb: 255, 153, 0;
-    
-    --color-homing: #bf00ff;       /* CONFIG.colors.homing */
+
+    --color-homing: #bf00ff; /* CONFIG.colors.homing */
     --color-homing-rgb: 191, 0, 255;
-    
-    --color-god: #ffd700;          /* CONFIG.colors.god */
+
+    --color-god: #ffd700; /* CONFIG.colors.god */
     --color-god-rgb: 255, 215, 0;
 
     /* Rank Colors */
@@ -29,9 +29,9 @@
     --color-rank-silver-rgb: 224, 224, 224;
     --color-rank-bronze: #cd7f32;
     --color-rank-bronze-rgb: 205, 127, 50;
-    
-    --color-bg-game: #050510;      /* CONFIG.colors.bg */
-    
+
+    --color-bg-game: #050510; /* CONFIG.colors.bg */
+
     /* Legacy aliases (optional handling) */
     --color-accent-pink: var(--color-danger);
     --color-accent-purple: var(--color-homing);
@@ -76,10 +76,10 @@
     --z-game: 1;
     --z-ui-base: 10;
     --z-hud: 50;
-    --z-screen: 100;      /* Start, GameOver Screens */
+    --z-screen: 100; /* Start, GameOver Screens */
     --z-modal-base: 1000; /* Popups start here */
     --z-tooltip: 1500;
-    --z-system: 2000;     /* System Alerts */
+    --z-system: 2000; /* System Alerts */
     --z-loading: 3000;
     --z-dev: 9999;
 

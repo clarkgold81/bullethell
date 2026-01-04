@@ -62,38 +62,41 @@ export default class GameFlowManager {
         // 백그라운드 비동기 처리
         const userId = authManager.getUserId();
         if (userId) {
-             supabaseManager.submitScore(userId, finalScore, { 
-                duration_sec: elapsed.toFixed(2),
-                used_shield: this.game.hasRevived // 부활 여부 등 메타데이터 전달
-             }).then((result) => {
-                // 리더보드 팝업 캐시 무효화 (데이터 변경됨)
-                this.game.uiManager.popupManager.leaderboardPopup.invalidateCache();
+            supabaseManager
+                .submitScore(userId, finalScore, {
+                    duration_sec: elapsed.toFixed(2),
+                    used_shield: this.game.hasRevived // 부활 여부 등 메타데이터 전달
+                })
+                .then((result) => {
+                    // 리더보드 팝업 캐시 무효화 (데이터 변경됨)
+                    this.game.uiManager.popupManager.leaderboardPopup.invalidateCache();
 
-                if (result) {
-                    // 1. 신기록 뱃지 표시
-                    this.game.screens.gameover.showNewRecordBadge(
-                        result.isNewRecord, 
-                        result.rank, 
-                        result.dailyRank
-                    );
-                    
-                    // 2. Rank 업데이트
-                    if (result.rank !== undefined && result.rank !== null) {
-                        this.game.screens.gameover.updateRank(result.rank, result.dailyRank);
-                        
-                        // [Analytics] 유저 랭크 속성 업데이트
-                        AnalyticsManager.setUserRank(result.rank);
+                    if (result) {
+                        // 1. 신기록 뱃지 표시
+                        this.game.screens.gameover.showNewRecordBadge(
+                            result.isNewRecord,
+                            result.rank,
+                            result.dailyRank
+                        );
+
+                        // 2. Rank 업데이트
+                        if (result.rank !== undefined && result.rank !== null) {
+                            this.game.screens.gameover.updateRank(result.rank, result.dailyRank);
+
+                            // [Analytics] 유저 랭크 속성 업데이트
+                            AnalyticsManager.setUserRank(result.rank);
+                        }
                     }
-                }
-            }).catch((e) => {
-                console.warn('Leaderboard submission logic error:', e);
-            });
+                })
+                .catch((e) => {
+                    console.warn('Leaderboard submission logic error:', e);
+                });
         }
 
         // Randomize Sparkle Positions
         const sparkles = document.querySelectorAll('.sparkle');
         sparkles.forEach((sparkle) => {
-            const sparkleEl = (/** @type {any} */ (sparkle));
+            const sparkleEl = /** @type {any} */ (sparkle);
             // Random Top/Left within container (-20% to 120%)
             const randomTop = Math.random() * 140 - 20;
             const randomLeft = Math.random() * 140 - 20;

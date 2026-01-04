@@ -49,7 +49,7 @@ export class Localization {
 
     apply() {
         const elements = document.querySelectorAll('[data-i18n]');
-        elements.forEach(el => {
+        elements.forEach((el) => {
             const key = el.getAttribute('data-i18n');
             const translated = this.getRandom(key);
             if (translated) {

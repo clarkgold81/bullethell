@@ -11,7 +11,9 @@
     overflow: hidden;
 
     /* Clear separation from letterbox background */
-    box-shadow: 0 0 30px rgba(0, 0, 0, 0.9), 0 0 0 2px rgba(60, 60, 80, 0.5);
+    box-shadow:
+        0 0 30px rgba(0, 0, 0, 0.9),
+        0 0 0 2px rgba(60, 60, 80, 0.5);
     border: 1px solid rgba(255, 255, 255, 0.15);
     z-index: 1;
 
@@ -99,7 +101,10 @@
     justify-content: center;
     background: transparent;
     /* Safer transitions to avoid layout warping */
-    transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1), filter 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    transition:
+        opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+        filter 0.8s cubic-bezier(0.16, 1, 0.3, 1);
     z-index: var(--z-screen);
     pointer-events: auto;
     overflow: visible;
@@ -111,7 +116,11 @@
     visibility: hidden;
     filter: none;
     transform: scale(1.1);
-    transition: opacity 0.8s ease, transform 0.8s ease, filter 0.8s ease, visibility 0s 0.8s;
+    transition:
+        opacity 0.8s ease,
+        transform 0.8s ease,
+        filter 0.8s ease,
+        visibility 0s 0.8s;
 }
 
 .screen.hidden * {

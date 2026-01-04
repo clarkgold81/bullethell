@@ -12,9 +12,7 @@ export default class HintManager {
         this.hintBanner = document.getElementById('hint-banner');
         this.hintTextElement = document.getElementById('hint-text');
 
-        this.hints = [
-            'hint_1', 'hint_2', 'hint_3', 'hint_4', 'hint_5', 'hint_6'
-        ];
+        this.hints = ['hint_1', 'hint_2', 'hint_3', 'hint_4', 'hint_5', 'hint_6'];
 
         if (VersionManager.isFeatureEnabled('itemGauge')) {
             this.hints.push('hint_7');

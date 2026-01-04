@@ -26,8 +26,8 @@ export default class EventEmitter {
 
     /**
      * 이벤트 1회성 구독
-     * @param {string} eventName 
-     * @param {Function} callback 
+     * @param {string} eventName
+     * @param {Function} callback
      */
     once(eventName, callback) {
         const wrapper = (...args) => {
@@ -39,8 +39,8 @@ export default class EventEmitter {
 
     /**
      * 이벤트 구독 해제
-     * @param {string} eventName 
-     * @param {Function} callback 
+     * @param {string} eventName
+     * @param {Function} callback
      */
     off(eventName, callback) {
         if (!this.events.has(eventName)) return;
@@ -54,10 +54,10 @@ export default class EventEmitter {
      */
     emit(eventName, data) {
         if (!this.events.has(eventName)) return;
-        
+
         // 실행 도중 구독 해제가 발생해도 안전하도록 복사본 순회
         const listeners = [...this.events.get(eventName)];
-        listeners.forEach(callback => {
+        listeners.forEach((callback) => {
             try {
                 callback(data);
             } catch (error) {

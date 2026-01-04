@@ -17,9 +17,12 @@ export default class BulletManager {
         // Initialize Object Pool
         this.pool = new ObjectPool(
             () => ({ x: 0, y: 0, dx: 0, dy: 0, radius: 0, color: '' }), // Factory
-            (b, x, y, dx, dy, radius, color) => { // Reset
-                b.x = x; b.y = y;
-                b.dx = dx; b.dy = dy;
+            (b, x, y, dx, dy, radius, color) => {
+                // Reset
+                b.x = x;
+                b.y = y;
+                b.dx = dx;
+                b.dy = dy;
                 b.radius = radius;
                 b.color = color;
             },
@@ -29,10 +32,10 @@ export default class BulletManager {
         // 메모리 최적화: 그룹 객체 재사용
         this._colorGroups = {};
         this._colorKeys = [];
-        
+
         // 스프라이트 생성 여부 캐싱
         this._definedSprites = new Set();
-        
+
         // 베이스 스프라이트 크기 (반지름 20 -> 지름 40 + 여유분)
         this.BASE_RADIUS = 20;
     }
@@ -79,7 +82,12 @@ export default class BulletManager {
             }
 
             // Boundary Check
-            if (b.x < -50 || b.x > CONFIG.canvasWidth + 50 || b.y < -50 || b.y > CONFIG.canvasHeight + 50) {
+            if (
+                b.x < -50 ||
+                b.x > CONFIG.canvasWidth + 50 ||
+                b.y < -50 ||
+                b.y > CONFIG.canvasHeight + 50
+            ) {
                 this.pool.release(b); // Release to pool
                 this.bullets.splice(i, 1);
             }
@@ -92,7 +100,7 @@ export default class BulletManager {
     _defineBulletSprite(color) {
         const r = this.BASE_RADIUS;
         // 글로우를 포함하기 위해 캔버스 크기를 넉넉하게 잡음 (지름 * 2 정도)
-        const size = r * 4; 
+        const size = r * 4;
         const spriteName = `bullet_${color}`;
 
         this.atlas.defineSprite(spriteName, size, size, (ctx, cx, cy) => {
@@ -157,17 +165,17 @@ export default class BulletManager {
             }
 
             const spriteName = `bullet_${color}`;
-            
+
             // Draw all bullets of this color
             for (let j = 0; j < listLen; j++) {
                 const b = list[j];
                 // 스케일 계산: 현재 총알 반지름 / 베이스 반지름
                 const scale = b.radius / this.BASE_RADIUS;
-                
+
                 this.atlas.drawSprite(ctx, spriteName, b.x, b.y, scale);
             }
         }
-        
+
         // 디버깅용 (필요시 주석 해제)
         // if (!window.atlasDebug) { window.atlasDebug = true; this.atlas.debugRender(); }
     }

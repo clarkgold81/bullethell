@@ -58,19 +58,25 @@ export class ServiceInitializer {
         const logManager = registry.register('logger', new LogManager(game));
         const hintManager = registry.register('hint', new HintManager(localization));
         const uiManager = registry.register('ui', new UIManager());
-        
+
         // Supabase 로거 설정
         supabaseManager.setLogger(logManager);
-        
+
         // 의존성 수동 연결 (기존 구조 호환)
         uiManager.setGame(game);
         uiManager.popupManager.setGame(game);
 
         // 3. 그래픽 및 입력 매니저 (TextureAtlasManager 생성)
         const textureAtlasManager = registry.register('atlas', new TextureAtlasManager());
-        const backgroundManager = registry.register('background', new BackgroundManager(game.canvas.width, game.canvas.height));
+        const backgroundManager = registry.register(
+            'background',
+            new BackgroundManager(game.canvas.width, game.canvas.height)
+        );
         const effectManager = registry.register('effect', new EffectManager(textureAtlasManager));
-        const camera = registry.register('camera', new CameraManager(game.canvas.width, game.canvas.height));
+        const camera = registry.register(
+            'camera',
+            new CameraManager(game.canvas.width, game.canvas.height)
+        );
 
         // 4. 게임 엔티티 및 로직 매니저 (Player 생성 후 InputHandler 주입)
         const player = registry.register('player', new Player());
@@ -79,19 +85,14 @@ export class ServiceInitializer {
         const gameFlowManager = registry.register('flow', new GameFlowManager(game));
 
         // Player가 생성된 후 InputHandler 생성
-        const inputHandler = registry.register('input', new InputHandler(
-            game.canvas,
-            player,
-            () => game.state
-        ));
+        const inputHandler = registry.register(
+            'input',
+            new InputHandler(game.canvas, player, () => game.state)
+        );
 
         // 5. UI 화면 및 팝업 (가장 마지막에 생성)
         const screens = {
-            start: new StartScreen(
-                'start-screen',
-                createStartScreenCallbacks(game),
-                localization
-            ),
+            start: new StartScreen('start-screen', createStartScreenCallbacks(game), localization),
             gameover: new GameOverPopup(
                 'game-over-screen',
                 localization,
@@ -137,11 +138,11 @@ export class ServiceInitializer {
         uiManager.initSafeArea();
         screens.start.updateTitle(localization);
         uiManager.setDevMode(CONFIG.isDev);
-        
+
         if (uiManager.popupManager && uiManager.popupManager.settingsPopup) {
             uiManager.popupManager.settingsPopup.updateSoundButtons();
         }
-        
+
         screens.start.updateButtonStatus(localization);
         shieldManager.updateUI();
         hintManager.startCycle();

@@ -72,7 +72,7 @@ export class AdsManager {
             const now = Date.now();
             const oneDay = 24 * 60 * 60 * 1000;
 
-            if (!lastClaim || (now - parseInt(lastClaim)) > oneDay) {
+            if (!lastClaim || now - parseInt(lastClaim) > oneDay) {
                 targetType = 'daily';
                 this._log('Daily reward available, preloading daily ad');
             } else {
@@ -240,13 +240,13 @@ class MockAdsProvider {
     }
 
     async showRewardedAd() {
-        await new Promise(resolve => setTimeout(resolve, 1000));
+        await new Promise((resolve) => setTimeout(resolve, 1000));
         console.log('[MockAds] Rewarded ad simulated - auto success');
         return true;
     }
 
     async showInterstitialAd() {
-        await new Promise(resolve => setTimeout(resolve, 1000));
+        await new Promise((resolve) => setTimeout(resolve, 1000));
         console.log('[MockAds] Interstitial ad simulated - auto success');
         return true;
     }

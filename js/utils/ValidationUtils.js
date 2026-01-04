@@ -16,7 +16,9 @@ export function validateUserName(name, currentName, localization) {
     if (name.length < 2 || name.length > 20) {
         return {
             valid: false,
-            msg: localization ? localization.get('name_change_error_length') : '2~20글자여야 합니다.'
+            msg: localization
+                ? localization.get('name_change_error_length')
+                : '2~20글자여야 합니다.'
         };
     }
     // Regex: Unicode Letters, Numbers, and Whitespace
@@ -25,7 +27,9 @@ export function validateUserName(name, currentName, localization) {
     if (!regex.test(name)) {
         return {
             valid: false,
-            msg: localization ? localization.get('name_change_error_chars') : '특수문자는 사용할 수 없습니다.'
+            msg: localization
+                ? localization.get('name_change_error_chars')
+                : '특수문자는 사용할 수 없습니다.'
         };
     }
     return { valid: true };

@@ -144,11 +144,14 @@ export class SoundManager {
         this.bgmGainNode.gain.setValueAtTime(this.bgmGainNode.gain.value, currentTime);
         this.bgmGainNode.gain.linearRampToValueAtTime(0, currentTime + duration);
 
-        setTimeout(() => {
-            if (this.bgmSource) {
-                this.stopBGM();
-            }
-        }, duration * 1000 + 100);
+        setTimeout(
+            () => {
+                if (this.bgmSource) {
+                    this.stopBGM();
+                }
+            },
+            duration * 1000 + 100
+        );
     }
 
     stopBGM() {

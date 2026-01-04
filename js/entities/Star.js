@@ -30,8 +30,14 @@ export default class Star {
 
         // Apply timeScale to blink speed
         this.alpha += this.blinkSpeed * this.direction * timeScale;
-        if (this.alpha >= 1) { this.alpha = 1; this.direction = -1; }
-        if (this.alpha <= 0.2) { this.alpha = 0.2; this.direction = 1; }
+        if (this.alpha >= 1) {
+            this.alpha = 1;
+            this.direction = -1;
+        }
+        if (this.alpha <= 0.2) {
+            this.alpha = 0.2;
+            this.direction = 1;
+        }
     }
 
     draw(ctx) {

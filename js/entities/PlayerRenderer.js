@@ -7,7 +7,7 @@ import CONFIG from '../config/Config.js';
 export default class PlayerRenderer {
     /**
      * 플레이어를 그립니다
-     * 
+     *
      * @param {CanvasRenderingContext2D} ctx - 캔버스 렌더링 컨텍스트
      * @param {number} x - X 위치
      * @param {number} y - Y 위치
@@ -16,15 +16,7 @@ export default class PlayerRenderer {
      * @param {number} scale - 스케일 배율
      * @param {number|boolean} shieldAnimLevel - 쉴드 애니메이션 레벨 (0-1) 또는 boolean (하위 호환성)
      */
-    draw(
-        ctx,
-        x,
-        y,
-        isInvincible,
-        blinkAlpha,
-        scale = 1.0,
-        shieldAnimLevel = 0.0
-    ) {
+    draw(ctx, x, y, isInvincible, blinkAlpha, scale = 1.0, shieldAnimLevel = 0.0) {
         ctx.save();
         ctx.globalAlpha = blinkAlpha; // Apply overall transparency
         ctx.translate(x, y);
@@ -68,7 +60,7 @@ export default class PlayerRenderer {
         ctx.fillStyle = color;
 
         // Apply Blink Alpha
-        ctx.globalAlpha = (0.3 + (pulse * 0.3)) * blinkAlpha;
+        ctx.globalAlpha = (0.3 + pulse * 0.3) * blinkAlpha;
         ctx.beginPath();
         ctx.arc(0, 0, CONFIG.playerSize * 0.8, 0, Math.PI * 2);
         ctx.fill();

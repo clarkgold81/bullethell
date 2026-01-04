@@ -148,7 +148,7 @@ export default class SystemPopup extends BaseComponent {
                 title: title,
                 message: message,
                 onConfirm: () => resolve(),
-                onCancel: () => resolve(),
+                onCancel: () => resolve()
             });
         });
     }
@@ -161,7 +161,7 @@ export default class SystemPopup extends BaseComponent {
                 message: message,
                 useAdButton: useAdButton,
                 onConfirm: () => resolve(true),
-                onCancel: () => resolve(false),
+                onCancel: () => resolve(false)
             });
         });
     }
@@ -184,7 +184,7 @@ export default class SystemPopup extends BaseComponent {
                 keepOpen: keepOpen,
                 maxLength: maxLength,
                 onConfirm: (val) => resolve(val),
-                onCancel: () => resolve(null),
+                onCancel: () => resolve(null)
             });
         });
     }

@@ -77,7 +77,7 @@ class TossManager {
             try {
                 const cleanup = GoogleAdMob.loadAppsInTossAdMob({
                     options: {
-                        adGroupId: adGroupId,
+                        adGroupId: adGroupId
                     },
                     onEvent: (event) => {
                         console.log(`TossManager: Load Event - ${event.type}`);
@@ -90,10 +90,10 @@ class TossManager {
                         console.error(`TossManager: Load Failed for ${adGroupId}`, error);
                         cleanup?.();
                         resolve(false);
-                    },
+                    }
                 });
             } catch (e) {
-                console.error("TossManager: SDK Error during load", e.message);
+                console.error('TossManager: SDK Error during load', e.message);
                 resolve(false);
             }
         });
@@ -111,7 +111,7 @@ class TossManager {
             try {
                 GoogleAdMob.showAppsInTossAdMob({
                     options: {
-                        adGroupId: adGroupId,
+                        adGroupId: adGroupId
                     },
                     onEvent: (event) => {
                         console.log(`TossManager: ${typeLabel} Show Event - ${event.type}`);
@@ -134,10 +134,10 @@ class TossManager {
                     onError: (error) => {
                         console.error('TossManager: Show Error', error);
                         resolve(false);
-                    },
+                    }
                 });
             } catch (e) {
-                console.error("TossManager: Error during show", e.message);
+                console.error('TossManager: Error during show', e.message);
                 resolve(false);
             }
         });

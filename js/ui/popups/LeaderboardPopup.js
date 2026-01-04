@@ -30,7 +30,7 @@ export default class LeaderboardPopup extends BaseComponent {
         console.log('[LeaderboardPopup] Constructed. Elements found:', {
             timerEl: !!this.timerEl,
             element: !!this.element,
-            closeBtn: !!this.btnClose,
+            closeBtn: !!this.btnClose
         });
 
         this.game = null;
@@ -52,7 +52,7 @@ export default class LeaderboardPopup extends BaseComponent {
         if (this.listContainer) {
             this.kineticScroll = new KineticScroll(this.listContainer, {
                 velocityMultiplier: 2.0,
-                friction: 0.96,
+                friction: 0.96
             });
         }
 
@@ -204,7 +204,7 @@ export default class LeaderboardPopup extends BaseComponent {
                         name: localName,
                         score: localBest ? parseInt(localBest) : 0,
                         date: '-',
-                        isMe: true,
+                        isMe: true
                     };
                 }
             }
@@ -378,9 +378,8 @@ export default class LeaderboardPopup extends BaseComponent {
 
                     if (soundManager) soundManager.playSFX('click');
 
-                    const newName = await this.popupManager.handleNameChangeFlow(
-                        currentNameFromDom
-                    );
+                    const newName =
+                        await this.popupManager.handleNameChangeFlow(currentNameFromDom);
                     if (newName) {
                         this.updateCurrentUserName(newName);
                     }

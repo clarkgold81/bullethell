@@ -50,9 +50,11 @@ export class BackButtonHandler {
      */
     isConsentPopupVisible() {
         const consentModal = document.getElementById('consent-modal');
-        return consentModal &&
+        return (
+            consentModal &&
             !consentModal.classList.contains('hidden') &&
-            window.getComputedStyle(consentModal).display !== 'none';
+            window.getComputedStyle(consentModal).display !== 'none'
+        );
     }
 
     /**
@@ -140,7 +142,8 @@ export class BackButtonHandler {
         }
 
         // 게임오버 화면이 보이는지 확인
-        const isGameOverShown = !gameoverElement.classList.contains('hidden') &&
+        const isGameOverShown =
+            !gameoverElement.classList.contains('hidden') &&
             window.getComputedStyle(gameoverElement).display !== 'none';
 
         if (!isGameOverShown) {
@@ -200,8 +203,8 @@ export class BackButtonHandler {
             pauseStart = performance.now();
         }
 
-        const msg = this.game.localization.get('exit_confirm') || "게임을 종료하시겠습니까?";
-        const title = this.game.localization.get('exit_title') || "게임 종료";
+        const msg = this.game.localization.get('exit_confirm') || '게임을 종료하시겠습니까?';
+        const title = this.game.localization.get('exit_title') || '게임 종료';
 
         const choice = await this.game.uiManager.popupManager.systemPopup.showConfirm(msg, title);
 

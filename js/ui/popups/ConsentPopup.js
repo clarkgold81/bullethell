@@ -8,11 +8,11 @@ export default class ConsentPopup extends BaseComponent {
         super('consent-modal');
         this.popupManager = popupManager;
         this.storageKey = STORAGE_KEYS.CONSENT;
-        
+
         this.btnConfirm = this.qs('#btn-consent-confirm');
-        this.chkToS = (/** @type {HTMLInputElement | null} */ (this.qs('#check-tos')));
-        this.chkPrivacy = (/** @type {HTMLInputElement | null} */ (this.qs('#check-privacy')));
-        this.chkMarketing = (/** @type {HTMLInputElement | null} */ (this.qs('#check-marketing')));
+        this.chkToS = /** @type {HTMLInputElement | null} */ (this.qs('#check-tos'));
+        this.chkPrivacy = /** @type {HTMLInputElement | null} */ (this.qs('#check-privacy'));
+        this.chkMarketing = /** @type {HTMLInputElement | null} */ (this.qs('#check-marketing'));
 
         this.linkToS = 'terms_en.html';
         this.linkPrivacy = 'privacy_en.html';
@@ -85,14 +85,17 @@ export default class ConsentPopup extends BaseComponent {
         }
 
         const rows = this.qsa('.consent-item');
-        rows.forEach(row => {
+        rows.forEach((row) => {
             const checkbox = row.querySelector('input[type="checkbox"]');
             if (!checkbox) return;
 
             row.onclick = (e) => {
                 const target = /** @type {HTMLElement} */ (e.target);
                 if (target.closest('.btn-text-link')) return;
-                if (target.tagName.toLowerCase() === 'input' || target.closest('.checkbox-container')) {
+                if (
+                    target.tagName.toLowerCase() === 'input' ||
+                    target.closest('.checkbox-container')
+                ) {
                     return;
                 }
 
@@ -124,9 +127,9 @@ export default class ConsentPopup extends BaseComponent {
     show(onComplete, viewLinkCallback = null) {
         this.onComplete = onComplete;
         this.viewLinkCallback = viewLinkCallback;
-        
+
         super.show();
-        
+
         if (this.element) {
             if (this.popupManager) this.popupManager.showPopup(this.element);
             this.updateConfirmButton();
@@ -138,7 +141,10 @@ export default class ConsentPopup extends BaseComponent {
         localStorage.setItem(this.storageKey, 'true');
 
         if (this.chkMarketing) {
-            localStorage.setItem(STORAGE_KEYS.CONSENT_MARKETING, this.chkMarketing.checked ? 'true' : 'false');
+            localStorage.setItem(
+                STORAGE_KEYS.CONSENT_MARKETING,
+                this.chkMarketing.checked ? 'true' : 'false'
+            );
         }
 
         if (this.popupManager && this.element) {

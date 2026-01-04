@@ -10,8 +10,8 @@ export class Registry {
 
     /**
      * 서비스를 등록합니다.
-     * @param {string} name 
-     * @param {any} instance 
+     * @param {string} name
+     * @param {any} instance
      */
     register(name, instance) {
         if (this._services.has(name)) {
@@ -23,7 +23,7 @@ export class Registry {
 
     /**
      * 서비스를 가져옵니다.
-     * @param {string} name 
+     * @param {string} name
      */
     get(name) {
         if (!this._services.has(name)) {
@@ -34,7 +34,7 @@ export class Registry {
 
     /**
      * 서비스 존재 여부를 확인합니다.
-     * @param {string} name 
+     * @param {string} name
      */
     has(name) {
         return this._services.has(name);

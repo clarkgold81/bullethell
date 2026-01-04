@@ -26,9 +26,11 @@
     text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
 
     /* Visual Style (Glassy Neon) */
-    background: linear-gradient(180deg,
-            rgba(var(--btn-rgb), 0.05) 0%,
-            rgba(var(--btn-rgb), 0.2) 100%);
+    background: linear-gradient(
+        180deg,
+        rgba(var(--btn-rgb), 0.05) 0%,
+        rgba(var(--btn-rgb), 0.2) 100%
+    );
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
 
@@ -42,12 +44,9 @@
     /* Multi-layer Neon Glow */
     box-shadow:
         0 0 10px rgba(var(--btn-rgb), 0.6),
-        /* Inner intense glow */
-        0 0 30px rgba(var(--btn-rgb), 0.3),
-        /* Outer ambient glow */
-        inset 0 0 20px rgba(var(--btn-rgb), 0.2),
-        /* Inner depth */
-        inset 0 1px 0 rgba(255, 255, 255, 0.4);
+        /* Inner intense glow */ 0 0 30px rgba(var(--btn-rgb), 0.3),
+        /* Outer ambient glow */ inset 0 0 20px rgba(var(--btn-rgb), 0.2),
+        /* Inner depth */ inset 0 1px 0 rgba(255, 255, 255, 0.4);
     /* Top rim highlight */
 
     /* Interaction */
@@ -124,8 +123,6 @@
     height: 32px;
 }
 
-
-
 .btn-icon:active {
     transform: scale(0.92);
 }
@@ -142,8 +139,6 @@
     color: var(--color-accent-pink);
     box-shadow: 0 0 15px rgba(255, 0, 222, 0.2);
 }
-
-
 
 /* Utility Rect Button (Modals) */
 .btn-rect-utility {
@@ -185,8 +180,6 @@
     font-family: var(--font-display);
     transition: all 0.2s;
 }
-
-
 
 .icon-inline {
     width: auto;

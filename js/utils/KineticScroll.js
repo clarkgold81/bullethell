@@ -19,7 +19,9 @@ export class KineticScroll {
     }
 
     bindEvents() {
-        this.element.addEventListener('touchstart', this.onTouchStart.bind(this), { passive: false });
+        this.element.addEventListener('touchstart', this.onTouchStart.bind(this), {
+            passive: false
+        });
         this.element.addEventListener('touchmove', this.onTouchMove.bind(this), { passive: false });
         this.element.addEventListener('touchend', this.onTouchEnd.bind(this));
 
@@ -121,7 +123,10 @@ export class KineticScroll {
             if (this.element.scrollTop <= 0 && this.velocity > 0) {
                 this.velocity = 0;
             }
-            if (this.element.scrollTop >= (this.element.scrollHeight - this.element.clientHeight) && this.velocity < 0) {
+            if (
+                this.element.scrollTop >= this.element.scrollHeight - this.element.clientHeight &&
+                this.velocity < 0
+            ) {
                 this.velocity = 0;
             }
 

@@ -1,11 +1,6 @@
 import GameState from '../states/GameState.js';
 import GameStateManager from '../states/GameStateManager.js';
-import { 
-    StartState, 
-    IntroState, 
-    PlayingState, 
-    GameOverState 
-} from '../states/GameStates.js';
+import { StartState, IntroState, PlayingState, GameOverState } from '../states/GameStates.js';
 
 /**
  * 게임 루프 컨트롤러
@@ -14,14 +9,14 @@ import {
 export class GameLoopController {
     constructor(game) {
         this.game = game;
-        
+
         // 상태 매니저 초기화 및 상태 등록
         this.stateManager = new GameStateManager(this.game);
         this.stateManager.addState(GameState.START, new StartState(this.game));
         this.stateManager.addState(GameState.INTRO, new IntroState(this.game));
         this.stateManager.addState(GameState.PLAYING, new PlayingState(this.game));
         this.stateManager.addState(GameState.GAME_OVER, new GameOverState(this.game));
-        
+
         // 초기 상태 설정
         this.stateManager.changeState(GameState.START);
 
@@ -55,12 +50,11 @@ export class GameLoopController {
         this.game.effectManager.update(timeScale);
     }
 
-
     /**
      * 게임 화면 그리기
      */
     draw() {
-        this.game.ctx.setTransform(1, 0, 0, 1, 0, 0); 
+        this.game.ctx.setTransform(1, 0, 0, 1, 0, 0);
         this.game.ctx.clearRect(0, 0, this.game.canvas.width, this.game.canvas.height);
 
         this.game.ctx.save();
@@ -95,8 +89,8 @@ export class GameLoopController {
         // We only skip if dt is 0 or negative (rare engine glitch).
         if (dt <= 0) return;
 
-        // If the gap is too large (tab background or extreme lag), 
-        // cap it to 1 frame (approx 60fps) to prevent "time jumps" 
+        // If the gap is too large (tab background or extreme lag),
+        // cap it to 1 frame (approx 60fps) to prevent "time jumps"
         // which can cause player/bullets to teleport.
         if (dt > 100) {
             dt = 16.6;

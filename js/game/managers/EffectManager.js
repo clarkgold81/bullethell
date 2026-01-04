@@ -14,14 +14,30 @@ export default class EffectManager {
         // Particle Pool
         this.particlePool = new ObjectPool(
             () => new Particle(0, 0, '', 0, 0, 0, 0),
-            (p, x, y, color, size, vx, vy, life, shrink, decay, friction, target = null, attraction = 0) => {
-                p.x = x; p.y = y;
+            (
+                p,
+                x,
+                y,
+                color,
+                size,
+                vx,
+                vy,
+                life,
+                shrink,
+                decay,
+                friction,
+                target = null,
+                attraction = 0
+            ) => {
+                p.x = x;
+                p.y = y;
                 p.color = color;
                 p.size = size;
                 p.vx = vx;
                 p.vy = vy;
                 p.life = life;
-                p.decay = (decay !== undefined && decay !== null) ? decay : (Math.random() * 0.03 + 0.01);
+                p.decay =
+                    decay !== undefined && decay !== null ? decay : Math.random() * 0.03 + 0.01;
                 p.shrink = shrink !== undefined ? shrink : 0.95;
                 p.friction = friction !== undefined ? friction : 1.0;
                 p.target = target;
@@ -36,7 +52,7 @@ export default class EffectManager {
         // 메모리 최적화: 그룹 객체 재사용
         this._colorGroups = {};
         this._colorKeys = [];
-        
+
         // 스프라이트 정의 캐싱
         this._definedSprites = new Set();
         this.BASE_PARTICLE_RADIUS = 10;
@@ -64,7 +80,7 @@ export default class EffectManager {
     _defineParticleSprite(color) {
         const r = this.BASE_PARTICLE_RADIUS;
         // 여유분을 둔 캔버스 크기
-        const size = r * 2 + 4; 
+        const size = r * 2 + 4;
         const spriteName = `particle_${color}`;
 
         this.atlas.defineSprite(spriteName, size, size, (ctx, cx, cy) => {
@@ -116,17 +132,17 @@ export default class EffectManager {
             // Draw Batch
             for (let j = 0; j < listLen; j++) {
                 const p = list[j];
-                
+
                 // Set Alpha per particle
                 ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
-                
+
                 // Scale calculations: p.size is radius in Particle logic
                 const scale = p.size / this.BASE_PARTICLE_RADIUS;
 
                 this.atlas.drawSprite(ctx, spriteName, p.x, p.y, scale);
             }
         }
-        
+
         ctx.globalAlpha = 1.0;
     }
 
@@ -149,8 +165,12 @@ export default class EffectManager {
             const size = Math.random() * 6 + 3;
 
             const p = this.particlePool.get(
-                x, y, color, size,
-                Math.cos(angle) * speed, Math.sin(angle) * speed,
+                x,
+                y,
+                color,
+                size,
+                Math.cos(angle) * speed,
+                Math.sin(angle) * speed,
                 1.0,
                 shrink,
                 decay,
@@ -179,13 +199,16 @@ export default class EffectManager {
             const velY = (y - startY) / frames;
 
             const p = this.particlePool.get(
-                startX, startY, color,
+                startX,
+                startY,
+                color,
                 Math.random() * 3 + 2, // 2~5px 고정된 크기 범위
-                velX, velY,
+                velX,
+                velY,
                 1.0,
-                1.0,  // 크기 변화 없음
+                1.0, // 크기 변화 없음
                 decay,
-                1.0   // 마찰력 없음 (단순 등속)
+                1.0 // 마찰력 없음 (단순 등속)
             );
             this.particles.push(p);
         }
@@ -193,9 +216,12 @@ export default class EffectManager {
 
     createTrail(x, y, color = CONFIG.effects.trail.color) {
         const p = this.particlePool.get(
-            x, y, color,
+            x,
+            y,
+            color,
             Math.random() * 3 + 1,
-            (Math.random() - 0.5) * 0.5, 2,
+            (Math.random() - 0.5) * 0.5,
+            2,
             0.5
         );
         this.particles.push(p);
@@ -209,8 +235,14 @@ export default class EffectManager {
         const step = CONFIG.effects.shake.stepDuration;
 
         container.style.transform = `translate(${intensity}px, ${intensity}px)`;
-        setTimeout(() => container.style.transform = `translate(-${intensity}px, -${intensity}px)`, step);
-        setTimeout(() => container.style.transform = `translate(${intensity}px, -${intensity}px)`, step * 2);
-        setTimeout(() => container.style.transform = 'translate(0, 0)', step * 3);
+        setTimeout(
+            () => (container.style.transform = `translate(-${intensity}px, -${intensity}px)`),
+            step
+        );
+        setTimeout(
+            () => (container.style.transform = `translate(${intensity}px, -${intensity}px)`),
+            step * 2
+        );
+        setTimeout(() => (container.style.transform = 'translate(0, 0)'), step * 3);
     }
 }

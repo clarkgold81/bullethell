@@ -8,14 +8,14 @@ export default class ModalPopup extends BaseComponent {
     constructor(popupManager) {
         super('modal-container');
         this.popupManager = popupManager;
-        
+
         this.titleEl = this.qs('#modal-title');
         this.messageEl = this.qs('#modal-message');
         this.btnConfirm = this.qs('#btn-modal-confirm');
         this.btnCancel = this.qs('#btn-modal-cancel');
-        
+
         this.callbacks = { onConfirm: null, onCancel: null };
-        
+
         this.mount();
     }
 
@@ -47,9 +47,9 @@ export default class ModalPopup extends BaseComponent {
         if (!data) return;
         this.callbacks.onConfirm = data.onConfirm || null;
         this.callbacks.onCancel = data.onCancel || null;
-        
+
         super.show(data);
-        
+
         if (this.popupManager && this.element) {
             this.popupManager.showPopup(this.element);
         }

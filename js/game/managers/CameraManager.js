@@ -58,7 +58,7 @@ export default class CameraManager {
                 // Ease out cubic
                 const t = elapsed / duration;
                 const ease = 1 - Math.pow(1 - t, 3);
-                this.scale = 1.0 + (1.0 * ease);
+                this.scale = 1.0 + 1.0 * ease;
             }
         } else if (this.phase === 'out') {
             const duration = 0.5;
@@ -69,7 +69,7 @@ export default class CameraManager {
             } else {
                 // Linear return
                 const t = elapsed / duration;
-                this.scale = 2.0 - (1.0 * t);
+                this.scale = 2.0 - 1.0 * t;
             }
         }
 
@@ -84,7 +84,7 @@ export default class CameraManager {
                 // Ease In Cubic
                 const t = elapsed / duration;
                 const ease = t * t * t;
-                this.scale = 1.0 + (1.0 * ease);
+                this.scale = 1.0 + 1.0 * ease;
             }
         } else if (this.phase === 'revive_out') {
             const duration = 0.5;
@@ -94,7 +94,7 @@ export default class CameraManager {
                 result = 'revive_complete';
             } else {
                 const t = elapsed / duration;
-                this.scale = 2.0 - (1.0 * t);
+                this.scale = 2.0 - 1.0 * t;
             }
         }
 

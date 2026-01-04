@@ -75,6 +75,14 @@ export default class Player {
     }
 
     draw(ctx, scale = 1.0) {
-        this.renderer.draw(ctx, this.x, this.y, this.isInvincible, this.blinkAlpha, scale, this.isShieldActive);
+        this.renderer.draw(
+            ctx,
+            this.x,
+            this.y,
+            this.isInvincible,
+            this.blinkAlpha,
+            scale,
+            this.isShieldActive
+        );
     }
 }

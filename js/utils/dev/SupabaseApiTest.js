@@ -32,7 +32,8 @@ export class SupabaseApiTest {
             // 1. 유저 초기화 및 프로필 조회 검증
             this.report('1. 프로필 및 초기화 검증 시작', 'gray');
             const profile = await supabaseManager.ensureUserInitialized(userId);
-            if (!profile || profile.id !== userId) throw new Error('프로필 초기화 실패 또는 ID 불일치');
+            if (!profile || profile.id !== userId)
+                throw new Error('프로필 초기화 실패 또는 ID 불일치');
             this.report('PASSED: ensureUserInitialized', '#00ff00');
 
             // 2. 실드 개수 조회 및 증감 검증 (Consistency Check)
@@ -42,13 +43,17 @@ export class SupabaseApiTest {
 
             const grantRes = await supabaseManager.grantShield(userId, 1);
             if (!grantRes.success || grantRes.shieldCount !== initialShield + 1) {
-                throw new Error(`실드 지급 검증 실패 (Expected: ${initialShield + 1}, Actual: ${grantRes.shieldCount})`);
+                throw new Error(
+                    `실드 지급 검증 실패 (Expected: ${initialShield + 1}, Actual: ${grantRes.shieldCount})`
+                );
             }
             this.report('PASSED: grantShield (+1)', '#00ff00');
 
             const useRes = await supabaseManager.useShield(userId);
             if (!useRes.success || useRes.shieldCount !== initialShield) {
-                throw new Error(`실드 사용 검증 실패 (Expected: ${initialShield}, Actual: ${useRes.shieldCount})`);
+                throw new Error(
+                    `실드 사용 검증 실패 (Expected: ${initialShield}, Actual: ${useRes.shieldCount})`
+                );
             }
             this.report('PASSED: useShield (-1)', '#00ff00');
 
@@ -64,15 +69,18 @@ export class SupabaseApiTest {
             const originalName = profile.player_name || 'Player';
             const testName = `TDD_${Math.floor(Math.random() * 1000)}`;
             const changeCountBefore = await supabaseManager.getNameChangeCount(userId);
-            
+
             const updateRes = await supabaseManager.updatePlayerName(userId, testName);
             if (!updateRes.success) throw new Error('이름 변경 실패');
-            
+
             const changeCountAfter = await supabaseManager.getNameChangeCount(userId);
             if (changeCountAfter !== changeCountBefore + 1) {
-                this.report(`주의: 이름 변경 횟수가 예상과 다름 (${changeCountBefore} -> ${changeCountAfter})`, 'orange');
+                this.report(
+                    `주의: 이름 변경 횟수가 예상과 다름 (${changeCountBefore} -> ${changeCountAfter})`,
+                    'orange'
+                );
             }
-            
+
             // 이름 복구
             await supabaseManager.updatePlayerName(userId, originalName);
             this.report('PASSED: updatePlayerName / getNameChangeCount', '#00ff00');
@@ -95,7 +103,10 @@ export class SupabaseApiTest {
 
             const rankStatus = await supabaseManager.getRankRewardStatus(userId);
             if (rankStatus.canClaim === undefined) throw new Error('순위 보상 상태 조회 실패');
-            this.report(`PASSED: getRankRewardStatus (Can Claim: ${rankStatus.canClaim})`, '#00ff00');
+            this.report(
+                `PASSED: getRankRewardStatus (Can Claim: ${rankStatus.canClaim})`,
+                '#00ff00'
+            );
 
             this.report('모든 Supabase TDD 테스트 성공!', '#00ff00');
             console.groupEnd();

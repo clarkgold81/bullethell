@@ -33,7 +33,7 @@ class PlatformManager {
 
     /**
      * 네이티브 백버튼 가로채기 설정
-     * @param {boolean} enabled 
+     * @param {boolean} enabled
      * @param {Function} callback 백버튼 클릭 시 실행할 콜백
      */
     async configureBackInterception(enabled, callback) {
@@ -48,7 +48,7 @@ class PlatformManager {
                     return true;
                 }
             }
-            await new Promise(resolve => setTimeout(resolve, 100));
+            await new Promise((resolve) => setTimeout(resolve, 100));
         }
         console.log('[Platform] Native Bridge not found or incompatible.');
         return false;

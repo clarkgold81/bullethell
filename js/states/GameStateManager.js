@@ -34,11 +34,11 @@ export default class GameStateManager {
         if (nextState) {
             console.log(`[State] Transition: ${this.currentStateKey} -> ${key}`);
             const prevStateKey = this.currentStateKey;
-            
+
             this.currentState = nextState;
             this.currentStateKey = key;
             this.game.state = key; // 기존 state 변수와 동기화
-            
+
             this.currentState.onEnter(data);
 
             // 상태 변경 이벤트 발행

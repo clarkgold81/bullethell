@@ -12,15 +12,21 @@
 /* Shine Movement Keyframes for Flash Title */
 @keyframes shineMove {
     0% {
-        background-position: -50% 0, 0 0;
+        background-position:
+            -50% 0,
+            0 0;
     }
 
     50% {
-        background-position: 150% 0, 0 0;
+        background-position:
+            150% 0,
+            0 0;
     }
 
     100% {
-        background-position: -50% 0, 0 0;
+        background-position:
+            -50% 0,
+            0 0;
     }
 }
 
@@ -44,7 +50,9 @@
     }
 
     to {
-        text-shadow: 0 0 25px rgba(0, 242, 255, 0.9), 0 0 5px #fff;
+        text-shadow:
+            0 0 25px rgba(0, 242, 255, 0.9),
+            0 0 5px #fff;
     }
 }
 

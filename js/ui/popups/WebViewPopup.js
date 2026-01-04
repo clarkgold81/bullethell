@@ -5,7 +5,7 @@ export default class WebViewPopup extends BaseComponent {
     constructor(popupManager) {
         super('webview-modal');
         this.popupManager = popupManager;
-        this.frame = (/** @type {HTMLIFrameElement | null} */ (this.qs('#webview-frame')));
+        this.frame = /** @type {HTMLIFrameElement | null} */ (this.qs('#webview-frame'));
         this.infoTitle = this.qs('#webview-title');
         this.btnClose = this.qs('#btn-webview-close');
 

@@ -5,7 +5,7 @@ export const UIUtils = {
     /**
      * 요소에 터치 및 마우스 즉시 반응 이벤트를 바인딩합니다.
      * 모바일에서는 touchstart (딜레이 없음), PC에서는 mousedown을 사용합니다.
-     * 
+     *
      * @param {HTMLElement|null} element - 이벤트를 바인딩할 DOM 요소
      * @param {Function} callback - 실행할 콜백 함수 (Event 객체를 인자로 받음)
      */

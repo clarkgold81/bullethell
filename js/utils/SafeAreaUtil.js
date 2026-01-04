@@ -6,7 +6,7 @@
 /**
  * 현재 기기의 Safe Area Insets 값을 반환합니다.
  * CSS의 env(safe-area-inset-*) 값을 JavaScript에서 읽어옵니다.
- * 
+ *
  * @returns Safe Area Insets 객체 (픽셀 단위)
  */
 export function getSafeAreaInsets() {

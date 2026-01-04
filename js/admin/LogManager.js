@@ -385,8 +385,8 @@ export class LogManager {
 
             <div style="font-size:0.8rem; color:#666; border-top:1px solid #333; pt:10px;">
                 Log ID: ${log.id} | 시간: ${new Date(log.created_at).toLocaleString()} | 버전: v${
-            log.client_version
-        }
+                    log.client_version
+                }
             </div>
         `;
 

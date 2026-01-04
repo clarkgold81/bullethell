@@ -185,9 +185,8 @@ export class UserManager {
                 </div>
             `;
 
-            document.getElementById(
-                'modal-title'
-            ).innerText = `유저 상세 정보: ${user.player_name}`;
+            document.getElementById('modal-title').innerText =
+                `유저 상세 정보: ${user.player_name}`;
             document.getElementById('modal-content').innerHTML = modalContent;
 
             const confirmBtn = /** @type {HTMLButtonElement} */ (

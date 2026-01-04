@@ -24,7 +24,7 @@ export class AnalyticsManager {
         if (isToss) {
             // 1. Toss 플랫폼 - 프레임워크 이벤트 전송
             try {
-                const globalGraniteEvent = /** @type {any} */(window).graniteEvent || graniteEvent;
+                const globalGraniteEvent = /** @type {any} */ (window).graniteEvent || graniteEvent;
                 if (typeof globalGraniteEvent === 'function') {
                     globalGraniteEvent(eventName, params);
                 }
@@ -141,7 +141,7 @@ export class AnalyticsManager {
      */
     static setUserProperties(properties) {
         const isToss = CONFIG.PLATFORM === 'TOSS';
-        
+
         // 개발 모드 로깅
         if (import.meta.env.DEV) {
             console.log(`[Analytics][UserProperty]`, properties);
@@ -173,9 +173,9 @@ export class AnalyticsManager {
         else if (count > 5 && count <= 20) range = '6-20';
         else if (count > 20) range = '20+';
 
-        this.setUserProperties({ 
-            total_shields: count,   // 정확한 수치
-            shield_range: range     // 분석용 구간
+        this.setUserProperties({
+            total_shields: count, // 정확한 수치
+            shield_range: range // 분석용 구간
         });
     }
 

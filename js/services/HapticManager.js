@@ -21,13 +21,13 @@ export class HapticManager {
         const unlock = () => {
             this.hasInteracted = true;
             // 리스너 제거
-            ['touchstart', 'click', 'keydown'].forEach(evt => {
+            ['touchstart', 'click', 'keydown'].forEach((evt) => {
                 document.removeEventListener(evt, unlock);
             });
         };
 
         // 사용자 상호작용 감지
-        ['touchstart', 'click', 'keydown'].forEach(evt => {
+        ['touchstart', 'click', 'keydown'].forEach((evt) => {
             document.addEventListener(evt, unlock, { once: true, capture: true });
         });
     }
@@ -40,7 +40,9 @@ export class HapticManager {
         if (!navigator.vibrate) return;
 
         // 사용자 인터랙션 체크 (User Activation API or Custom Flag)
-        const isUserActive = navigator.userActivation ? navigator.userActivation.hasBeenActive : this.hasInteracted;
+        const isUserActive = navigator.userActivation
+            ? navigator.userActivation.hasBeenActive
+            : this.hasInteracted;
 
         if (isUserActive) {
             try {

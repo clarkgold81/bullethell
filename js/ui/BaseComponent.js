@@ -10,13 +10,13 @@ export default class BaseComponent {
     constructor(elementId) {
         /** @type {HTMLElement | null} */
         this.element = document.getElementById(elementId);
-        
+
         /** @type {boolean} */
         this.isMounted = false;
-        
+
         /** @type {Function[]} */
         this._eventUnsubs = [];
-        
+
         if (!this.element) {
             console.warn(`[BaseComponent] Element with ID '${elementId}' not found.`);
         }
@@ -96,25 +96,29 @@ export default class BaseComponent {
     }
 
     _unsubscribeAll() {
-        this._eventUnsubs.forEach(unsub => unsub());
+        this._eventUnsubs.forEach((unsub) => unsub());
         this._eventUnsubs = [];
     }
 
     /**
      * 쿼리 셀렉터 단축어
-     * @param {string} selector 
+     * @param {string} selector
      * @returns {HTMLElement | null}
      */
     qs(selector) {
-        return this.element ? (/** @type {HTMLElement} */ (this.element.querySelector(selector))) : null;
+        return this.element
+            ? /** @type {HTMLElement} */ (this.element.querySelector(selector))
+            : null;
     }
 
     /**
      * 쿼리 셀렉터 올 단축어
-     * @param {string} selector 
+     * @param {string} selector
      * @returns {NodeListOf<HTMLElement>}
      */
     qsa(selector) {
-        return this.element ? (/** @type {NodeListOf<HTMLElement>} */ (this.element.querySelectorAll(selector))) : (/** @type {any} */ ([]));
+        return this.element
+            ? /** @type {NodeListOf<HTMLElement>} */ (this.element.querySelectorAll(selector))
+            : /** @type {any} */ ([]);
     }
 }

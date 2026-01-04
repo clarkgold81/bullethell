@@ -8,7 +8,7 @@ export const GameConfig = {
     // 캔버스 해상도 (Config.js 참조)
     Resolution: {
         WIDTH: CONFIG.canvasWidth,
-        HEIGHT: CONFIG.canvasHeight,
+        HEIGHT: CONFIG.canvasHeight
     },
 
     // 애니메이션 및 타이밍 설정
@@ -21,7 +21,7 @@ export const GameConfig = {
         SCORE_COUNT: 800, // 점수 카운팅 애니메이션 소요 시간 (ms)
         REVIVE_PROCESS_WAIT: 2500, // 부활 광고 시청 후 게임 재개까지 대기 시간 (ms)
         START_MESSAGE_HOLD: 45, // 시작 메시지 화면 유지 프레임 수
-        FLOATING_AMPLITUDE: 8, // 시작 화면 플레이어 부유 진폭 (px)
+        FLOATING_AMPLITUDE: 8 // 시작 화면 플레이어 부유 진폭 (px)
     },
 
     // 물리 및 게임플레이 관련 수치
@@ -30,6 +30,6 @@ export const GameConfig = {
         PLAYER_COLLISION_SIZE: 20, // 플레이어 충돌 판정 크기 (참고용)
         BULLET_SPAWN_OFFSET: 20, // 화면 밖 총알 생성 오프셋 (px)
         BULLET_BASE_SPEED_MIN: 3, // 총알 최소 기본 속도
-        BULLET_BASE_SPEED_RANGE: 2, // 총알 기본 속도 가변 범위
-    },
+        BULLET_BASE_SPEED_RANGE: 2 // 총알 기본 속도 가변 범위
+    }
 };

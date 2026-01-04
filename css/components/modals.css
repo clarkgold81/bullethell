@@ -2,570 +2,556 @@
 
 /* Modal Content (Generic) */
 .modal-content {
-  /* Rich Dark Gradient Background */
-  background: linear-gradient(
-    135deg,
-    rgba(25, 35, 60, 0.97) 0%,
-    rgba(5, 8, 15, 0.99) 100%
-  );
-  /* High opacity for legibility */
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(var(--color-primary-rgb), 0.15);
-  border-radius: var(--radius-lg);
-  padding: 0;
-  /* Padding removed for full-width headers */
-  text-align: center;
-  width: 90%;
-  /* Default width for mobile */
-  max-width: 520px;
-  /* Reverted to 520px as per user request */
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5),
-    inset 0 0 20px rgba(255, 255, 255, 0.05);
-  /* animation: fadeInScale 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; */
+    /* Rich Dark Gradient Background */
+    background: linear-gradient(135deg, rgba(25, 35, 60, 0.97) 0%, rgba(5, 8, 15, 0.99) 100%);
+    /* High opacity for legibility */
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(var(--color-primary-rgb), 0.15);
+    border-radius: var(--radius-lg);
+    padding: 0;
+    /* Padding removed for full-width headers */
+    text-align: center;
+    width: 90%;
+    /* Default width for mobile */
+    max-width: 520px;
+    /* Reverted to 520px as per user request */
+    box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.5),
+        inset 0 0 20px rgba(255, 255, 255, 0.05);
+    /* animation: fadeInScale 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; */
 }
 
 /* Modal Title Standardization */
 .modal-content h2 {
-  font-size: 28px;
-  font-weight: 700;
-  color: var(--color-primary);
-  text-align: center;
-  margin: 0;
-  margin-bottom: var(--spacing-lg);
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--color-primary);
+    text-align: center;
+    margin: 0;
+    margin-bottom: var(--spacing-lg);
 
-  /* Center text vertically */
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 70px;
-  padding: 10px var(--spacing-lg);
-  line-height: 1.1;
-  box-sizing: border-box;
+    /* Center text vertically */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 70px;
+    padding: 10px var(--spacing-lg);
+    line-height: 1.1;
+    box-sizing: border-box;
 
-  /* Aesthetics Decoration */
-  background: linear-gradient(
-    180deg,
-    rgba(25, 35, 55, 1) 0%,
-    rgba(8, 12, 22, 1) 100%
-  );
-  border-bottom: 1px solid rgba(var(--color-primary-rgb), 0.3);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
-  /* Shadow for depth */
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  /* Match modal corners */
-  text-shadow: 0 0 15px rgba(var(--color-primary-rgb), 0.4);
-  /* Enhanced text glow */
+    /* Aesthetics Decoration */
+    background: linear-gradient(180deg, rgba(25, 35, 55, 1) 0%, rgba(8, 12, 22, 1) 100%);
+    border-bottom: 1px solid rgba(var(--color-primary-rgb), 0.3);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+    /* Shadow for depth */
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    /* Match modal corners */
+    text-shadow: 0 0 15px rgba(var(--color-primary-rgb), 0.4);
+    /* Enhanced text glow */
 }
 
 /* Gray Theme for Modal Buttons (Close/Cancel) */
 .game-btn.theme-gray {
-  background: rgba(255, 255, 255, 0.1);
-  /* Low opacity white = Grayish on dark bg */
-  color: rgba(255, 255, 255, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: none;
-  transition: all 0.2s ease;
+    background: rgba(255, 255, 255, 0.1);
+    /* Low opacity white = Grayish on dark bg */
+    color: rgba(255, 255, 255, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: none;
+    transition: all 0.2s ease;
 }
 
 .game-btn.theme-gray:hover {
-  background: rgba(255, 255, 255, 0.2);
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.2);
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.3);
 }
 
 /* --- Rank Reward Modal --- */
 .rank-reward-visual {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 15px;
-  margin: 20px 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 15px;
+    margin: 20px 0;
 }
 
 .star-icon {
-  font-size: 24px;
-  color: var(--color-god);
-  text-shadow: 0 0 10px rgba(var(--color-god-rgb), 0.5);
-  animation: pulse 1.5s infinite ease-in-out;
+    font-size: 24px;
+    color: var(--color-god);
+    text-shadow: 0 0 10px rgba(var(--color-god-rgb), 0.5);
+    animation: pulse 1.5s infinite ease-in-out;
 }
 
 .rank-reward-modal-silver .star-icon {
-  color: var(--color-rank-silver);
-  text-shadow: 0 0 10px rgba(var(--color-rank-silver-rgb), 0.5);
+    color: var(--color-rank-silver);
+    text-shadow: 0 0 10px rgba(var(--color-rank-silver-rgb), 0.5);
 }
 
 .rank-reward-modal-bronze .star-icon {
-  color: var(--color-rank-bronze);
-  text-shadow: 0 0 10px rgba(var(--color-rank-bronze-rgb), 0.5);
+    color: var(--color-rank-bronze);
+    text-shadow: 0 0 10px rgba(var(--color-rank-bronze-rgb), 0.5);
 }
 
 .rank-badge {
-  font-size: 48px;
-  font-weight: 800;
-  font-family: "Outfit", sans-serif;
-  background: linear-gradient(135deg, #fff 0%, var(--color-god) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 15px rgba(var(--color-god-rgb), 0.4));
-  transform: scale(1.1);
+    font-size: 48px;
+    font-weight: 800;
+    font-family: 'Outfit', sans-serif;
+    background: linear-gradient(135deg, #fff 0%, var(--color-god) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 15px rgba(var(--color-god-rgb), 0.4));
+    transform: scale(1.1);
 }
 
 .rank-reward-info {
-  text-align: center;
-  margin-bottom: 25px;
+    text-align: center;
+    margin-bottom: 25px;
 }
 
 .rank-reward-msg {
-  color: var(--color-text-dim);
-  margin-bottom: 15px;
-  font-size: var(--font-size-md);
+    color: var(--color-text-dim);
+    margin-bottom: 15px;
+    font-size: var(--font-size-md);
 }
 
 .reward-item-box {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: var(--radius-md);
-  padding: 20px 15px;
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  gap: 20px;
-  /* flex-wrap: wrap; Removed to force single line */
-  min-width: 150px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: var(--radius-md);
+    padding: 20px 15px;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+    /* flex-wrap: wrap; Removed to force single line */
+    min-width: 150px;
 }
 
 .rank-reward-shield-wrapper {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 150px;
-  height: 150px;
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 150px;
+    height: 150px;
 }
 
 .rank-reward-shield-icon {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  filter: drop-shadow(0 0 15px rgba(var(--color-god-rgb), 0.4));
-  z-index: 2;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 0 15px rgba(var(--color-god-rgb), 0.4));
+    z-index: 2;
 }
 
 /* 실드 착지 후 황금빛 맥동 효과 */
 .rank-reward-shield-icon.landed {
-  animation: shieldPulse 2s infinite ease-in-out;
+    animation: shieldPulse 2s infinite ease-in-out;
 }
 
 @keyframes shieldPulse {
-  0% {
-    filter: drop-shadow(0 0 10px rgba(var(--color-god-rgb), 0.8)) brightness(1.1);
-    transform: scale(1);
-  }
+    0% {
+        filter: drop-shadow(0 0 10px rgba(var(--color-god-rgb), 0.8)) brightness(1.1);
+        transform: scale(1);
+    }
 
-  50% {
-    filter: drop-shadow(0 0 25px rgba(var(--color-god-rgb), 1)) brightness(1.6);
-    transform: scale(1.15);
-  }
+    50% {
+        filter: drop-shadow(0 0 25px rgba(var(--color-god-rgb), 1)) brightness(1.6);
+        transform: scale(1.15);
+    }
 
-  100% {
-    filter: drop-shadow(0 0 10px rgba(var(--color-god-rgb), 0.8)) brightness(1.1);
-    transform: scale(1);
-  }
+    100% {
+        filter: drop-shadow(0 0 10px rgba(var(--color-god-rgb), 0.8)) brightness(1.1);
+        transform: scale(1);
+    }
 }
 
 @keyframes silverPulse {
-  0% {
-    filter: drop-shadow(0 0 10px rgba(var(--color-rank-silver-rgb), 0.8)) brightness(1.1);
-    transform: scale(1);
-  }
+    0% {
+        filter: drop-shadow(0 0 10px rgba(var(--color-rank-silver-rgb), 0.8)) brightness(1.1);
+        transform: scale(1);
+    }
 
-  50% {
-    filter: drop-shadow(0 0 25px rgba(255, 255, 255, 1)) brightness(1.6);
-    transform: scale(1.15);
-  }
+    50% {
+        filter: drop-shadow(0 0 25px rgba(255, 255, 255, 1)) brightness(1.6);
+        transform: scale(1.15);
+    }
 
-  100% {
-    filter: drop-shadow(0 0 10px rgba(var(--color-rank-silver-rgb), 0.8)) brightness(1.1);
-    transform: scale(1);
-  }
+    100% {
+        filter: drop-shadow(0 0 10px rgba(var(--color-rank-silver-rgb), 0.8)) brightness(1.1);
+        transform: scale(1);
+    }
 }
 
 @keyframes bronzePulse {
-  0% {
-    filter: drop-shadow(0 0 10px rgba(var(--color-rank-bronze-rgb), 0.8)) brightness(1.1);
-    transform: scale(1);
-  }
+    0% {
+        filter: drop-shadow(0 0 10px rgba(var(--color-rank-bronze-rgb), 0.8)) brightness(1.1);
+        transform: scale(1);
+    }
 
-  50% {
-    filter: drop-shadow(0 0 25px rgba(255, 170, 102, 1)) brightness(1.6);
-    transform: scale(1.15);
-  }
+    50% {
+        filter: drop-shadow(0 0 25px rgba(255, 170, 102, 1)) brightness(1.6);
+        transform: scale(1.15);
+    }
 
-  100% {
-    filter: drop-shadow(0 0 10px rgba(var(--color-rank-bronze-rgb), 0.8)) brightness(1.1);
-    transform: scale(1);
-  }
+    100% {
+        filter: drop-shadow(0 0 10px rgba(var(--color-rank-bronze-rgb), 0.8)) brightness(1.1);
+        transform: scale(1);
+    }
 }
 
 /* Modals with Silver/Bronze theme */
 /* Modals with Silver/Bronze theme */
 .rank-reward-modal-silver .rank-reward-shield-icon {
-  filter: drop-shadow(0 0 15px rgba(var(--color-rank-silver-rgb), 0.5));
+    filter: drop-shadow(0 0 15px rgba(var(--color-rank-silver-rgb), 0.5));
 }
 
 .rank-reward-modal-silver .rank-reward-shield-icon.landed {
-  animation: silverPulse 2s infinite ease-in-out;
+    animation: silverPulse 2s infinite ease-in-out;
 }
 
 .rank-reward-modal-bronze .rank-reward-shield-icon {
-  filter: drop-shadow(0 0 15px rgba(var(--color-rank-bronze-rgb), 0.5));
+    filter: drop-shadow(0 0 15px rgba(var(--color-rank-bronze-rgb), 0.5));
 }
 
 .rank-reward-modal-bronze .rank-reward-shield-icon.landed {
-  animation: bronzePulse 2s infinite ease-in-out;
+    animation: bronzePulse 2s infinite ease-in-out;
 }
 
 /* 1등 전용 특별 연출 (Gold) */
 .rank-badge.rank-1st {
-  font-size: 84px;
-  /* Slightly larger */
-  background: linear-gradient(90deg, var(--color-god), #fff, var(--color-god));
-  background-size: 200% auto;
-  animation: shine 2s linear infinite;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 35px rgba(var(--color-god-rgb), 0.9));
-  position: relative;
-  z-index: 2;
+    font-size: 84px;
+    /* Slightly larger */
+    background: linear-gradient(90deg, var(--color-god), #fff, var(--color-god));
+    background-size: 200% auto;
+    animation: shine 2s linear infinite;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 35px rgba(var(--color-god-rgb), 0.9));
+    position: relative;
+    z-index: 2;
 }
 
 /* 2등 전용 연출 (Silver) */
 .rank-badge.rank-2nd {
-  font-size: 72px;
-  background: linear-gradient(90deg, var(--color-rank-silver), #ffffff, var(--color-rank-silver));
-  background-size: 200% auto;
-  animation: shine 2.5s linear infinite;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 25px rgba(var(--color-rank-silver-rgb), 0.7));
+    font-size: 72px;
+    background: linear-gradient(90deg, var(--color-rank-silver), #ffffff, var(--color-rank-silver));
+    background-size: 200% auto;
+    animation: shine 2.5s linear infinite;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 25px rgba(var(--color-rank-silver-rgb), 0.7));
 }
 
 /* 3등 전용 연출 (Bronze) */
 .rank-badge.rank-3rd {
-  font-size: 72px;
-  background: linear-gradient(90deg, var(--color-rank-bronze), #ffaa66, var(--color-rank-bronze));
-  background-size: 200% auto;
-  animation: shine 3s linear infinite;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 20px rgba(var(--color-rank-bronze-rgb), 0.6));
+    font-size: 72px;
+    background: linear-gradient(90deg, var(--color-rank-bronze), #ffaa66, var(--color-rank-bronze));
+    background-size: 200% auto;
+    animation: shine 3s linear infinite;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 20px rgba(var(--color-rank-bronze-rgb), 0.6));
 }
 
 @keyframes shine {
-  to {
-    background-position: 200% center;
-  }
+    to {
+        background-position: 200% center;
+    }
 }
 
 .reward-impact-dust {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%) scale(0);
-  width: 100px;
-  height: 100px;
-  background: radial-gradient(
-    circle at center,
-    rgba(255, 255, 255, 0.6) 0%,
-    transparent 80%
-  );
-  border-radius: 50%;
-  z-index: 1;
-  pointer-events: none;
-  opacity: 0;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    width: 100px;
+    height: 100px;
+    background: radial-gradient(circle at center, rgba(255, 255, 255, 0.6) 0%, transparent 80%);
+    border-radius: 50%;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0;
 }
 
 @keyframes dustCloud {
-  0% {
-    transform: translate(-50%, -50%) scale(0.2);
-    opacity: 0;
-  }
+    0% {
+        transform: translate(-50%, -50%) scale(0.2);
+        opacity: 0;
+    }
 
-  15% {
-    opacity: 1;
-  }
+    15% {
+        opacity: 1;
+    }
 
-  100% {
-    transform: translate(-50%, -50%) scale(1.3);
-    opacity: 0;
-  }
+    100% {
+        transform: translate(-50%, -50%) scale(1.3);
+        opacity: 0;
+    }
 }
 
 @keyframes rewardPop {
-  0% {
-    transform: scale(4);
-    opacity: 0;
-    filter: blur(2px) brightness(1.5);
-  }
+    0% {
+        transform: scale(4);
+        opacity: 0;
+        filter: blur(2px) brightness(1.5);
+    }
 
-  80% {
-    transform: scale(1);
-    opacity: 1;
-    filter: blur(0) brightness(2);
-  }
+    80% {
+        transform: scale(1);
+        opacity: 1;
+        filter: blur(0) brightness(2);
+    }
 
-  90% {
-    transform: scale(1.05);
-  }
+    90% {
+        transform: scale(1.05);
+    }
 
-  100% {
-    transform: scale(1);
-    opacity: 1;
-    filter: blur(0) brightness(1);
-  }
+    100% {
+        transform: scale(1);
+        opacity: 1;
+        filter: blur(0) brightness(1);
+    }
 }
 
 @keyframes pulse {
-  0% {
-    transform: scale(1);
-    opacity: 0.8;
-  }
+    0% {
+        transform: scale(1);
+        opacity: 0.8;
+    }
 
-  50% {
-    transform: scale(1.2);
-    opacity: 1;
-  }
+    50% {
+        transform: scale(1.2);
+        opacity: 1;
+    }
 
-  100% {
-    transform: scale(1);
-    opacity: 0.8;
-  }
+    100% {
+        transform: scale(1);
+        opacity: 0.8;
+    }
 }
 
 @keyframes popIn {
-  0% {
-    transform: scale(0.8);
-    opacity: 0;
-  }
+    0% {
+        transform: scale(0.8);
+        opacity: 0;
+    }
 
-  70% {
-    transform: scale(1.05);
-  }
+    70% {
+        transform: scale(1.05);
+    }
 
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
 }
 
 /* Centralized Animation Classes */
 .modal-content.pop-in {
-  animation: popIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    animation: popIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
 }
 
 .modal-content.pop-out {
-  animation: popupScaleOut 0.2s ease-in forwards;
+    animation: popupScaleOut 0.2s ease-in forwards;
 }
 
 /* Modal Overlay Animation Fix */
 .modal-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(6, 15, 29, 0.4);
-  /* Standardized to match Game Over preference (Light Blue tint) */
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(6, 15, 29, 0.4);
+    /* Standardized to match Game Over preference (Light Blue tint) */
 
-  backdrop-filter: blur(2px);
-  /* 블러 강화 */
-  -webkit-backdrop-filter: blur(2px);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  /* transition 제거 - 잔상 방지 */
-  /* z-index removed to allow dynamic stacking by PopupManager */
-  touch-action: auto;
-  /* Restore touch interactions */
-  pointer-events: auto;
+    backdrop-filter: blur(2px);
+    /* 블러 강화 */
+    -webkit-backdrop-filter: blur(2px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    /* transition 제거 - 잔상 방지 */
+    /* z-index removed to allow dynamic stacking by PopupManager */
+    touch-action: auto;
+    /* Restore touch interactions */
+    pointer-events: auto;
 }
 
 .modal-overlay.hidden {
-  display: none !important;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  /* 추가: GPU 부하 제거 */
-  filter: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  transform: none;
+    display: none !important;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    /* 추가: GPU 부하 제거 */
+    filter: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    transform: none;
 }
 
 .modal-buttons {
-  display: flex;
-  justify-content: center;
-  gap: var(--spacing-md);
-  padding: var(--spacing-lg);
-  /* Add padding for footer */
-  margin-top: 0;
+    display: flex;
+    justify-content: center;
+    gap: var(--spacing-md);
+    padding: var(--spacing-lg);
+    /* Add padding for footer */
+    margin-top: 0;
 }
 
 .modal-buttons.vertical {
-  flex-direction: column;
-  align-items: center;
+    flex-direction: column;
+    align-items: center;
 }
 
 /* Standardized Large Modal Button (like Consent Confirm) */
 .modal-btn-lg {
-  width: 240px;
-  height: 60px;
-  font-size: 20px;
-  border-radius: 16px;
-  margin-top: 10px;
-  box-shadow: none;
-  text-shadow: none;
-  /* Ensure it centers */
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
+    width: 240px;
+    height: 60px;
+    font-size: 20px;
+    border-radius: 16px;
+    margin-top: 10px;
+    box-shadow: none;
+    text-shadow: none;
+    /* Ensure it centers */
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
 }
 
 /* System Popup specific styles for better isolation */
 #system-popup {
-  background: rgba(3, 8, 20, 0.9);
-  /* High opacity to hide underlying Leaderboard */
-  backdrop-filter: blur(8px);
-  /* Stronger blur */
+    background: rgba(3, 8, 20, 0.9);
+    /* High opacity to hide underlying Leaderboard */
+    backdrop-filter: blur(8px);
+    /* Stronger blur */
 }
 
 /* System Popup Content Sizing */
 .system-popup-content h2 {
-  font-size: 32px;
-  margin-bottom: 20px;
+    font-size: 32px;
+    margin-bottom: 20px;
 }
 
 .system-popup-content p {
-  font-size: 20px;
-  margin-bottom: 20px;
-  line-height: 1.5;
-  color: #eee;
+    font-size: 20px;
+    margin-bottom: 20px;
+    line-height: 1.5;
+    color: #eee;
 }
 
 #sys-popup-input {
-  font-size: 22px;
-  padding: 12px;
-  width: 80%;
-  text-align: center;
-  border-radius: 8px;
-  margin-bottom: 15px;
+    font-size: 22px;
+    padding: 12px;
+    width: 80%;
+    text-align: center;
+    border-radius: 8px;
+    margin-bottom: 15px;
 }
 
 /* --- Confetti Particles for Celebration --- */
 .confetti-container {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 0;
-  /* JS에서 위치를 잡으므로 크기는 0이어도 무방함 */
-  height: 0;
-  pointer-events: none;
-  /* overflow: hidden; */
-  /* 삭제: 0x0 크기에서 입자가 보이도록 함 */
-  z-index: 1000;
-  /* 상향: 모든 모달 콘텐츠 위로 */
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    /* JS에서 위치를 잡으므로 크기는 0이어도 무방함 */
+    height: 0;
+    pointer-events: none;
+    /* overflow: hidden; */
+    /* 삭제: 0x0 크기에서 입자가 보이도록 함 */
+    z-index: 1000;
+    /* 상향: 모든 모달 콘텐츠 위로 */
 }
 
 .confetti-particle {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 10px;
-  height: 10px;
-  background-color: #f00;
-  opacity: 1;
-  border-radius: 2px;
-  will-change: transform;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 10px;
+    height: 10px;
+    background-color: #f00;
+    opacity: 1;
+    border-radius: 2px;
+    will-change: transform;
 }
 
 /* Rank Themed Colors - Enhanced Gloss */
 .confetti-gold {
-  background-color: var(--color-god);
-  box-shadow: 0 0 12px rgba(var(--color-god-rgb), 0.7);
+    background-color: var(--color-god);
+    box-shadow: 0 0 12px rgba(var(--color-god-rgb), 0.7);
 }
 
 .confetti-silver {
-  background-color: var(--color-rank-silver);
-  box-shadow: 0 0 12px rgba(var(--color-rank-silver-rgb), 0.7);
+    background-color: var(--color-rank-silver);
+    box-shadow: 0 0 12px rgba(var(--color-rank-silver-rgb), 0.7);
 }
 
 .confetti-bronze {
-  background-color: var(--color-rank-bronze);
-  box-shadow: 0 0 12px rgba(var(--color-rank-bronze-rgb), 0.7);
+    background-color: var(--color-rank-bronze);
+    box-shadow: 0 0 12px rgba(var(--color-rank-bronze-rgb), 0.7);
 }
 
 .confetti-cyan {
-  background-color: var(--color-primary);
-  box-shadow: 0 0 12px rgba(var(--color-primary-rgb), 0.7);
+    background-color: var(--color-primary);
+    box-shadow: 0 0 12px rgba(var(--color-primary-rgb), 0.7);
 }
 
 .confetti-pink {
-  background-color: var(--color-danger);
-  box-shadow: 0 0 12px rgba(var(--color-danger-rgb), 0.7);
+    background-color: var(--color-danger);
+    box-shadow: 0 0 12px rgba(var(--color-danger-rgb), 0.7);
 }
 
 /* 반짝임 효과 추가 */
 .confetti-glitter {
-  /* JS에서 glitter 효과를 주기 위해 클래스만 남겨둠 */
-  animation: glitter 1s infinite alternate;
+    /* JS에서 glitter 효과를 주기 위해 클래스만 남겨둠 */
+    animation: glitter 1s infinite alternate;
 }
 
 @keyframes glitter {
-  0% {
-    filter: brightness(1) contrast(1.2);
-  }
+    0% {
+        filter: brightness(1) contrast(1.2);
+    }
 
-  100% {
-    filter: brightness(2) contrast(1.5) drop-shadow(0 0 5px white);
-  }
+    100% {
+        filter: brightness(2) contrast(1.5) drop-shadow(0 0 5px white);
+    }
 }
 
 @keyframes confettiArc {
-  0% {
-    transform: translate(0, 0) scale(0) rotate(0deg);
-    opacity: 0;
-  }
+    0% {
+        transform: translate(0, 0) scale(0) rotate(0deg);
+        opacity: 0;
+    }
 
-  10% {
-    opacity: 1;
-    /* 초기 연출: 빠르게 확장 */
-    transform: translate(calc(var(--tx) * 0.1), calc(var(--ty) * 0.5))
-      scale(1.5) rotate(45deg);
-  }
+    10% {
+        opacity: 1;
+        /* 초기 연출: 빠르게 확장 */
+        transform: translate(calc(var(--tx) * 0.1), calc(var(--ty) * 0.5)) scale(1.5) rotate(45deg);
+    }
 
-  /* 30% 지점에서 정점 도달 (물리 공식의 t_top 지점) */
-  30% {
-    transform: translate(calc(var(--tx) * 0.4), var(--ty)) scale(1.2)
-      rotate(180deg);
-    opacity: 1;
-  }
+    /* 30% 지점에서 정점 도달 (물리 공식의 t_top 지점) */
+    30% {
+        transform: translate(calc(var(--tx) * 0.4), var(--ty)) scale(1.2) rotate(180deg);
+        opacity: 1;
+    }
 
-  /* 65% 지점에서 낙하 중 (가속도 표현 시작) */
-  65% {
-    transform: translate(calc(var(--tx) * 0.75), calc(var(--ty) * 0.3 + 150px))
-      scale(0.9) rotate(360deg);
-    opacity: 1;
-  }
+    /* 65% 지점에서 낙하 중 (가속도 표현 시작) */
+    65% {
+        transform: translate(calc(var(--tx) * 0.75), calc(var(--ty) * 0.3 + 150px)) scale(0.9)
+            rotate(360deg);
+        opacity: 1;
+    }
 
-  /* 100% 지점에서 낙하 완료 (g*t^2 항 반영) */
-  100% {
-    transform: translate(var(--tx), calc(var(--ty) + 600px)) scale(0.4)
-      rotate(var(--tr));
-    opacity: 0;
-  }
+    /* 100% 지점에서 낙하 완료 (g*t^2 항 반영) */
+    100% {
+        transform: translate(var(--tx), calc(var(--ty) + 600px)) scale(0.4) rotate(var(--tr));
+        opacity: 0;
+    }
 }

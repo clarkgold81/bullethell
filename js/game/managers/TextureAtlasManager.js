@@ -1,6 +1,6 @@
 /**
  * TextureAtlasManager.js
- * 
+ *
  * 여러 스프라이트를 하나의 대형 캔버스(아틀라스)에 모아 관리하는 매니저입니다.
  * - 런타임에 동적으로 스프라이트를 생성하여 등록할 수 있습니다.
  * - drawImage 호출 효율을 높이고, 향후 WebGL 도입 시 배칭 처리를 용이하게 합니다.
@@ -9,17 +9,17 @@ export default class TextureAtlasManager {
     constructor(width = 2048, height = 2048) {
         this.width = width;
         this.height = height;
-        
+
         // 오프스크린 캔버스 생성
         this.canvas = document.createElement('canvas');
         this.canvas.width = width;
         this.canvas.height = height;
         this.ctx = this.canvas.getContext('2d', { willReadFrequently: true });
-        
+
         // 스프라이트 메타데이터 저장소
         // { name: { x, y, width, height, cx, cy } }
         this.sprites = new Map();
-        
+
         // 간단한 Shelf Packing 알고리즘 상태
         this.cursorX = 0;
         this.cursorY = 0;
@@ -97,16 +97,22 @@ export default class TextureAtlasManager {
         if (angle !== 0) {
             targetCtx.rotate(angle);
         }
-        
+
         // drawImage(image, sx, sy, sw, sh, dx, dy, dw, dh)
         // 중심점을 기준으로 그리기 위해 dx, dy를 보정
         const dw = sprite.w * scale;
         const dh = sprite.h * scale;
-        
+
         targetCtx.drawImage(
             this.canvas,
-            sprite.x, sprite.y, sprite.w, sprite.h,
-            -dw / 2, -dh / 2, dw, dh // 중심점 기준
+            sprite.x,
+            sprite.y,
+            sprite.w,
+            sprite.h,
+            -dw / 2,
+            -dh / 2,
+            dw,
+            dh // 중심점 기준
         );
         targetCtx.restore();
     }
@@ -124,7 +130,7 @@ export default class TextureAtlasManager {
         debugCanvas.style.border = '1px solid red';
         debugCanvas.style.zIndex = '99999';
         debugCanvas.style.background = 'rgba(0,0,0,0.5)';
-        
+
         const ctx = debugCanvas.getContext('2d');
         ctx.drawImage(this.canvas, 0, 0, 500, 500); // 축소해서 보여줌
         document.body.appendChild(debugCanvas);

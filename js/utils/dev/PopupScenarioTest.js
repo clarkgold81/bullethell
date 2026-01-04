@@ -17,13 +17,17 @@ export class PopupScenarioTest {
     }
 
     wait(ms) {
-        return new Promise(resolve => setTimeout(resolve, ms));
+        return new Promise((resolve) => setTimeout(resolve, ms));
     }
 
     simulateClick(elementId) {
         const btn = document.getElementById(elementId);
         if (btn) {
-            const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true, view: window });
+            const event = new MouseEvent('mousedown', {
+                bubbles: true,
+                cancelable: true,
+                view: window
+            });
             btn.dispatchEvent(event);
             btn.click();
         }
@@ -32,7 +36,7 @@ export class PopupScenarioTest {
     /** 시나리오: 랭킹 보상 */
     async runRankRewardScenario(targetRank, rewardCount) {
         console.group(`[PopupTest] 랭킹 보상 시나리오 (Rank ${targetRank})`);
-        await this.wait(1000); 
+        await this.wait(1000);
 
         let initialShields = this.game.shieldManager.count;
         const userId = authManager.getUserId();
@@ -53,7 +57,7 @@ export class PopupScenarioTest {
 
         return new Promise((resolve) => {
             popup.show(targetRank, rewardCount);
-            
+
             setTimeout(() => {
                 this.simulateClick('btn-rank-reward-confirm');
             }, 3000);
@@ -61,7 +65,10 @@ export class PopupScenarioTest {
             const originalOnHide = popup.onHide;
             popup.onHide = () => {
                 const finalShields = this.game.shieldManager.count;
-                this.report(`PASSED: 랭킹 보상 시나리오 완료 (Shields: ${initialShields} -> ${finalShields})`, '#00ff00');
+                this.report(
+                    `PASSED: 랭킹 보상 시나리오 완료 (Shields: ${initialShields} -> ${finalShields})`,
+                    '#00ff00'
+                );
                 popup.onHide = originalOnHide;
                 popup.isTestMode = false;
                 console.groupEnd();
@@ -80,11 +87,14 @@ export class PopupScenarioTest {
 
         return new Promise((resolve) => {
             const originalOnHide = rewardPopup.onHide;
-            
+
             rewardPopup.onHide = () => {
                 const finalShields = this.game.shieldManager.count;
                 const success = finalShields >= initialShields;
-                this.report(success ? 'PASSED: 데일리 보상 수령 완료' : 'FAILED: 데일리 보상 실패', success ? '#00ff00' : 'red');
+                this.report(
+                    success ? 'PASSED: 데일리 보상 수령 완료' : 'FAILED: 데일리 보상 실패',
+                    success ? '#00ff00' : 'red'
+                );
                 rewardPopup.onHide = originalOnHide;
                 rewardPopup.onClaimComplete = null;
                 console.groupEnd();
@@ -108,16 +118,19 @@ export class PopupScenarioTest {
     async runSettingsScenario() {
         console.group('[PopupTest] 설정 시나리오');
         const settingsPopup = this.game.uiManager.popupManager.settingsPopup;
-        
+
         settingsPopup.show();
         await this.wait(500);
         this.simulateClick('btn-toggle-sound-settings');
         await this.wait(300);
         this.simulateClick('btn-settings-close');
-        
+
         await this.wait(500);
         const success = document.getElementById('settings-modal')?.classList.contains('hidden');
-        this.report(success ? 'PASSED: 설정 창 동작 확인' : 'FAILED: 설정 창 닫기 실패', success ? '#00ff00' : 'red');
+        this.report(
+            success ? 'PASSED: 설정 창 동작 확인' : 'FAILED: 설정 창 닫기 실패',
+            success ? '#00ff00' : 'red'
+        );
         console.groupEnd();
         return success;
     }
@@ -126,14 +139,14 @@ export class PopupScenarioTest {
     async runLeaderboardScenario() {
         console.group('[PopupTest] 리더보드 시나리오');
         const leaderboardPopup = this.game.uiManager.popupManager.leaderboardPopup;
-        
+
         leaderboardPopup.show(this.game);
         await this.wait(2000); // 로딩 대기
-        
+
         this.simulateClick('tab-all');
         await this.wait(1000);
         this.simulateClick('btn-leaderboard-close');
-        
+
         await this.wait(500);
         this.report('PASSED: 리더보드 동작 확인', '#00ff00');
         console.groupEnd();
@@ -178,7 +191,7 @@ export class PopupScenarioTest {
 
     /** Mock 광고 처리 */
     async handleMockAd() {
-        for(let i=0; i<30; i++) {
+        for (let i = 0; i < 30; i++) {
             const mockBtn = document.getElementById('mock-ad-success-btn');
             if (mockBtn) {
                 await this.wait(500);

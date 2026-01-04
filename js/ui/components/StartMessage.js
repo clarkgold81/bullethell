@@ -77,12 +77,12 @@ export default class StartMessage {
         ctx.shadowBlur = 20;
         ctx.shadowColor = CONFIG.colors.primary;
         ctx.font = "italic 900 100px 'Outfit', sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
         ctx.fillText(this.text, 0, 0);
 
         // White core
-        ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
         ctx.shadowBlur = 0;
         ctx.fillText(this.text, 0, 0);
 
