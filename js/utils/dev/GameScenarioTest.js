@@ -30,6 +30,7 @@ export class GameScenarioTest {
 
         try {
             await this.testInitialState();
+            await this.testValidationFlow(); // 신규: 유효성 검사(이름 변경) 테스트
             await this.testEngineStability(); // 신규: 엔진 안정성 및 스트레스 테스트
             await this.testShieldIntegrity(); // 신규: 실드 자산 정합성 테스트
             await this.testGameStartFlow();
@@ -103,6 +104,47 @@ export class GameScenarioTest {
         if (callCount !== 1000) throw new Error('EventEmitter: 이벤트 발행 누락 발생');
 
         this.log('--- 엔진 안정성 테스트 통과 ---');
+    }
+
+    /**
+     * 신규: 유효성 검사 흐름 테스트 (TDD 편집증적 테스트)
+     */
+    async testValidationFlow() {
+        this.log('--- 유효성 검사 테스트 시작 ---');
+
+        // 1. 이름 변경 팝업 열기
+        this.simulateClick('btn-settings');
+        await this.wait(500);
+        this.simulateClick('btn-change-name');
+        await this.wait(500);
+
+        const input = /** @type {HTMLInputElement} */ (document.getElementById('input-user-name'));
+        const errorMsg = document.getElementById('name-error-msg');
+
+        if (!input) throw new Error('이름 입력 필드를 찾을 수 없습니다.');
+
+        // 2. 너무 짧은 이름 입력 테스트
+        input.value = 'A';
+        input.dispatchEvent(new Event('input'));
+        await this.wait(300);
+        await this.log('짧은 이름 유효성 에러 노출 확인', errorMsg && errorMsg.textContent !== '');
+
+        // 3. 특수 문자 입력 테스트
+        input.value = 'User@123';
+        input.dispatchEvent(new Event('input'));
+        await this.wait(300);
+        await this.log(
+            '특수 문자 유효성 에러 노출 확인',
+            errorMsg && errorMsg.textContent.includes('특수문자')
+        );
+
+        // 팝업 닫기 (정상 흐름을 위해)
+        this.simulateClick('btn-modal-close');
+        await this.wait(500);
+        this.simulateClick('btn-settings-close');
+        await this.wait(500);
+
+        this.log('--- 유효성 검사 테스트 통과 ---');
     }
 
     /**
@@ -206,8 +248,21 @@ export class GameScenarioTest {
         const adSuccess = await this.handleMockAd();
         await this.log('부활 광고 처리 결과', adSuccess);
 
-        // 부활 후 잠시 대기 (부활 시퀀스 및 상태 전환 대기)
-        await this.wait(2000);
+        // 부활 시퀀스 대기
+        await this.wait(1000);
+
+        // 5-4. 부활 직후 시간 무결성(Time Integrity) 검증
+        const timeAfterRevive = (performance.now() - this.game.startTime) / 1000;
+        await this.log(`부활 후 경과 시간 확인: ${timeAfterRevive.toFixed(2)}s`);
+
+        // 부활 전 점수(elapsed)가 유지되거나 약간 증가한 상태여야 함 (음수이거나 갑자기 100초 점프하면 안됨)
+        const isTimeConsistent = timeAfterRevive >= 0 && timeAfterRevive < 300; // 5분 이내
+        await this.log('부활 후 시간 정합성(StartTime 조정) 확인', isTimeConsistent);
+
+        if (!isTimeConsistent) throw new Error('GameFlowManager: 부활 시 시간 계산 오차 발생');
+
+        // 부활 완료 후 상태 복구 대기
+        await this.wait(1000);
         await this.log('부활 후 PLAYING 상태 복구 확인', this.game.state === GameState.PLAYING);
 
         // 5-4. 두 번째 게임 오버 발생 (최종 종료 대기)
