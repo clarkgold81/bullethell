@@ -75,14 +75,6 @@ export default class ShieldManager {
     }
 
     /**
-     * @deprecated 직접적인 업데이트는 이제 사용하지 않음 (권한 제한)
-     */
-    async saveToStorage() {
-        this.saveToLocalOnly();
-        // 보안 규칙으로 인해 클라이언트에서의 직접 시도는 거부됨
-    }
-
-    /**
      * 서버 데이터와 로컬 데이터 강제 동기화
      */
     syncFromCount(count) {
@@ -162,7 +154,7 @@ export default class ShieldManager {
                     // 실드가 활성화되어 있지 않은 경우에만 자동 활성화
                     if (!this.isSelected) {
                         this.isSelected = true;
-                        this.saveToStorage();
+                        this.saveToLocalOnly();
                         this.updateUI();
                         // 장착 사운드 재생
                         this.game.soundManager.playSFX('revive', 1.0, 1.0, 1.3);
@@ -286,8 +278,6 @@ export default class ShieldManager {
                         this.syncFromCount(res.shieldCount);
                     }
                 });
-
-                // [Log] 중복 제거: 서버 useShield에서 기록됨
             }
             return true;
         }

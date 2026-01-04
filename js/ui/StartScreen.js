@@ -54,26 +54,20 @@ export default class StartScreen extends BaseComponent {
      */
     initEventListeners() {
         // 실드 개수 변경 구독
-        this.addUnsubscribe(
-            eventBus.on(EVENTS.ASSETS.SHIELD_COUNT_CHANGED, (data) => {
-                this.updateShieldCount(data.count);
-                this.setShieldActive(data.isSelected);
-            })
-        );
+        this.subscribeEvent(EVENTS.ASSETS.SHIELD_COUNT_CHANGED, (data) => {
+            this.updateShieldCount(data.count);
+            this.setShieldActive(data.isSelected);
+        });
 
         // 실드 선택 상태만 별도로 변경될 때 구독
-        this.addUnsubscribe(
-            eventBus.on(EVENTS.ASSETS.SHIELD_SELECTION_CHANGED, (isActive) => {
-                this.setShieldActive(isActive);
-            })
-        );
+        this.subscribeEvent(EVENTS.ASSETS.SHIELD_SELECTION_CHANGED, (isActive) => {
+            this.setShieldActive(isActive);
+        });
 
         // 유저 이름 변경 시 타이틀 등 갱신이 필요할 경우 대비
-        this.addUnsubscribe(
-            eventBus.on(EVENTS.USER.NAME_CHANGED, () => {
-                if (this.localization) this.updateTitle(this.localization);
-            })
-        );
+        this.subscribeEvent(EVENTS.USER.NAME_CHANGED, () => {
+            if (this.localization) this.updateTitle(this.localization);
+        });
     }
 
     bindEvents() {

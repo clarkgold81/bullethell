@@ -1,4 +1,5 @@
 import { UIUtils } from '../utils/UIUtils.js';
+import { eventBus } from '../core/EventEmitter.js';
 
 /**
  * BaseComponent.js
@@ -131,6 +132,15 @@ export default class BaseComponent {
             if (typeof unsub === 'function') unsub();
         });
         this._eventUnsubs = [];
+    }
+
+    /**
+     * 이벤트 버스 구독을 간편하게 처리하고 해제를 자동 관리합니다.
+     * @param {string} eventName
+     * @param {Function} handler
+     */
+    subscribeEvent(eventName, handler) {
+        this.addUnsubscribe(eventBus.on(eventName, handler));
     }
 
     /**

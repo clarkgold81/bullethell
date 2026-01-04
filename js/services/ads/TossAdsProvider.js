@@ -150,7 +150,6 @@ export class TossAdsProvider extends BaseAdsProvider {
                                 rewardEarned = true; // 보상은 얻었지만 아직 창이 열려있음 (대기)
                                 break;
                             case 'dismissed':
-                            // case 'closed' 제거 (lint 대응)
                             case 'failedToShow':
                                 const isFailure = event.type === 'failedToShow';
                                 this._log(
