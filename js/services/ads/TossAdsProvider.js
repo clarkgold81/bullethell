@@ -25,6 +25,8 @@ export class TossAdsProvider extends BaseAdsProvider {
         };
 
         this.adLoadPromises = new Map();
+        this._lastFailTimes = new Map();
+        this.RETRY_DELAY_MS = 30 * 1000; // 로드 실패 시 재시도 대기 시간 30초
 
         this._log(`Initializing Provider - I:${this.interstitialId}`);
 
@@ -49,6 +51,15 @@ export class TossAdsProvider extends BaseAdsProvider {
         // 이미 로딩 중인 프로미스가 있다면 그것을 반환 (중복 로드 방지)
         if (this.adLoadPromises.has(key)) {
             return this.adLoadPromises.get(key);
+        }
+
+        // 실패 기록 확인 (30초 재시도 제한)
+        const now = Date.now();
+        const lastFail = this._lastFailTimes.get(key) || 0;
+        if (now - lastFail < this.RETRY_DELAY_MS) {
+            const waitSec = Math.ceil((this.RETRY_DELAY_MS - (now - lastFail)) / 1000);
+            this._log(`Load failed recently for ${key}. Retrying in ${waitSec}s.`);
+            return Promise.resolve(false);
         }
 
         const loadPromise = new Promise((resolve) => {
@@ -92,6 +103,7 @@ export class TossAdsProvider extends BaseAdsProvider {
                     },
                     onError: (error) => {
                         this._error(`Load Failed for ${key}`, error);
+                        this._lastFailTimes.set(key, Date.now());
                         if (typeof cleanup === 'function') cleanup();
                         resolve(false);
                     }

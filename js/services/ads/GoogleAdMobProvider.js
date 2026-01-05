@@ -33,6 +33,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
         // Constants
         this.PRELOAD_TIMEOUT_MS = 15000; // 15초 타임아웃
         this.PRELOAD_DELAY_MS = 3000; // 광고 닫은 후 재로드 대기 시간 (리소스 해제 확보)
+        this.RETRY_DELAY_MS = 30 * 1000; // 로드 실패 시 재시도 대기 시간 30초
 
         // Native Bridge 설정
         this._setupNativeBridge();
@@ -133,7 +134,16 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
                     `Rate limit prevented request for ${adKey}. Wait ${COOLDOWN_MS / 1000}s.`
                 );
                 this._isLoading.set(adKey, false);
-                // 쿨다운 중에는 false 반환하여 UI에서 적절히 처리하게 함
+                resolve(false);
+                return;
+            }
+
+            // 실패 기록 확인 (30초 재시도 제한)
+            const lastFail = this._lastFailTimes?.get(adKey) || 0;
+            if (now - lastFail < this.RETRY_DELAY_MS) {
+                const waitSec = Math.ceil((this.RETRY_DELAY_MS - (now - lastFail)) / 1000);
+                this._log(`Load failed recently for ${adKey}. Retrying in ${waitSec}s.`);
+                this._isLoading.set(adKey, false);
                 resolve(false);
                 return;
             }
@@ -163,6 +173,8 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
                     cleanup(true);
                 } else if (event === NATIVE_EVENTS.FAILED_TO_LOAD) {
                     this._log(`Preload FAILED for ${type}`);
+                    if (!this._lastFailTimes) this._lastFailTimes = new Map();
+                    this._lastFailTimes.set(adKey, Date.now());
                     cleanup(false);
                 }
             });
