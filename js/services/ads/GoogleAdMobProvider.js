@@ -89,33 +89,6 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
     }
 
     /**
-     * Toast 메시지 표시
-     */
-    _showToast(message) {
-        const toast = document.createElement('div');
-        toast.textContent = message;
-        toast.style.cssText = `
-            position: fixed; bottom: 10%; left: 50%; transform: translateX(-50%);
-            background: rgba(0,0,0,0.8); color: white; padding: 12px 24px;
-            border-radius: 24px; font-size: 16px; z-index: 100000;
-            pointer-events: none; opacity: 0; transition: opacity 0.3s;
-            font-family: 'Outfit', sans-serif; white-space: nowrap;
-        `;
-        document.body.appendChild(toast);
-
-        requestAnimationFrame(() => {
-            toast.style.opacity = '1';
-        });
-
-        delay(3000).then(() => {
-            toast.style.opacity = '0';
-            delay(300).then(() => {
-                if (toast.parentNode) toast.parentNode.removeChild(toast);
-            });
-        });
-    }
-
-    /**
      * 광고 프리로드
      */
     async preloadAd(type, adUnitType = 'shield') {
@@ -244,7 +217,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
             if (!loaded) {
                 if (isStrict) {
                     this._log(`Ad preload failed for strict type (${adUnitType}). Informing user.`);
-                    this._showToast('광고를 불러올 수 없습니다.');
+
                     return false;
                 } else {
                     return this.showMockAd(`보상형 광고(${adUnitType})`);
@@ -273,7 +246,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
                     resolve(userEarnedReward);
                 } else if (event === NATIVE_EVENTS.FAILED_TO_SHOW) {
                     soundManager.unmute();
-                    this._showToast('광고를 불러올 수 없습니다.');
+
                     this._globalEventHandler = null; // 핸들러 해제
                     resolve(false);
                 }
@@ -285,7 +258,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
             } catch (e) {
                 this._error('Native Bridge Error', e);
                 soundManager.unmute();
-                this._showToast('광고를 불러올 수 없습니다.');
+
                 this._globalEventHandler = null;
                 resolve(false);
             }
@@ -315,7 +288,6 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
             this._log('Interstitial ad expired or not loaded. Preloading first...');
             const loaded = await this.preloadAd('interstitial');
             if (!loaded) {
-                this._showToast('광고를 불러올 수 없습니다.');
                 return false;
             }
         }
@@ -337,7 +309,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
                     resolve(true);
                 } else if (event === NATIVE_EVENTS.FAILED_TO_SHOW) {
                     soundManager.unmute();
-                    this._showToast('광고를 불러올 수 없습니다.');
+
                     this._globalEventHandler = null;
                     resolve(false);
                 }
@@ -348,7 +320,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
             } catch (e) {
                 this._error('Native Bridge Error', e);
                 soundManager.unmute();
-                this._showToast('광고를 불러올 수 없습니다.');
+
                 this._globalEventHandler = null; // 핸들러 해제
                 resolve(false);
             }

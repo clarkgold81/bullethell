@@ -151,11 +151,17 @@ export class AdsManager {
 
             // [Modified] Strict Type Policy
             // shield/revive는 광고 시청 필수. 그 외(Daily 등)는 No Fill(실패)시에도 보상 지급.
-            if (!adActuallySeen && !AdPolicy.STRICT_TYPES.includes(adUnitType)) {
-                this._log(
-                    `Ad failed/cancelled for lenient type '${adUnitType}'. Granting reward anyway.`
-                );
-                result = true;
+            if (!adActuallySeen) {
+                if (!AdPolicy.STRICT_TYPES.includes(adUnitType)) {
+                    this._log(
+                        `Ad failed/cancelled for lenient type '${adUnitType}'. Granting reward anyway.`
+                    );
+                    result = true;
+                } else {
+                    this._log(`Ad failed for strict type '${adUnitType}'. Showing toast.`);
+                    this.showToast(localization.get('msg_ad_failed'));
+                    result = false;
+                }
             }
 
             // 실제 광고 시청 완료 시에만 외부 분석 및 DB 통계 로그 기록
@@ -229,6 +235,8 @@ export class AdsManager {
                         ad_unit: 'interstitial'
                     });
                 }
+            } else {
+                this.showToast(localization.get('msg_ad_failed'));
             }
             return result;
         } catch (e) {
