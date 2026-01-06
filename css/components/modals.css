@@ -336,30 +336,8 @@
     }
 }
 
-@keyframes popIn {
-    0% {
-        transform: scale(0.8);
-        opacity: 0;
-    }
-
-    70% {
-        transform: scale(1.05);
-    }
-
-    100% {
-        transform: scale(1);
-        opacity: 1;
-    }
-}
-
 /* Centralized Animation Classes */
-.modal-content.pop-in {
-    animation: popIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
-}
-
-.modal-content.pop-out {
-    animation: popupScaleOut 0.2s ease-in forwards;
-}
+/* GSAP Migration Note: .pop-in and .pop-out classes removed. Animation is now handled by GSAP in PopupManager.js */
 
 /* Modal Overlay Animation Fix */
 .modal-overlay {

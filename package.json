@@ -20,7 +20,8 @@
     "license": "ISC",
     "dependencies": {
         "@supabase/supabase-js": "^2.89.0",
-        "firebase": "^11.1.0"
+        "firebase": "^11.1.0",
+        "gsap": "^3.14.2"
     },
     "devDependencies": {
         "@apps-in-toss/web-framework": "latest",

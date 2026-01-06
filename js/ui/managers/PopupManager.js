@@ -1,4 +1,5 @@
 import ModalPopup from '../popups/ModalPopup.js';
+import gsap from 'gsap';
 import SettingsPopup from '../popups/SettingsPopup.js';
 import LeaderboardPopup from '../popups/LeaderboardPopup.js';
 import WebViewPopup from '../popups/WebViewPopup.js';
@@ -83,13 +84,30 @@ export default class PopupManager {
         });
 
         const content = popupElement.querySelector('.modal-content');
-        if (content) {
-            content.classList.remove('pop-out');
-            content.classList.add('pop-in');
-        }
 
         popupElement.style.display = 'flex';
         popupElement.classList.remove('hidden');
+
+        if (content) {
+            content.classList.remove('pop-out');
+            content.classList.remove('pop-in'); // CSS 애니메이션 클래스 제거
+
+            // GSAP Animation: Pop In
+            gsap.fromTo(
+                content,
+                { scale: 0.8, opacity: 0 },
+                {
+                    scale: 1,
+                    opacity: 1,
+                    duration: 0.4,
+                    ease: 'back.out(1.7)',
+                    onComplete: () => {
+                        // 애니메이션 종료 후 인라인 스타일 제거 (CSS 레이아웃 복원)
+                        gsap.set(content, { clearProps: 'all' });
+                    }
+                }
+            );
+        }
 
         // 팝업 오픈 이벤트 발행
         eventBus.emit(EVENTS.UI.MODAL_OPENED, { elementId: popupElement.id });
@@ -100,31 +118,7 @@ export default class PopupManager {
 
         const content = popupElement.querySelector('.modal-content');
 
-        if (content) {
-            content.classList.remove('pop-in');
-            content.classList.add('pop-out');
-
-            const handleAnimationEnd = (e) => {
-                // Only trigger if the target is the content itself
-                if (e.target !== content) return;
-
-                popupElement.style.display = 'none';
-                popupElement.classList.add('hidden');
-
-                // Remove from stack
-                const index = this.activePopups.indexOf(popupElement);
-                if (index > -1) {
-                    this.activePopups.splice(index, 1);
-                }
-
-                content.classList.remove('pop-out');
-                content.removeEventListener('animationend', handleAnimationEnd);
-
-                if (onHidden) onHidden();
-            };
-
-            content.addEventListener('animationend', handleAnimationEnd);
-        } else {
+        const completeHide = () => {
             popupElement.style.display = 'none';
             popupElement.classList.add('hidden');
 
@@ -135,10 +129,30 @@ export default class PopupManager {
             }
 
             if (onHidden) onHidden();
-        }
 
-        // 팝업 닫힘 이벤트 발행
-        eventBus.emit(EVENTS.UI.MODAL_CLOSED, { elementId: popupElement.id });
+            // 팝업 닫힘 이벤트 발행 (애니메이션 완료 후 발행)
+            eventBus.emit(EVENTS.UI.MODAL_CLOSED, { elementId: popupElement.id });
+        };
+
+        if (content) {
+            content.classList.remove('pop-in');
+            content.classList.remove('pop-out');
+
+            // GSAP Animation: Pop Out
+            gsap.to(content, {
+                scale: 0.8,
+                opacity: 0,
+                duration: 0.2,
+                ease: 'power2.in',
+                onComplete: () => {
+                    // 다음 오픈을 위해 스타일 초기화 (선택 사항, fromTo를 사용하므로 필수는 아니지만 안전장치)
+                    gsap.set(content, { clearProps: 'transform,opacity' });
+                    completeHide();
+                }
+            });
+        } else {
+            completeHide();
+        }
     }
 
     showModal(title, message, onConfirm, onCancel) {
