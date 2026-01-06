@@ -77,6 +77,11 @@ export class AuthManager {
         return this.user ? this.user.uid : null;
     }
 
+    /** 현재 유저가 테스트 유저인지 확인 */
+    isTestUser() {
+        return supabaseManager.profile?.is_test === true;
+    }
+
     /**
      * 닉네임 변경 (UI -> AuthManager -> SupabaseManager)
      * @param {string} newName

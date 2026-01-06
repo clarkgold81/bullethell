@@ -128,6 +128,7 @@ export default class ConsentPopup extends BaseComponent {
         this.onComplete = onComplete;
         this.viewLinkCallback = viewLinkCallback;
 
+        AnalyticsManager.logConsentView();
         super.show();
 
         if (this.element) {

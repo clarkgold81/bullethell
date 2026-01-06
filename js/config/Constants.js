@@ -98,7 +98,6 @@ export const AnalyticsEvents = {
     // 3. 광고 및 경제
     AD_REQUEST: 'ad_request',
     AD_COMPLETE: 'ad_complete',
-    DAILY_REWARD_CLAIM: 'daily_reward_claim',
 
     // 4. 유저 상호작용 및 UI
     // Start Screen
@@ -107,16 +106,11 @@ export const AnalyticsEvents = {
     RANK_BUTTON_CLICK: 'rank_button_click',
     SHIELD_TOGGLE: 'shield_toggle',
     SHIELD_CHARGE_CLICK: 'shield_charge_click',
-    ITEM_LOCKED_CLICK: 'item_locked_click',
-    GOD_MODE_CLICK: 'god_mode_click',
 
     // Settings Popup
-    SETTINGS_SOUND_TOGGLE: 'settings_sound_toggle',
     SETTINGS_NAME_EDIT_CLICK: 'settings_name_edit_click',
-    SETTINGS_UID_COPY: 'settings_uid_copy',
     SETTINGS_DELETE_ACCOUNT_CLICK: 'settings_delete_account_click',
     SETTINGS_LINK_CLICK: 'settings_link_click',
-    SETTINGS_LANGUAGE_CHANGE: 'settings_language_change',
     SETTINGS_CLOSE: 'settings_close',
     NAME_CHANGE_CLICK: 'name_change_click',
     NAME_CHANGE_SUCCESS: 'name_change_success',
@@ -128,12 +122,13 @@ export const AnalyticsEvents = {
 
     // Rewards
     DAILY_REWARD_POPUP_OPEN: 'daily_reward_popup_open',
+    DAILY_REWARD_CLAIM: 'daily_reward_claim',
+    DAILY_REWARD_LATER_CLICK: 'daily_reward_later_click',
     DAILY_REWARD_CLOSE: 'daily_reward_close',
     RANK_REWARD_POPUP_OPEN: 'rank_reward_popup_open',
     RANK_REWARD_CLAIM_CLICK: 'rank_reward_claim_click',
 
     // System & WebViews
-    WEBVIEW_OPEN: 'webview_open',
     WEBVIEW_CLOSE: 'webview_close',
     MODAL_CONFIRM: 'modal_confirm',
     MODAL_CANCEL: 'modal_cancel',

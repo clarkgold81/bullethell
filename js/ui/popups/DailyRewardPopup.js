@@ -58,6 +58,7 @@ export default class DailyRewardPopup extends BaseComponent {
         if (this.btnLater) {
             this.addListener(this.btnLater, 'click', () => {
                 if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
+                AnalyticsManager.logEvent(AnalyticsEvents.DAILY_REWARD_LATER_CLICK);
                 this.hide();
             });
         }

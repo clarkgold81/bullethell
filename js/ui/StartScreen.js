@@ -91,7 +91,6 @@ export default class StartScreen extends BaseComponent {
 
         if (btnGodMode) {
             this.bindFastClick(btnGodMode, () => {
-                AnalyticsManager.logEvent(AnalyticsEvents.GOD_MODE_CLICK); // [Analytics] God Mode Click
                 if (this.callbacks.onGodMode) this.callbacks.onGodMode();
             });
         }
@@ -138,7 +137,6 @@ export default class StartScreen extends BaseComponent {
         if (lockedSlot) {
             this.bindFastClick(lockedSlot, (e) => {
                 e.stopPropagation();
-                AnalyticsManager.logEvent(AnalyticsEvents.ITEM_LOCKED_CLICK); // [Analytics] Locked Item Click
                 if (this.callbacks.onClick) this.callbacks.onClick();
                 this.showTooltip('locked-item-slot', this.localization.get('item_coming_soon'));
             });

@@ -108,7 +108,6 @@ export default class SettingsPopup extends BaseComponent {
         if (this.btnCopyUid) {
             this.addListener(this.btnCopyUid, 'click', () => {
                 if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
-                AnalyticsManager.logEvent(AnalyticsEvents.SETTINGS_UID_COPY); // [Analytics]
                 const userId = this.authManager.getUserId();
                 if (userId) {
                     navigator.clipboard
@@ -217,8 +216,6 @@ export default class SettingsPopup extends BaseComponent {
         if (localization.lang === lang) return;
         if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
 
-        AnalyticsManager.logEvent(AnalyticsEvents.SETTINGS_LANGUAGE_CHANGE, { lang }); // [Analytics]
-
         localization.lang = lang;
         localization.apply();
         this.updateLanguageUI();
@@ -290,10 +287,6 @@ export default class SettingsPopup extends BaseComponent {
             this.addListener(this.btnToggleBGM, 'click', () => {
                 const isEnabled = soundManager.toggleBGM();
                 this.updateSoundButtons();
-                AnalyticsManager.logEvent(AnalyticsEvents.SETTINGS_SOUND_TOGGLE, {
-                    type: 'bgm',
-                    enabled: isEnabled
-                });
                 if (soundManager) soundManager.playSFX(SoundKeys.CLICK); // Click sound feedback
 
                 if (this.callbacks && this.callbacks.onBGMToggle) {
@@ -306,10 +299,6 @@ export default class SettingsPopup extends BaseComponent {
             this.addListener(this.btnToggleSFX, 'click', () => {
                 const isEnabled = soundManager.toggleSFX();
                 this.updateSoundButtons();
-                AnalyticsManager.logEvent(AnalyticsEvents.SETTINGS_SOUND_TOGGLE, {
-                    type: 'sfx',
-                    enabled: isEnabled
-                });
                 if (soundManager && isEnabled) soundManager.playSFX(SoundKeys.CLICK); // Click sound feedback
 
                 if (this.callbacks && this.callbacks.onSFXToggle) {

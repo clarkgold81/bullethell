@@ -6,6 +6,7 @@ import {
     setUserProperties as firebaseSetUserProperties
 } from 'firebase/analytics';
 import { firebaseManager } from '../integrations/firebase/FirebaseManager.js';
+import authManager from './AuthManager.js';
 
 /**
  * AnalyticsManager.js
@@ -18,6 +19,11 @@ export class AnalyticsManager {
      * @param {Object} params 추가 속성 데이터
      */
     static logEvent(eventName, params = {}) {
+        // 테스트 유저는 로그 제외
+        if (authManager.isTestUser()) {
+            return;
+        }
+
         const isToss = CONFIG.PLATFORM === 'TOSS';
 
         // 개발 모드에서는 콘솔에 출력하여 확인
@@ -47,6 +53,16 @@ export class AnalyticsManager {
         }
     }
 
+    /** 이용약관 동의 화면 노출 */
+    static logConsentView() {
+        this.logEvent(AnalyticsEvents.CONSENT_VIEW);
+    }
+
+    /** 이용약관 동의 완료 */
+    static logConsentAgree() {
+        this.logEvent(AnalyticsEvents.CONSENT_AGREE);
+    }
+
     // --- 5. 유저 속성 (User Properties) ---
     // 유저를 그룹화하여 비교 분석하기 위함 (예: 고수 vs 초보)
 
@@ -55,6 +71,11 @@ export class AnalyticsManager {
      * @param {Object} properties { key: value } 형태
      */
     static setUserProperties(properties) {
+        // 테스트 유저는 속성 설정 제외
+        if (authManager.isTestUser()) {
+            return;
+        }
+
         const isToss = CONFIG.PLATFORM === 'TOSS';
 
         // 개발 모드 로깅

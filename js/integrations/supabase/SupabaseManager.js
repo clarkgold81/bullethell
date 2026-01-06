@@ -13,6 +13,7 @@ class SupabaseManager {
     constructor() {
         this.client = createClient(CONFIG.supabase.url, CONFIG.supabase.anonKey);
         this.logger = null;
+        this.profile = null; // 현재 로그인된 유저의 프로필 저장
         this._claimingDailyReward = false;
         this._claimingRankReward = false;
         this._hasLoggedAccess = false; // 세션 당 1회 로깅 제한
@@ -165,8 +166,8 @@ class SupabaseManager {
             this.logAccess(userId).catch((err) =>
                 console.error('[Supabase] Access Log Error:', err)
             );
-            // 오프라인 점수 동기화 시도 (Non-blocking)
             this.processPendingScores(userId).catch((e) => console.warn(e));
+            this.profile = profile; // 프로필 캐싱
             return profile;
         }
 
@@ -201,7 +202,9 @@ class SupabaseManager {
             );
             // 오프라인 점수 동기화 시도
             this.processPendingScores(userId).catch((e) => console.warn(e));
-            return await this.getUserProfile(userId);
+            const newProfile = await this.getUserProfile(userId);
+            this.profile = newProfile; // 프로필 캐싱
+            return newProfile;
         } catch (error) {
             console.error('[Supabase] 유저 초기화 실패:', error);
             this.logger?.logError('USER_INIT_FAIL', error, { user_id: userId });
@@ -273,7 +276,9 @@ class SupabaseManager {
 
             // 최대 5개 유지 (최신순 정렬)
             if (pendingScores.length > 5) {
-                pendingScores.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+                pendingScores.sort(
+                    (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+                );
                 pendingScores = pendingScores.slice(0, 5);
             }
 
@@ -317,7 +322,10 @@ class SupabaseManager {
             }
 
             // 1주일 지난 데이터 폐기
-            if (new Date() - new Date(item.timestamp) > 7 * 24 * 60 * 60 * 1000) {
+            if (
+                new Date().getTime() - new Date(item.timestamp).getTime() >
+                7 * 24 * 60 * 60 * 1000
+            ) {
                 continue;
             }
 
@@ -720,6 +728,12 @@ class SupabaseManager {
     async logAccess(userId, metadata = {}) {
         if (!userId) return;
         if (this._hasLoggedAccess) return; // 이미 기록됨
+
+        // 테스트 유저는 접속 로그 제외
+        if (this.profile?.is_test === true) {
+            this._hasLoggedAccess = true;
+            return;
+        }
 
         try {
             this._hasLoggedAccess = true;

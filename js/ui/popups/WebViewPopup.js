@@ -48,7 +48,6 @@ export default class WebViewPopup extends BaseComponent {
         super.show({ url, title });
         if (this.popupManager && this.element) {
             this.popupManager.showPopup(this.element);
-            AnalyticsManager.logEvent(AnalyticsEvents.WEBVIEW_OPEN, { url, title });
         }
     }
 
