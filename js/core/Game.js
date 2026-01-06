@@ -272,7 +272,7 @@ export default class Game {
 
                 delay(500).then(() => {
                     loadingScreen.classList.add('hidden');
-                    this.screens.start.show();
+                    this.screens.start.show(false); // First show: No animation
                     AnalyticsManager.logEvent(AnalyticsEvents.START_SCREEN_VIEW);
                     this.soundManager.playBGM(SoundKeys.BGM_LOBBY);
                 });
@@ -288,7 +288,7 @@ export default class Game {
                         loadingScreen.classList.remove('is-initial');
                         loadingScreen.classList.add('hidden');
 
-                        this.screens.start.show();
+                        this.screens.start.show(false); // First show: No animation
                         AnalyticsManager.logEvent(AnalyticsEvents.START_SCREEN_VIEW);
                         this.soundManager.playBGM(SoundKeys.BGM_LOBBY);
 

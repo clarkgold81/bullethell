@@ -1,4 +1,5 @@
 import BaseComponent from './BaseComponent.js';
+import { gsap } from 'gsap';
 import AnalyticsManager from '../services/AnalyticsManager.js';
 import PlayerRenderer from '../entities/PlayerRenderer.js';
 import { UIUtils } from '../utils/UIUtils.js';
@@ -203,7 +204,7 @@ export default class StartScreen extends BaseComponent {
         this.updateButtonStatus(this.localization);
     }
 
-    show() {
+    show(animate = true) {
         if (this.element) {
             const el = this.element;
             el.classList.remove('hidden');
@@ -212,11 +213,44 @@ export default class StartScreen extends BaseComponent {
             el.style.backgroundColor = '';
             el.classList.remove('fade-out-bg');
 
-            // 퇴장 애니메이션 리셋
-            const exits = this.qsa('.exit-up, .exit-down, .exit-left, .exit-right');
-            exits.forEach((el) =>
-                el.classList.remove('exit-up', 'exit-down', 'exit-left', 'exit-right')
+            // GSAP Entry Animation
+            // Slide in from left for main content elements
+            const slideElements = this.qsa(
+                '.start-main-content, .studio-brand-group, .top-controls, .hint-banner'
             );
+
+            // Kill existing tweens to prevent conflict
+            gsap.killTweensOf(slideElements);
+
+            if (animate) {
+                gsap.fromTo(
+                    slideElements,
+                    { x: '-100%', opacity: 0 },
+                    {
+                        x: '0%',
+                        opacity: 1,
+                        duration: 0.8,
+                        ease: 'power3.out',
+                        stagger: 0.1,
+                        clearProps: 'transform,opacity' // Cleanup after animation
+                    }
+                );
+            } else {
+                gsap.set(slideElements, { x: '0%', opacity: 1, clearProps: 'transform,opacity' });
+            }
+
+            // Floating Icon Animation (Loop)
+            const mainIcon = this.qs('.main-icon');
+            if (mainIcon) {
+                gsap.killTweensOf(mainIcon); // Reset
+                gsap.to(mainIcon, {
+                    y: -10,
+                    duration: 1.5,
+                    yoyo: true,
+                    repeat: -1,
+                    ease: 'sine.inOut'
+                });
+            }
 
             this.render();
         }
@@ -228,28 +262,42 @@ export default class StartScreen extends BaseComponent {
         this.animState = 'exiting';
         this.exitStartTime = performance.now();
 
-        // UP: 힌트, 상단 컨트롤, 연령 제한
-        this.qsa('.hint-banner, .top-controls, .age-rating').forEach((el) =>
-            el.classList.add('exit-up')
-        );
+        // 1. UP: 힌트, 상단 컨트롤, 연령 제한
+        const upElements = this.qsa('.hint-banner, .top-controls, .age-rating');
+        if (upElements.length) {
+            gsap.to(upElements, { y: '-100vh', opacity: 0, duration: 0.5, ease: 'back.in(0.7)' });
+        }
 
-        // LEFT: 타이틀, 시작 버튼
+        // 2. LEFT: 타이틀, 시작 버튼
+        // 2. LEFT: 타이틀, 시작 버튼
         const titleMain = this.qs('.flash-title-main');
         const btnStart = this.qs('#btn-start');
-        if (titleMain) titleMain.classList.add('exit-left');
-        if (btnStart) btnStart.classList.add('exit-left');
 
-        // RIGHT: NEXT 타이틀, 리더보드
+        // [Fix] CSS pulse animation conflict with GSAP
+        if (btnStart) {
+            btnStart.style.animation = 'none';
+        }
+
+        const leftElements = [titleMain, btnStart].filter((el) => el);
+        if (leftElements.length) {
+            gsap.to(leftElements, { x: '-100vw', opacity: 0, duration: 0.5, ease: 'back.in(0.7)' });
+        }
+
+        // 3. RIGHT: NEXT 타이틀, 리더보드
         const nextTitle = this.qs('.next-title');
         const btnLeaderboard = this.qs('#btn-leaderboard');
-        if (nextTitle) nextTitle.classList.add('exit-right');
-        if (btnLeaderboard) btnLeaderboard.classList.add('exit-right');
+        const rightElements = [nextTitle, btnLeaderboard].filter((el) => el);
+        if (rightElements.length) {
+            gsap.to(rightElements, { x: '100vw', opacity: 0, duration: 0.5, ease: 'back.in(0.7)' });
+        }
 
-        // DOWN: 아이템 트레이, 하단 브랜드, 플레이어 플레이스홀더
+        // 4. DOWN: 아이템 트레이, 하단 브랜드, 플레이어 플레이스홀더
         const itemTray = this.qs('.item-tray');
         const studioBrand = this.qs('.studio-brand-group');
-        if (itemTray) itemTray.classList.add('exit-down');
-        if (studioBrand) studioBrand.classList.add('exit-down');
+        const downElements = [itemTray, studioBrand].filter((el) => el);
+        if (downElements.length) {
+            gsap.to(downElements, { y: '100vh', opacity: 0, duration: 0.5, ease: 'back.in(0.7)' });
+        }
     }
 
     hide() {
@@ -258,19 +306,19 @@ export default class StartScreen extends BaseComponent {
         const el = this.element;
         if (!el) return;
 
-        const isAnimating = el.querySelector('.exit-up, .exit-left');
+        // StartScreen이 완전히 숨겨질 때 모든 애니메이션 중단
+        gsap.killTweensOf(this.qsa('*'));
 
-        if (isAnimating) {
-            el.classList.add('fade-out-bg');
-            delay(GameConfig.Animation.FADE_DURATION).then(() => {
-                el.classList.add('hidden');
-                el.style.display = 'none';
-                el.classList.remove('fade-out-bg');
-            });
-        } else {
-            el.classList.add('hidden');
-            el.style.display = 'none';
-        }
+        // 페이드 아웃 배경 처리 (기존 로직 유지하되 GSAP로 제어 가능)
+        // 여기서는 간단히 클래스 기반 페이드아웃이나 즉시 숨김을 처리합니다.
+        // playExitAnimations가 이미 실행되었을 것이므로, 여기서는 최종 정리만 합니다.
+
+        el.classList.add('hidden');
+        el.style.display = 'none';
+
+        // 애니메이션에 의해 변경된 인라인 스타일 초기화 (재진입 시 문제 방지)
+        // show()에서 어차피 초기화하지만, 확실히 하기 위해
+        gsap.set(this.qsa('*'), { clearProps: 'all' });
     }
 
     drawVirtualPlayer(scale = 2.0) {

@@ -61,17 +61,21 @@ export class IntroState extends BaseState {
         this.game.soundManager.playSFX(SoundKeys.START, 1.0, 1.8);
         this.game.soundManager.fadeOutBGM(1.5);
 
-        // UI 정리
+        // UI 정리 (게임오버만 먼저 숨김)
         this.game.screens.gameover.hide();
-        this.game.screens.start.hide();
 
         // 카메라 및 플레이어 초기 위치 설정
         this.game.camera.reset();
+
+        // [Fix] StartScreen을 숨기기 전에 위치를 계산해야 getBoundingClientRect가 정상 작동함
         const currentPlaceholderPos = this.game.uiController.recalcStartScreenPosition();
         if (currentPlaceholderPos) {
             this.game.player.x = currentPlaceholderPos.x;
             this.game.player.y = currentPlaceholderPos.y;
         }
+
+        // 위치 계산 후 시작 화면 숨김
+        this.game.screens.start.hide();
 
         const startX = this.game.player.x;
         const startY = this.game.player.y;

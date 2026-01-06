@@ -31,24 +31,7 @@
 }
 
 /* Apply Slide Animation to Content Only */
-#start-screen:not(.hidden) .start-main-content,
-#start-screen:not(.hidden) .studio-brand-group,
-#start-screen:not(.hidden) .top-controls,
-#start-screen:not(.hidden) .hint-banner {
-    animation: slideInFromLeft 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) 0s backwards;
-}
-
-@keyframes slideInFromLeft {
-    0% {
-        opacity: 0;
-        transform: translateX(-100%);
-    }
-
-    100% {
-        opacity: 1;
-        transform: translateX(0);
-    }
-}
+/* GSAP Migration: Animation handled in StartScreen.js */
 
 /* Layout from modules/screens.css */
 .start-main-content {
@@ -133,18 +116,7 @@ h1 {
     height: auto;
     margin: var(--spacing-lg) 0 var(--spacing-xxl) 0;
     filter: drop-shadow(0 0 20px rgba(255, 215, 0, 0.6));
-    animation: floatIcon 3s ease-in-out infinite;
-}
-
-@keyframes floatIcon {
-    0%,
-    100% {
-        transform: translateY(0);
-    }
-
-    50% {
-        transform: translateY(-10px);
-    }
+    /* animation: floatIcon 3s ease-in-out infinite; -> Moved to GSAP */
 }
 
 .player-placeholder {
@@ -214,63 +186,8 @@ h1 {
     opacity: 0.5;
 }
 
-/* --- Exit Animations for Start Screen Elements - Bounce/Back Effect --- */
-@keyframes exitUp {
-    to {
-        transform: translateY(-120vh);
-        opacity: 0;
-        filter: blur(20px);
-    }
-}
-
-@keyframes exitDown {
-    to {
-        transform: translateY(120vh);
-        opacity: 0;
-        filter: blur(20px);
-    }
-}
-
-@keyframes exitLeft {
-    to {
-        transform: translateX(-120vw);
-        opacity: 0;
-        filter: blur(20px);
-    }
-}
-
-@keyframes exitRight {
-    to {
-        transform: translateX(120vw);
-        opacity: 0;
-        filter: blur(20px);
-    }
-}
-
-/* Easing: cubic-bezier(0.6, -0.28, 0.735, 0.045) -> Back In (Anticipate) */
-.exit-up {
-    animation: exitUp 0.5s cubic-bezier(0.6, -0.28, 0.735, 0.045) forwards !important;
-    pointer-events: none;
-    will-change: transform, opacity;
-}
-
-.exit-down {
-    animation: exitDown 0.5s cubic-bezier(0.6, -0.28, 0.735, 0.045) forwards !important;
-    pointer-events: none;
-    will-change: transform, opacity;
-}
-
-.exit-left {
-    animation: exitLeft 0.5s cubic-bezier(0.6, -0.28, 0.735, 0.045) forwards !important;
-    pointer-events: none;
-    will-change: transform, opacity;
-}
-
-.exit-right {
-    animation: exitRight 0.5s cubic-bezier(0.6, -0.28, 0.735, 0.045) forwards !important;
-    pointer-events: none;
-    will-change: transform, opacity;
-}
+/* --- Exit Animations for Start Screen Elements --- */
+/* GSAP Migration: Exit animations are now handled in StartScreen.js using gsap.to() */
 
 /* Background Fade Out during exit */
 /* Background Fade Out during exit */
