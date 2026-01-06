@@ -126,7 +126,7 @@ h1 {
     margin-top: calc(var(--spacing-xl) - 30px);
     background: transparent;
     pointer-events: none;
-    animation: playerFloat 4s ease-in-out infinite;
+    /* animation: playerFloat 4s ease-in-out infinite; -> Moved to GSAP */
     display: flex;
     justify-content: center;
     align-items: center;

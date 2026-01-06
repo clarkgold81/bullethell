@@ -274,11 +274,6 @@ export default class StartScreen extends BaseComponent {
             const titleMain = this.qs('.flash-title-main');
             const btnStart = this.qs('#btn-start');
 
-            // Kill pulse animation before exit
-            if (btnStart) {
-                gsap.killTweensOf(btnStart);
-            }
-
             const leftElements = [titleMain, btnStart].filter((el) => el);
             if (leftElements.length) {
                 gsap.to(leftElements, {
