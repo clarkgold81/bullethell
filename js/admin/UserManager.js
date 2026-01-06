@@ -21,7 +21,10 @@ export class UserManager {
         );
 
         // Base Query
-        let query = this.client.from('profiles').select('*', { count: 'exact' });
+        let query = this.client
+            .from('profiles')
+            .select('*', { count: 'exact' })
+            .eq('is_test', false);
 
         // Search Filter
         if (search) {
