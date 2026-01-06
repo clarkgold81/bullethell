@@ -8,7 +8,6 @@ import CONFIG from '../config/Config.js';
 import { hapticManager } from '../services/HapticManager.js';
 import { eventBus } from '../core/EventEmitter.js';
 import { EVENTS } from '../config/Events.js';
-import { delay } from '../utils/AsyncUtils.js';
 
 /**
  * 시작 화면 클래스
@@ -84,10 +83,7 @@ export default class StartScreen extends BaseComponent {
             this.bindFastClick(btnStart, () => {
                 AnalyticsManager.logEvent(AnalyticsEvents.START_BUTTON_CLICK); // [Analytics] Start Button Click
                 if (this.callbacks.onClick) this.callbacks.onClick();
-                this.playExitAnimations();
-
-                // 퇴장 애니메이션 대기 후 시작
-                delay(GameConfig.Animation.EXIT_WAIT).then(() => {
+                this.playExitAnimations().then(() => {
                     if (this.callbacks.onStart) this.callbacks.onStart();
                 });
             });
@@ -240,11 +236,11 @@ export default class StartScreen extends BaseComponent {
             }
 
             // Floating Icon Animation (Loop)
-            const mainIcon = this.qs('.main-icon');
+            const mainIcon = this.qs('.player-placeholder');
             if (mainIcon) {
                 gsap.killTweensOf(mainIcon); // Reset
                 gsap.to(mainIcon, {
-                    y: -10,
+                    y: -15, // Increase amplitude slightly
                     duration: 1.5,
                     yoyo: true,
                     repeat: -1,
@@ -259,45 +255,69 @@ export default class StartScreen extends BaseComponent {
     }
 
     playExitAnimations() {
-        this.animState = 'exiting';
-        this.exitStartTime = performance.now();
+        return new Promise((resolve) => {
+            this.animState = 'exiting';
+            this.exitStartTime = performance.now();
 
-        // 1. UP: 힌트, 상단 컨트롤, 연령 제한
-        const upElements = this.qsa('.hint-banner, .top-controls, .age-rating');
-        if (upElements.length) {
-            gsap.to(upElements, { y: '-100vh', opacity: 0, duration: 0.5, ease: 'back.in(0.7)' });
-        }
+            // 1. UP: 힌트, 상단 컨트롤, 연령 제한
+            const upElements = this.qsa('.hint-banner, .top-controls, .age-rating');
+            if (upElements.length) {
+                gsap.to(upElements, {
+                    y: '-100vh',
+                    opacity: 0,
+                    duration: 0.5,
+                    ease: 'back.in(0.7)'
+                });
+            }
 
-        // 2. LEFT: 타이틀, 시작 버튼
-        // 2. LEFT: 타이틀, 시작 버튼
-        const titleMain = this.qs('.flash-title-main');
-        const btnStart = this.qs('#btn-start');
+            // 2. LEFT: 타이틀, 시작 버튼
+            const titleMain = this.qs('.flash-title-main');
+            const btnStart = this.qs('#btn-start');
 
-        // [Fix] CSS pulse animation conflict with GSAP
-        if (btnStart) {
-            btnStart.style.animation = 'none';
-        }
+            // Kill pulse animation before exit
+            if (btnStart) {
+                gsap.killTweensOf(btnStart);
+            }
 
-        const leftElements = [titleMain, btnStart].filter((el) => el);
-        if (leftElements.length) {
-            gsap.to(leftElements, { x: '-100vw', opacity: 0, duration: 0.5, ease: 'back.in(0.7)' });
-        }
+            const leftElements = [titleMain, btnStart].filter((el) => el);
+            if (leftElements.length) {
+                gsap.to(leftElements, {
+                    x: '-100vw',
+                    opacity: 0,
+                    duration: 0.5,
+                    ease: 'back.in(0.7)',
+                    onComplete: resolve
+                });
+            } else {
+                resolve();
+            }
 
-        // 3. RIGHT: NEXT 타이틀, 리더보드
-        const nextTitle = this.qs('.next-title');
-        const btnLeaderboard = this.qs('#btn-leaderboard');
-        const rightElements = [nextTitle, btnLeaderboard].filter((el) => el);
-        if (rightElements.length) {
-            gsap.to(rightElements, { x: '100vw', opacity: 0, duration: 0.5, ease: 'back.in(0.7)' });
-        }
+            // 3. RIGHT: NEXT 타이틀, 리더보드
+            const nextTitle = this.qs('.next-title');
+            const btnLeaderboard = this.qs('#btn-leaderboard');
+            const rightElements = [nextTitle, btnLeaderboard].filter((el) => el);
+            if (rightElements.length) {
+                gsap.to(rightElements, {
+                    x: '100vw',
+                    opacity: 0,
+                    duration: 0.5,
+                    ease: 'back.in(0.7)'
+                });
+            }
 
-        // 4. DOWN: 아이템 트레이, 하단 브랜드, 플레이어 플레이스홀더
-        const itemTray = this.qs('.item-tray');
-        const studioBrand = this.qs('.studio-brand-group');
-        const downElements = [itemTray, studioBrand].filter((el) => el);
-        if (downElements.length) {
-            gsap.to(downElements, { y: '100vh', opacity: 0, duration: 0.5, ease: 'back.in(0.7)' });
-        }
+            // 4. DOWN: 아이템 트레이, 하단 브랜드, 플레이어 플레이스홀더
+            const itemTray = this.qs('.item-tray');
+            const studioBrand = this.qs('.studio-brand-group');
+            const downElements = [itemTray, studioBrand].filter((el) => el);
+            if (downElements.length) {
+                gsap.to(downElements, {
+                    y: '100vh',
+                    opacity: 0,
+                    duration: 0.5,
+                    ease: 'back.in(0.7)'
+                });
+            }
+        });
     }
 
     hide() {
