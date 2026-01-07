@@ -3,6 +3,7 @@ import AnalyticsManager from '../../services/AnalyticsManager.js';
 import { UIUtils } from '../../utils/UIUtils.js';
 import { GameConfig, AnalyticsEvents } from '../../config/Constants.js';
 import { delay } from '../../utils/AsyncUtils.js';
+import { gsap } from 'gsap';
 
 /**
  * 게임 오버 팝업 클래스
@@ -213,15 +214,21 @@ export default class GameOverPopup extends BaseComponent {
                         this.reviveCountdownTimer = null;
 
                         delay(GameConfig.Animation.REVIVE_WAIT_ZERO).then(() => {
-                            if (timerEl) timerEl.classList.add('timer-fade-out');
-                            btnRevive.classList.add('revive-fade-out');
+                            const duration = GameConfig.Animation.REVIVE_FADE / 1000;
 
-                            delay(GameConfig.Animation.REVIVE_FADE).then(() => {
-                                btnRevive.style.display = 'none';
-                                if (timerEl) timerEl.remove();
-                                this.updateTitle(false);
-                                if (this.currentRank > 0) this.updateRank(this.currentRank);
+                            const tl = gsap.timeline({
+                                onComplete: () => {
+                                    btnRevive.style.display = 'none';
+                                    if (timerEl) timerEl.remove();
+                                    this.updateTitle(false);
+                                    if (this.currentRank > 0) this.updateRank(this.currentRank);
+                                }
                             });
+
+                            if (timerEl) {
+                                tl.to(timerEl, { opacity: 0, duration: duration }, 0);
+                            }
+                            tl.to(btnRevive, { opacity: 0, duration: duration }, 0);
                         });
                     }
                 }, 1000);

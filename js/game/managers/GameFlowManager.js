@@ -144,7 +144,7 @@ export default class GameFlowManager {
 
                     // Effects
                     this.game.soundManager.playSFX(SoundKeys.REVIVE);
-                    this.game.effectManager.createImplosion(
+                    await this.game.effectManager.createImplosion(
                         this.game.player.x,
                         this.game.player.y,
                         CONFIG.colors.god, // Gold에서 Cyan으로 변경
@@ -152,12 +152,9 @@ export default class GameFlowManager {
                         2.5
                     );
 
-                    // Resume Timer
-                    setTimeout(() => {
-                        this.game.soundManager.playSFX(SoundKeys.IMPLOSION);
-                        AnalyticsManager.logEvent(AnalyticsEvents.GAME_REVIVE_SUCCESS); // [Analytics] Revive Success
-                        this.resumeGameAfterRevive();
-                    }, GameConfig.Animation.REVIVE_PROCESS_WAIT);
+                    this.game.soundManager.playSFX(SoundKeys.IMPLOSION);
+                    AnalyticsManager.logEvent(AnalyticsEvents.GAME_REVIVE_SUCCESS); // [Analytics] Revive Success
+                    this.resumeGameAfterRevive();
                 }
             } else {
                 this.game.screens.gameover.onReviveFailed();

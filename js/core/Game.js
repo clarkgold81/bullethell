@@ -6,6 +6,7 @@ import { platformManager } from '../services/PlatformManager.js';
 import { bootstrapper } from './Bootstrapper.js';
 import AnalyticsManager from '../services/AnalyticsManager.js';
 import { delay } from '../utils/AsyncUtils.js';
+import { gsap } from 'gsap';
 import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
 import DailyRewardPopup from '../ui/popups/DailyRewardPopup.js';
 import RankRewardPopup from '../ui/popups/RankRewardPopup.js';
@@ -270,11 +271,14 @@ export default class Game {
                 loadingScreen.classList.remove('is-initial');
                 AnalyticsManager.logEvent(AnalyticsEvents.LOADING_COMPLETE);
 
-                delay(500).then(() => {
-                    loadingScreen.classList.add('hidden');
-                    this.screens.start.show(false); // First show: No animation
-                    AnalyticsManager.logEvent(AnalyticsEvents.START_SCREEN_VIEW);
-                    this.soundManager.playBGM(SoundKeys.BGM_LOBBY);
+                gsap.to(loadingScreen, {
+                    duration: 0.5,
+                    onComplete: () => {
+                        loadingScreen.classList.add('hidden');
+                        this.screens.start.show(false); // First show: No animation
+                        AnalyticsManager.logEvent(AnalyticsEvents.START_SCREEN_VIEW);
+                        this.soundManager.playBGM(SoundKeys.BGM_LOBBY);
+                    }
                 });
             } else {
                 AnalyticsManager.logEvent(AnalyticsEvents.LOADING_COMPLETE);

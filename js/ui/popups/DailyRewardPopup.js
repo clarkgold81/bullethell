@@ -7,7 +7,6 @@ import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js'
 import authManager from '../../services/AuthManager.js';
 import { localization } from '../../config/Localization.js';
 import AnalyticsManager from '../../services/AnalyticsManager.js';
-import { delay } from '../../utils/AsyncUtils.js';
 import { GameConfig, SoundKeys, AnalyticsEvents } from '../../config/Constants.js';
 
 /**
@@ -297,16 +296,13 @@ export default class DailyRewardPopup extends BaseComponent {
             this.popupManager.hidePopup(this.element, () => {
                 AnalyticsManager.logEvent(AnalyticsEvents.DAILY_REWARD_CLOSE); // [Analytics]
                 if (this.rewardEarnedThisSession && !this.hadShieldsAtOpen) {
-                    delay(200).then(() => {
-                        if (this.shieldManager && !this.shieldManager.isSelected) {
-                            this.shieldManager.autoSelectIfAvailable();
-                            if (soundManager) soundManager.playSFX(SoundKeys.REVIVE, 1.0, 1.0, 1.3);
-                        }
-                        if (this.onHide) this.onHide();
-                    });
-                } else {
-                    if (this.onHide) this.onHide();
+                    if (this.shieldManager && !this.shieldManager.isSelected) {
+                        this.shieldManager.autoSelectIfAvailable();
+                        if (soundManager) soundManager.playSFX(SoundKeys.REVIVE, 1.0, 1.0, 1.3);
+                    }
                 }
+
+                if (this.onHide) this.onHide();
                 this.isTestBypass = false;
             });
         }

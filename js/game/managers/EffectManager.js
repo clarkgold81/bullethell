@@ -147,7 +147,7 @@ export default class EffectManager {
         ctx.globalAlpha = 1.0;
     }
 
-    createExplosion(x, y, color, count = CONFIG.effects.explosionCount, duration = null) {
+    async createExplosion(x, y, color, count = CONFIG.effects.explosionCount, duration = null) {
         let decay = null;
         let shrink = 0.95;
 
@@ -179,9 +179,13 @@ export default class EffectManager {
             );
             this.particles.push(p);
         }
+
+        if (duration) {
+            await delay(duration * 1000);
+        }
     }
 
-    createImplosion(x, y, color, count = 40, duration = 0.8) {
+    async createImplosion(x, y, color, count = 40, duration = 0.8) {
         const fps = 60;
         const frames = duration * fps;
         const decay = 1.0 / frames;
@@ -213,6 +217,8 @@ export default class EffectManager {
             );
             this.particles.push(p);
         }
+
+        await delay(duration * 1000);
     }
 
     createTrail(x, y, color = CONFIG.effects.trail.color) {
