@@ -412,16 +412,16 @@ export default class StartScreen extends BaseComponent {
         slot.style.zIndex = '1000';
         slot.classList.add('show-tooltip');
 
-        // 이전 타이머가 있다면 취소 (Promise delay는 취소가 어려우므로 setTimeout 사용)
+        // 이전 타이머가 있다면 취소
         if (this._tooltipTimeouts[slotId]) {
-            clearTimeout(this._tooltipTimeouts[slotId]);
+            this._tooltipTimeouts[slotId].kill();
         }
 
-        this._tooltipTimeouts[slotId] = setTimeout(() => {
+        this._tooltipTimeouts[slotId] = gsap.delayedCall(duration / 1000, () => {
             slot.classList.remove('show-tooltip');
             slot.style.zIndex = '';
             delete this._tooltipTimeouts[slotId];
-        }, duration);
+        });
     }
 
     hideAllTooltips() {
@@ -430,7 +430,7 @@ export default class StartScreen extends BaseComponent {
             slot.style.zIndex = '';
             const slotId = slot.id;
             if (this._tooltipTimeouts[slotId]) {
-                clearTimeout(this._tooltipTimeouts[slotId]);
+                this._tooltipTimeouts[slotId].kill();
                 delete this._tooltipTimeouts[slotId];
             }
         });

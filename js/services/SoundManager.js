@@ -1,5 +1,6 @@
 import CONFIG from '../config/Config.js';
 import STORAGE_KEYS from '../utils/StorageKeys.js';
+import { delay } from '../utils/AsyncUtils.js';
 
 /**
  * 사운드 관리 클래스
@@ -167,14 +168,11 @@ export class SoundManager {
         this.bgmGainNode.gain.setValueAtTime(this.bgmGainNode.gain.value, currentTime);
         this.bgmGainNode.gain.linearRampToValueAtTime(0, currentTime + duration);
 
-        setTimeout(
-            () => {
-                if (this.bgmSource) {
-                    this.stopBGM();
-                }
-            },
-            duration * 1000 + 100
-        );
+        delay(duration * 1000 + 100).then(() => {
+            if (this.bgmSource) {
+                this.stopBGM();
+            }
+        });
     }
 
     stopBGM() {

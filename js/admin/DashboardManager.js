@@ -2,6 +2,8 @@
  * 대시보드 탭 관리자
  * KPI 통계 및 차트 렌더링을 담당합니다.
  */
+import { delay } from '../utils/AsyncUtils.js';
+
 export class DashboardManager {
     constructor(adminApp) {
         this.app = adminApp;
@@ -37,7 +39,7 @@ export class DashboardManager {
 
             if (hasChart && hasElements) break;
 
-            await new Promise((r) => setTimeout(r, 200));
+            await delay(200);
             retries++;
         }
 

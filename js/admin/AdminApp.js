@@ -6,6 +6,7 @@ import { UserManager } from './UserManager.js';
 import { LogManager } from './LogManager.js';
 import { AccessManager } from './AccessManager.js';
 import { AuditManager } from './AuditManager.js';
+import { gsap } from 'gsap';
 
 // --- CONFIG ---
 
@@ -332,10 +333,15 @@ class AdminApp {
         `;
         container.appendChild(toast);
 
-        // 3초 후 제거
-        setTimeout(() => {
-            toast.remove();
-        }, 3000);
+        // GSAP을 이용한 제거 연출
+        gsap.delayedCall(3.0, () => {
+            gsap.to(toast, {
+                x: 100,
+                opacity: 0,
+                duration: 0.3,
+                onComplete: () => toast.remove()
+            });
+        });
     }
 
     refreshCurrentTab() {

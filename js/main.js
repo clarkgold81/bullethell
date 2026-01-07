@@ -7,6 +7,7 @@ import './integrations/firebase/FirebaseManager.js';
 import { registerSW } from 'virtual:pwa-register';
 import AnalyticsManager from './services/AnalyticsManager.js';
 import { AnalyticsEvents } from './config/Constants.js';
+import { gsap } from 'gsap';
 
 // [Dev] 개발 모드에서는 Service Worker 자동 해제 (캐싱 문제 방지)
 if (import.meta.env.DEV && 'serviceWorker' in navigator) {
@@ -129,19 +130,20 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('keydown', onFirstTouch);
 
     // 창 크기 변경 대응
-    let resizeTimeout;
+    let resizeTimer;
     let isResizing = false;
     window.addEventListener('resize', () => {
         if (isResizing) return;
-        clearTimeout(resizeTimeout);
-        resizeTimeout = setTimeout(() => {
+        if (resizeTimer) resizeTimer.kill();
+
+        resizeTimer = gsap.delayedCall(0.1, () => {
             isResizing = true;
             resizeCount++;
             resizeGame();
-            setTimeout(() => {
+            gsap.delayedCall(0.1, () => {
                 isResizing = false;
-            }, 100);
-        }, 100);
+            });
+        });
     });
 
     window.game = new Game('gameCanvas');

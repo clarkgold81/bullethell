@@ -11,6 +11,7 @@ import { EVENTS } from '../config/Events.js';
 import AnalyticsManager from '../services/AnalyticsManager.js';
 import { platformManager } from '../services/PlatformManager.js';
 import { SoundKeys, GameConfig, AnalyticsEvents } from '../config/Constants.js';
+import { gsap } from 'gsap';
 
 /**
  * START: 시작 화면 상태
@@ -167,11 +168,11 @@ export class PlayingState extends BaseState {
         this.game.inputHandler.resetPlayerAnchor();
 
         // BGM 재생 연출 (인트로 직후)
-        setTimeout(() => {
+        gsap.delayedCall(0.3, () => {
             if (this.game.state === GameState.PLAYING) {
                 this.game.soundManager.playBGM(SoundKeys.BGM_MAIN, 0.1);
             }
-        }, 300);
+        });
     }
 
     update(dt, timeScale) {
@@ -242,9 +243,9 @@ export class GameOverState extends BaseState {
         hapticManager.heavy();
         this.game.soundManager.fadeOutBGM(0.5);
 
-        setTimeout(() => {
+        gsap.delayedCall(2.2, () => {
             this.game.soundManager.playSFX(SoundKeys.GAMEOVER);
-        }, 2200);
+        });
 
         // 카메라 연출
         this.game.camera.startZoomSequence('gameover', this.game.player.x, this.game.player.y);

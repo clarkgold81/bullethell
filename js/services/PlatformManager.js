@@ -3,6 +3,7 @@
  * 플랫폼별 특화 기능 및 네이티브 브릿지 연동을 관리합니다.
  */
 import CONFIG from '../config/Config.js';
+import { delay } from '../utils/AsyncUtils.js';
 
 class PlatformManager {
     constructor() {
@@ -48,7 +49,7 @@ class PlatformManager {
                     return true;
                 }
             }
-            await new Promise((resolve) => setTimeout(resolve, 100));
+            await delay(100);
         }
         console.log('[Platform] Native Bridge not found or incompatible.');
         return false;

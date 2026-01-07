@@ -99,12 +99,13 @@ export default class SystemPopup extends BaseComponent {
                             this.inputEl.removeAttribute('maxlength');
                         }
 
-                        delay(100).then(() => {
+                        (async () => {
+                            await delay(100);
                             if (this.inputEl) {
                                 this.inputEl.focus();
                                 this.inputEl.select();
                             }
-                        });
+                        })();
                     }
                 }
                 if (this.btnCancel) this.btnCancel.style.display = 'inline-block';
