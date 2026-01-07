@@ -2,6 +2,8 @@
  * 시스템 로그 관리자
  * 게임 실행 로그 조회, 페이로드 포맷팅, 세션 로그 상세 조회를 담당합니다.
  */
+import { gsap } from 'gsap';
+
 export class LogManager {
     constructor(adminApp) {
         this.app = adminApp;
@@ -208,7 +210,7 @@ export class LogManager {
         } catch (err) {
             console.error('Session Log Error:', err);
             content.innerHTML = `<div style="padding:20px; color:#ff4444;">오류 발생: ${err.message}</div>`;
-            setTimeout(() => modal.classList.remove('active'), 2000);
+            gsap.delayedCall(2, () => modal.classList.remove('active'));
         }
     }
 

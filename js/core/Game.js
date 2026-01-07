@@ -399,12 +399,22 @@ export default class Game {
                 this.uiManager.popupManager.rankRewardPopup.show(status.rank, status.rewardCount);
                 await this.shieldManager.loadFromStorage();
             } else {
-                console.log('[Game] No Rank Reward to show. Unlocking interaction.');
+                console.log(
+                    '[Game] No Rank Reward to show. Destroying popup and unlocking interaction.'
+                );
+                if (this.uiManager.popupManager.rankRewardPopup) {
+                    this.uiManager.popupManager.rankRewardPopup.destroy();
+                }
                 this.uiManager.setInteractionLocked(false);
             }
         } catch (e) {
             console.error('[RankReward] Failed to check reward', e);
-            console.log('[Game] Rank reward check failed, unlocking interaction.');
+            console.log(
+                '[Game] Rank reward check failed, destroying popup and unlocking interaction.'
+            );
+            if (this.uiManager.popupManager.rankRewardPopup) {
+                this.uiManager.popupManager.rankRewardPopup.destroy();
+            }
             this.uiManager.setInteractionLocked(false);
         }
     }

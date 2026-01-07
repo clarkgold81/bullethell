@@ -59,7 +59,6 @@
     border-radius: 50%;
     box-shadow: 0 0 10px var(--color-primary);
     z-index: 10;
-    animation: pulseSoft 2s infinite ease-in-out;
     clip-path: none;
     /* Reset distinct shapes */
 }
@@ -77,9 +76,6 @@
     border-left-color: var(--color-primary);
     /* Create 3/4 circle or arc */
     opacity: 0.8;
-
-    /* Smooth Standard Rotation */
-    animation: spinStandard 1.2s cubic-bezier(0.5, 0, 0.5, 1) infinite;
     box-shadow: none;
     /* No heavy glow */
 }
@@ -105,39 +101,7 @@
     /* Pink Point */
     border-right-color: var(--color-accent-pink);
     opacity: 0.8;
-
-    /* Rotate Reverse */
-    animation: spinStandard 1.2s cubic-bezier(0.5, 0, 0.5, 1) infinite reverse;
     box-shadow: none;
-}
-
-/* --- Animations --- */
-
-@keyframes spinStandard {
-    0% {
-        transform: rotate(0deg);
-    }
-
-    100% {
-        transform: rotate(360deg);
-    }
-}
-
-@keyframes pulseSoft {
-    0% {
-        transform: scale(0.8);
-        opacity: 0.7;
-    }
-
-    50% {
-        transform: scale(1.1);
-        opacity: 1;
-    }
-
-    100% {
-        transform: scale(0.8);
-        opacity: 0.7;
-    }
 }
 
 /* Text Styling - Clean & Minimal */
@@ -151,31 +115,11 @@
     font-weight: 500;
     text-transform: none;
     /* Normal case */
-    animation: none;
     text-shadow: none;
 }
 
-.loading-text::after {
-    content: '...';
-    animation: dots 1.5s steps(4, end) infinite;
-}
-
-@keyframes dots {
-    0%,
-    20% {
-        content: '';
-    }
-
-    40% {
-        content: '.';
-    }
-
-    60% {
-        content: '..';
-    }
-
-    80%,
-    100% {
-        content: '...';
-    }
+.loading-text .dots {
+    display: inline-block;
+    width: 20px;
+    text-align: left;
 }

@@ -270,6 +270,7 @@ export default class DailyRewardPopup extends BaseComponent {
 
         if (!force && !canClaim) {
             console.log('[DailyReward] 이미 오늘 보상을 받아서 팝업을 노출하지 않습니다.');
+            this.destroy(); // 보상 받을 수 없으면 즉시 제거
             return false;
         }
 
@@ -291,6 +292,26 @@ export default class DailyRewardPopup extends BaseComponent {
         return true;
     }
 
+    destroy() {
+        if (this.onHide) this.onHide();
+        this.isTestBypass = false;
+
+        // 팝업은 1회성 로드이므로 리소스 완전 삭제
+        this.unmount();
+        if (this.element) {
+            this.element.remove();
+            this.element = null;
+        }
+        if (this.popupManager) {
+            this.popupManager.dailyRewardPopup = null;
+        }
+        this.msgDiv = null;
+        this.dotsSpan = null;
+        this.btnClaim = null;
+        this.btnLater = null;
+        this.btnConfirm = null;
+    }
+
     hide() {
         if (this.popupManager && this.element) {
             this.popupManager.hidePopup(this.element, () => {
@@ -301,9 +322,7 @@ export default class DailyRewardPopup extends BaseComponent {
                         if (soundManager) soundManager.playSFX(SoundKeys.REVIVE, 1.0, 1.0, 1.3);
                     }
                 }
-
-                if (this.onHide) this.onHide();
-                this.isTestBypass = false;
+                this.destroy();
             });
         }
     }

@@ -251,14 +251,30 @@ export default class RankRewardPopup extends BaseComponent {
         }
     }
 
-    onUnmount() {
+    destroy() {
         if (this.onHide) this.onHide();
+
+        // 팝업은 1회성 로드이므로 리소스 완전 삭제
+        this.unmount();
+        if (this.element) {
+            this.element.remove();
+            this.element = null;
+        }
+        if (this.popupManager) {
+            this.popupManager.rankRewardPopup = null;
+        }
+        this.btnConfirm = null;
+        this.rankValueText = null;
+        this.rankMessageText = null;
+        this.rewardCountText = null;
+        this.iconsContainer = null;
+        this.visualContainer = null;
     }
 
     hide() {
         if (this.popupManager && this.element) {
             this.popupManager.hidePopup(this.element, () => {
-                if (this.onHide) this.onHide();
+                this.destroy();
             });
         }
     }
