@@ -11,6 +11,9 @@ export default class BaseComponent {
      * @param {string} elementId - 대상 DOM 요소의 ID
      */
     constructor(elementId) {
+        /** @type {string} */
+        this.elementId = elementId;
+
         /** @type {HTMLElement | null} */
         this.element = document.getElementById(elementId);
 
@@ -19,17 +22,50 @@ export default class BaseComponent {
 
         /** @type {Function[]} */
         this._eventUnsubs = [];
+    }
 
-        if (!this.element) {
-            console.warn(`[BaseComponent] Element with ID '${elementId}' not found.`);
+    /**
+     * 자식 클래스에서 HTML 템플릿을 정의합니다. (동적 생성용)
+     * @returns {string}
+     */
+    getTemplate() {
+        return '';
+    }
+
+    /**
+     * 템플릿을 기반으로 요소를 생성하고 부모 요소에 삽입합니다.
+     * @param {HTMLElement | null} [parent] - 부모 요소 (기본값: #game-container 혹은 body)
+     * @returns {HTMLElement | null}
+     */
+    create(parent = null) {
+        if (this.element) return this.element;
+
+        const template = this.getTemplate();
+        if (!template) return null;
+
+        const container = parent || document.getElementById('game-container') || document.body;
+        const wrapper = document.createElement('div');
+        wrapper.innerHTML = template.trim();
+
+        const newEl = /** @type {HTMLElement} */ (wrapper.firstElementChild);
+        if (!newEl) return null;
+
+        // ID가 부여되어 있지 않다면 생성자에서 받은 ID 적용
+        if (!newEl.id) {
+            newEl.id = this.elementId;
         }
+
+        container.appendChild(newEl);
+        this.element = newEl;
+
+        return this.element;
     }
 
     /**
      * 컴포넌트를 활성화하고 이벤트를 바인딩합니다.
      */
     mount() {
-        if (this.isMounted) return;
+        if (this.isMounted || !this.element) return;
         this.onMount();
         this.isMounted = true;
     }
@@ -42,6 +78,17 @@ export default class BaseComponent {
         this.onUnmount();
         this._unsubscribeAll();
         this.isMounted = false;
+    }
+
+    /**
+     * DOM 요소를 제거하고 모든 자원을 해제합니다 (Permanent Destruction)
+     */
+    destroy() {
+        this.unmount();
+        if (this.element) {
+            this.element.remove();
+            this.element = null;
+        }
     }
 
     /**
@@ -72,9 +119,14 @@ export default class BaseComponent {
      * @param {any} [data] - 표시 시점에 전달할 데이터
      */
     show(data) {
+        // 요소가 없는 경우 동적 생성을 시도합니다.
+        if (!this.element) {
+            this.create();
+        }
+
         if (this.element) {
             this.element.classList.remove('hidden');
-            this.element.style.display = ''; // CSS에 정의된 원래 display(예: flex)가 적용되도록 리셋
+            this.element.style.display = ''; // CSS에 정의된 원래 display가 적용되도록 리셋
             this.mount();
             this.render(data);
         }

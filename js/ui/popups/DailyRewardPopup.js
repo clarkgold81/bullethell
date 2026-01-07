@@ -21,11 +21,6 @@ export default class DailyRewardPopup extends BaseComponent {
         this.onHide = null;
         this.onClaimComplete = null;
 
-        this.btnClaim = this.qs('#btn-daily-reward-claim');
-        this.btnLater = this.qs('#btn-daily-reward-later');
-        this.btnConfirm = this.qs('#btn-daily-reward-confirm');
-        this.claimGroup = this.qs('#daily-reward-claim-group');
-
         this.rewards = [
             { day: 1, shields: 1 },
             { day: 2, shields: 1 },
@@ -42,8 +37,93 @@ export default class DailyRewardPopup extends BaseComponent {
         this.isTestBypass = false;
 
         this.cachedData = null;
+    }
 
-        this.mount();
+    getTemplate() {
+        return `
+            <div id="daily-reward-modal" class="modal-overlay hidden">
+                <div class="modal-content daily-reward-content">
+                    <h2 data-i18n="daily_reward_title">오늘의 선물!</h2>
+                    <div class="daily-reward-content-body">
+                        <div class="attendance-grid">
+                            <div class="attendance-row">
+                                <div class="attendance-day" data-day="1">
+                                    <div class="day-number" data-i18n="day_1">1일차</div>
+                                    <div class="day-reward">
+                                        <img src="assets/ui/shield.png" alt="shield" />
+                                    </div>
+                                </div>
+                                <div class="attendance-day" data-day="2">
+                                    <div class="day-number" data-i18n="day_2">2일차</div>
+                                    <div class="day-reward">
+                                        <img src="assets/ui/shield.png" alt="shield" />
+                                    </div>
+                                </div>
+                                <div class="attendance-day" data-day="3">
+                                    <div class="day-number" data-i18n="day_3">3일차</div>
+                                    <div class="day-reward multiple">
+                                        <img src="assets/ui/shield.png" alt="shield" class="shield-stack shield-1" />
+                                        <img src="assets/ui/shield.png" alt="shield" class="shield-stack shield-2" />
+                                    </div>
+                                </div>
+                                <div class="attendance-day" data-day="4">
+                                    <div class="day-number" data-i18n="day_4">4일차</div>
+                                    <div class="day-reward multiple">
+                                        <img src="assets/ui/shield.png" alt="shield" class="shield-stack shield-1" />
+                                        <img src="assets/ui/shield.png" alt="shield" class="shield-stack shield-2" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="attendance-row">
+                                <div class="attendance-day" data-day="5">
+                                    <div class="day-number" data-i18n="day_5">5일차</div>
+                                    <div class="day-reward">
+                                        <img src="assets/ui/shield.png" alt="shield" />
+                                    </div>
+                                </div>
+                                <div class="attendance-day" data-day="6">
+                                    <div class="day-number" data-i18n="day_6">6일차</div>
+                                    <div class="day-reward">
+                                        <img src="assets/ui/shield.png" alt="shield" />
+                                    </div>
+                                </div>
+                                <div class="attendance-day" data-day="7">
+                                    <div class="day-number" data-i18n="day_7">7일차</div>
+                                    <div class="day-reward multiple">
+                                        <img src="assets/ui/shield.png" alt="shield" class="shield-stack shield-1" />
+                                        <img src="assets/ui/shield.png" alt="shield" class="shield-stack shield-2" />
+                                        <img src="assets/ui/shield.png" alt="shield" class="shield-stack shield-3" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-buttons" style="flex-direction: column; align-items: center; gap: 12px">
+                            <div id="daily-reward-claim-group" style="display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%;">
+                                <button id="btn-daily-reward-claim" class="game-btn theme-primary">
+                                    <img src="assets/ui/icon_play.png" class="icon-inline" alt="▶️"/><span data-i18n="btn_claim_reward">보상 받기</span>
+                                </button>
+                                <button id="btn-daily-reward-later" class="btn-text-link" data-i18n="btn_later" style="background: none; border: none; color: rgba(255, 255, 255, 0.5); font-size: 22px; cursor: pointer; padding: 4px; margin-top: -4px;">일단은 사양할께요</button>
+                            </div>
+                            <button id="btn-daily-reward-confirm" class="game-btn theme-primary" data-i18n="btn_confirm_daily" style="display: none">확인이요!</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    onMount() {
+        this.btnClaim = this.qs('#btn-daily-reward-claim');
+        this.btnLater = this.qs('#btn-daily-reward-later');
+        this.btnConfirm = this.qs('#btn-daily-reward-confirm');
+        this.claimGroup = this.qs('#daily-reward-claim-group');
+
+        // 요소가 생성된 직후에 언어 적용이 필요할 수 있으므로 강제 적용
+        if (localization) {
+            localization.apply(this.element);
+        }
+
+        super.onMount();
     }
 
     bindEvents() {

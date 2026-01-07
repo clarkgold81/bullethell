@@ -16,6 +16,41 @@ export default class RankRewardPopup extends BaseComponent {
         super('rank-reward-modal');
         this.popupManager = popupManager;
 
+        this.onHide = null;
+        this.isTestMode = false;
+        this.testRankValue = 0;
+        this.testRewardCount = 0;
+    }
+
+    getTemplate() {
+        return `
+            <div id="rank-reward-modal" class="modal-overlay hidden">
+                <div class="modal-content pop-in">
+                    <h2 data-i18n="rank_reward_title">순위 달성 보상</h2>
+                    <div class="rank-reward-visual" id="rank-reward-visual">
+                        <div class="star-icon">★</div>
+                        <div class="rank-badge" id="rank-reward-value">1st</div>
+                        <div class="star-icon">★</div>
+                    </div>
+                    <div class="rank-reward-info">
+                        <p class="rank-reward-msg" id="rank-reward-message">
+                            어제 리더보드 1위를 기록했습니다!
+                        </p>
+                        <div class="reward-item-box" id="rank-reward-icons">
+                            <!-- Icons will be injected here -->
+                        </div>
+                    </div>
+                    <div class="modal-buttons">
+                        <button id="btn-rank-reward-confirm" class="game-btn theme-primary" data-i18n="btn_congrats">
+                            축하합니다!
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    onMount() {
         this.btnConfirm = this.qs('#btn-rank-reward-confirm');
         this.rankValueText = this.qs('#rank-reward-value');
         this.rankMessageText = this.qs('#rank-reward-message');
@@ -23,12 +58,11 @@ export default class RankRewardPopup extends BaseComponent {
         this.iconsContainer = this.qs('#rank-reward-icons');
         this.visualContainer = this.qs('#rank-reward-visual');
 
-        this.onHide = null;
-        this.isTestMode = false;
-        this.testRankValue = 0;
-        this.testRewardCount = 0;
+        if (localization) {
+            localization.apply(this.element);
+        }
 
-        this.mount();
+        super.onMount();
     }
 
     bindEvents() {

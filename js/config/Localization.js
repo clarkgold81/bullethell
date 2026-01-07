@@ -47,8 +47,11 @@ export class Localization {
         return finalVal;
     }
 
-    apply() {
-        const elements = document.querySelectorAll('[data-i18n]');
+    /**
+     * @param {HTMLElement|Document} [root]
+     */
+    apply(root = document) {
+        const elements = root.querySelectorAll('[data-i18n]');
         elements.forEach((el) => {
             const key = el.getAttribute('data-i18n');
             const translated = this.getRandom(key);
@@ -57,20 +60,21 @@ export class Localization {
             }
         });
 
-        // Update Title
-        document.title = this.get('title');
-
-        // Update html lang attribute for CSS targeting
-        document.documentElement.lang = this.lang;
+        // 전역 설정 사항 (Root가 document인 경우에만 수행하거나 항상 수행)
+        if (root === document) {
+            document.title = this.get('title');
+            document.documentElement.lang = this.lang;
+        }
 
         // Update Privacy Policy Link
         const privacyLink = document.getElementById('link-privacy');
         if (privacyLink) {
+            const anchor = /** @type {any} */ (privacyLink);
             // Set privacy policy link based on language
             if (this.lang === 'ko') {
-                privacyLink.href = 'privacy_ko.html';
+                anchor.href = 'privacy_ko.html';
             } else {
-                privacyLink.href = 'privacy_en.html';
+                anchor.href = 'privacy_en.html';
             }
         }
     }
