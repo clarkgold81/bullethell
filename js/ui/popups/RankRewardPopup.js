@@ -61,6 +61,20 @@ export default class RankRewardPopup extends BasePopup {
             localization.apply(this.element);
         }
 
+        // GSAP 애니메이션: 별 아이콘 맥동
+        const starIcons = this.element.querySelectorAll('.star-icon');
+        starIcons.forEach((star) => {
+            gsap.to(star, {
+                scale: 1.2,
+                opacity: 1,
+                duration: 0.75,
+                repeat: -1,
+                yoyo: true,
+                ease: 'power1.inOut',
+                startAt: { scale: 1, opacity: 0.8 }
+            });
+        });
+
         super.onMount();
     }
 
@@ -92,15 +106,34 @@ export default class RankRewardPopup extends BasePopup {
                 );
             }
 
+            // 순위별 클래스 및 애니메이션 설정
+            let shineDuration = 2; // 기본값
             if (rank === 1) {
                 this.rankValueText.classList.add('rank-1st');
+                shineDuration = 2;
             } else if (rank === 2) {
                 this.rankValueText.classList.add('rank-2nd');
                 if (this.element) this.element.classList.add('rank-reward-modal-silver');
+                shineDuration = 2.5;
             } else if (rank === 3) {
                 this.rankValueText.classList.add('rank-3rd');
                 if (this.element) this.element.classList.add('rank-reward-modal-bronze');
+                shineDuration = 3;
             }
+
+            // GSAP 애니메이션: 순위 배지 반짝임 (shine)
+            gsap.fromTo(
+                this.rankValueText,
+                {
+                    backgroundPosition: '0% center'
+                },
+                {
+                    backgroundPosition: '200% center',
+                    duration: shineDuration,
+                    repeat: -1,
+                    ease: 'none'
+                }
+            );
         }
 
         if (this.rankMessageText) {
@@ -166,6 +199,32 @@ export default class RankRewardPopup extends BasePopup {
                         this.spawnConfetti(rank, wrapper);
                         if (soundManager) soundManager.playSFX(SoundKeys.SHIELD_SHATTER);
                         if (hapticManager) hapticManager.medium();
+
+                        // GSAP 애니메이션: 실드 맥동 효과 (shieldPulse)
+                        // 랭크별 glow 색상 설정
+                        let glowColor;
+                        if (rank === 1) {
+                            glowColor = 'rgba(255, 215, 0, '; // gold
+                        } else if (rank === 2) {
+                            glowColor = 'rgba(192, 192, 192, '; // silver
+                        } else if (rank === 3) {
+                            glowColor = 'rgba(205, 127, 50, '; // bronze
+                        } else {
+                            glowColor = 'rgba(255, 215, 0, '; // 기본 gold
+                        }
+
+                        gsap.to(img, {
+                            filter: `drop-shadow(0 0 25px ${glowColor}1)) brightness(1.6)`,
+                            scale: 1.15,
+                            duration: 1,
+                            repeat: -1,
+                            yoyo: true,
+                            ease: 'power1.inOut',
+                            startAt: {
+                                filter: `drop-shadow(0 0 10px ${glowColor}0.8)) brightness(1.1)`,
+                                scale: 1
+                            }
+                        });
                     }
                 });
 
@@ -319,6 +378,12 @@ export default class RankRewardPopup extends BasePopup {
 
     destroy() {
         if (this.onHide) this.onHide();
+
+        // GSAP 애니메이션 정리
+        if (this.element) {
+            gsap.killTweensOf(this.element.querySelectorAll('*'));
+            gsap.killTweensOf(this.element);
+        }
 
         // 팝업은 1회성 로드이므로 리소스 완전 삭제
         super.destroy();

@@ -80,7 +80,7 @@
     font-size: 24px;
     color: var(--color-god);
     text-shadow: 0 0 10px rgba(var(--color-god-rgb), 0.5);
-    animation: pulse 1.5s infinite ease-in-out;
+    /* GSAP 애니메이션으로 마이그레이션됨 */
 }
 
 .rank-reward-modal-silver .star-icon {
@@ -146,78 +146,15 @@
     z-index: 2;
 }
 
-/* 실드 착지 후 황금빛 맥동 효과 */
-.rank-reward-shield-icon.landed {
-    animation: shieldPulse 2s infinite ease-in-out;
-}
+/* 실드 착지 후 맥동 효과 - GSAP 애니메이션으로 마이그레이션됨 */
 
-@keyframes shieldPulse {
-    0% {
-        filter: drop-shadow(0 0 10px rgba(var(--color-god-rgb), 0.8)) brightness(1.1);
-        transform: scale(1);
-    }
-
-    50% {
-        filter: drop-shadow(0 0 25px rgba(var(--color-god-rgb), 1)) brightness(1.6);
-        transform: scale(1.15);
-    }
-
-    100% {
-        filter: drop-shadow(0 0 10px rgba(var(--color-god-rgb), 0.8)) brightness(1.1);
-        transform: scale(1);
-    }
-}
-
-@keyframes silverPulse {
-    0% {
-        filter: drop-shadow(0 0 10px rgba(var(--color-rank-silver-rgb), 0.8)) brightness(1.1);
-        transform: scale(1);
-    }
-
-    50% {
-        filter: drop-shadow(0 0 25px rgba(255, 255, 255, 1)) brightness(1.6);
-        transform: scale(1.15);
-    }
-
-    100% {
-        filter: drop-shadow(0 0 10px rgba(var(--color-rank-silver-rgb), 0.8)) brightness(1.1);
-        transform: scale(1);
-    }
-}
-
-@keyframes bronzePulse {
-    0% {
-        filter: drop-shadow(0 0 10px rgba(var(--color-rank-bronze-rgb), 0.8)) brightness(1.1);
-        transform: scale(1);
-    }
-
-    50% {
-        filter: drop-shadow(0 0 25px rgba(255, 170, 102, 1)) brightness(1.6);
-        transform: scale(1.15);
-    }
-
-    100% {
-        filter: drop-shadow(0 0 10px rgba(var(--color-rank-bronze-rgb), 0.8)) brightness(1.1);
-        transform: scale(1);
-    }
-}
-
-/* Modals with Silver/Bronze theme */
 /* Modals with Silver/Bronze theme */
 .rank-reward-modal-silver .rank-reward-shield-icon {
     filter: drop-shadow(0 0 15px rgba(var(--color-rank-silver-rgb), 0.5));
 }
 
-.rank-reward-modal-silver .rank-reward-shield-icon.landed {
-    animation: silverPulse 2s infinite ease-in-out;
-}
-
 .rank-reward-modal-bronze .rank-reward-shield-icon {
     filter: drop-shadow(0 0 15px rgba(var(--color-rank-bronze-rgb), 0.5));
-}
-
-.rank-reward-modal-bronze .rank-reward-shield-icon.landed {
-    animation: bronzePulse 2s infinite ease-in-out;
 }
 
 /* 1등 전용 특별 연출 (Gold) */
@@ -226,7 +163,7 @@
     /* Slightly larger */
     background: linear-gradient(90deg, var(--color-god), #fff, var(--color-god));
     background-size: 200% auto;
-    animation: shine 2s linear infinite;
+    /* GSAP 애니메이션으로 마이그레이션됨 */
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -240,7 +177,7 @@
     font-size: 72px;
     background: linear-gradient(90deg, var(--color-rank-silver), #ffffff, var(--color-rank-silver));
     background-size: 200% auto;
-    animation: shine 2.5s linear infinite;
+    /* GSAP 애니메이션으로 마이그레이션됨 */
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -252,65 +189,14 @@
     font-size: 72px;
     background: linear-gradient(90deg, var(--color-rank-bronze), #ffaa66, var(--color-rank-bronze));
     background-size: 200% auto;
-    animation: shine 3s linear infinite;
+    /* GSAP 애니메이션으로 마이그레이션됨 */
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
     filter: drop-shadow(0 0 20px rgba(var(--color-rank-bronze-rgb), 0.6));
 }
 
-@keyframes shine {
-    to {
-        background-position: 200% center;
-    }
-}
-
-.reward-impact-dust {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%) scale(0);
-    width: 100px;
-    height: 100px;
-    background: radial-gradient(circle at center, rgba(255, 255, 255, 0.6) 0%, transparent 80%);
-    border-radius: 50%;
-    z-index: 1;
-    pointer-events: none;
-    opacity: 0;
-}
-
-@keyframes dustCloud {
-    0% {
-        transform: translate(-50%, -50%) scale(0.2);
-        opacity: 0;
-    }
-
-    15% {
-        opacity: 1;
-    }
-
-    100% {
-        transform: translate(-50%, -50%) scale(1.3);
-        opacity: 0;
-    }
-}
-
-@keyframes pulse {
-    0% {
-        transform: scale(1);
-        opacity: 0.8;
-    }
-
-    50% {
-        transform: scale(1.2);
-        opacity: 1;
-    }
-
-    100% {
-        transform: scale(1);
-        opacity: 0.8;
-    }
-}
+/* shine, pulse 애니메이션 - GSAP으로 마이그레이션됨 */
 
 /* Centralized Animation Classes */
 /* GSAP Migration Note: .pop-in and .pop-out classes removed. Animation is now handled by GSAP in PopupManager.js */
@@ -460,52 +346,4 @@
 .confetti-pink {
     background-color: var(--color-danger);
     box-shadow: 0 0 12px rgba(var(--color-danger-rgb), 0.7);
-}
-
-/* 반짝임 효과 추가 */
-.confetti-glitter {
-    /* JS에서 glitter 효과를 주기 위해 클래스만 남겨둠 */
-    animation: glitter 1s infinite alternate;
-}
-
-@keyframes glitter {
-    0% {
-        filter: brightness(1) contrast(1.2);
-    }
-
-    100% {
-        filter: brightness(2) contrast(1.5) drop-shadow(0 0 5px white);
-    }
-}
-
-@keyframes confettiArc {
-    0% {
-        transform: translate(0, 0) scale(0) rotate(0deg);
-        opacity: 0;
-    }
-
-    10% {
-        opacity: 1;
-        /* 초기 연출: 빠르게 확장 */
-        transform: translate(calc(var(--tx) * 0.1), calc(var(--ty) * 0.5)) scale(1.5) rotate(45deg);
-    }
-
-    /* 30% 지점에서 정점 도달 (물리 공식의 t_top 지점) */
-    30% {
-        transform: translate(calc(var(--tx) * 0.4), var(--ty)) scale(1.2) rotate(180deg);
-        opacity: 1;
-    }
-
-    /* 65% 지점에서 낙하 중 (가속도 표현 시작) */
-    65% {
-        transform: translate(calc(var(--tx) * 0.75), calc(var(--ty) * 0.3 + 150px)) scale(0.9)
-            rotate(360deg);
-        opacity: 1;
-    }
-
-    /* 100% 지점에서 낙하 완료 (g*t^2 항 반영) */
-    100% {
-        transform: translate(var(--tx), calc(var(--ty) + 600px)) scale(0.4) rotate(var(--tr));
-        opacity: 0;
-    }
 }
