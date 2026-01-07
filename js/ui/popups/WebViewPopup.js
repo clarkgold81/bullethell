@@ -1,4 +1,5 @@
 import BaseComponent from '../BaseComponent.js';
+import { localization } from '../../config/Localization.js';
 import { soundManager } from '../../services/SoundManager.js';
 import { SoundKeys, AnalyticsEvents } from '../../config/Constants.js';
 import AnalyticsManager from '../../services/AnalyticsManager.js';
@@ -7,11 +8,36 @@ export default class WebViewPopup extends BaseComponent {
     constructor(popupManager) {
         super('webview-modal');
         this.popupManager = popupManager;
+    }
+
+    getTemplate() {
+        return `
+            <div id="webview-modal" class="modal-overlay" style="display: none">
+                <div class="modal-content webview-content">
+                    <div class="webview-header">
+                        <h2 id="webview-title">Terms</h2>
+                        <button id="btn-webview-close" class="btn-rect-utility" data-i18n="btn_close" style="width: auto; min-width: 80px; padding: 10px">
+                            닫기
+                        </button>
+                    </div>
+                    <div class="webview-body">
+                        <iframe id="webview-frame" src="about:blank" frameborder="0" style="width: 100%; height: 100%; border: none"></iframe>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    onMount() {
         this.frame = /** @type {HTMLIFrameElement | null} */ (this.qs('#webview-frame'));
         this.infoTitle = this.qs('#webview-title');
         this.btnClose = this.qs('#btn-webview-close');
 
-        this.mount();
+        if (localization) {
+            localization.apply(this.element);
+        }
+
+        super.onMount();
     }
 
     bindEvents() {
@@ -55,9 +81,7 @@ export default class WebViewPopup extends BaseComponent {
         if (this.popupManager && this.element) {
             this.popupManager.hidePopup(this.element, () => {
                 AnalyticsManager.logEvent(AnalyticsEvents.WEBVIEW_CLOSE);
-                if (this.frame) {
-                    this.frame.src = 'about:blank';
-                }
+                this.destroy(); // 리소스 완전 삭제
             });
         }
     }

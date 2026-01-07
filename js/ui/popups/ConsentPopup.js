@@ -9,23 +9,73 @@ export default class ConsentPopup extends BaseComponent {
         this.popupManager = popupManager;
         this.storageKey = STORAGE_KEYS.CONSENT;
 
-        this.btnConfirm = this.qs('#btn-consent-confirm');
-        this.chkToS = /** @type {HTMLInputElement | null} */ (this.qs('#check-tos'));
-        this.chkPrivacy = /** @type {HTMLInputElement | null} */ (this.qs('#check-privacy'));
-        this.chkMarketing = /** @type {HTMLInputElement | null} */ (this.qs('#check-marketing'));
-
         this.linkToS = 'terms_en.html';
         this.linkPrivacy = 'privacy_en.html';
 
         this.onComplete = null;
         this.viewLinkCallback = null;
+    }
 
-        this.mount();
+    getTemplate() {
+        return `
+            <div id="consent-modal" class="modal-overlay" style="display: none">
+                <div class="modal-content consent-content">
+                    <h2 data-i18n="consent_title">약관 동의</h2>
+                    <p class="consent-desc" data-i18n="consent_desc">
+                        게임 이용을 위해 아래 항목에 동의가 필요합니다.
+                    </p>
+
+                    <div class="consent-list">
+                        <div class="consent-item">
+                            <label class="checkbox-container">
+                                <input type="checkbox" id="check-tos" />
+                                <span class="checkmark"></span>
+                                <span class="label-text" data-i18n="term_svc">(필수) 이용약관 동의</span>
+                            </label>
+                            <button class="btn-text-link" id="btn-view-tos" data-i18n="btn_view">[보기]</button>
+                        </div>
+
+                        <div class="consent-item">
+                            <label class="checkbox-container">
+                                <input type="checkbox" id="check-privacy" />
+                                <span class="checkmark"></span>
+                                <span class="label-text" data-i18n="term_privacy">(필수) 개인정보 처리방침 동의</span>
+                            </label>
+                            <button class="btn-text-link" id="btn-view-privacy" data-i18n="btn_view">[보기]</button>
+                        </div>
+
+                        <div class="consent-item">
+                            <label class="checkbox-container">
+                                <input type="checkbox" id="check-marketing" />
+                                <span class="checkmark"></span>
+                                <span class="label-text" data-i18n="term_marketing">(선택) 마케팅 정보 수신 동의</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="modal-buttons vertical">
+                        <button id="btn-consent-confirm" class="game-btn theme-cyan disabled modal-btn-lg" data-i18n="btn_agree_all">
+                            동의하고 시작하기
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
     }
 
     onMount() {
+        this.btnConfirm = this.qs('#btn-consent-confirm');
+        this.chkToS = /** @type {HTMLInputElement | null} */ (this.qs('#check-tos'));
+        this.chkPrivacy = /** @type {HTMLInputElement | null} */ (this.qs('#check-privacy'));
+        this.chkMarketing = /** @type {HTMLInputElement | null} */ (this.qs('#check-marketing'));
+
+        if (localization) {
+            localization.apply(this.element);
+        }
+
         this.initLinks();
         this.bindEvents();
+        super.onMount();
     }
 
     initLinks() {
