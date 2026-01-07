@@ -665,12 +665,6 @@ class SupabaseManager {
                 return { success: false, error: data.error };
             }
 
-            // [Log] 실드 사용 성공
-            this.logger?.log('GAMEPLAY', 'SHIELD_USE', {
-                prev_total: data.shieldCount + 1,
-                curr_total: data.shieldCount
-            });
-
             return { success: true, shieldCount: data.shieldCount };
         } catch (error) {
             console.error('[Supabase] 실드 사용 실패:', error);

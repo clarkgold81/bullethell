@@ -465,7 +465,9 @@ export default class Game {
      * 게임 시작 (인트로 상태로 진입)
      */
     startGame(invincible = false) {
-        this.logManager.log('GAMEPLAY', 'GAME_START');
+        this.logManager.log('GAMEPLAY', 'GAME_START', {
+            shield_used: this.isShieldSelected
+        });
         this.stateManager.changeState(GameState.INTRO, { invincible });
     }
 

@@ -302,8 +302,6 @@
     border-color: rgba(0, 242, 255, 1);
 }
 
-/* @keyframes claimBtnPulse 제거 (GSAP 처리) */
-
 .daily-reward-content .btn-text-link {
     background: none;
     border: none;

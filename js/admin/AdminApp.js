@@ -90,7 +90,23 @@ class AdminApp {
         await this.checkAuth();
 
         // 7. Hide Loading
-        document.getElementById('loading-overlay').classList.add('hidden');
+        const loadingOverlay = document.getElementById('loading-overlay');
+        if (loadingOverlay) {
+            gsap.to(loadingOverlay, {
+                opacity: 0,
+                duration: 0.5,
+                onComplete: () => loadingOverlay.classList.add('hidden')
+            });
+        }
+
+        // 8. Start Global Animations (Live Indicator)
+        gsap.to('.live-indicator', {
+            opacity: 0.3,
+            duration: 1,
+            repeat: -1,
+            yoyo: true,
+            ease: 'power1.inOut'
+        });
     }
 
     async loadTemplates() {
@@ -342,16 +358,23 @@ class AdminApp {
             <i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}"></i>
             <span>${message}</span>
         `;
+        // GSAP Entrance
+        gsap.fromTo(
+            toast,
+            { x: 100, opacity: 0 },
+            { x: 0, opacity: 1, duration: 0.3, ease: 'back.out(1.7)' }
+        );
+
         container.appendChild(toast);
 
-        // GSAP을 이용한 제거 연출
-        gsap.delayedCall(3.0, () => {
-            gsap.to(toast, {
-                x: 100,
-                opacity: 0,
-                duration: 0.3,
-                onComplete: () => toast.remove()
-            });
+        // GSAP Exit (modified to be one sequence)
+        gsap.to(toast, {
+            x: 100,
+            opacity: 0,
+            duration: 0.3,
+            delay: 3.0,
+            ease: 'power1.in',
+            onComplete: () => toast.remove()
         });
     }
 
@@ -424,8 +447,26 @@ class AdminApp {
     }
 
     showLogin() {
-        document.getElementById('auth-container').classList.remove('hidden');
-        document.getElementById('admin-container').classList.add('hidden');
+        // Crossfade Animation for Login Screen
+        const authContainer = document.getElementById('auth-container');
+        const adminContainer = document.getElementById('admin-container');
+
+        if (adminContainer && !adminContainer.classList.contains('hidden')) {
+            gsap.to(adminContainer, {
+                opacity: 0,
+                duration: 0.3,
+                onComplete: () => {
+                    adminContainer.classList.add('hidden');
+                    gsap.set(adminContainer, { clearProps: 'opacity' }); // Reset
+
+                    authContainer.classList.remove('hidden');
+                    gsap.fromTo(authContainer, { opacity: 0 }, { opacity: 1, duration: 0.3 });
+                }
+            });
+        } else {
+            authContainer.classList.remove('hidden');
+            adminContainer.classList.add('hidden');
+        }
 
         if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
             let bypassBtn = document.getElementById('btn-dev-bypass');
@@ -449,9 +490,27 @@ class AdminApp {
         console.log(`[Auth] Login Success: ${user.email}`);
 
         this.state.currentUser = user;
-        document.getElementById('auth-container').classList.add('hidden');
-        document.getElementById('admin-container').classList.remove('hidden');
-        this.sidebar.setAdminEmail(user.email);
+
+        // Crossfade Animation for Admin Main Screen
+        const authContainer = document.getElementById('auth-container');
+        const adminContainer = document.getElementById('admin-container');
+
+        gsap.to(authContainer, {
+            opacity: 0,
+            duration: 0.3,
+            onComplete: () => {
+                authContainer.classList.add('hidden');
+
+                adminContainer.classList.remove('hidden');
+                gsap.fromTo(
+                    adminContainer,
+                    { opacity: 0, scale: 0.98 },
+                    { opacity: 1, scale: 1, duration: 0.4, ease: 'power2.out' }
+                );
+
+                this.sidebar.setAdminEmail(user.email);
+            }
+        });
 
         this.dashboard.loadDashboard();
         this.users.loadUsers();
@@ -463,9 +522,40 @@ class AdminApp {
     switchTab(tabName) {
         this.state.currentTab = tabName;
         this.sidebar.updateActiveTab(tabName);
-        document
-            .querySelectorAll('.tab-content')
-            .forEach((sec) => sec.classList.toggle('active', sec.id === `tab-${tabName}`));
+
+        // Tab Switching Animation
+        const oldTabEl = document.querySelector('.tab-content.active');
+        const newTabEl = document.getElementById(`tab-${tabName}`);
+
+        if (oldTabEl && oldTabEl !== newTabEl) {
+            gsap.to(oldTabEl, {
+                opacity: 0,
+                y: -10,
+                duration: 0.2,
+                onComplete: () => {
+                    oldTabEl.classList.remove('active');
+                    // Reset position/opacity for next use
+                    gsap.set(oldTabEl, { clearProps: 'all' });
+
+                    if (newTabEl) {
+                        newTabEl.classList.add('active');
+                        gsap.fromTo(
+                            newTabEl,
+                            { opacity: 0, y: 10 },
+                            { opacity: 1, y: 0, duration: 0.3, ease: 'power2.out' }
+                        );
+                    }
+                }
+            });
+        } else if (!oldTabEl && newTabEl) {
+            // First load case
+            newTabEl.classList.add('active');
+            gsap.fromTo(
+                newTabEl,
+                { opacity: 0, y: 10 },
+                { opacity: 1, y: 0, duration: 0.3, ease: 'power2.out' }
+            );
+        }
 
         if (tabName === 'dashboard') this.dashboard.loadDashboard();
         else if (tabName === 'users') this.users.loadUsers();

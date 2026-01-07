@@ -19,8 +19,8 @@ export class LogManager {
 
         let query = this.client
             .from('game_logs')
-            .select('*, user_profiles!inner(player_name, platform)', { count: 'exact' });
-        // .eq('user_profiles.is_test', false);
+            .select('*, user_profiles!inner(player_name, platform, is_test)', { count: 'exact' })
+            .eq('user_profiles.is_test', false); // Test user 제외
 
         // 에러 로그(ERROR 카테고리 또는 _fail 포함) 제외
         query = query.neq('event_category', 'ERROR').not('event_type', 'ilike', '%_fail%');
@@ -135,7 +135,15 @@ export class LogManager {
 
         const modal = document.getElementById('user-detail-modal');
         const content = modal.querySelector('.modal-content');
+        // GSAP Open
         modal.classList.add('active');
+        gsap.fromTo(modal, { opacity: 0 }, { opacity: 1, duration: 0.3 });
+        gsap.fromTo(
+            content,
+            { y: 50, opacity: 0, scale: 0.95 },
+            { y: 0, opacity: 1, scale: 1, duration: 0.4, ease: 'back.out(1.2)', delay: 0.1 }
+        );
+
         content.innerHTML =
             '<div style="padding:20px; text-align:center; color:#fff;">세션 로그 로딩 중...</div>';
 
@@ -205,12 +213,26 @@ export class LogManager {
             content.innerHTML = html;
 
             content.querySelector('.close-btn').addEventListener('click', () => {
-                modal.classList.remove('active');
+                // GSAP Close
+                gsap.to(modal, {
+                    opacity: 0,
+                    duration: 0.3,
+                    onComplete: () => {
+                        modal.classList.remove('active');
+                        gsap.set(modal, { clearProps: 'opacity' }); // Reset
+                    }
+                });
             });
         } catch (err) {
             console.error('Session Log Error:', err);
             content.innerHTML = `<div style="padding:20px; color:#ff4444;">오류 발생: ${err.message}</div>`;
-            gsap.delayedCall(2, () => modal.classList.remove('active'));
+            gsap.delayedCall(2, () => {
+                gsap.to(modal, {
+                    opacity: 0,
+                    duration: 0.3,
+                    onComplete: () => modal.classList.remove('active')
+                });
+            });
         }
     }
 
@@ -343,7 +365,14 @@ export class LogManager {
 
         const modal = document.getElementById('user-detail-modal');
         const content = modal.querySelector('.modal-content');
+        // GSAP Open
         modal.classList.add('active');
+        gsap.fromTo(modal, { opacity: 0 }, { opacity: 1, duration: 0.3 });
+        gsap.fromTo(
+            content,
+            { y: 50, opacity: 0, scale: 0.95 },
+            { y: 0, opacity: 1, scale: 1, duration: 0.4, ease: 'back.out(1.2)', delay: 0.1 }
+        );
 
         const errMsg = log.payload?.error_message || 'N/A';
         const stack = log.payload?.stack_trace || 'No stack trace available.';
@@ -391,8 +420,13 @@ export class LogManager {
             </div>
         `;
 
-        content.querySelector('.close-btn').addEventListener('click', () => {
-            modal.classList.remove('active');
-        });
+        const closeAnim = () => {
+            gsap.to(modal, {
+                opacity: 0,
+                duration: 0.3,
+                onComplete: () => modal.classList.remove('active')
+            });
+        };
+        content.querySelector('.close-btn').addEventListener('click', closeAnim);
     }
 }

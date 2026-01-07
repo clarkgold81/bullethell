@@ -75,7 +75,7 @@ export class DashboardManager {
             let newUsersQuery = this.client
                 .from('profiles')
                 .select('*', { count: 'exact', head: true })
-                // .eq('is_test', false)
+                .eq('is_test', false)
                 .gte('created_at', todayStart.toISOString())
                 .lte('created_at', todayEnd.toISOString());
 
@@ -140,7 +140,7 @@ export class DashboardManager {
             const { data: scoreStats } = await this.client
                 .from('user_stats')
                 .select('score, user_profiles!inner(player_name)')
-                // .eq('user_profiles.is_test', false)
+                .eq('user_profiles.is_test', false)
                 .gt('score', 0)
                 .limit(1000);
 
@@ -188,7 +188,7 @@ export class DashboardManager {
         const { data } = await this.client
             .from('profiles')
             .select('created_at')
-            // .eq('is_test', false)
+            .eq('is_test', false)
             .gte('created_at', new Date(start).toISOString())
             .lte('created_at', new Date(end + 'T23:59:59').toISOString());
 
@@ -208,7 +208,7 @@ export class DashboardManager {
         const { data, error } = await this.client
             .from('access_logs')
             .select('visited_at, user_profiles!inner(player_name)')
-            // .eq('user_profiles.is_test', false)
+            .eq('user_profiles.is_test', false)
             .gte('visited_at', start.toISOString())
             .lte('visited_at', end.toISOString());
 
@@ -239,7 +239,7 @@ export class DashboardManager {
         const { data, error } = await this.client
             .from('game_logs')
             .select('created_at, user_profiles!inner(player_name)')
-            // .eq('user_profiles.is_test', false)
+            .eq('user_profiles.is_test', false)
             .eq('event_type', 'GAME_START')
             .gte('created_at', new Date(start).toISOString())
             .lte('created_at', new Date(end + 'T23:59:59').toISOString());
@@ -260,7 +260,7 @@ export class DashboardManager {
         const { data, error } = await this.client
             .from('access_logs')
             .select('visited_at, user_profiles!inner(player_name)')
-            // .eq('user_profiles.is_test', false)
+            .eq('user_profiles.is_test', false)
             .gte('visited_at', new Date(start).toISOString())
             .lte('visited_at', new Date(end + 'T23:59:59').toISOString());
 

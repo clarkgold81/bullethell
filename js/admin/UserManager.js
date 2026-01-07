@@ -2,6 +2,8 @@
  * 유저 관리 탭 관리자
  * 유저 목록 조회, 상세 정보 모달, 자산(실드) 지급 기능을 담당합니다.
  */
+import { gsap } from 'gsap';
+
 export class UserManager {
     constructor(adminApp) {
         this.app = adminApp;
@@ -39,7 +41,8 @@ export class UserManager {
         if (sort && sort.field) {
             query = query.order(sort.field, { ascending: sort.direction === 'asc' });
         } else {
-            query = query.order('created_at', { ascending: false });
+            // Default Sort: 최근 활동 순 (updated_at desc)
+            query = query.order('updated_at', { ascending: false });
         }
 
         const { data, error, count } = await query.range(from, to);
@@ -55,7 +58,7 @@ export class UserManager {
 
         if (!data || data.length === 0) {
             tbody.innerHTML =
-                '<tr><td colspan="8" style="text-align:center;">검색 결과가 없습니다.</td></tr>';
+                '<tr><td colspan="9" style="text-align:center;">검색 결과가 없습니다.</td></tr>';
             return;
         }
 
@@ -66,9 +69,11 @@ export class UserManager {
             const playCount = user.play_count || 0;
             const shields = user.shield_count || 0;
             const lastActive = user.updated_at ? new Date(user.updated_at).toLocaleString() : '-';
+            const platform = user.platform || '-';
 
             tr.innerHTML = `
                 <td><code style="color:#888" title="${user.id}">${user.id}</code></td>
+                <td><span class="badge ${platform === 'TOSS' ? 'blue' : 'gray'}">${platform}</span></td>
                 <td>
                     <b style="color:#00f2ff; cursor:pointer; text-decoration:underline;" 
                        onclick="window.adminAction('user', '${user.id}')">
@@ -195,16 +200,40 @@ export class UserManager {
             );
             confirmBtn.innerText = '닫기';
             confirmBtn.onclick = () => {
-                document.getElementById('modal-overlay').classList.add('hidden');
+                // GSAP Close
+                const overlay = document.getElementById('modal-overlay');
+                gsap.to(overlay, {
+                    opacity: 0,
+                    duration: 0.3,
+                    onComplete: () => overlay.classList.add('hidden')
+                });
             };
 
             document.getElementById('btn-modal-cancel').classList.add('hidden');
-            document.getElementById('modal-overlay').classList.remove('hidden');
+
+            // GSAP Open
+            const overlay = document.getElementById('modal-overlay');
+            const modal = overlay.querySelector('.modal'); // modal is inside overlay
+
+            overlay.classList.remove('hidden');
+            gsap.fromTo(overlay, { opacity: 0 }, { opacity: 1, duration: 0.3 });
+            gsap.fromTo(
+                modal,
+                { y: 50, opacity: 0, scale: 0.9 },
+                { y: 0, opacity: 1, scale: 1, duration: 0.4, ease: 'back.out(1.2)', delay: 0.1 }
+            );
         } catch (e) {
             console.error('Detailed View Error', e);
             alert('유저 정보를 불러오는데 실패했습니다.');
         } finally {
-            document.getElementById('loading-overlay').classList.add('hidden');
+            const loading = document.getElementById('loading-overlay');
+            if (loading) {
+                gsap.to(loading, {
+                    opacity: 0,
+                    duration: 0.2,
+                    onComplete: () => loading.classList.add('hidden')
+                });
+            }
         }
     }
 

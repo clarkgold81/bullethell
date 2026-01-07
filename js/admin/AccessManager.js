@@ -17,9 +17,9 @@ export class AccessManager {
         console.log(`[Access] Loading page ${page}, search: ${search}`);
 
         let query = this.client
-            .from('access_logs')
-            .select('*, user_profiles!inner(player_name, platform)', { count: 'exact' });
-        // .eq('user_profiles.is_test', false);
+            .from('access_logs') // access_logs에서 조회
+            .select('*, user_profiles!inner(player_name, platform, is_test)', { count: 'exact' })
+            .eq('user_profiles.is_test', false); // is_test=false 인 유저만 필터링
 
         if (search) {
             if (category === 'user_name') {
