@@ -1,0 +1,50 @@
+/* --- Confetti Particles for Celebration --- */
+.confetti-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    /* JS에서 위치를 잡으므로 크기는 0이어도 무방함 */
+    height: 0;
+    pointer-events: none;
+    z-index: 1000;
+    /* 상향: 모든 모달 콘텐츠 위로 */
+}
+
+.confetti-particle {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 10px;
+    height: 10px;
+    background-color: #f00;
+    opacity: 1;
+    border-radius: 2px;
+    will-change: transform;
+}
+
+/* Rank Themed Colors - Enhanced Gloss */
+.confetti-gold {
+    background-color: var(--color-god);
+    box-shadow: 0 0 12px rgba(var(--color-god-rgb), 0.7);
+}
+
+.confetti-silver {
+    background-color: var(--color-rank-silver);
+    box-shadow: 0 0 12px rgba(var(--color-rank-silver-rgb), 0.7);
+}
+
+.confetti-bronze {
+    background-color: var(--color-rank-bronze);
+    box-shadow: 0 0 12px rgba(var(--color-rank-bronze-rgb), 0.7);
+}
+
+.confetti-cyan {
+    background-color: var(--color-primary);
+    box-shadow: 0 0 12px rgba(var(--color-primary-rgb), 0.7);
+}
+
+.confetti-pink {
+    background-color: var(--color-danger);
+    box-shadow: 0 0 12px rgba(var(--color-danger-rgb), 0.7);
+}

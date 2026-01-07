@@ -433,6 +433,9 @@ export default class Game {
         if (this.uiManager) {
             this.uiManager.destroy();
         }
+        if (this.backgroundManager) {
+            this.backgroundManager.destroy();
+        }
     }
 
     handleVisibilityChange() {

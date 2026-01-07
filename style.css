@@ -11,19 +11,23 @@
 /* 3. Components (Reusable UI Elements) */
 @import 'css/components/background.css';
 @import 'css/components/common.css';
+@import 'css/components/effects.css';
 @import 'css/components/buttons.css';
 @import 'css/components/items.css';
 @import 'css/components/hud.css';
-@import 'css/components/modals.css';
-@import 'css/components/consent-popup.css';
-@import 'css/components/settings-popup.css';
-@import 'css/components/webview-popup.css';
-@import 'css/components/system-popup.css';
 @import 'css/components/loading.css';
-@import 'css/components/leaderboard.css';
-@import 'css/components/daily-reward.css';
 @import 'css/components/dev.css';
 
-/* 4. Pages (Screen-Specific Layouts) */
+/* 4. Popups (Components/Popups) */
+@import 'css/components/popups/common-popup.css';
+@import 'css/components/popups/system-popup.css';
+@import 'css/components/popups/consent-popup.css';
+@import 'css/components/popups/settings-popup.css';
+@import 'css/components/popups/webview-popup.css';
+@import 'css/components/popups/leaderboard-popup.css';
+@import 'css/components/popups/daily-reward-popup.css';
+@import 'css/components/popups/rank-reward-popup.css';
+@import 'css/components/popups/game-over-popup.css';
+
+/* 5. Pages (Screen-Specific Layouts) */
 @import 'css/pages/start.css';
-@import 'css/pages/game-over.css';

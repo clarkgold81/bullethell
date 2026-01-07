@@ -2,45 +2,65 @@
 
 /* .system-popup-content uses base .modal-content styles but can be extended here */
 
-/* Specific alignment for system popup buttons */
 #system-popup {
-    align-items: center;
-    /* 중앙 정렬 유지 */
+    align-items: center; /* 중앙 정렬 유지 */
+    background: rgba(3, 8, 20, 0.9); /* High opacity to hide underlying Leaderboard */
+    backdrop-filter: blur(8px); /* Stronger blur */
 }
 
 .system-popup-content {
-    margin-top: -20vh;
-    /* 화면 중앙에서 약간 위로 올림 (가시성 및 키보드 배려) */
+    margin-top: -20vh; /* 화면 중앙에서 약간 위로 올림 */
 }
 
 .system-popup-content .modal-buttons {
     display: flex;
     gap: 10px;
     justify-content: flex-end;
+    padding: 20px;
+    width: 100%;
+    box-sizing: border-box;
 }
 
 #sys-popup-title {
     margin-bottom: 12px;
-    /* font-size removed */
     color: var(--color-primary, var(--color-primary));
     display: none;
 }
 
+.system-popup-content h2 {
+    font-size: 32px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
 .system-popup-content p {
+    font-size: 20px;
+    margin-bottom: 20px;
+    line-height: 1.5;
+    color: #eee;
     padding: 0 20px;
     width: 100%;
     box-sizing: border-box;
 }
 
-.system-popup-content #sys-popup-input-container {
+#sys-popup-input-container {
+    display: none;
+    margin-bottom: 20px;
     padding: 0 20px;
     width: 100%;
     box-sizing: border-box;
 }
 
-.system-popup-content .modal-buttons {
-    padding: 20px;
-    width: 100%;
+#sys-popup-input {
+    font-size: 22px;
+    padding: 12px;
+    width: 80%;
+    text-align: center;
+    border-radius: 8px;
+    margin-bottom: 15px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(0, 0, 0, 0.5);
+    color: #fff;
     box-sizing: border-box;
 }
 
@@ -61,32 +81,10 @@
     text-align: left;
 }
 
-.system-popup-content h2 {
-    /* Inherit global modal-content h2 styles */
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-#sys-popup-input-container {
-    display: none;
-    margin-bottom: 20px;
-}
-
-#sys-popup-input {
-    width: 100%;
-    padding: 10px;
-    border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    background: rgba(0, 0, 0, 0.5);
-    color: #fff;
-    box-sizing: border-box;
-    font-size: 22px;
-}
-
 /* System Popup Buttons */
 #btn-sys-confirm,
 #btn-sys-cancel {
     height: 60px;
-    /* 설정창 닫기 버튼과 동일한 높이 */
     font-size: 20px;
     border-radius: 16px;
     min-width: 100px;
