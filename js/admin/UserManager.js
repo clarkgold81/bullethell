@@ -21,10 +21,8 @@ export class UserManager {
         );
 
         // Base Query
-        let query = this.client
-            .from('profiles')
-            .select('*', { count: 'exact' })
-            .eq('is_test', false);
+        let query = this.client.from('profiles').select('*', { count: 'exact' });
+        // .eq('is_test', false); // 컬럼 없음
 
         // Search Filter
         if (search) {

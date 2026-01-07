@@ -18,8 +18,8 @@ export class AccessManager {
 
         let query = this.client
             .from('access_logs')
-            .select('*, user_profiles!inner(player_name, platform, is_test)', { count: 'exact' })
-            .eq('user_profiles.is_test', false);
+            .select('*, user_profiles!inner(player_name, platform)', { count: 'exact' });
+        // .eq('user_profiles.is_test', false);
 
         if (search) {
             if (category === 'user_name') {

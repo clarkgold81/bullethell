@@ -307,8 +307,6 @@
     backface-visibility: hidden;
 }
 
-/* @keyframes is-me-pulse 제거 (GSAP 처리) */
-
 /* Edit Name Button */
 .btn-edit-name {
     margin-left: 8px;
@@ -350,5 +348,3 @@
     filter: drop-shadow(0 0 8px rgba(0, 242, 255, 0.8));
     /* animation: rewardPulse 1.5s infinite alternate ease-in-out; -> GSAP */
 }
-
-/* @keyframes rewardPulse 제거 (GSAP 처리) */

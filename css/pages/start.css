@@ -128,8 +128,8 @@ h1 {
 .player-placeholder {
     width: 120px;
     height: 120px;
-    margin: var(--spacing-xl) 0;
-    margin-top: calc(var(--spacing-xl) - 30px);
+    /* margin: var(--spacing-xl) 0; */
+    margin: 40px 0; /* Fixed margin to prevent shift */
     background: transparent;
     pointer-events: none;
     /* animation: playerFloat 4s ease-in-out infinite; -> Moved to GSAP */

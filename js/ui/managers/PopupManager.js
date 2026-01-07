@@ -72,7 +72,8 @@ export default class PopupManager {
         // --z-modal-base(1000) 부터 시작하여 순차적으로 쌓습니다.
         this.activePopups.forEach((popup, idx) => {
             // System Popup은 항상 최상위 (예외 처리 혹은 별도 스택 관리 가능하지만, 여기서는 단순 z-index로 처리)
-            let zIndex = 1000 + idx * 10;
+            // 기본 시작값 1500으로 상향 (기존 1000은 다른 UI와 겹칠 수 있음)
+            let zIndex = 1500 + idx * 10;
 
             // 만약 SystemPopup이라면 훨씬 높은 값을 부여 (CSS --z-system: 2000)
             if (popup.id === 'system-popup') {
@@ -107,6 +108,15 @@ export default class PopupManager {
                     }
                 }
             );
+        }
+
+        // DOM Stacking Order: 항상 최상위에 오도록 game-container의 마지막 자식으로 이동
+        const gameContainer = document.getElementById('game-container');
+        if (gameContainer && popupElement.parentNode !== gameContainer) {
+            gameContainer.appendChild(popupElement);
+        } else if (gameContainer) {
+            // 이미 부모가 gameContainer여도 맨 뒤로 이동 (re-append)
+            gameContainer.appendChild(popupElement);
         }
 
         // 팝업 오픈 이벤트 발행
@@ -170,6 +180,7 @@ export default class PopupManager {
      * @returns {Promise<string|null>}
      */
     async handleNameChangeFlow(currentName, onSuccessCallback) {
+        console.log('[PopupManager] Name Change Flow Started');
         AnalyticsManager.logEvent(AnalyticsEvents.NAME_CHANGE_CLICK);
         const userId = authManager.getUserId();
 
@@ -180,6 +191,7 @@ export default class PopupManager {
 
         // 0. 이름 변경 횟수 확인
         const count = await authManager.getNameChangeCount();
+        console.log('[PopupManager] Change Count:', count);
 
         // 1. 메시지 표시 (최초 1회만) 및 광고 로직
         const hasSeenGuide = localStorage.getItem(STORAGE_KEYS.HAS_SEEN_NAME_CHANGE_GUIDE);
@@ -198,6 +210,7 @@ export default class PopupManager {
         const validator = (name) => validateUserName(name, currentName, localization);
 
         while (true) {
+            console.log('[PopupManager] Showing Prompt...');
             // 입력창 표시
             const inputName = await this.systemPopup.showPrompt(
                 localization
@@ -209,8 +222,12 @@ export default class PopupManager {
                 false, // keepOpen=false: 확인 누르면 일단 닫히고(혹은 교체되고) 다음 팝업 점유
                 20 // maxLength
             );
+            console.log('[PopupManager] Prompt Result:', inputName);
 
             if (inputName === null) return null; // 취소 (입력창에서 취소 누름)
+
+            // 팝업 전환을 위한 짧은 대기 (애니메이션 충돌 방지)
+            await new Promise((resolve) => setTimeout(resolve, 300));
 
             const trimmedName = inputName.trim();
             if (trimmedName === currentName) return null; // 동일 이름은 통과 안 되지만 안전장치
@@ -231,6 +248,7 @@ export default class PopupManager {
             }
 
             const isConfirmed = await this.systemPopup.showConfirm(confirmMsg, '확인', useAdButton);
+            console.log('[PopupManager] Confirm Result:', isConfirmed);
 
             if (isConfirmed) {
                 // 3.5 광고 시청 (유료인 경우)
@@ -252,6 +270,7 @@ export default class PopupManager {
                     console.log('이름 변경 시작:', { userId, newName: trimmedName });
 
                     const res = await authManager.updateName(trimmedName, currentName);
+                    console.log('[PopupManager] Update Result:', res);
 
                     if (res.success) {
                         AnalyticsManager.logEvent(AnalyticsEvents.NAME_CHANGE_SUCCESS);
@@ -281,6 +300,7 @@ export default class PopupManager {
                 }
             } else {
                 // 취소 누름 -> 루프 처음으로 돌아가서 다시 입력창 (입력했던 이름 유지)
+                console.log('[PopupManager] User cancelled confirmation, loop back');
                 currentInput = trimmedName;
             }
         }

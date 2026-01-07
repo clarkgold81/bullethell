@@ -274,6 +274,17 @@ class AdminApp {
 
     initClient() {
         try {
+            console.log('[Admin] Supabase Config Check:', {
+                url: CONFIG.supabase.url ? 'Present' : 'Missing',
+                key: CONFIG.supabase.anonKey ? 'Present' : 'Missing'
+            });
+
+            if (!CONFIG.supabase.url || !CONFIG.supabase.anonKey) {
+                console.error('[Admin] Critical: Supabase API Key or URL is missing in CONFIG.');
+                alert('Supabase 설정이 올바르지 않습니다. .env 파일을 확인하세요.');
+                return;
+            }
+
             this.state.client = createClient(CONFIG.supabase.url, CONFIG.supabase.anonKey);
         } catch (e) {
             console.error('Supabase Init Error:', e);

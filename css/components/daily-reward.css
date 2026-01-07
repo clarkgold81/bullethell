@@ -1,22 +1,5 @@
 /* Daily Reward Modal Styles */
 
-.daily-reward-content {
-    /* Inherits from .modal-content */
-    animation: dailyRewardPopIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-@keyframes dailyRewardPopIn {
-    0% {
-        transform: scale(0.8) translateY(-30px);
-        opacity: 0;
-    }
-
-    100% {
-        transform: scale(1) translateY(0);
-        opacity: 1;
-    }
-}
-
 /* H2 style removed -> managed by modals.css */
 
 /* 메인 컨텐츠 영역 */
@@ -249,8 +232,8 @@
 }
 
 /* 오늘 칸 광택 효과 */
-.attendance-day.today::after {
-    content: '';
+/* 오늘 칸 광택 효과 (GSAP용 요소) */
+.attendance-day .sheen {
     position: absolute;
     top: -50%;
     left: -150%;
@@ -264,121 +247,12 @@
         rgba(255, 255, 255, 0) 70%,
         transparent 100%
     );
-    animation: todaySheen 4s infinite linear;
     pointer-events: none;
+    display: none; /* 기본 숨김, JS에서 today에만 표시 */
 }
 
-.attendance-day.today .day-number {
-    color: #fff;
-    text-shadow:
-        0 0 15px rgba(255, 215, 0, 0.9),
-        0 0 30px rgba(255, 140, 0, 0.5);
-    font-weight: 900;
-}
-
-@keyframes todaySheen {
-    0% {
-        left: -150%;
-    }
-
-    20% {
-        left: 150%;
-    }
-
-    100% {
-        left: 150%;
-    }
-}
-
-@keyframes rewardBounce {
-    0% {
-        transform: scale(0);
-    }
-
-    50% {
-        transform: scale(1.2);
-    }
-
-    100% {
-        transform: scale(1);
-    }
-}
-
-/* 7일차 보너스 뱃지 */
-.bonus-badge {
-    position: absolute;
-    top: -8px;
-    right: -8px;
-    font-size: 18px;
-    filter: drop-shadow(0 0 10px rgba(255, 215, 0, 0.8));
-    animation: float 2s ease-in-out infinite;
-}
-
-@keyframes float {
-    0%,
-    100% {
-        transform: translateY(0) rotate(0deg);
-    }
-
-    50% {
-        transform: translateY(-5px) rotate(10deg);
-    }
-}
-
-/* 오늘의 보상 표시 */
-.today-reward {
-    background: linear-gradient(135deg, rgba(255, 215, 0, 0.15) 0%, rgba(255, 140, 0, 0.1) 100%);
-    border: 2px solid rgba(255, 215, 0, 0.5);
-    border-radius: 12px;
-    padding: var(--spacing-md);
-    margin-bottom: var(--spacing-md);
-    text-align: center;
-    box-shadow:
-        0 0 30px rgba(255, 215, 0, 0.2),
-        inset 0 0 40px rgba(255, 215, 0, 0.1);
-}
-
-.reward-title {
-    font-size: 14px;
-    color: rgba(255, 215, 0, 0.8);
-    margin-bottom: var(--spacing-sm);
-    text-shadow: 0 0 10px rgba(255, 215, 0, 0.3);
-}
-
-.reward-display {
-    font-size: 32px;
-    font-weight: bold;
-    background: linear-gradient(135deg, #ffd700, #ffed4e, #ffd700);
-    background-size: 200% 200%;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    filter: drop-shadow(0 0 20px rgba(255, 215, 0, 0.7));
-    animation: rewardShine 3s infinite;
-    will-change: background-position;
-    transform: translateZ(0);
-}
-
-@keyframes rewardGlow {
-    0%,
-    100% {
-        text-shadow: 0 0 20px rgba(0, 242, 255, 0.6);
-    }
-
-    50% {
-        text-shadow: 0 0 30px rgba(0, 242, 255, 0.9);
-    }
-}
-
-@keyframes rewardShine {
-    0%,
-    100% {
-        background-position: 0% 50%;
-    }
-
-    50% {
-        background-position: 100% 50%;
-    }
+.attendance-day.today .sheen {
+    display: block;
 }
 
 /* 버튼 */
@@ -405,7 +279,7 @@
     align-items: center;
     justify-content: center;
     gap: 12px;
-    animation: claimBtnPulse 2s infinite ease-in-out;
+    /* animation: claimBtnPulse 2s infinite ease-in-out; -> GSAP */
     border-color: rgba(0, 242, 255, 1);
     box-shadow:
         0 0 15px rgba(0, 242, 255, 0.5),
@@ -428,23 +302,7 @@
     border-color: rgba(0, 242, 255, 1);
 }
 
-@keyframes claimBtnPulse {
-    0%,
-    100% {
-        transform: scale(1);
-        box-shadow:
-            0 0 15px rgba(0, 242, 255, 0.5),
-            inset 0 0 15px rgba(0, 242, 255, 0.3);
-    }
-
-    50% {
-        transform: scale(1.02);
-        box-shadow:
-            0 0 30px rgba(0, 242, 255, 0.8),
-            0 0 50px rgba(0, 242, 255, 0.4),
-            inset 0 0 20px rgba(0, 242, 255, 0.5);
-    }
-}
+/* @keyframes claimBtnPulse 제거 (GSAP 처리) */
 
 .daily-reward-content .btn-text-link {
     background: none;

@@ -79,7 +79,8 @@ export default class TestManager {
         /** @type {any} */ (window).testE2E = {
             // 팝업 관련
             runRankReward: (rank, count) => this.popupScenario.runRankRewardScenario(rank, count),
-            runDailyReward: () => this.popupScenario.runDailyRewardScenario(),
+            runDailyReward: (day, daysAgo) =>
+                this.popupScenario.runDailyRewardScenario(day, daysAgo),
             runGameOver: (s, r, a, d) => this.popupScenario.runGameOverScenario(s, r, a, d),
             runLeaderboard: () => this.popupScenario.runLeaderboardScenario(),
             runSystem: () => this.popupScenario.runSystemPopupScenario(),

@@ -8,6 +8,7 @@ import authManager from '../../services/AuthManager.js';
 import { localization } from '../../config/Localization.js';
 import AnalyticsManager from '../../services/AnalyticsManager.js';
 import { GameConfig, SoundKeys, AnalyticsEvents } from '../../config/Constants.js';
+import gsap from 'gsap';
 
 /**
  * 일일 보상 팝업 클래스
@@ -37,6 +38,7 @@ export default class DailyRewardPopup extends BaseComponent {
         this.isTestBypass = false;
 
         this.cachedData = null;
+        this.animations = [];
     }
 
     getTemplate() {
@@ -48,18 +50,21 @@ export default class DailyRewardPopup extends BaseComponent {
                         <div class="attendance-grid">
                             <div class="attendance-row">
                                 <div class="attendance-day" data-day="1">
+                                    <div class="sheen"></div>
                                     <div class="day-number" data-i18n="day_1">1일차</div>
                                     <div class="day-reward">
                                         <img src="assets/ui/shield.png" alt="shield" />
                                     </div>
                                 </div>
                                 <div class="attendance-day" data-day="2">
+                                    <div class="sheen"></div>
                                     <div class="day-number" data-i18n="day_2">2일차</div>
                                     <div class="day-reward">
                                         <img src="assets/ui/shield.png" alt="shield" />
                                     </div>
                                 </div>
                                 <div class="attendance-day" data-day="3">
+                                    <div class="sheen"></div>
                                     <div class="day-number" data-i18n="day_3">3일차</div>
                                     <div class="day-reward multiple">
                                         <img src="assets/ui/shield.png" alt="shield" class="shield-stack shield-1" />
@@ -67,6 +72,7 @@ export default class DailyRewardPopup extends BaseComponent {
                                     </div>
                                 </div>
                                 <div class="attendance-day" data-day="4">
+                                    <div class="sheen"></div>
                                     <div class="day-number" data-i18n="day_4">4일차</div>
                                     <div class="day-reward multiple">
                                         <img src="assets/ui/shield.png" alt="shield" class="shield-stack shield-1" />
@@ -76,18 +82,21 @@ export default class DailyRewardPopup extends BaseComponent {
                             </div>
                             <div class="attendance-row">
                                 <div class="attendance-day" data-day="5">
+                                    <div class="sheen"></div>
                                     <div class="day-number" data-i18n="day_5">5일차</div>
                                     <div class="day-reward">
                                         <img src="assets/ui/shield.png" alt="shield" />
                                     </div>
                                 </div>
                                 <div class="attendance-day" data-day="6">
+                                    <div class="sheen"></div>
                                     <div class="day-number" data-i18n="day_6">6일차</div>
                                     <div class="day-reward">
                                         <img src="assets/ui/shield.png" alt="shield" />
                                     </div>
                                 </div>
                                 <div class="attendance-day" data-day="7">
+                                    <div class="sheen"></div>
                                     <div class="day-number" data-i18n="day_7">7일차</div>
                                     <div class="day-reward multiple">
                                         <img src="assets/ui/shield.png" alt="shield" class="shield-stack shield-1" />
@@ -249,23 +258,16 @@ export default class DailyRewardPopup extends BaseComponent {
                     dayEl.classList.add('today');
                 }
             });
-        }
 
-        const rewardText = this.qs('#daily-reward-item-name');
-        if (rewardText) {
-            const reward = this.rewards[currentDay - 1];
-            const payoutTemplate = localization.get('daily_reward_payout');
-            rewardText.textContent = payoutTemplate.replace('{count}', reward.shields.toString());
-        }
-
-        if (isAlreadyClaimed) {
-            if (this.claimGroup) this.claimGroup.style.display = 'none';
-            if (this.btnLater) this.btnLater.style.display = 'none';
-            if (this.btnConfirm) this.btnConfirm.style.display = 'block';
-        } else {
-            if (this.claimGroup) this.claimGroup.style.display = 'flex';
-            if (this.btnLater) this.btnLater.style.display = 'block';
-            if (this.btnConfirm) this.btnConfirm.style.display = 'none';
+            if (isAlreadyClaimed) {
+                if (this.claimGroup) this.claimGroup.style.display = 'none';
+                if (this.btnLater) this.btnLater.style.display = 'none';
+                if (this.btnConfirm) this.btnConfirm.style.display = 'block';
+            } else {
+                if (this.claimGroup) this.claimGroup.style.display = 'flex';
+                if (this.btnLater) this.btnLater.style.display = 'block';
+                if (this.btnConfirm) this.btnConfirm.style.display = 'none';
+            }
         }
     }
 
@@ -363,18 +365,61 @@ export default class DailyRewardPopup extends BaseComponent {
 
         super.show(canClaim);
 
-        if (this.popupManager && this.element) {
+        // PopupManager를 통해 z-index 관리 및 최상위로 이동
+        if (this.popupManager) {
             this.popupManager.showPopup(this.element);
-            AnalyticsManager.logEvent(AnalyticsEvents.DAILY_REWARD_POPUP_OPEN, {
-                day: this.calculateDayUI()
-            }); // [Analytics]
         }
+
+        // 애니메이션 시작
+        this._startAnimations();
+
         return true;
+    }
+
+    _startAnimations() {
+        // 기존 애니메이션 정리
+        this.animations.forEach((anim) => anim.kill());
+        this.animations = [];
+
+        // 1. 오늘 날짜 쉬인(Sheen: 광택) 효과
+        const todaySheen = this.qs('.attendance-day.today .sheen');
+        if (todaySheen) {
+            const sheenAnim = gsap.fromTo(
+                todaySheen,
+                { left: '-150%' },
+                {
+                    left: '150%',
+                    duration: 4,
+                    ease: 'none',
+                    repeat: -1,
+                    delay: 0.5 // 약간의 딜레이 후 시작
+                }
+            );
+            this.animations.push(sheenAnim);
+        }
+
+        // 2. 보상 받기 버튼 펄스 효과
+        if (this.btnClaim) {
+            const pulseAnim = gsap.to(this.btnClaim, {
+                scale: 1.02,
+                boxShadow:
+                    '0 0 30px rgba(0, 242, 255, 0.8), 0 0 50px rgba(0, 242, 255, 0.4), inset 0 0 20px rgba(0, 242, 255, 0.5)',
+                duration: 1,
+                repeat: -1,
+                yoyo: true,
+                ease: 'power1.inOut'
+            });
+            this.animations.push(pulseAnim);
+        }
     }
 
     destroy() {
         if (this.onHide) this.onHide();
         this.isTestBypass = false;
+
+        // 애니메이션 정리
+        this.animations.forEach((anim) => anim.kill());
+        this.animations = [];
 
         // 팝업은 1회성 로드이므로 리소스 완전 삭제
         this.unmount();

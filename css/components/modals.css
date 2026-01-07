@@ -371,7 +371,7 @@
     filter: none;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    transform: none;
+    /* transform: none; Removed to avoid conflict with GSAP */
 }
 
 .modal-buttons {

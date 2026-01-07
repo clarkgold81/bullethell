@@ -19,8 +19,8 @@ export class LogManager {
 
         let query = this.client
             .from('game_logs')
-            .select('*, user_profiles!inner(player_name, platform, is_test)', { count: 'exact' })
-            .eq('user_profiles.is_test', false);
+            .select('*, user_profiles!inner(player_name, platform)', { count: 'exact' });
+        // .eq('user_profiles.is_test', false);
 
         // 에러 로그(ERROR 카테고리 또는 _fail 포함) 제외
         query = query.neq('event_category', 'ERROR').not('event_type', 'ilike', '%_fail%');
@@ -223,8 +223,8 @@ export class LogManager {
         // ERROR 카테고리이거나 event_type에 '_fail'이 포함된 로그 필터링
         let query = this.client
             .from('game_logs')
-            .select('*, user_profiles!inner(player_name, platform, is_test)', { count: 'exact' })
-            .eq('user_profiles.is_test', false)
+            .select('*, user_profiles!inner(player_name, platform)', { count: 'exact' })
+            // .eq('user_profiles.is_test', false)
             .or('event_category.eq.ERROR,event_type.ilike.%_fail%');
 
         if (search) {

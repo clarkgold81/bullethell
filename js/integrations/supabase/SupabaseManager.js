@@ -545,6 +545,18 @@ class SupabaseManager {
         }
 
         try {
+            // 중복 검사 (DB)
+            const { count: dupCount, error: dupError } = await this.client
+                .from('user_profiles')
+                .select('*', { count: 'exact', head: true })
+                .eq('player_name', cleanedName)
+                .neq('id', userId); // 내 현재 이름은 아니겠지만 혹시 모르니 제외
+
+            if (dupError) throw dupError;
+            if (dupCount > 0) {
+                return { success: false, error: '이미 사용 중인 이름입니다.' };
+            }
+
             const currentCount = await this.getNameChangeCount(userId);
             const { error } = await this.client
                 .from('user_profiles')
@@ -555,7 +567,13 @@ class SupabaseManager {
                 })
                 .eq('id', userId);
 
-            if (error) throw error;
+            if (error) {
+                // 혹시 모를 Race Condition에 의한 중복 에러 처리
+                if (error.code === '23505') {
+                    return { success: false, error: '이미 사용 중인 이름입니다.' };
+                }
+                throw error;
+            }
 
             this.logger?.log('GAMEPLAY', 'NAME_CHANGE', {
                 user_id: userId,
@@ -577,7 +595,7 @@ class SupabaseManager {
                 user_id: userId,
                 new_name: newName
             });
-            return { success: false };
+            return { success: false, error: error.message || '업데이트 실패' };
         }
     }
 

@@ -78,12 +78,83 @@ export class PopupScenarioTest {
     }
 
     /** 시나리오: 데일리 보상 */
-    async runDailyRewardScenario() {
+    async runDailyRewardScenario(targetDay = 1, daysAgo = 1) {
         console.group('[PopupTest] 데일리 보상 시나리오');
-        const initialShields = this.game.shieldManager.count;
-        const rewardPopup = this.game.uiManager.popupManager.dailyRewardPopup;
 
-        if (rewardPopup.testSetDate) await rewardPopup.testSetDate(1, 1);
+        const now = new Date();
+        const fakeDate =
+            daysAgo !== null
+                ? new Date(now.getTime() - daysAgo * 24 * 60 * 60 * 1000).toISOString()
+                : null;
+
+        // [Dev] 강제 서버 세팅
+        // E2E 테스트를 위해 서버 데이터를 실제 시나리오와 일치시킵니다.
+        const userId = authManager.getUserId();
+        if (userId) {
+            this.report(
+                `[Server] 데일리 보상 데이터 강제 설정 중... (Day: ${targetDay}, ${daysAgo}일 전)`,
+                '#64b5f6'
+            );
+            // [Server Setting Strategy]
+            // profiles 뷰는 업데이트가 불가능하므로, 실제 데이터를 담고 있는 'user_assets' 테이블을 업데이트합니다.
+            // 데일리 보상 로직상(DailyRewardPopup.js), 오늘 보상을 받으려면 DB에는 '이전 단계'가 저장되어 있어야 합니다.
+            let dbDay = targetDay - 1;
+            if (dbDay < 1) dbDay = 7;
+
+            try {
+                // user_assets 테이블 (PK: user_id)
+                const { error } = await supabaseManager.supabase
+                    .from('user_assets')
+                    .update({
+                        daily_current_day: dbDay,
+                        last_claim_time: fakeDate
+                    })
+                    .eq('user_id', userId);
+
+                if (error) throw error;
+                this.report(`[Server] 설정 완료 (Table: user_assets, Day: ${dbDay})`, '#64b5f6');
+            } catch (e) {
+                this.report(`[Server] 설정 실패: ${e.message}`, '#ef5350');
+                console.error('[PopupTest] Server setup error:', e);
+            }
+        }
+
+        const initialShields = this.game.shieldManager.count;
+        const popupManager = this.game.uiManager.popupManager;
+
+        if (!popupManager.dailyRewardPopup) {
+            const DailyRewardPopup = (await import('../../ui/popups/DailyRewardPopup.js')).default;
+            popupManager.dailyRewardPopup = new DailyRewardPopup(
+                popupManager,
+                this.game.shieldManager
+            );
+        }
+
+        const rewardPopup = popupManager.dailyRewardPopup;
+
+        // [Client Mock] 서버 동기화를 기다리거나, 캐시된 데이터를 강제로 주입하여
+        // 팝업이 즉시 해당 상태를 반영하도록 합니다.
+        if (rewardPopup) {
+            // 1. 강제 캐시 데이터 주입 (UI 즉시 반영용)
+            rewardPopup.cachedData = {
+                lastClaimTime: fakeDate ? new Date(fakeDate) : null,
+                currentDay: targetDay
+            };
+
+            // 2. 서버 데이터 동기화 시도 (실제 서버 상태와 일치 확인)
+            try {
+                await rewardPopup.syncData();
+                this.report('[Client] 서버 데이터 동기화 완료', '#64b5f6');
+            } catch (e) {
+                console.warn('[PopupTest] Sync failed, using mock data:', e);
+            }
+
+            // 렌더링 갱신
+            if (rewardPopup.render) rewardPopup.render();
+        }
+
+        // 팝업 표시 (force=true로 강제 표시)
+        rewardPopup.show(true, true); // skipSync=true로 중복 싱크 방지
 
         return new Promise((resolve) => {
             const originalOnHide = rewardPopup.onHide;
