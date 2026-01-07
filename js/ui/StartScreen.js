@@ -38,6 +38,9 @@ export default class StartScreen extends BaseComponent {
         this.animState = 'idle'; // 'idle' | 'exiting'
         this.exitStartTime = 0;
 
+        // 아이템 관련 GSAP 애니메이션 저장소
+        this._itemAnimations = {};
+
         // 초기 마운트 실행 (항상 상주하는 메인 화면이므로)
         this.mount();
     }
@@ -149,14 +152,17 @@ export default class StartScreen extends BaseComponent {
             });
         }
 
-        // --- 모바일 터치 최적화 ---
+        // --- 모바일 터치 최적화 (CSS 관리) ---
         const itemSlots = this.qsa('.btn-square-item');
         itemSlots.forEach((btn) => {
             const handlePress = () => {
                 btn.classList.add('pressed');
                 hapticManager.light();
             };
-            const handleRelease = () => btn.classList.remove('pressed');
+
+            const handleRelease = () => {
+                btn.classList.remove('pressed');
+            };
 
             this.addListener(btn, 'touchstart', handlePress, { passive: true });
             this.addListener(btn, 'touchend', handleRelease);
@@ -178,7 +184,17 @@ export default class StartScreen extends BaseComponent {
         }
 
         if (btnShield) {
-            btnShield.classList.toggle('empty-shield', count === 0);
+            const wasEmpty = btnShield.classList.contains('empty-shield');
+            const isEmpty = count === 0;
+
+            btnShield.classList.toggle('empty-shield', isEmpty);
+
+            // Empty Shield Animation (Pink Glow & Wiggle)
+            if (isEmpty && !wasEmpty) {
+                this._startEmptyShieldAnimation(btnShield);
+            } else if (!isEmpty && wasEmpty) {
+                this._stopEmptyShieldAnimation(btnShield);
+            }
         }
     }
 
@@ -188,7 +204,15 @@ export default class StartScreen extends BaseComponent {
 
         const btnShield = this.qs('#btn-shield-toggle');
         if (btnShield) {
+            const wasActive = btnShield.classList.contains('active');
             btnShield.classList.toggle('active', isActive);
+
+            // Active Glow Animation (Pulse)
+            if (isActive && !wasActive) {
+                this._startActiveGlowAnimation(btnShield);
+            } else if (!isActive && wasActive) {
+                this._stopActiveGlowAnimation(btnShield);
+            }
         }
     }
 
@@ -401,40 +425,162 @@ export default class StartScreen extends BaseComponent {
     }
 
     showTooltip(slotId, message, duration = 3000) {
-        this.hideAllTooltips();
-
         const slot = this.qs(`#${slotId}`);
         if (!slot) return;
 
         const tooltip = slot.querySelector('.tooltip');
-        if (tooltip) tooltip.innerHTML = message;
+        if (!tooltip) return;
 
+        // 다른 툴팁 숨기기 (현재 것 제외)
+        this.hideAllTooltips(slotId);
+
+        // 현재 툴팁의 모든 애니메이션(특히 hide 중인 것) 중단
+        gsap.killTweensOf(tooltip);
+        const animKey = `tooltip-${slotId}`;
+        if (this._itemAnimations[animKey]) {
+            this._itemAnimations[animKey].kill();
+            delete this._itemAnimations[animKey];
+        }
+
+        tooltip.innerHTML = message;
         slot.style.zIndex = '1000';
         slot.classList.add('show-tooltip');
 
-        // 이전 타이머가 있다면 취소
+        // Entry Animation (Opacity only)
+        gsap.fromTo(
+            tooltip,
+            { opacity: 0 },
+            {
+                opacity: 1,
+                duration: 0.2,
+                ease: 'power2.out'
+            }
+        );
+
+        // Auto Hide
         if (this._tooltipTimeouts[slotId]) {
             this._tooltipTimeouts[slotId].kill();
         }
 
         this._tooltipTimeouts[slotId] = gsap.delayedCall(duration / 1000, () => {
-            slot.classList.remove('show-tooltip');
-            slot.style.zIndex = '';
-            delete this._tooltipTimeouts[slotId];
+            this.hideTooltip(slotId);
         });
     }
 
-    hideAllTooltips() {
-        this.qsa('.show-tooltip').forEach((slot) => {
+    hideTooltip(slotId, immediate = false) {
+        const slot = this.qs(`#${slotId}`);
+        if (!slot) return;
+
+        const tooltip = slot.querySelector('.tooltip');
+        if (!tooltip) return;
+
+        const cleanup = () => {
             slot.classList.remove('show-tooltip');
             slot.style.zIndex = '';
-            const slotId = slot.id;
-            if (this._tooltipTimeouts[slotId]) {
-                this._tooltipTimeouts[slotId].kill();
-                delete this._tooltipTimeouts[slotId];
+            gsap.set(tooltip, { clearProps: 'all' });
+        };
+
+        const animKey = `tooltip-${slotId}`;
+        if (this._itemAnimations[animKey]) {
+            this._itemAnimations[animKey].kill();
+            delete this._itemAnimations[animKey];
+        }
+
+        if (this._tooltipTimeouts[slotId]) {
+            this._tooltipTimeouts[slotId].kill();
+            delete this._tooltipTimeouts[slotId];
+        }
+
+        if (immediate) {
+            gsap.killTweensOf(tooltip);
+            cleanup();
+        } else {
+            // Exit Animation
+            gsap.to(tooltip, {
+                opacity: 0,
+                scale: 0.95,
+                y: 20,
+                duration: 0.3,
+                ease: 'power2.in',
+                onComplete: cleanup
+            });
+        }
+    }
+
+    hideAllTooltips(excludeId = null) {
+        this.qsa('.show-tooltip').forEach((slot) => {
+            if (slot.id !== excludeId) {
+                this.hideTooltip(slot.id);
             }
         });
+    }
 
-        this.qsa('.tooltip').forEach((t) => t.parentElement?.classList.remove('show-tooltip'));
+    /**
+     * 빈 실드 버튼 애니메이션 시작 (Glow & Wiggle)
+     */
+    _startEmptyShieldAnimation(btn) {
+        this._stopEmptyShieldAnimation(btn);
+
+        // 1. 규칙적인 1초 주기의 네온 블링크 (색상 환원)
+        const glowTl = gsap.fromTo(
+            btn,
+            {
+                boxShadow: '0 0 0px rgba(255, 40, 100, 0)',
+                borderColor: 'rgba(var(--color-primary-rgb), 0.3)'
+            },
+            {
+                boxShadow: '0 0 15px rgba(255, 40, 100, 0.8), 0 0 30px rgba(255, 40, 100, 0.4)',
+                borderColor: 'rgba(255, 80, 130, 1)',
+                duration: 1,
+                repeat: -1,
+                yoyo: true,
+                ease: 'steps(1)'
+            }
+        );
+
+        // 2. 방패 흔들림 애니메이션 복구
+        const icon = btn.querySelector('.icon-shield');
+        const wiggleTl = icon
+            ? gsap.to(icon, {
+                  rotation: 20,
+                  duration: 0.4,
+                  repeat: -1,
+                  yoyo: true,
+                  ease: 'power1.inOut',
+                  startAt: { rotation: -20 }
+              })
+            : null;
+
+        this._itemAnimations['empty-shield-glow'] = glowTl;
+        this._itemAnimations['empty-shield-wiggle'] = wiggleTl;
+    }
+
+    _stopEmptyShieldAnimation(btn) {
+        if (this._itemAnimations['empty-shield-glow']) {
+            this._itemAnimations['empty-shield-glow'].kill();
+            delete this._itemAnimations['empty-shield-glow'];
+        }
+        if (this._itemAnimations['empty-shield-wiggle']) {
+            this._itemAnimations['empty-shield-wiggle'].kill();
+            delete this._itemAnimations['empty-shield-wiggle'];
+        }
+        gsap.set(btn, { clearProps: 'boxShadow,borderColor,background' });
+        const icon = btn.querySelector('.icon-shield');
+        if (icon) gsap.set(icon, { clearProps: 'rotation' });
+    }
+
+    /**
+     * 활성 상태 글로우 애니메이션 시작
+     */
+    _startActiveGlowAnimation(btn) {
+        // 사용자 요청으로 글로우 효과는 제거하고 클래스(아이템 배경색 강조)만 유지합니다.
+        this._stopActiveGlowAnimation(btn);
+    }
+
+    _stopActiveGlowAnimation(btn) {
+        if (this._itemAnimations['active-glow']) {
+            this._itemAnimations['active-glow'].kill();
+            delete this._itemAnimations['active-glow'];
+        }
     }
 }

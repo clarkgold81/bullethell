@@ -47,16 +47,14 @@
     /* 테두리 정밀도 향상 및 상단 하이라이트 */
     border: 1.5px solid rgba(var(--color-primary-rgb), 0.3);
     border-top-color: rgba(255, 255, 255, 0.4);
-    box-shadow:
-        0 4px 15px rgba(0, 0, 0, 0.4),
-        inset 0 0 10px rgba(var(--color-primary-rgb), 0.05);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
     border-radius: var(--radius-md);
     color: white;
     display: flex;
     justify-content: center;
     align-items: center;
     cursor: pointer;
-    /* transition: 땔 때의 부드러움 유지 */
+    /* 땔 때의 부드러움 유지 */
     transition:
         transform 0.2s ease,
         filter 0.2s ease,
@@ -90,19 +88,14 @@
 
 /* Active State for Items */
 .btn-square-item.active {
-    background: rgba(var(--color-primary-rgb), 0.1);
+    background: rgba(var(--color-primary-rgb), 0.2);
     border-color: var(--color-primary);
-    box-shadow: 0 0 15px rgba(var(--color-primary-rgb), 0.4);
 }
 
-/* Empty Shield Highlight (Attention seeker when count is 0) */
 .btn-square-item.empty-shield {
     border-color: var(--color-danger);
     border-top-color: rgba(255, 100, 200, 0.8);
-    box-shadow:
-        0 0 20px rgba(var(--color-danger-rgb), 0.4),
-        inset 0 0 15px rgba(var(--color-danger-rgb), 0.2);
-    animation: glowPulsePink 2s infinite alternate;
+    /* GSAP 마이그레이션 */
 }
 
 .btn-square-item.empty-shield.pressed {
@@ -117,58 +110,10 @@
 
 .btn-square-item.empty-shield .icon-shield {
     display: inline-block;
-    animation: strongWiggle 0.8s infinite ease-in-out;
+    /* animation: strongWiggle 0.8s infinite ease-in-out; -> GSAP 마이그레이션 */
 }
 
-@keyframes strongWiggle {
-    0%,
-    100% {
-        transform: rotate(0deg);
-    }
-
-    25% {
-        transform: rotate(-20deg);
-    }
-
-    75% {
-        transform: rotate(20deg);
-    }
-}
-
-@keyframes glowPulsePink {
-    from {
-        box-shadow:
-            0 0 10px rgba(var(--color-danger-rgb), 0.3),
-            inset 0 0 5px rgba(var(--color-danger-rgb), 0.1);
-        border-color: rgba(var(--color-danger-rgb), 0.4);
-        background: linear-gradient(135deg, rgba(20, 0, 40, 0.7) 0%, rgba(0, 10, 20, 0.9) 100%);
-    }
-
-    to {
-        box-shadow:
-            0 0 25px rgba(var(--color-danger-rgb), 0.6),
-            0 0 40px rgba(var(--color-danger-rgb), 0.3),
-            inset 0 0 20px rgba(var(--color-danger-rgb), 0.4);
-        border-color: rgba(var(--color-danger-rgb), 1);
-        background: linear-gradient(135deg, rgba(60, 0, 100, 0.6) 0%, rgba(0, 10, 20, 0.9) 100%);
-    }
-}
-
-.active-glow {
-    position: absolute;
-    inset: -2px;
-    border-radius: inherit;
-    border: 2px solid var(--color-primary);
-    opacity: 0;
-    transition: opacity 0.3s ease;
-    pointer-events: none;
-    box-shadow: inset 0 0 10px rgba(var(--color-primary-rgb), 0.5);
-}
-
-.active .active-glow {
-    opacity: 1;
-    animation: pulseGlow 2s infinite;
-}
+/* .active-glow 제거 (사용자 요청: 글로우 삭제) */
 
 /* Item Count Badge */
 .count-badge {
@@ -186,7 +131,7 @@
     cursor: pointer;
     border: 2px solid var(--color-bg);
     z-index: 2;
-    transition: transform 0.2s ease;
+    /* transition: transform 0.2s ease; */
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
@@ -241,7 +186,7 @@
     opacity: 0;
     visibility: hidden;
     /* Sreureuk~ feel (Smooth entry) */
-    transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+    /* transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1); -> GSAP 마이그레이션 */
     /* Tooltips are informational, pass clicks through */
     pointer-events: none;
     color: #fff;
@@ -301,28 +246,7 @@
 }
 
 /* Only animate the Ad/Reward tooltip */
-#shield-slot.show-tooltip .tooltip {
-    animation: tooltipAttention 1s infinite alternate cubic-bezier(0.5, 0, 0.5, 1);
-    animation-delay: 0.5s;
-    /* Wait for Sreureuk transition to finish */
-    /* Animation controls transform */
-}
-
-@keyframes tooltipAttention {
-    0% {
-        transform: translateX(-50%) translateY(0) scale(1);
-        box-shadow: 0 0 15px rgba(255, 215, 0, 0.4);
-        border-color: rgba(255, 215, 0, 0.6);
-    }
-
-    100% {
-        transform: translateX(-50%) translateY(-6px) scale(1.05);
-        box-shadow:
-            0 0 30px rgba(255, 215, 0, 0.9),
-            0 0 15px #fff;
-        border-color: #fff;
-    }
-}
+/* GSAP 마이그레이션 예정 */
 
 /* 툴팁이 뜰 때는 잠금 상태의 흐릿함을 제거 */
 .item-slot.locked.show-tooltip {
