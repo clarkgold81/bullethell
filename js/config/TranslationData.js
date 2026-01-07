@@ -158,7 +158,7 @@ export const TEXTS = {
         rank_daily_first_message: '네가 오늘 1위야! 대단해!'
     },
     en: {
-        title: 'Flash Dodge Next',
+        title: 'Bullet Hell: Neon Reflex',
         btn_start: 'Start Game',
         btn_god: 'God Mode',
         score_label: 'SURVIVED FOR',
@@ -179,7 +179,7 @@ export const TEXTS = {
         survived_prefix: 'survived for ',
         survived_suffix: 's',
         start_message: 'START!',
-        main_title: 'FLASH DODGE',
+        main_title: 'Bullet Hell\nNeon Reflex',
         loading_messages: [
             'Polishing bullets...',
             'Calculating dodge angles...',

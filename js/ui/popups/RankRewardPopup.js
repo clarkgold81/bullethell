@@ -257,7 +257,9 @@ export default class RankRewardPopup extends BaseComponent {
 
     hide() {
         if (this.popupManager && this.element) {
-            this.popupManager.hidePopup(this.element);
+            this.popupManager.hidePopup(this.element, () => {
+                if (this.onHide) this.onHide();
+            });
         }
     }
 

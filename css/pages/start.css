@@ -79,7 +79,7 @@ h1 {
     z-index: 2;
 }
 
-/* Flash Dodge Title Effect (Neon + Motion Blur) */
+/* Neon Reflex Title Effect (Neon + Motion Blur) */
 .flash-title-container {
     display: flex;
     flex-direction: column;
@@ -108,6 +108,12 @@ h1 {
     text-transform: uppercase;
     color: var(--color-accent-pink);
     text-shadow: var(--shadow-neon-pink);
+}
+
+.next-title.en-sub {
+    font-size: 60px;
+    letter-spacing: 4px;
+    margin-top: 5px;
 }
 
 /* --- Main Icon / Player Placeholder --- */

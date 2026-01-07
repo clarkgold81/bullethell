@@ -29,9 +29,10 @@ export default defineConfig(({ mode }) => {
                 },
                 includeAssets: ['icon512.png'], // 추가로 포함할 정적 에셋
                 manifest: {
-                    name: 'Flash Dodge',
-                    short_name: 'Flash Dodge',
-                    description: 'Dodge the bullets!',
+                    name: 'Bullet Hell: Neon Reflex',
+                    short_name: 'Neon Reflex',
+                    description:
+                        'Test your reflexes! Dodge the endless storm of bullets and survive the chaos!',
                     theme_color: '#00f2ff',
                     background_color: '#000000',
                     display: 'standalone',

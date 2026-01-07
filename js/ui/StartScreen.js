@@ -373,12 +373,24 @@ export default class StartScreen extends BaseComponent {
 
         const titleText = localization.get('main_title');
 
-        h1.innerHTML = `
-            <div class="flash-title-container">
-                <div class="flash-title-main">${titleText}</div>
-                <span class="next-title">NEXT</span>
-            </div>
-        `;
+        const isEn = localization.lang === 'en';
+        const lines = titleText.split('\n');
+
+        if (isEn && lines.length >= 2) {
+            h1.innerHTML = `
+                <div class="flash-title-container">
+                    <div class="flash-title-main">${lines[0]}</div>
+                    <span class="next-title en-sub">${lines[1]}</span>
+                </div>
+            `;
+        } else {
+            h1.innerHTML = `
+                <div class="flash-title-container">
+                    <div class="flash-title-main">${titleText}</div>
+                    <span class="next-title">NEXT</span>
+                </div>
+            `;
+        }
     }
 
     updateButtonStatus(localization) {

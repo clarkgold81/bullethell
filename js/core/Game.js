@@ -343,16 +343,6 @@ export default class Game {
 
         document.addEventListener('visibilitychange', this.handleVisibilityChange.bind(this));
 
-        // 약관 동의가 된 상태에서만 5초 후 강제 해제 타이머 가동 (보상 팝업 무한 대기 방지용)
-        if (alreadyConsented) {
-            delay(5000).then(() => {
-                if (document.body.classList.contains('interact-lock')) {
-                    console.warn('[Game] Interaction still locked after 5s. Forcing unlock.');
-                    this.uiManager.setInteractionLocked(false);
-                }
-            });
-        }
-
         // 광고 배너 노출
         this.adsManager.showBanner();
     }

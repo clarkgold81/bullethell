@@ -1,6 +1,7 @@
 {
-    "short_name": "Flash Dodge",
-    "name": "Flash Dodge: Galactic Survival",
+    "short_name": "Neon Reflex",
+    "name": "Bullet Hell: Neon Reflex",
+    "description": "Test your reflexes! Dodge the endless storm of bullets and survive the chaos!",
     "icons": [
         {
             "src": "icon512.png",

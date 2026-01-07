@@ -131,7 +131,7 @@
     },
 
     error(...args) {
-        console.error('[Flash Dodge]', ...args);
+        console.error('[Neon Reflex]', ...args);
     }
 };
 
