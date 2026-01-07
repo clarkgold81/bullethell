@@ -1,4 +1,5 @@
 import { delay } from '../../utils/AsyncUtils.js';
+import gsap from 'gsap';
 
 /**
  * 광고 제공자 베이스 클래스
@@ -80,28 +81,23 @@ export class BaseAdsProvider {
             color: white; font-family: Arial, sans-serif;
         `;
 
-        // 간단한 CSS 스피너
+        // GSAP 스피너
         const spinner = document.createElement('div');
         spinner.style.cssText = `
             width: 40px; height: 40px;
             border: 4px solid rgba(255, 255, 255, 0.3);
             border-radius: 50%;
             border-top: 4px solid #fff;
-            animation: spin 1s linear infinite;
             margin-bottom: 20px;
         `;
 
-        const style = document.createElement('style');
-        style.id = 'mock-ad-spinner-style';
-        style.innerHTML = `
-            @keyframes spin {
-                0% { transform: rotate(0deg); }
-                100% { transform: rotate(360deg); }
-            }
-        `;
-        if (!document.getElementById('mock-ad-spinner-style')) {
-            document.head.appendChild(style);
-        }
+        // GSAP 애니메이션: 무한 회전
+        gsap.to(spinner, {
+            rotation: 360,
+            duration: 1,
+            repeat: -1,
+            ease: 'none'
+        });
 
         const text = document.createElement('div');
         text.textContent = '광고 로딩 중...'; // label은 생략하거나 간단히 표현
@@ -113,12 +109,11 @@ export class BaseAdsProvider {
 
         await delay(500);
 
+        // GSAP 애니메이션 정리
+        gsap.killTweensOf(spinner);
+
         if (document.body.contains(overlay)) {
             document.body.removeChild(overlay);
-        }
-        const styleEl = document.getElementById('mock-ad-spinner-style');
-        if (styleEl && document.head.contains(styleEl)) {
-            document.head.removeChild(styleEl);
         }
         return true;
     }
