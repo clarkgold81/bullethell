@@ -3,7 +3,7 @@ import { soundManager } from '../../services/SoundManager.js';
 import { localization } from '../../config/Localization.js';
 import { hapticManager } from '../../services/HapticManager.js';
 import authManager from '../../services/AuthManager.js';
-import { delay } from '../../utils/AsyncUtils.js';
+import gsap from 'gsap';
 import { GameConfig, SoundKeys, AnalyticsEvents } from '../../config/Constants.js';
 import AnalyticsManager from '../../services/AnalyticsManager.js';
 
@@ -120,43 +120,66 @@ export default class RankRewardPopup extends BasePopup {
                 const img = document.createElement('img');
                 img.src = 'assets/ui/shield.png';
                 img.className = 'rank-reward-shield-icon';
-                img.style.animation = `rewardPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) ${
-                    i * landingInterval + initialDelay
-                }s forwards`;
-                img.style.opacity = '0';
 
-                const startTiming = (i * landingInterval + initialDelay) * 1000;
-                const impactTiming =
-                    (i * landingInterval + initialDelay + GameConfig.RankReward.IMPACT_OFFSET) *
-                    1000;
+                const startDelay = i * landingInterval + initialDelay;
+
+                // GSAP 애니메이션: 이전 CSS rewardPop 재현
+                // 큰 크기에서 작아지면서 등장 + blur/brightness + 튀어오름 효과
+                const tl = gsap.timeline({ delay: startDelay });
+
+                // 초기 상태 설정
+                gsap.set(img, {
+                    scale: 4,
+                    opacity: 0,
+                    filter: 'blur(2px) brightness(1.5)'
+                });
 
                 // 낙하 시작 사운드
-                delay(startTiming).then(() => {
+                gsap.delayedCall(startDelay, () => {
                     if (soundManager) soundManager.playSFX(SoundKeys.SHIELD_DROPED);
                 });
 
-                // 낙하 완료 및 충격 효과
-                delay(impactTiming).then(() => {
-                    img.style.opacity = '1';
-                    img.style.animation = '';
-                    img.classList.add('landed');
+                // 0% → 80%: 큰 크기에서 축소되면서 등장
+                tl.to(img, {
+                    scale: 1,
+                    opacity: 1,
+                    filter: 'blur(0px) brightness(2)',
+                    duration: 0.32, // 80% of 0.4s
+                    ease: 'cubic-bezier(0.175, 0.885, 0.32, 1.275)'
+                });
 
-                    this.spawnConfetti(rank, wrapper);
+                // 80% → 90%: 살짝 튀어오름
+                tl.to(img, {
+                    scale: 1.05,
+                    duration: 0.04, // 10% of 0.4s
+                    ease: 'power1.out'
+                });
 
-                    if (soundManager) soundManager.playSFX(SoundKeys.SHIELD_SHATTER);
-                    if (hapticManager) hapticManager.medium();
+                // 90% → 100%: 최종 안착
+                tl.to(img, {
+                    scale: 1,
+                    filter: 'blur(0px) brightness(1)',
+                    duration: 0.04, // 10% of 0.4s
+                    ease: 'power1.inOut',
+                    onComplete: () => {
+                        img.classList.add('landed');
+                        this.spawnConfetti(rank, wrapper);
+                        if (soundManager) soundManager.playSFX(SoundKeys.SHIELD_SHATTER);
+                        if (hapticManager) hapticManager.medium();
+                    }
                 });
 
                 wrapper.appendChild(img);
                 this.iconsContainer.appendChild(wrapper);
             }
 
-            const finalBoomTiming =
-                (rewardCount * landingInterval +
-                    initialDelay +
-                    GameConfig.RankReward.FINAL_BOOM_DELAY) *
-                1000;
-            delay(finalBoomTiming).then(() => {
+            // 최종 축하 효과
+            const finalBoomDelay =
+                rewardCount * landingInterval +
+                initialDelay +
+                GameConfig.RankReward.FINAL_BOOM_DELAY;
+
+            gsap.delayedCall(finalBoomDelay, () => {
                 this.spawnConfetti(rank, this.visualContainer, true);
 
                 if (soundManager) {
@@ -227,44 +250,57 @@ export default class RankRewardPopup extends BasePopup {
 
             container.appendChild(particle);
 
-            const startTime = performance.now() + delayTime * 1000;
-            const durationMs = duration * 1000;
-
+            // 물리 기반 포물선 운동 계산
             const fallDistance = 1200;
             const txScaled = tx * 2;
             const vx = txScaled;
             const ay = (0.7 * ty - 0.3 * fallDistance) / -0.21;
             const vy = ty + fallDistance - ay;
 
-            const update = (now) => {
-                if (now < startTime) {
-                    requestAnimationFrame(update);
-                    return;
+            // GSAP을 사용한 Confetti 애니메이션
+            gsap.fromTo(
+                particle,
+                {
+                    x: 0,
+                    y: 0,
+                    rotation: 0,
+                    scale: 0,
+                    opacity: 0
+                },
+                {
+                    duration: duration,
+                    delay: delayTime,
+                    ease: 'none',
+                    onUpdate: function () {
+                        const progress = this.progress();
+
+                        // 포물선 운동
+                        const curX = vx * progress;
+                        const curY = ay * progress * progress + vy * progress;
+                        const curRot = rotation * progress;
+
+                        // Scale 애니메이션 (초반 확대 후 축소)
+                        const curScale =
+                            progress < 0.1 ? (progress / 0.1) * 1.5 : 1.5 - (progress - 0.1) * 1.1;
+
+                        // Opacity 애니메이션 (페이드 인/아웃)
+                        const curOpacity =
+                            progress < 0.1 ? progress / 0.1 : 1 - (progress - 0.8) / 0.2;
+
+                        gsap.set(particle, {
+                            x: curX,
+                            y: curY,
+                            rotation: curRot,
+                            scale: Math.max(0, curScale),
+                            opacity: Math.max(0, Math.min(1, curOpacity))
+                        });
+                    }
                 }
-
-                const elapsed = now - startTime;
-                const t = Math.min(elapsed / durationMs, 1);
-
-                const curX = vx * t;
-                const curY = ay * t * t + vy * t;
-                const curRot = rotation * t;
-                const curScale = t < 0.1 ? (t / 0.1) * 1.5 : 1.5 - (t - 0.1) * 1.1;
-                const curOpacity = t < 0.1 ? t / 0.1 : 1 - (t - 0.8) / 0.2;
-
-                particle.style.transform = `translate(${curX}px, ${curY}px) rotate(${curRot}deg) scale(${Math.max(
-                    0,
-                    curScale
-                )})`;
-                particle.style.opacity = Math.max(0, Math.min(1, curOpacity)).toString();
-
-                if (t < 1) {
-                    requestAnimationFrame(update);
-                }
-            };
-            requestAnimationFrame(update);
+            );
         }
 
-        delay(GameConfig.RankReward.CLEANUP_DELAY).then(() => {
+        // 클린업
+        gsap.delayedCall(GameConfig.RankReward.CLEANUP_DELAY, () => {
             if (container.parentNode) {
                 container.parentNode.removeChild(container);
             }
@@ -312,7 +348,7 @@ export default class RankRewardPopup extends BasePopup {
                 game.shieldManager.addShields(this.testRewardCount);
             }
             if (soundManager) soundManager.playSFX('score_count');
-            delay(500).then(() => {
+            gsap.delayedCall(0.5, () => {
                 this.hide();
             });
             return;
@@ -339,7 +375,7 @@ export default class RankRewardPopup extends BasePopup {
                     rank: this.lastRank,
                     rewardCount: result.rewardCount
                 });
-                delay(500).then(() => {
+                gsap.delayedCall(0.5, () => {
                     this.hide();
                 });
             } else {
