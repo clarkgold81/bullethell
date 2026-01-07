@@ -1,9 +1,10 @@
 import Star from '../../entities/Star.js';
 import CONFIG from '../../config/Config.js';
+import gsap from 'gsap';
 
 /**
  * 배경 관리 클래스
- * 배경 별들을 관리하고 업데이트합니다.
+ * Canvas 별들과 HTML 별 요소 애니메이션을 관리합니다.
  */
 
 export default class BackgroundManager {
@@ -16,13 +17,52 @@ export default class BackgroundManager {
         this.alphaGroups = new Map();
         this.fillStyleCache = new Map();
 
+        // HTML 별 요소
+        this.htmlStars1 = null;
+        this.htmlStars2 = null;
+        this.starAnimations = [];
+
         this.initStars();
+        this.initHTMLStarAnimations();
     }
 
     initStars() {
         this.stars = [];
         for (let i = 0; i < CONFIG.particleCount; i++) {
             this.stars.push(new Star(this.width, this.height));
+        }
+    }
+
+    initHTMLStarAnimations() {
+        // HTML 별 요소 가져오기
+        this.htmlStars1 = document.querySelector('.stars1');
+        this.htmlStars2 = document.querySelector('.stars2');
+
+        // GSAP 애니메이션: twinkle 효과
+        if (this.htmlStars1) {
+            const twinkle1 = gsap.to(this.htmlStars1, {
+                opacity: 1,
+                scale: 1.1,
+                duration: 2,
+                repeat: -1,
+                yoyo: true,
+                ease: 'power1.inOut',
+                startAt: { opacity: 0.4, scale: 1 }
+            });
+            this.starAnimations.push(twinkle1);
+        }
+
+        if (this.htmlStars2) {
+            const twinkle2 = gsap.to(this.htmlStars2, {
+                opacity: 1,
+                scale: 1.1,
+                duration: 3,
+                repeat: -1,
+                yoyo: true,
+                ease: 'power1.inOut',
+                startAt: { opacity: 0.4, scale: 1 }
+            });
+            this.starAnimations.push(twinkle2);
         }
     }
 

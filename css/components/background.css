@@ -163,7 +163,7 @@
         5vw 90vh #fff,
         45vw 15vh #fff,
         85vw 55vh #fff;
-    animation: twinkle 4s infinite ease-in-out;
+    /* animation: twinkle 4s infinite ease-in-out; → GSAP */
     opacity: 1;
     translate: calc(var(--px) * 1.8) calc(var(--py) * 1.8);
     z-index: -3;
@@ -182,7 +182,7 @@
         70vw 70vh rgba(255, 255, 255, 0.5),
         40vw 40vh #fff,
         90vw 90vh rgba(255, 255, 255, 0.9);
-    animation: twinkle 6s infinite ease-in-out reverse;
+    /* animation: twinkle 6s infinite ease-in-out reverse; → GSAP */
     opacity: 0.8;
     translate: calc(var(--px) * 0.8) calc(var(--py) * 0.8);
     z-index: -4;
@@ -213,15 +213,5 @@
     z-index: -5;
 }
 
-@keyframes twinkle {
-    0%,
-    100% {
-        opacity: 0.4;
-        transform: scale(1);
-    }
-
-    50% {
-        opacity: 1;
-        transform: scale(1.1);
-    }
-}
+/* 별 애니메이션만 GSAP으로 마이그레이션 (NebulaAnimationManager.js) */
+/* 성운 애니메이션은 CSS 유지 (blur 효과가 큰 요소는 CSS가 GPU 가속 더 효율적) */
