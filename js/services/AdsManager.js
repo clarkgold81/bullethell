@@ -6,6 +6,7 @@ import AnalyticsManager from './AnalyticsManager.js';
 import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
 import { localization } from '../config/Localization.js';
 import { delay } from '../utils/AsyncUtils.js';
+import gsap from 'gsap';
 
 /**
  * 광고 관리 파사드 클래스
@@ -111,7 +112,6 @@ export class AdsManager {
             position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%);
             background: rgba(0, 0, 0, 0.8); color: white; padding: 12px 24px;
             border-radius: 30px; z-index: 100000; font-size: 14px;
-            animation: toast-fade-in 0.3s forwards;
             pointer-events: none; border: 1px solid rgba(255,255,255,0.2);
             box-shadow: 0 4px 15px rgba(0,0,0,0.5);
             font-family: sans-serif;
@@ -121,10 +121,31 @@ export class AdsManager {
 
         document.body.appendChild(toast);
 
-        delay(3000).then(() => {
-            toast.style.animation = 'toast-fade-out 0.3s forwards';
-            delay(300).then(() => {
-                if (toast.parentNode) toast.parentNode.removeChild(toast);
+        // GSAP 애니메이션: fade-in
+        gsap.fromTo(
+            toast,
+            {
+                opacity: 0,
+                y: 20
+            },
+            {
+                opacity: 1,
+                y: 0,
+                duration: 0.3,
+                ease: 'power2.out'
+            }
+        );
+
+        // 3초 후 fade-out 후 제거
+        gsap.delayedCall(3, () => {
+            gsap.to(toast, {
+                opacity: 0,
+                y: -20,
+                duration: 0.3,
+                ease: 'power2.in',
+                onComplete: () => {
+                    if (toast.parentNode) toast.parentNode.removeChild(toast);
+                }
             });
         });
     }

@@ -47,11 +47,6 @@ body::after {
     transition: none !important;
 }
 
-.fade-in {
-    opacity: 0;
-    animation: fadeIn 0.8s ease forwards;
-}
-
 .icon-inline {
     height: 1.2em;
     vertical-align: middle;
