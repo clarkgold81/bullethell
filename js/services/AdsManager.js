@@ -24,6 +24,7 @@ export class AdsManager {
 
         this.platform = CONFIG.PLATFORM;
         this.loadingOverlay = null;
+        this.currentToast = null; // 현재 표시 중인 토스트 추적
 
         // 플랫폼에 맞는 Provider 선택
         if (this.platform === 'TOSS') {
@@ -105,6 +106,15 @@ export class AdsManager {
      * 토스트 메시지 표시
      */
     showToast(message) {
+        // 기존 토스트 제거
+        if (this.currentToast) {
+            gsap.killTweensOf(this.currentToast);
+            if (this.currentToast.parentNode) {
+                this.currentToast.parentNode.removeChild(this.currentToast);
+            }
+            this.currentToast = null;
+        }
+
         const toast = document.createElement('div');
         toast.className = 'ad-toast';
         toast.textContent = message;
@@ -119,6 +129,7 @@ export class AdsManager {
             min-width: 200px;
         `;
 
+        this.currentToast = toast;
         document.body.appendChild(toast);
 
         // GSAP 애니메이션: fade-in
@@ -145,6 +156,9 @@ export class AdsManager {
                 ease: 'power2.in',
                 onComplete: () => {
                     if (toast.parentNode) toast.parentNode.removeChild(toast);
+                    if (this.currentToast === toast) {
+                        this.currentToast = null;
+                    }
                 }
             });
         });

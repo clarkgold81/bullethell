@@ -146,4 +146,18 @@ export default class BackgroundManager {
             }
         }
     }
+
+    destroy() {
+        // GSAP 애니메이션 정리
+        this.starAnimations.forEach((anim) => anim.kill());
+        this.starAnimations = [];
+
+        if (this.htmlStars1) gsap.killTweensOf(this.htmlStars1);
+        if (this.htmlStars2) gsap.killTweensOf(this.htmlStars2);
+
+        // Canvas 별 정리
+        this.stars = [];
+        this.alphaGroups.clear();
+        this.fillStyleCache.clear();
+    }
 }
