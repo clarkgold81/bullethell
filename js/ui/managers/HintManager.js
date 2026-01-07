@@ -1,6 +1,7 @@
 import VersionManager from '../../config/VersionManager.js';
 import CONFIG from '../../config/Config.js';
 import { delay } from '../../utils/AsyncUtils.js';
+import { gsap } from 'gsap';
 
 /**
  * 힌트 관리 클래스
@@ -23,13 +24,7 @@ export default class HintManager {
 
         this.hintIndex = 0;
         this.isCycling = false;
-
-        // 애니메이션 종료 시 다음 힌트 실행을 위한 이벤트 바인딩
-        if (this.hintTextElement) {
-            this.hintTextElement.addEventListener('animationend', () => {
-                this.onAnimationEnd();
-            });
-        }
+        this.currentTimeline = null;
     }
 
     /**
@@ -51,10 +46,15 @@ export default class HintManager {
     }
 
     /**
-     * 랜덤 힌트를 표시하고 애니메이션을 트리거합니다.
+     * 랜덤 힌트를 표시하고 GSAP 애니메이션을 트리거합니다.
      */
     showRandomHint() {
         if (!this.hintTextElement || !this.isCycling) return;
+
+        // 기존 애니메이션이 있다면 중단
+        if (this.currentTimeline) {
+            this.currentTimeline.kill();
+        }
 
         // 배너 표시
         if (this.hintBanner) this.hintBanner.classList.add('visible');
@@ -66,10 +66,36 @@ export default class HintManager {
         const hintKey = this.hints[this.hintIndex];
         this.hintTextElement.textContent = this.localization.get(hintKey);
 
-        // 애니메이션 클래스 초기화 및 재적용 (Reflow 강제)
-        this.hintTextElement.classList.remove('animate-hint');
-        void this.hintTextElement.offsetWidth;
-        this.hintTextElement.classList.add('animate-hint');
+        // GSAP 타임라인 생성 (CSS hintSlide 애니메이션 재현)
+        this.currentTimeline = gsap.timeline({
+            onComplete: () => {
+                this.onAnimationEnd();
+            }
+        });
+
+        // 총 6초 애니메이션
+        // 0-15% (0.9초): 오른쪽에서 중앙으로 슬라이드 인
+        // 15-85% (4.2초): 중앙에 정지
+        // 85-100% (0.9초): 중앙에서 왼쪽으로 슬라이드 아웃
+        this.currentTimeline
+            .fromTo(
+                this.hintTextElement,
+                { x: 800 },
+                {
+                    x: 0,
+                    duration: 0.9,
+                    ease: 'back.inOut'
+                }
+            )
+            .to(this.hintTextElement, {
+                duration: 4.2
+                // 정지 (아무 변화 없음)
+            })
+            .to(this.hintTextElement, {
+                x: -800,
+                duration: 0.9,
+                ease: 'back.inOut'
+            });
     }
 
     /**
@@ -80,7 +106,7 @@ export default class HintManager {
         if (this.hintBanner) this.hintBanner.classList.remove('visible');
 
         if (this.isCycling) {
-            // 다음 힌트 스케줄링 (고정 1초)
+            // 다음 힌트 스케줄링
             this.scheduleNextHint(CONFIG.ui.hintInterval);
         }
     }
@@ -90,9 +116,13 @@ export default class HintManager {
      */
     stopCycle() {
         this.isCycling = false;
+        if (this.currentTimeline) {
+            this.currentTimeline.kill();
+            this.currentTimeline = null;
+        }
         if (this.hintBanner) this.hintBanner.classList.remove('visible');
         if (this.hintTextElement) {
-            this.hintTextElement.classList.remove('animate-hint');
+            gsap.set(this.hintTextElement, { x: 800 }); // 초기 위치로 리셋
         }
     }
 
@@ -104,12 +134,40 @@ export default class HintManager {
         if (index !== -1) {
             this.hintIndex = index;
             if (this.isCycling && this.hintTextElement) {
-                // Manually trigger display logic
+                // 기존 애니메이션 중단
+                if (this.currentTimeline) {
+                    this.currentTimeline.kill();
+                }
+
+                // 배너 표시
                 if (this.hintBanner) this.hintBanner.classList.add('visible');
                 this.hintTextElement.textContent = this.localization.get(hintKey);
-                this.hintTextElement.classList.remove('animate-hint');
-                void this.hintTextElement.offsetWidth;
-                this.hintTextElement.classList.add('animate-hint');
+
+                // 새 애니메이션 시작
+                this.currentTimeline = gsap.timeline({
+                    onComplete: () => {
+                        this.onAnimationEnd();
+                    }
+                });
+
+                this.currentTimeline
+                    .fromTo(
+                        this.hintTextElement,
+                        { x: 800 },
+                        {
+                            x: 0,
+                            duration: 0.5,
+                            ease: 'back.inOut'
+                        }
+                    )
+                    .to(this.hintTextElement, {
+                        duration: 3.0
+                    })
+                    .to(this.hintTextElement, {
+                        x: -800,
+                        duration: 0.5,
+                        ease: 'back.inOut'
+                    });
             }
         }
     }

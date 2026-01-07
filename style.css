@@ -3,7 +3,6 @@
 
 /* 1. Base (Variables, Reset, Typography, Global Animations) */
 @import 'css/base/variables.css';
-@import 'css/base/animations.css';
 @import 'css/base/base.css';
 
 /* 2. Layout (Global Container, Layers) */
