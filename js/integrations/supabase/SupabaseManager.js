@@ -234,17 +234,43 @@ class SupabaseManager {
 
             if (error) throw error;
 
+            console.log('[Supabase] submit_score RPC result:', data);
+
+            const isNewRecord = data?.isNewRecord === true;
+            let rank = data?.rank;
+            let dailyRank = data?.dailyRank;
+
+            // [Fallback] 만약 RPC에서 등수를 반환하지 않으면 수동으로 조회
+            if (
+                rank === undefined ||
+                rank === null ||
+                dailyRank === undefined ||
+                dailyRank === null
+            ) {
+                const [allEntry, dailyEntry] = await Promise.all([
+                    rank === undefined || rank === null
+                        ? this.getUserEntry(userId, 'all')
+                        : Promise.resolve(null),
+                    dailyRank === undefined || dailyRank === null
+                        ? this.getUserEntry(userId, 'daily')
+                        : Promise.resolve(null)
+                ]);
+
+                if (allEntry) rank = allEntry.rank;
+                if (dailyEntry) dailyRank = dailyEntry.rank;
+            }
+
             this.logger?.log('GAMEPLAY', 'SCORE_SUBMIT', {
                 score: safeScore,
-                is_new_record: data.isNewRecord,
+                is_new_record: isNewRecord,
                 ...metadata
             });
 
             return {
                 success: true,
-                isNewRecord: data.isNewRecord,
-                rank: data.rank,
-                dailyRank: data.dailyRank
+                isNewRecord: isNewRecord,
+                rank: rank,
+                dailyRank: dailyRank
             };
         } catch (error) {
             console.error('[Supabase] 점수 제출 실패:', error);

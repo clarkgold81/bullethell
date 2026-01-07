@@ -177,6 +177,7 @@ export default class TestManager {
             { key: 'consent', label: 'Consent' },
             { key: 'system', label: 'System Alert' },
             { key: 'webview', label: 'WebView (Privacy)' },
+            { key: 'gameover', label: 'GameOver' },
             { key: 'newuser', label: '★ New User Test' }
         ];
 
@@ -270,6 +271,22 @@ export default class TestManager {
             case 'webview':
                 if (pm.webViewPopup && pm.webViewPopup.show)
                     pm.webViewPopup.show('privacy_en.html', 'Privacy Policy');
+                break;
+            case 'gameover':
+                const goPopup = this.game?.screens?.gameover;
+                if (goPopup) {
+                    goPopup.show({
+                        points: 12500,
+                        time: 120.5,
+                        hasRevived: false
+                    });
+                    // Show Badge for testing
+                    setTimeout(() => {
+                        goPopup.showNewRecordBadge(true, 5, 2);
+                    }, 200); // 딜레이 단축하여 팝업 연출과 자연스럽게 연결
+                } else {
+                    pm.systemPopup && pm.systemPopup.showAlert('GameOver 팝업을 찾을 수 없습니다.');
+                }
                 break;
             case 'newuser':
                 const confirm = window.confirm(

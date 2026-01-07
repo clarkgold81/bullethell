@@ -79,10 +79,8 @@ export default class GameFlowManager {
                             result.dailyRank
                         );
 
-                        // 2. Rank 업데이트
+                        // 2. Rank 업데이트 (Analytics 전용)
                         if (result.rank !== undefined && result.rank !== null) {
-                            this.game.screens.gameover.updateRank(result.rank, result.dailyRank);
-
                             // [Analytics] 유저 랭크 속성 업데이트
                             AnalyticsManager.setUserRank(result.rank);
                         }

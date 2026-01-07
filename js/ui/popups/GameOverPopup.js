@@ -10,14 +10,13 @@ import { gsap } from 'gsap';
  * 게임 종료 시 결과와 부활 옵션을 제공합니다.
  */
 export default class GameOverPopup extends BaseComponent {
-    constructor(elementId, localization, callbacks) {
+    constructor(elementId, game, localization, callbacks) {
         super(elementId);
+        this.game = game;
         this.localization = localization;
         this.callbacks = callbacks;
         this.homeTimer = null;
-        this.hasRevived = false;
         this.reviveCountdownTimer = null;
-        this.currentRank = 0;
 
         this.sparkles = this.qsa('.sparkle');
         this.titleElement = this.qs('h2');
@@ -91,7 +90,6 @@ export default class GameOverPopup extends BaseComponent {
     show(data) {
         const { points, time, hasRevived } = data;
         this.hasRevived = hasRevived;
-        this.currentRank = 0;
 
         if (this.element) {
             // 초기화
@@ -99,15 +97,78 @@ export default class GameOverPopup extends BaseComponent {
             if (badge) badge.classList.add('hidden');
 
             const rankEl = this.qs('#final-rank');
-            if (rankEl) {
-                rankEl.textContent = '';
-                rankEl.classList.remove('show');
-            }
+            if (rankEl) rankEl.style.display = 'none';
 
             // 표시 전 불꽃 위치 랜덤화
             this.sparkles.forEach((s) => this.randomizeSparkle(s));
 
-            super.show(data);
+            // 1. 데이터 렌더링
+            this.render(data);
+
+            // 2. 초기 상태 즉시 숨김 (HUD 유지)
+            const hud = document.getElementById('hud');
+            const reviveBtn = this.qs('#btn-revive');
+            if (hud) gsap.set(hud, { opacity: 0, y: -50 });
+
+            // 3. 팝업 매니저를 통한 표준 등장 애니메이션 실행 (DOM 이동 포함)
+            const pm = this.game.uiManager.popupManager;
+            pm.showPopup(this.element);
+
+            // 4. 커스텀 요소 애니메이션
+            requestAnimationFrame(() => {
+                // HUD 등장
+                if (hud) {
+                    gsap.fromTo(
+                        hud,
+                        { y: -50, opacity: 0 },
+                        {
+                            y: 0,
+                            opacity: 1,
+                            duration: 0.6,
+                            ease: 'back.out(1.2)',
+                            delay: 0.1,
+                            immediateRender: true
+                        }
+                    );
+                }
+
+                // 부활 버튼 후광 효과만 유지 (나타나는 애니메이션 삭제)
+                if (reviveBtn && !this.hasRevived) {
+                    gsap.to(reviveBtn, {
+                        boxShadow: '0 0 25px rgba(255, 215, 0, 0.8)',
+                        duration: 0.8,
+                        repeat: -1,
+                        yoyo: true,
+                        ease: 'sine.inOut',
+                        delay: 0.5 // 팝업이 뜨고 나서 자연스럽게 시작
+                    });
+                }
+            });
+
+            // Sparkles Loop (작아질 때마다 위치 이동)
+            if (this.sparkles.length > 0) {
+                this.sparkles.forEach((s) => {
+                    const pulse = () => {
+                        gsap.to(s, {
+                            scale: 0.1,
+                            opacity: 0,
+                            duration: gsap.utils.random(1.0, 2.0),
+                            ease: 'sine.inOut',
+                            onComplete: () => {
+                                this.randomizeSparkle(s);
+                                gsap.to(s, {
+                                    scale: gsap.utils.random(0.5, 1.2),
+                                    opacity: gsap.utils.random(0.5, 1.0),
+                                    duration: gsap.utils.random(1.0, 2.0),
+                                    ease: 'sine.inOut',
+                                    onComplete: pulse
+                                });
+                            }
+                        });
+                    };
+                    pulse();
+                });
+            }
 
             // 글로벌 게임 오버 상태 설정
             document.body.classList.add('game-over-active');
@@ -125,9 +186,24 @@ export default class GameOverPopup extends BaseComponent {
     }
 
     hide() {
-        super.hide();
-        document.body.classList.remove('game-over-active');
-        this.unmount();
+        const pm = this.game.uiManager.popupManager;
+        const hud = document.getElementById('hud');
+
+        // Kill active tweens
+        gsap.killTweensOf(this.element);
+        if (hud) gsap.killTweensOf(hud);
+        this.sparkles.forEach((s) => gsap.killTweensOf(s));
+
+        // 오버레이 페이드 아웃 (표준 팝업 애니메이션과 병렬 실행)
+        gsap.to(this.element, { opacity: 0, duration: 0.2 });
+
+        // 표준 팝업 퇴장 애니메이션 실행
+        pm.hidePopup(this.element, () => {
+            super.hide();
+            document.body.classList.remove('game-over-active');
+            this.unmount();
+            gsap.set(this.element, { clearProps: 'all' });
+        });
     }
 
     updateScore(points, time) {
@@ -221,7 +297,6 @@ export default class GameOverPopup extends BaseComponent {
                                     btnRevive.style.display = 'none';
                                     if (timerEl) timerEl.remove();
                                     this.updateTitle(false);
-                                    if (this.currentRank > 0) this.updateRank(this.currentRank);
                                 }
                             });
 
@@ -245,77 +320,34 @@ export default class GameOverPopup extends BaseComponent {
         }
     }
 
-    updateRank(rank, dailyRank) {
-        let rankNum = parseInt(rank);
-        let dailyRankNum = dailyRank !== undefined ? parseInt(dailyRank) : 0;
-        if (isNaN(rankNum)) return;
-        if (rankNum === 0) rankNum = 1;
-        if (dailyRankNum === 0) dailyRankNum = 1;
-
-        this.currentRank = rankNum;
-        const rankEl = this.qs('#final-rank');
-        if (!rankEl) return;
-
-        if (rankNum > 0) {
-            const btnRevive = this.qs('#btn-revive');
-            const isReviveActive =
-                btnRevive &&
-                btnRevive.style.display !== 'none' &&
-                !btnRevive.classList.contains('revive-fade-out');
-
-            if (isReviveActive && (rankNum <= 10 || dailyRankNum <= 10)) {
-                let msg = '';
-                if (rankNum <= 10) {
-                    if (rankNum === 1) {
-                        msg = this.localization.get('rank_first_message');
-                    } else {
-                        msg = (this.localization.get('rank_cheer_message') || '').replace(
-                            '{rank}',
-                            rankNum.toString()
-                        );
-                    }
-                } else if (dailyRankNum <= 10) {
-                    if (dailyRankNum === 1) {
-                        msg = this.localization.get('rank_daily_first_message');
-                    } else {
-                        msg = (this.localization.get('rank_daily_cheer_message') || '').replace(
-                            '{dailyRank}',
-                            dailyRankNum.toString()
-                        );
-                    }
-                }
-                rankEl.innerText = msg;
-                rankEl.style.color = 'var(--color-primary)';
-                rankEl.style.textShadow = 'var(--shadow-neon-cyan)';
-            } else {
-                const prefix = this.localization.get('rank_prefix') || '';
-                const suffix = this.localization.get('rank_suffix') || '';
-                rankEl.innerText = `${prefix}${rankNum}${suffix}`;
-                rankEl.style.color = '';
-                rankEl.style.textShadow = '';
-            }
-            rankEl.classList.add('show');
-        } else {
-            rankEl.innerText = '';
-            rankEl.classList.remove('show');
-        }
-    }
-
     showNewRecordBadge(isNewRecord, rank, dailyRank) {
         const badge = this.qs('#new-best-badge');
         if (!badge) return;
 
+        if (!isNewRecord) {
+            badge.classList.add('hidden');
+            return;
+        }
+
+        // Parse inputs safely
+        const rankNum = rank !== undefined && rank !== null ? parseInt(rank) : 0;
+        const dailyRankNum =
+            dailyRank !== undefined && dailyRank !== null ? parseInt(dailyRank) : 0;
+        const safeRank = isNaN(rankNum) ? 0 : rankNum;
+        const safeDailyRank = isNaN(dailyRankNum) ? 0 : dailyRankNum;
+
         let badgeText = '';
         let isTodayStyle = false;
 
-        if (rank && rank <= 3) {
-            badgeText = (
-                this.localization.get('label_all_time_rank') || 'Top {rank} All Time'
-            ).replace('{rank}', rank.toString());
-        } else if (dailyRank && dailyRank <= 3) {
-            badgeText = (this.localization.get('label_daily_rank') || 'Top {rank} Today').replace(
+        if (safeRank > 0 && safeRank <= 10) {
+            badgeText = (this.localization.get('label_all_time_rank') || 'Rank #{rank}').replace(
                 '{rank}',
-                dailyRank.toString()
+                safeRank.toString()
+            );
+        } else if (safeDailyRank > 0 && safeDailyRank <= 10) {
+            badgeText = (this.localization.get('label_daily_rank') || 'Today Rank #{rank}').replace(
+                '{rank}',
+                safeDailyRank.toString()
             );
             isTodayStyle = true;
         } else if (isNewRecord) {
@@ -324,9 +356,34 @@ export default class GameOverPopup extends BaseComponent {
 
         if (badgeText) {
             badge.classList.remove('hidden');
-            badge.innerText = badgeText;
+            badge.textContent = badgeText;
             badge.classList.toggle('today', isTodayStyle);
             badge.classList.toggle('gold', !isTodayStyle);
+
+            // GSAP Badge Animation
+            gsap.fromTo(
+                badge,
+                { scale: 0, opacity: 0, y: 50 },
+                {
+                    scale: 1,
+                    opacity: 1,
+                    y: -50,
+                    duration: 0.6,
+                    ease: 'elastic.out(1.2, 0.6)',
+                    delay: 0.5
+                }
+            );
+
+            // Continuous Pulse
+            gsap.to(badge, {
+                scale: 1.1,
+                boxShadow: '0 0 30px rgba(255, 215, 0, 1)',
+                duration: 0.8,
+                repeat: -1,
+                yoyo: true,
+                ease: 'sine.inOut',
+                delay: 1.1 // 등장이 끝난 후
+            });
         }
     }
 

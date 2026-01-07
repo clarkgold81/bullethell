@@ -245,12 +245,21 @@ export class PopupScenarioTest {
     }
 
     /** 시나리오: 게임 오버 */
-    async runGameOverScenario(score = 100, rank = 5, isAllTime = true, isDaily = false) {
+    async runGameOverScenario(score = 100, rank = 5, dailyRank = 2, isNewRecord = true) {
         console.group('[PopupTest] 게임오버 시나리오');
         const gameOverPopup = this.game.screens.gameover;
-        gameOverPopup.show(score, (score / 2).toFixed(2), true);
-        if (isAllTime || isDaily) gameOverPopup.showNewRecordBadge(isAllTime, isDaily);
-        if (rank > 0) gameOverPopup.updateRank(rank);
+
+        // Revised API: show() takes an object
+        gameOverPopup.show({
+            points: score,
+            time: (score / 2).toFixed(2),
+            hasRevived: false
+        });
+
+        // Revised API: showNewRecordBadge(isNewRecord, rank, dailyRank)
+        if (isNewRecord || rank > 0 || dailyRank > 0) {
+            gameOverPopup.showNewRecordBadge(isNewRecord, rank, dailyRank);
+        }
 
         await this.wait(2000);
         this.simulateClick('btn-home');

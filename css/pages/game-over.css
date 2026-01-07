@@ -26,41 +26,11 @@
 }
 
 /* User Request: Animate Timer (HUD) Slide In/Out */
-#hud {
-    transition:
-        transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275),
-        opacity 0.5s ease;
-    /* Default: Hidden Upwards, Preserving Center X */
-    transform: translate(-50%, -200%);
-    opacity: 0;
-    pointer-events: none;
-}
 
-#hud.active {
-    /* Active: Visible & In Position (Center X) */
-    transform: translate(-50%, 0);
-    opacity: 1;
-    pointer-events: auto;
-}
+/* Ensure it doesn't vanish - default display is flex, so no need to force unless overwritten */
+/* display: flex !important; removed */
 
-#game-over-screen.hidden {
-    /* Slide out completely (Instant) */
-    transform: translateX(100%);
-    opacity: 0;
-    /* Instant vanish */
-
-    transition: none;
-
-    /* Keep visible during slide (overflow hidden on container invalidates need for visibility:hidden) */
-    visibility: hidden;
-    pointer-events: none;
-
-    /* Ensure it doesn't vanish - default display is flex, so no need to force unless overwritten */
-    /* display: flex !important; removed */
-
-    /* Reset other properties to prevent jump */
-    filter: none;
-}
+/* Reset other properties to prevent jump */
 
 /* Game Over Modal (Formerly GameOver Card) */
 /* Increased specificity to avoid !important */
@@ -100,24 +70,6 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    animation: iconPulse 1.2s infinite ease-in-out;
-}
-
-@keyframes iconPulse {
-    0% {
-        transform: scale(1);
-        filter: drop-shadow(0 0 2px rgba(255, 215, 0, 0.5));
-    }
-
-    50% {
-        transform: scale(1.15);
-        filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.8));
-    }
-
-    100% {
-        transform: scale(1);
-        filter: drop-shadow(0 0 2px rgba(255, 215, 0, 0.5));
-    }
 }
 
 .modal-buttons.vertical .game-btn {
@@ -130,7 +82,7 @@
 .score-container {
     position: relative;
     /* Sparkle host */
-    margin: 0;
+    margin: 40px 0 20px 0; /* Add top margin for badge space */
 }
 
 .score-points {
@@ -173,30 +125,12 @@
     color: var(--color-accent-pink);
     text-shadow: var(--shadow-neon-pink);
 
-    /* 기본 상태: 공간 차지 안 함 */
+    /* 기본 상태: 숨김 */
     opacity: 0;
-    max-height: 0;
-    margin-top: 0;
-    margin-bottom: 0;
-    overflow: hidden;
+    margin-top: 15px;
+    margin-bottom: 5px;
     transform: translateY(10px);
-
-    /* 부드러운 높이 및 투명도 변화 */
-    transition:
-        opacity 0.4s ease-out,
-        transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275),
-        max-height 0.4s ease-in-out,
-        margin 0.4s ease-in-out;
-}
-
-.final-rank.show {
-    opacity: 1;
-    max-height: 100px;
-    /* 메시지가 충분히 들어갈 높이 */
-    margin-top: -10px;
-    margin-bottom: 15px;
-    transform: translateY(0);
-    overflow: visible;
+    display: none; /* JS에서 block으로 제어 */
 }
 
 /* Sparkle Decoration */
@@ -208,24 +142,7 @@
     opacity: 0;
     z-index: 10;
     filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.8));
-    animation: twinkleSparkle 2s ease-in-out infinite;
-}
-
-@keyframes twinkleSparkle {
-    0% {
-        transform: scale(0.5) rotate(0deg);
-        opacity: 0;
-    }
-
-    50% {
-        transform: scale(1.2) rotate(45deg);
-        opacity: 1;
-    }
-
-    100% {
-        transform: scale(0.5) rotate(90deg);
-        opacity: 0;
-    }
+    filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.8));
 }
 
 /* Revive Countdown Timer (Virtual Layer) */
@@ -285,9 +202,9 @@
 /* --- New Best Badge --- */
 .new-best-badge {
     position: absolute;
-    top: 0;
+    top: 5px; /* Slightly lower starting point */
     left: 50%;
-    transform: translate(-50%, -60%) scale(1);
+    transform: translate(-50%, -100%) scale(1);
     background: linear-gradient(135deg, #ffd700 0%, #ffa500 100%);
     color: #000;
     padding: 6px 16px;
@@ -301,9 +218,6 @@
     z-index: 100;
     pointer-events: none;
     white-space: nowrap;
-    animation:
-        badgePopIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards,
-        badgePulse 1.5s ease-in-out infinite;
     opacity: 0;
 }
 
@@ -311,35 +225,11 @@
     background: linear-gradient(135deg, #00f2ff 0%, #0077ff 100%);
     box-shadow: 0 0 20px rgba(0, 242, 255, 0.8);
     color: #fff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 
-.new-best-badge.hidden {
-    display: none;
-}
-
-@keyframes badgePopIn {
-    0% {
-        transform: translate(-50%, 20%) scale(0.5);
-        opacity: 0;
-    }
-
-    100% {
-        transform: translate(-50%, -60%) scale(1);
-        opacity: 1;
-    }
-}
-
-@keyframes badgePulse {
-    0%,
-    100% {
-        transform: translate(-50%, -60%) scale(1);
-        box-shadow: 0 0 15px rgba(255, 215, 0, 0.6);
-    }
-
-    50% {
-        transform: translate(-50%, -65%) scale(1.1);
-        box-shadow:
-            0 0 30px rgba(255, 215, 0, 1),
-            0 0 50px rgba(255, 215, 0, 0.4);
-    }
+.new-best-badge.gold {
+    background: linear-gradient(135deg, #ffd700 0%, #ffa500 100%);
+    box-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+    color: #000;
 }

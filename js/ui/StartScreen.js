@@ -84,6 +84,8 @@ export default class StartScreen extends BaseComponent {
 
         if (btnStart) {
             this.bindFastClick(btnStart, () => {
+                if (this.animState === 'exiting') return;
+
                 AnalyticsManager.logEvent(AnalyticsEvents.START_BUTTON_CLICK); // [Analytics] Start Button Click
                 if (this.callbacks.onClick) this.callbacks.onClick();
                 this.playExitAnimations().then(() => {
@@ -94,12 +96,14 @@ export default class StartScreen extends BaseComponent {
 
         if (btnGodMode) {
             this.bindFastClick(btnGodMode, () => {
+                if (this.animState === 'exiting') return;
                 if (this.callbacks.onGodMode) this.callbacks.onGodMode();
             });
         }
 
         if (btnShieldToggle) {
             this.bindFastClick(btnShieldToggle, (e) => {
+                if (this.animState === 'exiting') return;
                 e.stopPropagation();
                 if (this.callbacks.onClick) this.callbacks.onClick();
 
@@ -139,6 +143,7 @@ export default class StartScreen extends BaseComponent {
 
         if (lockedSlot) {
             this.bindFastClick(lockedSlot, (e) => {
+                if (this.animState === 'exiting') return;
                 e.stopPropagation();
                 if (this.callbacks.onClick) this.callbacks.onClick();
                 this.showTooltip('locked-item-slot', this.localization.get('item_coming_soon'));
@@ -147,6 +152,7 @@ export default class StartScreen extends BaseComponent {
 
         if (btnLeaderboard) {
             this.bindFastClick(btnLeaderboard, () => {
+                if (this.animState === 'exiting') return;
                 AnalyticsManager.logEvent(AnalyticsEvents.RANK_BUTTON_CLICK); // [Analytics] Rank/Leaderboard Button Click
                 if (this.callbacks.onLeaderboard) this.callbacks.onLeaderboard();
             });

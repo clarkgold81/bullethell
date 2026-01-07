@@ -95,6 +95,7 @@ export class ServiceInitializer {
             start: new StartScreen('start-screen', createStartScreenCallbacks(game), localization),
             gameover: new GameOverPopup(
                 'game-over-screen',
+                game,
                 localization,
                 createGameOverCallbacks(game)
             )
