@@ -292,35 +292,22 @@
     box-shadow: 0 0 10px rgba(0, 242, 255, 0.2);
 }
 
-/* User Record Highlighting Animation */
-/* User Record Highlighting Animation */
-.my-rank-container .log-item.is-me {
+/* User Record Highlighting Animation (GSAP 마이그레이션 예정) */
+.log-item.is-me {
     position: relative;
-    border-color: rgba(0, 242, 255, 0.6) !important;
-    background: rgba(0, 242, 255, 0.08) !important;
-    box-shadow: 0 0 15px rgba(0, 242, 255, 0.3);
-    animation: is-me-pulse 2s infinite ease-in-out;
+    border-color: rgba(0, 242, 255, 0.8) !important;
+    background: rgba(0, 242, 255, 0.12) !important;
+    box-shadow: 0 0 15px rgba(0, 242, 255, 0.4);
+    /* animation: is-me-pulse 1.5s infinite ease-in-out; -> GSAP */
+    z-index: 2;
 
     /* 플리커링 방지 */
     transform: translateZ(0);
-    will-change: border-color;
+    will-change: border-color, box-shadow;
     backface-visibility: hidden;
 }
 
-@keyframes is-me-pulse {
-    0% {
-        border-color: rgba(0, 242, 255, 0.4);
-    }
-
-    50% {
-        border-color: rgba(0, 242, 255, 1);
-        background: rgba(0, 242, 255, 0.15) !important;
-    }
-
-    100% {
-        border-color: rgba(0, 242, 255, 0.4);
-    }
-}
+/* @keyframes is-me-pulse 제거 (GSAP 처리) */
 
 /* Edit Name Button */
 .btn-edit-name {
@@ -361,17 +348,7 @@
     height: 26px;
     object-fit: contain;
     filter: drop-shadow(0 0 8px rgba(0, 242, 255, 0.8));
-    animation: rewardPulse 1.5s infinite alternate ease-in-out;
+    /* animation: rewardPulse 1.5s infinite alternate ease-in-out; -> GSAP */
 }
 
-@keyframes rewardPulse {
-    from {
-        transform: scale(1);
-        filter: drop-shadow(0 0 5px rgba(0, 242, 255, 0.6));
-    }
-
-    to {
-        transform: scale(1.15);
-        filter: drop-shadow(0 0 12px rgba(0, 242, 255, 1));
-    }
-}
+/* @keyframes rewardPulse 제거 (GSAP 처리) */

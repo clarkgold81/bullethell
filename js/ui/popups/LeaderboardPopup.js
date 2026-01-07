@@ -11,6 +11,7 @@ import authManager from '../../services/AuthManager.js';
 import { KineticScroll } from '../../utils/KineticScroll.js';
 import { eventBus } from '../../core/EventEmitter.js';
 import { EVENTS } from '../../config/Events.js';
+import { gsap } from 'gsap';
 
 /**
  * 리더보드 팝업 클래스
@@ -55,6 +56,8 @@ export default class LeaderboardPopup extends BaseComponent {
                 friction: 0.96
             });
         }
+
+        this._animations = []; // GSAP 애니메이션 관리용
 
         this.mount();
     }
@@ -294,6 +297,9 @@ export default class LeaderboardPopup extends BaseComponent {
 
     hide() {
         this.stopTimer(); // 타이머 정지
+        this._animations.forEach((anim) => anim.kill());
+        this._animations = [];
+
         if (this.popupManager && this.element) {
             this.popupManager.hidePopup(this.element);
         }
@@ -319,6 +325,58 @@ export default class LeaderboardPopup extends BaseComponent {
         if (this.kineticScroll) {
             this.kineticScroll.refresh();
         }
+
+        this._startItemAnimations();
+    }
+
+    _startItemAnimations() {
+        // 기존 애니메이션 정리
+        this._animations.forEach((anim) => anim.kill());
+        this._animations = [];
+
+        // 1. '.is-me' 하이라이트 애니메이션
+        const isMeItems = this.qsa('.log-item.is-me');
+        isMeItems.forEach((item) => {
+            const anim = gsap.fromTo(
+                item,
+                {
+                    borderColor: 'rgba(0, 242, 255, 0.4)',
+                    boxShadow: '0 0 5px rgba(0, 242, 255, 0.2)'
+                },
+                {
+                    borderColor: 'rgba(0, 242, 255, 1)',
+                    backgroundColor: 'rgba(0, 242, 255, 0.2)',
+                    boxShadow:
+                        '0 0 20px rgba(0, 242, 255, 0.6), inset 0 0 10px rgba(0, 242, 255, 0.3)',
+                    duration: 0.75, // infinite alternate이므로 총 주기는 1.5초
+                    repeat: -1,
+                    yoyo: true,
+                    ease: 'power1.inOut'
+                }
+            );
+            this._animations.push(anim);
+        });
+
+        // 2. 보상 실드 아이콘 펄스 애니메이션
+        const shieldIcons = this.qsa('.reward-shield-icon');
+        shieldIcons.forEach((icon) => {
+            const anim = gsap.fromTo(
+                icon,
+                {
+                    scale: 1,
+                    filter: 'drop-shadow(0 0 5px rgba(0, 242, 255, 0.6))'
+                },
+                {
+                    scale: 1.15,
+                    filter: 'drop-shadow(0 0 12px rgba(0, 242, 255, 1))',
+                    duration: 0.75, // infinite alternate이므로 총 주기는 1.5초
+                    repeat: -1,
+                    yoyo: true,
+                    ease: 'sine.inOut'
+                }
+            );
+            this._animations.push(anim);
+        });
     }
 
     createItem(item, isMyRankContainer) {
