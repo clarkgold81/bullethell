@@ -82,11 +82,11 @@
 .score-container {
     position: relative;
     /* Sparkle host */
-    margin: 40px 0 20px 0; /* Add top margin for badge space */
+    margin: 25px 0 10px 0; /* 배지 공간 최소화 */
 }
 
 .score-points {
-    font-size: 96px;
+    font-size: 110px;
     font-weight: 900;
     background: linear-gradient(180deg, #fff 0%, #aee 100%);
     background-clip: text;
@@ -156,7 +156,9 @@
 /* Virtual Timer Floating Above Button */
 /* Virtual Timer Text Above Button */
 .virtual-timer {
-    display: block;
+    display: flex;
+    justify-content: center;
+    align-items: center;
     width: 100%;
     margin-bottom: 5px;
     /* Spacing handled by flex gap usually, but add a bit specifically if needed, or rely on gap */
@@ -171,6 +173,15 @@
     letter-spacing: -0.5px;
     transition: opacity 1s ease-out;
     /* Prepared for fade */
+}
+
+/* Virtual Timer - Countdown Number Accent */
+.virtual-timer .timer-count {
+    font-size: 1.5em;
+    font-weight: 800;
+    color: #ff3333;
+    padding-bottom: 2px; /* 폰트 베이스라인 미세 보정 */
+    margin-left: 6px;
 }
 
 /* Timer Fade Out */

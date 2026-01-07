@@ -20,6 +20,7 @@ export default class GameOverPopup extends BasePopup {
 
         this.sparkles = this.qsa('.sparkle');
         this.titleElement = this.qs('h2');
+        this.timerElement = this.qs('.virtual-timer');
 
         this.mount();
     }
@@ -242,11 +243,27 @@ export default class GameOverPopup extends BasePopup {
                 btnRevive.style.display = 'block';
                 btnRevive.classList.remove('revive-fade-out');
                 btnRevive.style.opacity = '';
+                if (this.timerElement) {
+                    this.timerElement.classList.remove('timer-fade-out');
+                    this.timerElement.style.opacity = '';
+                }
 
                 const startCount = GameConfig.Animation.REVIVE_COUNTDOWN;
                 let timeLeft = startCount;
+
+                const questionText = this.localization.get('revive_question') || '';
+
+                if (this.timerElement)
+                    this.timerElement.innerHTML = `<span class="timer-text">${questionText}</span><span class="timer-count">${timeLeft}</span>`;
+
                 this.reviveCountdownTimer = setInterval(() => {
                     timeLeft--;
+                    if (this.timerElement)
+                        this.timerElement.innerHTML =
+                            timeLeft > 0
+                                ? `<span class="timer-text">${questionText}</span><span class="timer-count">${timeLeft}</span>`
+                                : '';
+
                     if (timeLeft <= 0) {
                         if (this.reviveCountdownTimer) clearInterval(this.reviveCountdownTimer);
                         this.reviveCountdownTimer = null;
@@ -257,16 +274,21 @@ export default class GameOverPopup extends BasePopup {
                             const tl = gsap.timeline({
                                 onComplete: () => {
                                     btnRevive.style.display = 'none';
+                                    if (this.timerElement) this.timerElement.textContent = '';
                                     this.updateTitle(false);
                                 }
                             });
 
                             tl.to(btnRevive, { opacity: 0, duration: duration }, 0);
+                            if (this.timerElement) {
+                                tl.to(this.timerElement, { opacity: 0, duration: duration }, 0);
+                            }
                         });
                     }
                 }, 1000);
             } else {
                 btnRevive.style.display = 'none';
+                if (this.timerElement) this.timerElement.textContent = '';
             }
         }
 
