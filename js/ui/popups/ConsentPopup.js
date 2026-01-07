@@ -1,12 +1,11 @@
-import BaseComponent from '../BaseComponent.js';
+import BasePopup from './BasePopup.js';
 import STORAGE_KEYS from '../../utils/StorageKeys.js';
 import { localization } from '../../config/Localization.js';
-import AnalyticsManager from '../../services/AnalyticsManager.js';
+import { AnalyticsEvents } from '../../config/Constants.js';
 
-export default class ConsentPopup extends BaseComponent {
+export default class ConsentPopup extends BasePopup {
     constructor(popupManager) {
-        super('consent-modal');
-        this.popupManager = popupManager;
+        super('consent-modal', popupManager);
         this.storageKey = STORAGE_KEYS.CONSENT;
 
         this.linkToS = 'terms_en.html';
@@ -74,7 +73,6 @@ export default class ConsentPopup extends BaseComponent {
         }
 
         this.initLinks();
-        this.bindEvents();
         super.onMount();
     }
 
@@ -178,17 +176,16 @@ export default class ConsentPopup extends BaseComponent {
         this.onComplete = onComplete;
         this.viewLinkCallback = viewLinkCallback;
 
-        AnalyticsManager.logConsentView();
+        this.logAnalyticsEvent(AnalyticsEvents.CONSENT_VIEW);
         super.show();
 
         if (this.element) {
-            if (this.popupManager) this.popupManager.showPopup(this.element);
             this.updateConfirmButton();
         }
     }
 
     confirm() {
-        AnalyticsManager.logConsentAgree();
+        this.logAnalyticsEvent(AnalyticsEvents.CONSENT_AGREE);
         localStorage.setItem(this.storageKey, 'true');
 
         if (this.chkMarketing) {
@@ -198,13 +195,8 @@ export default class ConsentPopup extends BaseComponent {
             );
         }
 
-        if (this.popupManager && this.element) {
-            this.popupManager.hidePopup(this.element, () => {
-                if (this.onComplete) this.onComplete();
-            });
-        } else {
-            this.hide();
+        this.hide(() => {
             if (this.onComplete) this.onComplete();
-        }
+        });
     }
 }

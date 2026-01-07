@@ -1,12 +1,11 @@
-import BaseComponent from '../BaseComponent.js';
+import BasePopup from './BasePopup.js';
 import { soundManager } from '../../services/SoundManager.js';
 import { delay } from '../../utils/AsyncUtils.js';
 import { SoundKeys } from '../../config/Constants.js';
 
-export default class SystemPopup extends BaseComponent {
+export default class SystemPopup extends BasePopup {
     constructor(popupManager) {
-        super('system-popup');
-        this.popupManager = popupManager;
+        super('system-popup', popupManager);
         this.titleEl = this.qs('#sys-popup-title');
         this.msgEl = this.qs('#sys-popup-msg');
         this.inputContainer = this.qs('#sys-popup-input-container');
@@ -27,7 +26,7 @@ export default class SystemPopup extends BaseComponent {
     bindEvents() {
         if (this.btnConfirm) {
             this.addListener(this.btnConfirm, 'click', () => {
-                if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
+                this.playClickSound();
                 const inputValue = this.inputEl ? this.inputEl.value : null;
 
                 if (this.validator && inputValue !== null) {
@@ -48,7 +47,7 @@ export default class SystemPopup extends BaseComponent {
 
         if (this.btnCancel) {
             this.addListener(this.btnCancel, 'click', () => {
-                if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
+                this.playClickSound();
                 if (this.onCancel) this.onCancel();
                 this.hide();
             });
@@ -129,15 +128,10 @@ export default class SystemPopup extends BaseComponent {
 
     show(options = {}) {
         super.show(options);
-        if (this.popupManager && this.element) {
-            this.popupManager.showPopup(this.element);
-        }
     }
 
     hide() {
-        if (this.popupManager && this.element) {
-            this.popupManager.hidePopup(this.element);
-        }
+        super.hide();
     }
 
     isActive() {

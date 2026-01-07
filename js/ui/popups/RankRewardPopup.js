@@ -1,4 +1,4 @@
-import BaseComponent from '../BaseComponent.js';
+import BasePopup from './BasePopup.js';
 import { soundManager } from '../../services/SoundManager.js';
 import { localization } from '../../config/Localization.js';
 import { hapticManager } from '../../services/HapticManager.js';
@@ -11,10 +11,9 @@ import AnalyticsManager from '../../services/AnalyticsManager.js';
  * 순위 보상 팝업 클래스
  * 랭킹에 따른 보상을 표시하고 지급합니다.
  */
-export default class RankRewardPopup extends BaseComponent {
+export default class RankRewardPopup extends BasePopup {
     constructor(popupManager) {
-        super('rank-reward-modal');
-        this.popupManager = popupManager;
+        super('rank-reward-modal', popupManager);
 
         this.onHide = null;
         this.isTestMode = false;
@@ -68,7 +67,7 @@ export default class RankRewardPopup extends BaseComponent {
     bindEvents() {
         if (this.btnConfirm) {
             this.addListener(this.btnConfirm, 'click', async () => {
-                if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
+                this.playClickSound();
                 this.btnConfirm.classList.add('disabled');
                 await this.claimReward();
                 this.btnConfirm.classList.remove('disabled');
@@ -273,29 +272,23 @@ export default class RankRewardPopup extends BaseComponent {
     }
 
     show(rank, rewardCount) {
-        super.show({ rank, rewardCount });
         this.lastRank = rank;
         this.lastRewardCount = rewardCount;
-        if (this.popupManager && this.element) {
-            this.popupManager.showPopup(this.element);
-            AnalyticsManager.logEvent(AnalyticsEvents.RANK_REWARD_POPUP_OPEN, {
-                rank,
-                rewardCount
-            });
-        }
+        super.show({ rank, rewardCount });
+        this.logAnalyticsEvent(AnalyticsEvents.RANK_REWARD_POPUP_OPEN, {
+            rank,
+            rewardCount
+        });
     }
 
     destroy() {
         if (this.onHide) this.onHide();
 
         // 팝업은 1회성 로드이므로 리소스 완전 삭제
-        this.unmount();
-        if (this.element) {
-            this.element.remove();
-            this.element = null;
-        }
+        super.destroy();
+
         if (this.popupManager) {
-            this.popupManager.rankRewardPopup = null;
+            // 참조 보존
         }
         this.btnConfirm = null;
         this.rankValueText = null;
@@ -306,11 +299,9 @@ export default class RankRewardPopup extends BaseComponent {
     }
 
     hide() {
-        if (this.popupManager && this.element) {
-            this.popupManager.hidePopup(this.element, () => {
-                this.destroy();
-            });
-        }
+        super.hide(() => {
+            this.destroy();
+        });
     }
 
     async claimReward() {
@@ -344,7 +335,7 @@ export default class RankRewardPopup extends BaseComponent {
 
             if (result && result.rewardCount > 0) {
                 if (soundManager) soundManager.playSFX(SoundKeys.SCORE_COUNT);
-                AnalyticsManager.logEvent(AnalyticsEvents.RANK_REWARD_CLAIM_CLICK, {
+                this.logAnalyticsEvent(AnalyticsEvents.RANK_REWARD_CLAIM_CLICK, {
                     rank: this.lastRank,
                     rewardCount: result.rewardCount
                 });

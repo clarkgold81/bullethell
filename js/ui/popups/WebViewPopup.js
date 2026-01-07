@@ -1,13 +1,10 @@
-import BaseComponent from '../BaseComponent.js';
+import BasePopup from './BasePopup.js';
 import { localization } from '../../config/Localization.js';
-import { soundManager } from '../../services/SoundManager.js';
 import { SoundKeys, AnalyticsEvents } from '../../config/Constants.js';
-import AnalyticsManager from '../../services/AnalyticsManager.js';
 
-export default class WebViewPopup extends BaseComponent {
+export default class WebViewPopup extends BasePopup {
     constructor(popupManager) {
-        super('webview-modal');
-        this.popupManager = popupManager;
+        super('webview-modal', popupManager);
     }
 
     getTemplate() {
@@ -43,7 +40,7 @@ export default class WebViewPopup extends BaseComponent {
     bindEvents() {
         if (this.btnClose) {
             this.bindFastClick(this.btnClose, () => {
-                if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
+                this.playClickSound();
                 this.hide();
             });
         }
@@ -72,17 +69,17 @@ export default class WebViewPopup extends BaseComponent {
 
     show(url, title) {
         super.show({ url, title });
-        if (this.popupManager && this.element) {
-            this.popupManager.showPopup(this.element);
-        }
     }
 
     hide() {
-        if (this.popupManager && this.element) {
-            this.popupManager.hidePopup(this.element, () => {
-                AnalyticsManager.logEvent(AnalyticsEvents.WEBVIEW_CLOSE);
-                this.destroy(); // 리소스 완전 삭제
-            });
-        }
+        super.hide(() => {
+            this.logAnalyticsEvent(AnalyticsEvents.WEBVIEW_CLOSE);
+            this.destroy(); // 리소스 완전 삭제
+        });
+    }
+
+    destroy() {
+        super.destroy();
+        // popupManager의 참조를 null로 만들지 않습니다. (인스턴스 재사용을 위함)
     }
 }

@@ -1,4 +1,4 @@
-import BaseComponent from '../BaseComponent.js';
+import BasePopup from './BasePopup.js';
 import CONFIG from '../../config/Config.js';
 import STORAGE_KEYS from '../../utils/StorageKeys.js';
 import { soundManager } from '../../services/SoundManager.js';
@@ -14,10 +14,9 @@ import gsap from 'gsap';
  * 일일 보상 팝업 클래스
  * 일일 출석 보상 시스템을 관리합니다.
  */
-export default class DailyRewardPopup extends BaseComponent {
+export default class DailyRewardPopup extends BasePopup {
     constructor(popupManager, shieldManager) {
-        super('daily-reward-modal');
-        this.popupManager = popupManager;
+        super('daily-reward-modal', popupManager);
         this.shieldManager = shieldManager;
         this.onHide = null;
         this.onClaimComplete = null;
@@ -138,22 +137,22 @@ export default class DailyRewardPopup extends BaseComponent {
     bindEvents() {
         if (this.btnClaim) {
             this.addListener(this.btnClaim, 'click', async () => {
-                if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
+                this.playClickSound();
                 await this.claimReward();
             });
         }
 
         if (this.btnLater) {
             this.addListener(this.btnLater, 'click', () => {
-                if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
-                AnalyticsManager.logEvent(AnalyticsEvents.DAILY_REWARD_LATER_CLICK);
+                this.playClickSound();
+                this.logAnalyticsEvent(AnalyticsEvents.DAILY_REWARD_LATER_CLICK);
                 this.hide();
             });
         }
 
         if (this.btnConfirm) {
             this.addListener(this.btnConfirm, 'click', () => {
-                if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
+                this.playClickSound();
                 this.hide();
             });
         }
@@ -316,7 +315,7 @@ export default class DailyRewardPopup extends BaseComponent {
                     return;
                 }
 
-                AnalyticsManager.logEvent(AnalyticsEvents.DAILY_REWARD_CLAIM, { day: currentDay });
+                this.logAnalyticsEvent(AnalyticsEvents.DAILY_REWARD_CLAIM, { day: currentDay });
 
                 this.cachedData = {
                     lastClaimTime: new Date(),
@@ -364,11 +363,6 @@ export default class DailyRewardPopup extends BaseComponent {
         this.rewardEarnedThisSession = false;
 
         super.show(canClaim);
-
-        // PopupManager를 통해 z-index 관리 및 최상위로 이동
-        if (this.popupManager) {
-            this.popupManager.showPopup(this.element);
-        }
 
         // 애니메이션 시작
         this._startAnimations();
@@ -422,33 +416,26 @@ export default class DailyRewardPopup extends BaseComponent {
         this.animations = [];
 
         // 팝업은 1회성 로드이므로 리소스 완전 삭제
-        this.unmount();
-        if (this.element) {
-            this.element.remove();
-            this.element = null;
-        }
+        super.destroy();
+
         if (this.popupManager) {
-            this.popupManager.dailyRewardPopup = null;
+            // 참조 보존
         }
-        this.msgDiv = null;
-        this.dotsSpan = null;
         this.btnClaim = null;
         this.btnLater = null;
         this.btnConfirm = null;
     }
 
     hide() {
-        if (this.popupManager && this.element) {
-            this.popupManager.hidePopup(this.element, () => {
-                AnalyticsManager.logEvent(AnalyticsEvents.DAILY_REWARD_CLOSE); // [Analytics]
-                if (this.rewardEarnedThisSession && !this.hadShieldsAtOpen) {
-                    if (this.shieldManager && !this.shieldManager.isSelected) {
-                        this.shieldManager.autoSelectIfAvailable();
-                        if (soundManager) soundManager.playSFX(SoundKeys.REVIVE, 1.0, 1.0, 1.3);
-                    }
+        super.hide(() => {
+            this.logAnalyticsEvent(AnalyticsEvents.DAILY_REWARD_CLOSE); // [Analytics]
+            if (this.rewardEarnedThisSession && !this.hadShieldsAtOpen) {
+                if (this.shieldManager && !this.shieldManager.isSelected) {
+                    this.shieldManager.autoSelectIfAvailable();
+                    if (soundManager) soundManager.playSFX(SoundKeys.REVIVE, 1.0, 1.0, 1.3);
                 }
-                this.destroy();
-            });
-        }
+            }
+            this.destroy();
+        });
     }
 }

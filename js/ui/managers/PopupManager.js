@@ -176,10 +176,10 @@ export default class PopupManager {
     /**
      * 이름 변경 전체 로직 (LeaderboardPopup에서 분리)
      * @param {string} currentName 현재 이름
-     * @param {Function} onSuccessCallback 성공 시 실행할 콜백 (예: 리더보드 새로고침)
+     * @param {Function} [onSuccessCallback] 성공 시 실행할 콜백 (예: 리더보드 새로고침)
      * @returns {Promise<string|null>}
      */
-    async handleNameChangeFlow(currentName, onSuccessCallback) {
+    async handleNameChangeFlow(currentName, onSuccessCallback = null) {
         console.log('[PopupManager] Name Change Flow Started');
         AnalyticsManager.logEvent(AnalyticsEvents.NAME_CHANGE_CLICK);
         const userId = authManager.getUserId();

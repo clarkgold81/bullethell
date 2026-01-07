@@ -1,15 +1,12 @@
-import BaseComponent from '../BaseComponent.js';
-import { soundManager } from '../../services/SoundManager.js';
+import BasePopup from './BasePopup.js';
 import { SoundKeys, AnalyticsEvents } from '../../config/Constants.js';
-import AnalyticsManager from '../../services/AnalyticsManager.js';
 
 /**
  * 일반 확인/취소 모달 팝업
  */
-export default class ModalPopup extends BaseComponent {
+export default class ModalPopup extends BasePopup {
     constructor(popupManager) {
-        super('modal-container');
-        this.popupManager = popupManager;
+        super('modal-container', popupManager);
 
         this.titleEl = this.qs('#modal-title');
         this.messageEl = this.qs('#modal-message');
@@ -24,16 +21,16 @@ export default class ModalPopup extends BaseComponent {
     bindEvents() {
         if (this.btnConfirm) {
             this.btnConfirm.onclick = () => {
-                if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
-                AnalyticsManager.logEvent(AnalyticsEvents.MODAL_CONFIRM);
+                this.playClickSound();
+                this.logAnalyticsEvent(AnalyticsEvents.MODAL_CONFIRM);
                 if (this.callbacks.onConfirm) this.callbacks.onConfirm();
                 this.hide();
             };
         }
         if (this.btnCancel) {
             this.btnCancel.onclick = () => {
-                if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
-                AnalyticsManager.logEvent(AnalyticsEvents.MODAL_CANCEL);
+                this.playClickSound();
+                this.logAnalyticsEvent(AnalyticsEvents.MODAL_CANCEL);
                 if (this.callbacks.onCancel) this.callbacks.onCancel();
                 this.hide();
             };
@@ -53,10 +50,6 @@ export default class ModalPopup extends BaseComponent {
         this.callbacks.onCancel = data.onCancel || null;
 
         super.show(data);
-
-        if (this.popupManager && this.element) {
-            this.popupManager.showPopup(this.element);
-        }
     }
 
     render(data) {
@@ -66,10 +59,6 @@ export default class ModalPopup extends BaseComponent {
     }
 
     hide() {
-        if (this.popupManager && this.element) {
-            this.popupManager.hidePopup(this.element);
-        } else {
-            super.hide();
-        }
+        super.hide();
     }
 }

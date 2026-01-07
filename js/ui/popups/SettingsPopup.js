@@ -1,4 +1,4 @@
-import BaseComponent from '../BaseComponent.js';
+import BasePopup from './BasePopup.js';
 import AnalyticsManager from '../../services/AnalyticsManager.js';
 import CONFIG from '../../config/Config.js';
 import STORAGE_KEYS from '../../utils/StorageKeys.js';
@@ -14,10 +14,9 @@ import { SoundKeys, AnalyticsEvents } from '../../config/Constants.js';
  * 설정 팝업 클래스
  * 게임의 각종 설정을 관리하고 유저 정보를 표시합니다.
  */
-export default class SettingsPopup extends BaseComponent {
+export default class SettingsPopup extends BasePopup {
     constructor(popupManager) {
-        super('settings-modal');
-        this.popupManager = popupManager;
+        super('settings-modal', popupManager);
 
         this.btnClose = this.qs('#btn-settings-close');
         this.btnToggleBGM = this.qs('#btn-toggle-bgm-settings');
@@ -99,15 +98,15 @@ export default class SettingsPopup extends BaseComponent {
 
         if (this.btnEditName) {
             this.addListener(this.btnEditName, 'click', () => {
-                if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
-                AnalyticsManager.logEvent(AnalyticsEvents.SETTINGS_NAME_EDIT_CLICK); // [Analytics]
+                this.playClickSound();
+                this.logAnalyticsEvent(AnalyticsEvents.SETTINGS_NAME_EDIT_CLICK); // [Analytics]
                 this.openNameChangeDialog();
             });
         }
 
         if (this.btnCopyUid) {
             this.addListener(this.btnCopyUid, 'click', () => {
-                if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
+                this.playClickSound();
                 const userId = this.authManager.getUserId();
                 if (userId) {
                     navigator.clipboard
@@ -214,7 +213,7 @@ export default class SettingsPopup extends BaseComponent {
 
     setLanguage(lang) {
         if (localization.lang === lang) return;
-        if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
+        this.playClickSound();
 
         localization.lang = lang;
         localization.apply();
@@ -269,16 +268,16 @@ export default class SettingsPopup extends BaseComponent {
         const btnSettings = document.getElementById('btn-settings');
         if (btnSettings) {
             this.addListener(btnSettings, 'click', () => {
-                if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
-                AnalyticsManager.logEvent(AnalyticsEvents.SETTINGS_BUTTON_CLICK); // [Analytics]
+                this.playClickSound();
+                this.logAnalyticsEvent(AnalyticsEvents.SETTINGS_BUTTON_CLICK); // [Analytics]
                 this.show();
             });
         }
 
         if (this.btnClose) {
             this.addListener(this.btnClose, 'click', () => {
-                if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
-                AnalyticsManager.logEvent(AnalyticsEvents.SETTINGS_CLOSE); // [Analytics]
+                this.playClickSound();
+                this.logAnalyticsEvent(AnalyticsEvents.SETTINGS_CLOSE); // [Analytics]
                 this.hide();
             });
         }
@@ -287,7 +286,7 @@ export default class SettingsPopup extends BaseComponent {
             this.addListener(this.btnToggleBGM, 'click', () => {
                 const isEnabled = soundManager.toggleBGM();
                 this.updateSoundButtons();
-                if (soundManager) soundManager.playSFX(SoundKeys.CLICK); // Click sound feedback
+                this.playClickSound(); // Click sound feedback
 
                 if (this.callbacks && this.callbacks.onBGMToggle) {
                     this.callbacks.onBGMToggle(isEnabled);
@@ -299,7 +298,7 @@ export default class SettingsPopup extends BaseComponent {
             this.addListener(this.btnToggleSFX, 'click', () => {
                 const isEnabled = soundManager.toggleSFX();
                 this.updateSoundButtons();
-                if (soundManager && isEnabled) soundManager.playSFX(SoundKeys.CLICK); // Click sound feedback
+                if (isEnabled) this.playClickSound(); // Click sound feedback
 
                 if (this.callbacks && this.callbacks.onSFXToggle) {
                     this.callbacks.onSFXToggle(isEnabled);
@@ -309,7 +308,7 @@ export default class SettingsPopup extends BaseComponent {
 
         if (this.btnTerms) {
             this.addListener(this.btnTerms, 'click', () => {
-                AnalyticsManager.logEvent(AnalyticsEvents.SETTINGS_LINK_CLICK, { type: 'terms' }); // [Analytics]
+                this.logAnalyticsEvent(AnalyticsEvents.SETTINGS_LINK_CLICK, { type: 'terms' }); // [Analytics]
                 if (this.callbacks && this.callbacks.getLink && this.popupManager) {
                     const url = this.callbacks.getLink('terms');
                     if (url) {
@@ -322,7 +321,7 @@ export default class SettingsPopup extends BaseComponent {
 
         if (this.btnPrivacy) {
             this.addListener(this.btnPrivacy, 'click', () => {
-                AnalyticsManager.logEvent(AnalyticsEvents.SETTINGS_LINK_CLICK, { type: 'privacy' }); // [Analytics]
+                this.logAnalyticsEvent(AnalyticsEvents.SETTINGS_LINK_CLICK, { type: 'privacy' }); // [Analytics]
                 if (this.callbacks && this.callbacks.getLink && this.popupManager) {
                     const url = this.callbacks.getLink('privacy');
                     if (url) {
@@ -337,8 +336,8 @@ export default class SettingsPopup extends BaseComponent {
 
         if (this.btnDeleteAccount) {
             this.addListener(this.btnDeleteAccount, 'click', () => {
-                if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
-                AnalyticsManager.logEvent(AnalyticsEvents.SETTINGS_DELETE_ACCOUNT_CLICK); // [Analytics]
+                this.playClickSound();
+                this.logAnalyticsEvent(AnalyticsEvents.SETTINGS_DELETE_ACCOUNT_CLICK); // [Analytics]
                 if (this.callbacks && this.callbacks.onDeleteAccount) {
                     this.callbacks.onDeleteAccount();
                 }
@@ -356,17 +355,6 @@ export default class SettingsPopup extends BaseComponent {
 
         if (localization) {
             localization.apply();
-        }
-    }
-
-    show() {
-        super.show();
-        if (this.popupManager && this.element) this.popupManager.showPopup(this.element);
-    }
-
-    hide() {
-        if (this.popupManager && this.element) {
-            this.popupManager.hidePopup(this.element);
         }
     }
 

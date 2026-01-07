@@ -1,7 +1,6 @@
-import BaseComponent from '../BaseComponent.js';
+import BasePopup from './BasePopup.js';
 import AnalyticsManager from '../../services/AnalyticsManager.js';
 import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
-import { tossManager } from '../../integrations/toss/TossManager.js';
 import CONFIG from '../../config/Config.js';
 import { SoundKeys, AnalyticsEvents } from '../../config/Constants.js';
 import STORAGE_KEYS from '../../utils/StorageKeys.js';
@@ -17,10 +16,9 @@ import { gsap } from 'gsap';
  * 리더보드 팝업 클래스
  * 사용자의 순위와 상위 랭커들의 정보를 표시합니다.
  */
-export default class LeaderboardPopup extends BaseComponent {
+export default class LeaderboardPopup extends BasePopup {
     constructor(popupManager) {
-        super('leaderboard-modal');
-        this.popupManager = popupManager;
+        super('leaderboard-modal', popupManager);
         this.listContainer = this.qs('#log-list-container');
         this.myRankContainer = this.qs('#my-rank-container');
         this.btnClose = this.qs('#btn-leaderboard-close');
@@ -90,8 +88,8 @@ export default class LeaderboardPopup extends BaseComponent {
 
         if (this.btnClose) {
             this.addListener(this.btnClose, 'click', () => {
-                if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
-                AnalyticsManager.logEvent(AnalyticsEvents.LEADERBOARD_CLOSE); // [Analytics] Close Leaderboard
+                this.playClickSound();
+                this.logAnalyticsEvent(AnalyticsEvents.LEADERBOARD_CLOSE); // [Analytics] Close Leaderboard
                 this.hide();
             });
         }
@@ -99,9 +97,9 @@ export default class LeaderboardPopup extends BaseComponent {
 
     async switchTab(tab) {
         if (this.currentTab === tab) return;
-        if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
+        this.playClickSound();
 
-        AnalyticsManager.logEvent(AnalyticsEvents.LEADERBOARD_TAB_SWITCH, { tab }); // [Analytics] Tab Switch
+        this.logAnalyticsEvent(AnalyticsEvents.LEADERBOARD_TAB_SWITCH, { tab }); // [Analytics] Tab Switch
         this.currentTab = tab;
 
         if (this.btnTabDaily) this.btnTabDaily.classList.toggle('active', tab === 'daily');
@@ -154,16 +152,12 @@ export default class LeaderboardPopup extends BaseComponent {
             clearInterval(this.timerInterval);
             this.timerInterval = null;
         }
-        // 탭 전환 시에도 타이머가 보여야 하므로 display: none 제거
-        // if (this.timerEl) {
-        //     this.timerEl.style.display = 'none';
-        // }
     }
 
     async fetchLeaderboard(game, forceRefresh = false) {
         if (!this.listContainer) return;
         this.game = game;
-        AnalyticsManager.logEvent(AnalyticsEvents.LEADERBOARD_OPEN);
+        this.logAnalyticsEvent(AnalyticsEvents.LEADERBOARD_OPEN);
 
         const now = Date.now();
         const mode = this.currentTab;
@@ -247,16 +241,6 @@ export default class LeaderboardPopup extends BaseComponent {
         this.cachedAllData = null;
     }
 
-    getWeeklyIdForLocal() {
-        const now = new Date();
-        const d = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
-        const dayNum = d.getUTCDay() || 7;
-        d.setUTCDate(d.getUTCDate() + 4 - dayNum);
-        const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-        const weekNo = Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
-        return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
-    }
-
     async show(game) {
         // [안전장치] 초기화 시점에 DOM이 없었다면 지금 다시 시도
         if (!this.element) {
@@ -285,10 +269,6 @@ export default class LeaderboardPopup extends BaseComponent {
 
         console.log('[LeaderboardPopup] super.show() called. this.element:', this.element);
 
-        if (this.element) {
-            this.popupManager.showPopup(this.element);
-        }
-
         // 항상 타이머 시작 (어떤 탭이든 타이머는 데일리 탭 버튼에 계속 떠있음)
         this.startTimer();
 
@@ -300,9 +280,7 @@ export default class LeaderboardPopup extends BaseComponent {
         this._animations.forEach((anim) => anim.kill());
         this._animations = [];
 
-        if (this.popupManager && this.element) {
-            this.popupManager.hidePopup(this.element);
-        }
+        super.hide();
     }
 
     render(entries, myEntry) {
@@ -314,11 +292,28 @@ export default class LeaderboardPopup extends BaseComponent {
             this.listContainer.appendChild(el);
         });
 
+        // 리스트 영역 애니메이션 적용
+        this._startItemAnimations(this.listContainer);
+
         if (this.myRankContainer) {
-            this.myRankContainer.innerHTML = '';
-            if (myEntry) {
-                const myEl = this.createItem(myEntry, true);
-                this.myRankContainer.appendChild(myEl);
+            // 데이터가 있는 상황에서 이전 데이터와 동일한지 확인
+            const currentDataStr = myEntry ? JSON.stringify(myEntry) : null;
+            if (
+                this._lastRenderedMyEntryData === currentDataStr &&
+                this.myRankContainer.children.length > 0
+            ) {
+                // 데이터가 동일하면 DOM 업데이트는 하지 않지만, 애니메이션은 다시 걸어줍니다.
+                // (팝업을 닫았다 다시 열면 hide()에서 애니메이션이 kill 되었기 때문)
+                this._startItemAnimations(this.myRankContainer);
+            } else {
+                this.myRankContainer.innerHTML = '';
+                if (myEntry) {
+                    const myEl = this.createItem(myEntry, true);
+                    this.myRankContainer.appendChild(myEl);
+                    // 새로 그렸으므로 애니메이션 적용
+                    this._startItemAnimations(this.myRankContainer);
+                }
+                this._lastRenderedMyEntryData = currentDataStr;
             }
         }
 
@@ -326,17 +321,17 @@ export default class LeaderboardPopup extends BaseComponent {
             this.kineticScroll.refresh();
         }
 
-        this._startItemAnimations();
+        // 전체 재시작 대신 범위별 호출로 변경됨
+        // this._startItemAnimations();
     }
 
-    _startItemAnimations() {
-        // 기존 애니메이션 정리
-        this._animations.forEach((anim) => anim.kill());
-        this._animations = [];
+    _startItemAnimations(scope = this.element) {
+        if (!scope) return;
 
-        // 1. '.is-me' 하이라이트 애니메이션
-        const isMeItems = this.qsa('.log-item.is-me');
+        // 1. '.log-item.is-me' 하이라이트 애니메이션
+        const isMeItems = scope.querySelectorAll('.log-item.is-me');
         isMeItems.forEach((item) => {
+            gsap.killTweensOf(item); // 기존 애니메이션 중단 (중복 방지)
             const anim = gsap.fromTo(
                 item,
                 {
@@ -358,8 +353,9 @@ export default class LeaderboardPopup extends BaseComponent {
         });
 
         // 2. 보상 실드 아이콘 펄스 애니메이션
-        const shieldIcons = this.qsa('.reward-shield-icon');
+        const shieldIcons = scope.querySelectorAll('.reward-shield-icon');
         shieldIcons.forEach((icon) => {
+            gsap.killTweensOf(icon);
             const anim = gsap.fromTo(
                 icon,
                 {
@@ -440,7 +436,7 @@ export default class LeaderboardPopup extends BaseComponent {
                     const nameEl = el.querySelector('.log-date');
                     const currentNameFromDom = nameEl ? nameEl.textContent : mainText;
 
-                    if (soundManager) soundManager.playSFX(SoundKeys.CLICK);
+                    this.playClickSound();
 
                     const newName =
                         await this.popupManager.handleNameChangeFlow(currentNameFromDom);

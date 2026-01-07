@@ -1,4 +1,4 @@
-import BaseComponent from '../BaseComponent.js';
+import BasePopup from './BasePopup.js';
 import AnalyticsManager from '../../services/AnalyticsManager.js';
 import { UIUtils } from '../../utils/UIUtils.js';
 import { GameConfig, AnalyticsEvents } from '../../config/Constants.js';
@@ -9,9 +9,9 @@ import { gsap } from 'gsap';
  * 게임 오버 팝업 클래스
  * 게임 종료 시 결과와 부활 옵션을 제공합니다.
  */
-export default class GameOverPopup extends BaseComponent {
-    constructor(elementId, game, localization, callbacks) {
-        super(elementId);
+export default class GameOverPopup extends BasePopup {
+    constructor(elementId, popupManager, game, localization, callbacks) {
+        super(elementId, popupManager);
         this.game = game;
         this.localization = localization;
         this.callbacks = callbacks;
@@ -41,14 +41,14 @@ export default class GameOverPopup extends BaseComponent {
 
         if (btnHome) {
             this.bindFastClick(btnHome, () => {
-                AnalyticsManager.logEvent(AnalyticsEvents.GAMEOVER_HOME_CLICK); // [Analytics] Home Click
+                this.logAnalyticsEvent(AnalyticsEvents.GAMEOVER_HOME_CLICK); // [Analytics] Home Click
                 if (this.callbacks.onHome) this.callbacks.onHome();
             });
         }
 
         if (btnRevive) {
             this.bindFastClick(btnRevive, () => {
-                AnalyticsManager.logEvent(AnalyticsEvents.GAMEOVER_REVIVE_CLICK); // [Analytics] Revive Click
+                this.logAnalyticsEvent(AnalyticsEvents.GAMEOVER_REVIVE_CLICK); // [Analytics] Revive Click
                 if (this.homeTimer) {
                     // clearTimeout(this.homeTimer); // Replaced by delay().then()
                     this.homeTimer = null;
@@ -109,8 +109,7 @@ export default class GameOverPopup extends BaseComponent {
             const reviveBtn = this.qs('#btn-revive');
 
             // 3. 팝업 매니저를 통한 표준 등장 애니메이션 실행 (DOM 이동 포함)
-            const pm = this.game.uiManager.popupManager;
-            pm.showPopup(this.element);
+            super.show(data);
 
             // 4. 커스텀 요소 애니메이션
             requestAnimationFrame(() => {
@@ -168,8 +167,6 @@ export default class GameOverPopup extends BaseComponent {
     }
 
     hide() {
-        const pm = this.game.uiManager.popupManager;
-
         // Kill active tweens
         gsap.killTweensOf(this.element);
         if (this.game.uiManager.hud) {
@@ -181,8 +178,7 @@ export default class GameOverPopup extends BaseComponent {
         gsap.to(this.element, { opacity: 0, duration: 0.2 });
 
         // 표준 팝업 퇴장 애니메이션 실행
-        pm.hidePopup(this.element, () => {
-            super.hide();
+        super.hide(() => {
             document.body.classList.remove('game-over-active');
             this.unmount();
             gsap.set(this.element, { clearProps: 'all' });
