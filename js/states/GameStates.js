@@ -269,7 +269,7 @@ export class GameOverState extends BaseState {
             survival_time: parseFloat(finalElapsed.toFixed(2)),
             with_shield: this.game.player.isShieldActive
         });
-        this.game.uiManager.updateTime(finalElapsed);
+        // 팝업 표시 지연 실행 (GameFlowManager에서 수행하므로 여기서는 UI 상태만 정리)
     }
 
     update(dt, timeScale) {

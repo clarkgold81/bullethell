@@ -35,11 +35,7 @@ export default class UIManager {
     }
 
     initEventListeners() {
-        this._eventUnsubs.push(
-            eventBus.on(EVENTS.GAME.SCORE_UPDATED, (data) => {
-                this.updateTime(data.time);
-            })
-        );
+        // HUD 및 기타 컴포넌트들이 각자 이벤트를 구독하므로 UIManager에서의 중복 로직 제거
     }
 
     setGame(game) {
@@ -84,13 +80,8 @@ export default class UIManager {
             }
         }
 
-        if (this.hud.element) {
-            const hudEl = /** @type {any} */ (this.hud.element);
-            hudEl.style.top = '';
-            if (safeAreaTop > 0) {
-                const hudBaseOffset = parseInt(getComputedStyle(hudEl).top) || 20;
-                hudEl.style.top = `${safeAreaTop + hudBaseOffset}px`;
-            }
+        if (this.hud) {
+            this.hud.applySafeArea(insets);
         }
 
         const startTitle = document.querySelector('.start-main-content h1');
@@ -113,12 +104,10 @@ export default class UIManager {
         }
     }
 
-    updateTime(seconds) {
-        this.hud.render({ time: seconds });
-    }
-
     reset() {
-        this.updateTime(0);
+        if (this.hud) {
+            this.hud.render({ time: 0 });
+        }
     }
 
     setGameUI(visible) {

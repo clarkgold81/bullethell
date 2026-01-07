@@ -105,10 +105,8 @@ export default class GameOverPopup extends BaseComponent {
             // 1. 데이터 렌더링
             this.render(data);
 
-            // 2. 초기 상태 즉시 숨김 (HUD 유지)
-            const hud = document.getElementById('hud');
+            // 2. 초기 상태 즉시 숨김
             const reviveBtn = this.qs('#btn-revive');
-            if (hud) gsap.set(hud, { opacity: 0, y: -50 });
 
             // 3. 팝업 매니저를 통한 표준 등장 애니메이션 실행 (DOM 이동 포함)
             const pm = this.game.uiManager.popupManager;
@@ -116,22 +114,6 @@ export default class GameOverPopup extends BaseComponent {
 
             // 4. 커스텀 요소 애니메이션
             requestAnimationFrame(() => {
-                // HUD 등장
-                if (hud) {
-                    gsap.fromTo(
-                        hud,
-                        { y: -50, opacity: 0 },
-                        {
-                            y: 0,
-                            opacity: 1,
-                            duration: 0.6,
-                            ease: 'back.out(1.2)',
-                            delay: 0.1,
-                            immediateRender: true
-                        }
-                    );
-                }
-
                 // 부활 버튼 후광 효과만 유지 (나타나는 애니메이션 삭제)
                 if (reviveBtn && !this.hasRevived) {
                     gsap.to(reviveBtn, {
@@ -187,11 +169,12 @@ export default class GameOverPopup extends BaseComponent {
 
     hide() {
         const pm = this.game.uiManager.popupManager;
-        const hud = document.getElementById('hud');
 
         // Kill active tweens
         gsap.killTweensOf(this.element);
-        if (hud) gsap.killTweensOf(hud);
+        if (this.game.uiManager.hud) {
+            this.game.uiManager.hud.killTweens();
+        }
         this.sparkles.forEach((s) => gsap.killTweensOf(s));
 
         // 오버레이 페이드 아웃 (표준 팝업 애니메이션과 병렬 실행)
@@ -259,32 +242,15 @@ export default class GameOverPopup extends BaseComponent {
                 this.reviveCountdownTimer = null;
             }
 
-            const existingTimer = btnRevive.parentNode?.querySelector('.virtual-timer');
-            if (existingTimer) existingTimer.remove();
-
             if (!this.hasRevived) {
                 btnRevive.style.display = 'block';
                 btnRevive.classList.remove('revive-fade-out');
                 btnRevive.style.opacity = '';
 
-                let timerEl = /** @type {HTMLElement | null} */ (
-                    btnRevive.parentNode?.querySelector('.virtual-timer')
-                );
-                if (!timerEl && btnRevive.parentNode) {
-                    timerEl = document.createElement('div');
-                    timerEl.className = 'virtual-timer';
-                    btnRevive.parentNode.insertBefore(timerEl, btnRevive);
-                }
                 const startCount = GameConfig.Animation.REVIVE_COUNTDOWN;
-                const question = this.localization.get('revive_question') || '';
-                if (timerEl) timerEl.innerText = `${question}${startCount}`;
-
                 let timeLeft = startCount;
                 this.reviveCountdownTimer = setInterval(() => {
                     timeLeft--;
-                    if (timeLeft >= 0 && timerEl) {
-                        timerEl.innerText = `${question}${timeLeft}`;
-                    }
                     if (timeLeft <= 0) {
                         if (this.reviveCountdownTimer) clearInterval(this.reviveCountdownTimer);
                         this.reviveCountdownTimer = null;
@@ -295,14 +261,10 @@ export default class GameOverPopup extends BaseComponent {
                             const tl = gsap.timeline({
                                 onComplete: () => {
                                     btnRevive.style.display = 'none';
-                                    if (timerEl) timerEl.remove();
                                     this.updateTitle(false);
                                 }
                             });
 
-                            if (timerEl) {
-                                tl.to(timerEl, { opacity: 0, duration: duration }, 0);
-                            }
                             tl.to(btnRevive, { opacity: 0, duration: duration }, 0);
                         });
                     }

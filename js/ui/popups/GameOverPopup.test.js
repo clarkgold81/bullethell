@@ -72,17 +72,10 @@ describe('GameOverPopup', () => {
         expect(badge.classList.contains('hidden')).toBe(true);
     });
 
-    it('show() 호출 시 HUD와 부활 버튼의 초기 상태가 올바르게 설정되어야 한다', async () => {
-        // Mock HUD
-        const hud = document.createElement('div');
-        hud.id = 'hud';
-        document.body.appendChild(hud);
-
+    it('show() 호출 시 팝업이 올바르게 표시되어야 한다', () => {
         const data = { points: 100, time: 10, hasRevived: false };
         popup.show(data);
 
-        // GSAP.set 이 즉시 호출되어 HUD와 버튼이 숨겨졌는지 확인
-        const { gsap } = await import('gsap');
-        expect(gsap.set).toHaveBeenCalled();
+        expect(popup.game.uiManager.popupManager.showPopup).toHaveBeenCalled();
     });
 });
