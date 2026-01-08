@@ -2,12 +2,14 @@
 .granite
 node_modules/
 dist/
-game sounds/
-dev-dist/
+/game sounds/
 temp/
 .idea/
 flash-dodge.ait
 .env
 .firebase
-docs
 .agent/
+/supabase/
+docs/
+tasks/toss_auth_server.md
+dev-dist/

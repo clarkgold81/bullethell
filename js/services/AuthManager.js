@@ -34,12 +34,28 @@ export class AuthManager {
 
         this.loginPromise = (async () => {
             try {
-                // 안드로이드 하이브리드 환경에서 기기 ID 가져오기
+                // 안드로이드 하이브리드 환경에서 기기 ID 가져오기 (브릿지 주입 대기)
                 let deviceId = null;
-                const androidDevice = window['AndroidDevice'];
-                if (androidDevice && typeof androidDevice.getDeviceId === 'function') {
-                    deviceId = androidDevice.getDeviceId();
-                    console.log('[Auth] Android Device ID Detected:', deviceId);
+                for (let i = 0; i < 5; i++) {
+                    const androidDevice = window['AndroidDevice'];
+                    if (androidDevice && typeof androidDevice.getDeviceId === 'function') {
+                        deviceId = androidDevice.getDeviceId();
+                        // 빈 문자열 반환 시 null로 처리
+                        if (deviceId === '') deviceId = null;
+                        if (deviceId) {
+                            console.log(
+                                `[Auth] Android Device ID Detected (Attempt ${i + 1}):`,
+                                deviceId
+                            );
+                            break;
+                        }
+                    }
+                    console.log(`[Auth] Waiting for AndroidDevice bridge... (Attempt ${i + 1}/5)`);
+                    await new Promise((r) => setTimeout(r, 100));
+                }
+
+                if (!deviceId) {
+                    console.warn('[Auth] Android Device ID not detected after 500ms');
                 }
 
                 if (CONFIG.PLATFORM === 'TOSS') {

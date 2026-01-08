@@ -32,7 +32,11 @@ class AdminApp {
             globalPlatform: 'all',
             filters: {
                 dateRange: { start: null, end: null },
-                users: { search: '', sort: { field: 'created_at', direction: 'desc' } },
+                users: {
+                    search: '',
+                    sort: { field: 'created_at', direction: 'desc' },
+                    showTestUsers: false
+                },
                 logs: {
                     search: '',
                     category: 'user_name',
@@ -181,6 +185,14 @@ class AdminApp {
             this.state.pagination.users.limit = parseInt(
                 /** @type {HTMLSelectElement} */ (e.target).value
             );
+            this.users.loadUsers(1);
+        });
+
+        // Test User Toggle
+        document.getElementById('test-user-toggle')?.addEventListener('change', (e) => {
+            this.state.filters.users.showTestUsers = /** @type {HTMLInputElement} */ (
+                e.target
+            ).checked;
             this.users.loadUsers(1);
         });
 

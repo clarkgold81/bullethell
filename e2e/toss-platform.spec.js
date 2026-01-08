@@ -44,4 +44,20 @@ test.describe('TOSS Platform Integration', () => {
         const langSection = page.locator('#language-section');
         await expect(langSection).not.toBeAttached();
     });
+
+    test('토스 플랫폼에서 사용자 식별 후 로딩이 완료되어야 한다', async ({ page }) => {
+        // [Mock] Toss Bridge - getUserKeyForGame 시뮬레이션
+        // 번들링된 모듈을 직접 모킹하기 어려우므로, 전역 변수나 로직에 개입하는 방식으로 우회하거나
+        // 여기서는 로딩 스크린이 정상적으로 사라지는지 (즉, login promise가 해결되는지) 확인합니다.
+
+        // 1. 로딩 화면이 사라질 때까지 대기
+        await page.waitForSelector('#loading-screen', { state: 'hidden', timeout: 15000 });
+
+        // 2. 게임 캔버스가 존재하는지 확인
+        const canvas = page.locator('#game-canvas');
+        await expect(canvas).toBeAttached();
+
+        // 3. (Optional) 콘솔 로그 확인 - 토스 식별 메시지가 찍혔는지 확인
+        // 이 부분은 브라우저 콘솔을 구독하여 확인할 수 있습니다.
+    });
 });

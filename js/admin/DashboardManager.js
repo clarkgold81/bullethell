@@ -138,9 +138,9 @@ export class DashboardManager {
 
             // 5. Score Distribution (Latest Snapshot - Keeping for now as it is limited)
             const { data: scoreStats } = await this.client
-                .from('user_stats')
-                .select('score, user_profiles!inner(player_name)')
-                .eq('user_profiles.is_test', false)
+                .from('profiles')
+                .select('score, player_name')
+                .eq('is_test', false)
                 .gt('score', 0)
                 .limit(1000);
 

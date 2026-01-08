@@ -24,7 +24,12 @@ export class UserManager {
 
         // Base Query
         let query = this.client.from('profiles').select('*', { count: 'exact' });
-        // .eq('is_test', false); // 컬럼 없음
+
+        // Test User Filter
+        const { showTestUsers } = this.app.state.filters.users;
+        if (!showTestUsers) {
+            query = query.eq('is_test', false);
+        }
 
         // Search Filter
         if (search) {
@@ -70,14 +75,17 @@ export class UserManager {
             const shields = user.shield_count || 0;
             const lastActive = user.updated_at ? new Date(user.updated_at).toLocaleString() : '-';
             const platform = user.platform || '-';
+            const isTest = user.is_test === true;
             const country = user.country || '-';
-            const deviceInfo = user.device_id || '-';
+            const deviceId = user.device_id || '-';
+            const deviceInfo = user.device_info || '-';
 
             tr.innerHTML = `
                 <td><code style="color:#888" title="${user.id}">${user.id}</code></td>
                 <td><span class="badge ${platform === 'TOSS' ? 'blue' : 'gray'}">${platform}</span></td>
+                <td><span class="badge ${isTest ? 'orange' : 'green'}">${isTest ? 'TEST' : 'LIVE'}</span></td>
                 <td><span style="font-size:0.8rem; color:#aaa;">${country}</span></td>
-                <td><span style="font-size:0.8rem; color:#aaa;" title="${deviceInfo}">${deviceInfo}</span></td>
+                <td><span style="font-size:0.8rem; color:#aaa;" title="ID: ${deviceId}">${deviceInfo}</span></td>
                 <td>
                     <b style="color:#00f2ff; cursor:pointer; text-decoration:underline;" 
                        onclick="window.adminAction('user', '${user.id}')">
@@ -99,43 +107,12 @@ export class UserManager {
         });
 
         // Update Pagination UI
-        const pageNumbersContainer = document.getElementById('page-numbers-users');
-        const totalItemsSpan = document.getElementById('page-info-users');
-        if (pageNumbersContainer) {
-            pageNumbersContainer.innerHTML = '';
-            const totalPages = Math.ceil((count || 0) / limit) || 1;
-
-            // 표시할 페이지 범위 결정 (최대 5개)
-            let startPage = Math.max(1, page - 2);
-            let endPage = Math.min(totalPages, startPage + 4);
-            if (endPage - startPage < 4) startPage = Math.max(1, endPage - 4);
-
-            for (let i = startPage; i <= endPage; i++) {
-                const btn = document.createElement('button');
-                btn.innerText = i.toString();
-                if (i === page) btn.classList.add('active');
-                btn.onclick = () => this.loadUsers(i);
-                pageNumbersContainer.appendChild(btn);
-            }
-
-            if (totalItemsSpan) {
-                totalItemsSpan.innerText = `Total: ${count?.toLocaleString() || 0}`;
-            }
-        }
-
-        const prevBtn = /** @type {HTMLButtonElement} */ (
-            document.getElementById('btn-prev-users')
-        );
-        const nextBtn = /** @type {HTMLButtonElement} */ (
-            document.getElementById('btn-next-users')
-        );
-        if (prevBtn) {
-            prevBtn.disabled = page <= 1;
-            prevBtn.onclick = () => this.loadUsers(page - 1);
-        }
-        if (nextBtn) {
-            nextBtn.disabled = page * limit >= (count || 0);
-            nextBtn.onclick = () => this.loadUsers(page + 1);
+        // @ts-ignore
+        if (typeof window.updatePaginationUI === 'function') {
+            // @ts-ignore
+            window.updatePaginationUI('users', page, limit, count, (p) => {
+                this.loadUsers(p);
+            });
         }
     }
 
@@ -165,7 +142,8 @@ export class UserManager {
                         <p><b>이름:</b> ${user.player_name}</p>
                         <p><b>ID:</b> <code style="font-size:0.8rem">${user.id}</code></p>
                         <p><b>국가:</b> ${user.country || '-'}</p>
-                        <p><b>기기:</b> ${user.device_id || '-'}</p>
+                        <p><b>기기 정보:</b> ${user.device_info || '-'}</p>
+                        <p><b>기기 ID:</b> <span style="font-size:0.8rem; color:#888;">${user.device_id || '-'}</span></p>
                         <p><b>가입일:</b> ${new Date(user.created_at).toLocaleDateString()}</p>
                         <p><b>최근 활동:</b> ${new Date(user.updated_at).toLocaleString()}</p>
                     </div>

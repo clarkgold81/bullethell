@@ -92,43 +92,12 @@ export class AuditManager {
 
         // Update Pagination UI
         const { page, limit } = this.app.state.pagination.audit;
-        const pageNumbersContainer = document.getElementById('page-numbers-audit');
-        const totalItemsSpan = document.getElementById('page-info-audit');
-
-        if (pageNumbersContainer) {
-            pageNumbersContainer.innerHTML = '';
-            const totalPages = Math.ceil((totalCount || 0) / limit) || 1;
-
-            let startPage = Math.max(1, page - 2);
-            let endPage = Math.min(totalPages, startPage + 4);
-            if (endPage - startPage < 4) startPage = Math.max(1, endPage - 4);
-
-            for (let i = startPage; i <= endPage; i++) {
-                const btn = document.createElement('button');
-                btn.innerText = i.toString();
-                if (i === page) btn.classList.add('active');
-                btn.onclick = () => this.loadAuditLogs(i);
-                pageNumbersContainer.appendChild(btn);
-            }
-
-            if (totalItemsSpan) {
-                totalItemsSpan.innerText = `Total: ${totalCount?.toLocaleString() || 0}`;
-            }
-        }
-
-        const prevBtn = /** @type {HTMLButtonElement} */ (
-            document.getElementById('btn-prev-audit')
-        );
-        const nextBtn = /** @type {HTMLButtonElement} */ (
-            document.getElementById('btn-next-audit')
-        );
-        if (prevBtn) {
-            prevBtn.disabled = page <= 1;
-            prevBtn.onclick = () => this.loadAuditLogs(page - 1);
-        }
-        if (nextBtn) {
-            nextBtn.disabled = page * limit >= (totalCount || 0);
-            nextBtn.onclick = () => this.loadAuditLogs(page + 1);
+        // @ts-ignore
+        if (typeof window.updatePaginationUI === 'function') {
+            // @ts-ignore
+            window.updatePaginationUI('audit', page, limit, totalCount, (p) => {
+                this.loadAuditLogs(p);
+            });
         }
     }
 }

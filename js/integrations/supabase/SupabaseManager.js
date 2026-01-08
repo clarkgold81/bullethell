@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+﻿import { createClient } from '@supabase/supabase-js';
 import CONFIG from '../../config/Config.js';
 import { eventBus } from '../../core/EventEmitter.js';
 import { EVENTS } from '../../config/Events.js';
@@ -13,7 +13,7 @@ class SupabaseManager {
     constructor() {
         this.client = createClient(CONFIG.supabase.url, CONFIG.supabase.anonKey);
         this.logger = null;
-        this.profile = null; // 현재 로그인된 유저의 프로필 저장
+        this.profile = null; // 현재 로그인된 유저의 프로필 데이터 캐시
         this._claimingDailyReward = false;
         this._claimingRankReward = false;
         this._hasLoggedAccess = false; // 세션 당 1회 로깅 제한
@@ -46,29 +46,27 @@ class SupabaseManager {
 
     /**
      * 브라우저 언어 설정을 기반으로 국가 코드 추정
-     * @returns {string} 'KR', 'US', 'JP' etc.
+     * @returns {string} 'KR', 'US', 'JP' 등
      */
     _detectCountry() {
         if (typeof navigator === 'undefined' || !navigator.language) return 'US';
         try {
-            // 예: "ko-KR" -> "KR", "en-US" -> "US", "ja" -> "JP" (매핑 필요 시 확장)
             const lang = navigator.language;
             if (lang.includes('-')) {
                 return lang.split('-')[1].toUpperCase();
             }
-            // 국가 코드가 없는 경우 언어 코드로 대략적 매핑
             const langCode = lang.toLowerCase();
             if (langCode === 'ko') return 'KR';
             if (langCode === 'ja') return 'JP';
             if (langCode === 'zh') return 'CN';
-            return 'US'; // 기본값
+            return 'US';
         } catch (e) {
             return 'US';
         }
     }
 
     /**
-     * 유저 프로필 조회
+     * 유저 프로필 조회 (통합 뷰인 profiles 사용)
      */
     async getUserProfile(userId) {
         if (!userId || typeof userId !== 'string') {
@@ -96,8 +94,6 @@ class SupabaseManager {
                 return data; // 데이터가 없으면 null 반환됨
             } catch (error) {
                 lastError = error;
-                // 'Failed to fetch'는 보통 일시적인 네트워크 문제이거나
-                // 브라우저의 요청 중단 시 발생하므로 한 번 더 시도함
                 if (error.message === 'Failed to fetch' && attempt < 2) {
                     console.warn(`[Supabase] Fetch failed, retrying... (${attempt}/2)`);
                     await delay(500);
@@ -177,15 +173,12 @@ class SupabaseManager {
             }
         }
 
-        // 3단계: 여전히 프로필이 없다면 신규 생성
+        // 3단계: 기존 유저 정보 업데이트 또는 신규 생성
         if (profile) {
-            // [Feat] 기존 유저 정보(기기 ID, 국가 등) 누락 시 자동 업데이트
             const updates = {};
-
             if (deviceId && !profile.device_id) {
                 updates.device_id = deviceId;
             }
-
             if (!profile.country) {
                 updates.country = this._detectCountry();
             }
@@ -193,36 +186,27 @@ class SupabaseManager {
             if (Object.keys(updates).length > 0) {
                 await this.client.from('user_profiles').update(updates).eq('id', userId);
                 console.log('[Supabase] 기존 유저 정보 업데이트:', updates);
-
-                // 업데이트된 정보 로컬 프로필에 반영
                 Object.assign(profile, updates);
             }
             this.logAccess(userId, { device_id: deviceId }).catch((err) =>
                 console.error('[Supabase] Access Log Error:', err)
             );
             this.processPendingScores(userId).catch((e) => console.warn(e));
-            this.profile = profile; // 프로필 캐싱
+            this.profile = profile;
             return profile;
         }
 
         try {
-            // [Fix] 로그는 유저 생성 후에만 가능하므로 INIT_START 로그는 생략 (FK Violation 방지)
-            // this.logger?.log('GAMEPLAY', 'USER_INIT_START', {
-            //     user_id: userId,
-            //     device_id: deviceId
-            // });
-
-            // 이름 생성 규칙
+            // 이름 생성 규칙 (UID 앞부분 사용)
             const initialName = (userId || 'User').substring(0, 15).replace(/[<>]/g, '');
 
-            // localhost에서 생성된 계정은 테스트 계정으로 표시
+            // localhost 환경에서 생성된 계정은 테스트 계정으로 표시
             const isLocalhost =
                 typeof window !== 'undefined' &&
                 (window.location.hostname === 'localhost' ||
                     window.location.hostname === '127.0.0.1' ||
                     window.location.hostname === '::1');
 
-            // 국가 추정
             const countryCode = this._detectCountry();
 
             const { error } = await this.client.from('user_profiles').insert([
@@ -232,13 +216,12 @@ class SupabaseManager {
                     name_change_count: 0,
                     platform: import.meta.env.VITE_PLATFORM || 'TOSS',
                     device_id: deviceId,
-                    is_test: isLocalhost, // localhost = 테스트 계정
+                    is_test: isLocalhost,
                     country: countryCode
                 }
             ]);
 
             if (error) {
-                // 이미 존재할 경우 (Race Condition) 무시하고 재조회
                 if (error.code === '23505') return await this.getUserProfile(userId);
                 throw error;
             }
@@ -250,10 +233,9 @@ class SupabaseManager {
             this.logAccess(userId, { type: 'new_user' }).catch((err) =>
                 console.error('[Supabase] Access Log Error:', err)
             );
-            // 오프라인 점수 동기화 시도
             this.processPendingScores(userId).catch((e) => console.warn(e));
             const newProfile = await this.getUserProfile(userId);
-            this.profile = newProfile; // 프로필 캐싱
+            this.profile = newProfile;
             return newProfile;
         } catch (error) {
             console.error('[Supabase] 유저 초기화 실패:', error);
@@ -264,16 +246,12 @@ class SupabaseManager {
 
     /**
      * 점수 제출
-     * @param {string} userId
-     * @param {number} score
-     * @param {object} metadata (Optional) Game duration, items used, etc. for logging
      */
     async submitScore(userId, score, metadata = {}) {
         if (!userId || score === undefined || score === null) {
             return { success: false, error: 'Invalid Parameters' };
         }
 
-        // 비정상적인 점수 가드 (편집증: 음수 점수 허용 불가)
         const safeScore = Math.max(0, Math.floor(score));
 
         try {
@@ -284,14 +262,12 @@ class SupabaseManager {
 
             if (error) throw error;
 
-            console.log('[Supabase] submit_score RPC result:', data);
+            console.log('[Supabase] submit_score RPC 결과:', data);
 
             const isNewRecord = data?.isNewRecord === true;
             let rank = data?.rank;
             let dailyRank = data?.dailyRank;
 
-            // 1. 기록 갱신 여부 판단 (서버 응답 + 로컬 캐시 활용)
-            // 서버가 isNewRecord를 주지만, Daily 갱신 여부는 클라에서 판단해야 함
             const effectivePrevDaily =
                 this.profile && this.isTodayKST(this.profile.daily_updated_at)
                     ? this.profile.daily_score
@@ -299,11 +275,10 @@ class SupabaseManager {
 
             const isDailyNewRecord = safeScore > effectivePrevDaily;
 
-            // 2. 사용자 요구사항: 갱신했을 때만 랭킹 반환, 아니면 0
+            // 기록 경신 시에만 등위 반환 (사용자 인터페이스 요구사항)
             const finalRank = isNewRecord ? rank || 0 : 0;
             const finalDailyRank = isDailyNewRecord ? dailyRank || 0 : 0;
 
-            // 3. 프로필 캐시 즉시 업데이트 (다음 판을 위해)
             if (this.profile) {
                 if (isNewRecord) this.profile.score = safeScore;
                 if (isDailyNewRecord) {
@@ -329,16 +304,13 @@ class SupabaseManager {
         } catch (error) {
             console.error('[Supabase] 점수 제출 실패:', error);
             this.logger?.logError('SCORE_SUBMIT_FAIL', error, { score: safeScore });
-
-            // [Offline Support] 실패 시 로컬에 저장
             this._savePendingScore(userId, safeScore, metadata);
-
             return { success: false, rank: 0, dailyRank: 0, offline: true };
         }
     }
 
     /**
-     * 보류 중인 점수 저장 (Offline Queue)
+     * 오프라인 점수 저장 (Offline Queue)
      */
     _savePendingScore(userId, score, metadata) {
         try {
@@ -346,7 +318,6 @@ class SupabaseManager {
             const pendingJson = localStorage.getItem(pendingKey);
             let pendingScores = pendingJson ? JSON.parse(pendingJson) : [];
 
-            // 중복 방지 (완전히 동일한 타임스탬프/점수 방지 등은 생략하고 단순 추가)
             pendingScores.push({
                 userId,
                 score,
@@ -354,7 +325,6 @@ class SupabaseManager {
                 timestamp: new Date().toISOString()
             });
 
-            // 최대 5개 유지 (최신순 정렬)
             if (pendingScores.length > 5) {
                 pendingScores.sort(
                     (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
@@ -370,7 +340,7 @@ class SupabaseManager {
     }
 
     /**
-     * 보류 중인 점수 일괄 처리
+     * 보류 중인 오프라인 점수 일괄 처리
      */
     async processPendingScores(userId) {
         if (!userId) return;
@@ -394,14 +364,12 @@ class SupabaseManager {
         const remainingScores = [];
 
         for (const item of pendingScores) {
-            // 다른 유저의 데이터는 처리하지 않음 (보안/무결성)
             if (item.userId !== userId) {
-                // 본인이 아니면 남겨두거나 폐기? -> 남겨두기 (다중 접속 환경 고려 미비하지만 안전하게)
                 remainingScores.push(item);
                 continue;
             }
 
-            // 1주일 지난 데이터 폐기
+            // 1주일 경과 데이터는 제외
             if (
                 new Date().getTime() - new Date(item.timestamp).getTime() >
                 7 * 24 * 60 * 60 * 1000
@@ -410,7 +378,6 @@ class SupabaseManager {
             }
 
             try {
-                // RPC 직접 호출 (submitScore 재호출 시 무한 루프 가능성 배제 위해 raw RPC 사용)
                 const { error } = await this.client.rpc('submit_score', {
                     p_user_id: item.userId,
                     p_score: item.score
@@ -419,15 +386,14 @@ class SupabaseManager {
                 if (error) throw error;
 
                 successCount++;
-                console.log(`[Supabase] Sync Success: ${item.score}`);
+                console.log(`[Supabase] 동기화 성공: ${item.score}`);
 
-                // 로깅 (Delayed Log)
                 this.logger?.log('GAMEPLAY', 'SCORE_SUBMIT_DELAYED', {
                     score: item.score,
                     original_time: item.timestamp
                 });
             } catch (err) {
-                console.error('[Supabase] Sync Fail (Retrying later):', err);
+                console.error('[Supabase] 동기화 실패 (나중에 재시도):', err);
                 remainingScores.push(item);
             }
         }
@@ -444,7 +410,7 @@ class SupabaseManager {
     }
 
     /**
-     * 리더보드 조회
+     * 리더보드 조회 (profiles 뷰 사용)
      */
     async getLeaderboard(limit = 20, mode = 'daily', currentUserId = null) {
         if (!this.client) return [];
@@ -455,13 +421,11 @@ class SupabaseManager {
 
             if (mode === 'daily') {
                 const today = new Date().toISOString().split('T')[0];
-                // 일일 랭킹은 오늘 갱신된 항목 중 점수가 0보다 큰 것만 조회
                 query = query
                     .filter('daily_updated_at', 'gte', `${today}T00:00:00Z`)
                     .gt('daily_score', 0)
                     .order('daily_score', { ascending: false });
             } else {
-                // 전체 랭킹은 점수가 0보다 큰 것만 조회
                 query = query.gt('score', 0).order('score', { ascending: false });
             }
 
@@ -486,7 +450,7 @@ class SupabaseManager {
     }
 
     /**
-     * 내 순위 정보 조회
+     * 자신의 순위 정보 조회
      */
     async getUserEntry(userId, mode = 'daily') {
         if (!this.client || !userId) return null;
@@ -520,8 +484,7 @@ class SupabaseManager {
                 isMe: true
             };
         } catch (error) {
-            console.error('[Supabase] 내 순위 조회 실패:', error);
-            // 랭킹 조회 실패는 조용히 넘어감
+            console.error('[Supabase] 자신의 순위 조회 실패:', error);
             return null;
         }
     }
@@ -544,15 +507,13 @@ class SupabaseManager {
     async claimDailyReward(userId) {
         if (!userId) return { success: false };
 
-        // 클릭 중복 방지 (편집증적 프론트엔드 락)
         if (this._claimingDailyReward) {
-            console.warn('[Supabase] Daily Reward 수령 시도 중 (중복 차단)');
+            console.warn('[Supabase] 일일 보상 수령 시도 중 (중복 차단)');
             return { success: false, error: 'ALREADY_IN_PROGRESS' };
         }
         this._claimingDailyReward = true;
 
         try {
-            // 수령 전 수량 파악을 위해 프로필 재조회 (로그용)
             const profile = await this.getUserProfile(userId);
             const prevShields = profile?.shield_count || 0;
 
@@ -613,24 +574,23 @@ class SupabaseManager {
     }
 
     /**
-     * 플레이어 이름 변경
+     * 플레이어 이름 업데이트
      */
     async updatePlayerName(userId, newName, oldName) {
         if (!userId || !newName) return { success: false, error: 'Invalid Params' };
 
-        // 이름 유효성 검사 (편집증: 최소 2자, 최대 15자, 특수문자 제한 등)
         const cleanedName = newName.trim().substring(0, 15);
         if (cleanedName.length < 2) {
             return { success: false, error: 'NAME_TOO_SHORT' };
         }
 
         try {
-            // 중복 검사 (DB)
+            // 중복 검사
             const { count: dupCount, error: dupError } = await this.client
-                .from('user_profiles')
+                .from('profiles')
                 .select('*', { count: 'exact', head: true })
                 .eq('player_name', cleanedName)
-                .neq('id', userId); // 내 현재 이름은 아니겠지만 혹시 모르니 제외
+                .neq('id', userId);
 
             if (dupError) throw dupError;
             if (dupCount > 0) {
@@ -648,7 +608,6 @@ class SupabaseManager {
                 .eq('id', userId);
 
             if (error) {
-                // 혹시 모를 Race Condition에 의한 중복 에러 처리
                 if (error.code === '23505') {
                     return { success: false, error: '이미 사용 중인 이름입니다.' };
                 }
@@ -662,7 +621,6 @@ class SupabaseManager {
                 new_name: cleanedName
             });
 
-            // 이름 변경 이벤트 발행
             eventBus.emit(EVENTS.USER.NAME_CHANGED, {
                 userId,
                 name: cleanedName
@@ -692,7 +650,7 @@ class SupabaseManager {
                 .maybeSingle();
 
             if (error) throw error;
-            return data?.shield_count ?? null; // 데이터가 없으면 null 리턴
+            return data?.shield_count ?? null;
         } catch (error) {
             console.error('[Supabase] 실드 개수 조회 실패:', error);
             return null;
@@ -700,7 +658,7 @@ class SupabaseManager {
     }
 
     /**
-     * 실드 지급
+     * 실드 지급 (Secure RPC)
      */
     async grantShield(userId, amount = 1) {
         if (!this.client || !userId) return { success: false };
@@ -712,7 +670,6 @@ class SupabaseManager {
 
             if (error) throw error;
 
-            // [Log] 실드 지급 성공
             this.logger?.log('GAMEPLAY', 'SHIELD_GRANT', {
                 amount: amount,
                 prev_total: data - amount,
@@ -733,7 +690,6 @@ class SupabaseManager {
     async useShield(userId) {
         if (!this.client || !userId) return { success: false };
         try {
-            // [Secure] 서버 RPC 호출
             const { data, error } = await this.client.rpc('use_shield', {
                 p_user_id: userId
             });
@@ -741,7 +697,6 @@ class SupabaseManager {
             if (error) throw error;
 
             if (data && data.success === false) {
-                // 실드 부족 등
                 return { success: false, error: data.error };
             }
 
@@ -782,7 +737,6 @@ class SupabaseManager {
     async claimRankReward(userId) {
         if (!this.client || !userId) return { success: false };
         try {
-            // 수령 전 수량 파악 (로그용)
             const profile = await this.getUserProfile(userId);
             const prevShields = profile?.shield_count || 0;
 
@@ -793,7 +747,6 @@ class SupabaseManager {
             if (error) throw error;
 
             const newShields = data.shieldCount || 0;
-            // [Log] 랭킹 보상 수령 성공
             this.logger?.log('GAMEPLAY', 'RANK_REWARD', {
                 reward_count: data.rewardCount || 0,
                 prev_shields: prevShields,
@@ -814,23 +767,20 @@ class SupabaseManager {
 
     /**
      * 접속 로그 기록 (세션 당 1회)
-     * @param {string} userId
-     * @param {object} metadata
      */
     async logAccess(userId, metadata = {}) {
         if (!userId) return;
-        if (this._hasLoggedAccess) return; // 이미 기록됨
+        if (this._hasLoggedAccess) return;
 
-        // 테스트 유저는 접속 로그 제외
-        if (this.profile?.is_test === true) {
-            this._hasLoggedAccess = true;
-            return;
-        }
+        // 테스트 유저는 접속 로그 제외 (필요 시 주석 해제)
+        // if (this.profile?.is_test === true) {
+        //     this._hasLoggedAccess = true;
+        //     return;
+        // }
 
         try {
             this._hasLoggedAccess = true;
 
-            // 메타데이터에 접속 환경 정보 추가
             const enrichedMetadata = {
                 ...metadata,
                 platform: import.meta.env.VITE_PLATFORM || 'WEB',
@@ -847,28 +797,24 @@ class SupabaseManager {
 
             if (error) throw error;
 
-            // 유저 프로필의 device_info와 country 업데이트 (필요한 경우)
             const deviceInfo = this._parseDeviceInfo(enrichedMetadata.userAgent);
             const updateData = {
                 device_info: deviceInfo,
                 updated_at: new Date().toISOString()
             };
 
-            // device_id가 metadata에 있으면 같이 업데이트
             if (metadata.device_id) {
                 updateData.device_id = metadata.device_id;
             }
 
             await this.client.from('user_profiles').update(updateData).eq('id', userId);
         } catch (err) {
-            console.error('[Supabase] logAccess Error:', err);
+            console.error('[Supabase] logAccess 에러:', err);
         }
     }
 
     /**
-     * User Agent 문자열에서 기기 정보 추출
-     * @param {string} ua
-     * @returns {string}
+     * User Agent에서 기기 정보 추출
      */
     _parseDeviceInfo(ua) {
         if (!ua) return 'Unknown';
@@ -876,17 +822,14 @@ class SupabaseManager {
         let os = 'Unknown';
         let browser = 'Unknown';
 
-        // OS 감지
         if (ua.includes('iPhone') || ua.includes('iPad')) os = 'iOS';
         else if (ua.includes('Android')) os = 'Android';
         else if (ua.includes('Windows')) os = 'Windows';
         else if (ua.includes('Macintosh')) os = 'Mac';
         else if (ua.includes('Linux')) os = 'Linux';
 
-        // 브라우저/플랫폼 감지
         if (ua.includes('Toss') || ua.includes('AppsInToss')) {
             browser = 'Toss';
-            // Toss인 경우 UA 마지막에 기기명이 붙는 경우가 있음 (예: ... iPhone)
             if (ua.endsWith(' iPhone')) os = 'iPhone';
             else if (ua.endsWith(' Android')) os = 'Android';
         } else if (ua.includes('Chrome')) browser = 'Chrome';
