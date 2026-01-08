@@ -16,24 +16,13 @@
     transition: none;
     transform: translateX(0);
     filter: none;
-    /* Removed !important */
 
-    /* Background & Blur handled by .modal-overlay class for consistency */
-    /* background: rgba(5, 12, 24, 0.4); -> Removed */
-    /* backdrop-filter: blur(4px); -> Removed */
-    z-index: 50000;
-    /* Ensure it is above Start Screen */
+    z-index: var(--z-game-over);
 }
-
-/* User Request: Animate Timer (HUD) Slide In/Out */
-
-/* Ensure it doesn't vanish - default display is flex, so no need to force unless overwritten */
-/* display: flex !important; removed */
 
 /* Reset other properties to prevent jump */
 
 /* Game Over Modal (Formerly GameOver Card) */
-/* Increased specificity to avoid !important */
 #game-over-screen .game-over-modal-content {
     /* Width/Max-width removed to use shared style in modals.css */
     padding: 0;
@@ -48,10 +37,6 @@
 
     /* Background/Border/Shadow/Radius handled by global .modal-content */
 }
-
-/* Specific H2 override if needed, but global .modal-content h2 should handle it. 
-   Just in case, we ensure it matches the new standard */
-/* H2 styling removed - Inherits from modals.css */
 
 .modal-buttons.vertical {
     flex-direction: column;
@@ -150,7 +135,6 @@
 #btn-revive {
     position: relative;
     overflow: visible;
-    /* !important removed */
 }
 
 /* Virtual Timer Floating Above Button */
@@ -185,8 +169,8 @@
 }
 
 /* Timer Fade Out */
-.timer-fade-out {
-    opacity: 0 !important;
+#game-over-popup .timer-fade-out {
+    opacity: 0;
     /* Utility-like state, acceptable to keep or remove if specificity is high enough */
 }
 

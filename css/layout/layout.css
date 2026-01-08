@@ -123,6 +123,8 @@
         visibility 0s 0.8s;
 }
 
+.screen.hidden,
+.screen.hidden > *,
 .screen.hidden * {
-    pointer-events: none !important;
+    pointer-events: none;
 }

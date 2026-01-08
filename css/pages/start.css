@@ -53,7 +53,7 @@
     gap: 15px;
     align-items: center;
     width: 100%;
-    margin-bottom: 50px;
+    margin-bottom: var(--spacing-button-group);
     z-index: 5;
     position: relative;
 }
@@ -181,14 +181,14 @@ h1 {
     transition: opacity 0.3s ease;
 }
 
-.privacy-link {
+#start-screen .privacy-link {
     font-size: 12px;
     color: var(--color-text-dim);
     text-decoration: none;
     transition:
         color 0.2s ease,
         opacity 0.2s ease;
-    pointer-events: auto !important;
+    pointer-events: auto;
     opacity: 0.5;
 }
 
@@ -196,11 +196,10 @@ h1 {
 /* GSAP Migration: Exit animations are now handled in StartScreen.js using gsap.to() */
 
 /* Background Fade Out during exit */
-/* Background Fade Out during exit */
 #start-screen.fade-out-bg {
-    background-color: transparent !important;
-    backdrop-filter: blur(0px) !important;
-    -webkit-backdrop-filter: blur(0px) !important;
+    background-color: transparent;
+    backdrop-filter: blur(0px);
+    -webkit-backdrop-filter: blur(0px);
     transition:
         background-color 0.5s ease,
         backdrop-filter 0.5s ease,

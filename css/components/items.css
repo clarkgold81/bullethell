@@ -7,7 +7,7 @@
     justify-content: center;
     width: 100%;
     margin-top: 10px;
-    z-index: 99999 !important;
+    z-index: var(--z-item-pickup);
     position: relative;
     pointer-events: none;
 }
@@ -62,7 +62,7 @@
         background 0.3s ease;
     /* font-size: 36px; Removed for Image Assets */
     z-index: 10;
-    pointer-events: auto !important;
+    pointer-events: auto;
 }
 
 /* Item Image Styles */

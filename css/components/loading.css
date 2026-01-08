@@ -22,21 +22,20 @@
 
 #loading-screen.is-initial {
     background: var(--color-dark-9);
-    /* Solid dark for app launch */
     backdrop-filter: none;
-    opacity: 1 !important;
+    opacity: 1;
 }
 
 #loading-screen.hidden {
     opacity: 0;
-    visibility: hidden !important;
-    pointer-events: none !important;
+    visibility: hidden;
+    pointer-events: none;
 }
 
 #loading-screen.awaiting-consent {
-    opacity: 0 !important;
-    pointer-events: none !important;
-    visibility: hidden !important;
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
 }
 
 /* --- The Spinner --- */
@@ -81,12 +80,12 @@
 }
 
 /* Hide extra bullets/decorations */
-.loader-orbit::before,
-.loader-orbit::after,
-.loader-orbit-inner::before,
-.loader-orbit-inner::after,
-.loader-bullet {
-    display: none !important;
+#loading-screen .loader-orbit::before,
+#loading-screen .loader-orbit::after,
+#loading-screen .loader-orbit-inner::before,
+#loading-screen .loader-orbit-inner::after,
+#loading-screen .loader-bullet {
+    display: none;
 }
 
 /* 3. Inner Ring (Pink) - Accenting the Game Colors */

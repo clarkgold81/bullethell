@@ -56,6 +56,10 @@
     --spacing-xl: 32px;
     --spacing-xxl: 48px;
 
+    /* Custom Spacing (매직 넘버 변수화) */
+    --spacing-hud-offset: 20px; /* HUD 추가 오프셋 */
+    --spacing-button-group: 50px; /* 버튼 그룹 하단 여백 */
+
     /* Typography */
     --font-display: 'Outfit', sans-serif;
     --font-size-xs: 12px;
@@ -82,6 +86,10 @@
     --z-system: 2000; /* System Alerts */
     --z-loading: 3000;
     --z-dev: 9999;
+
+    /* Special Z-Index Layers */
+    --z-game-over: 50000; /* Game Over Screen (매우 높은 우선순위) */
+    --z-item-pickup: 99999; /* 아이템 픽업 이펙트 (최상위) */
 
     /* Border Radius */
     --radius-sm: 4px;

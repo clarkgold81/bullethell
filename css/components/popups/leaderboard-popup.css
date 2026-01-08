@@ -81,10 +81,10 @@
     flex-direction: column;
     gap: 8px;
     /* Reduced from var(--spacing-md) */
-    overflow-y: auto !important;
-    touch-action: pan-y !important;
+    overflow-y: auto;
+    touch-action: pan-y;
     -webkit-overflow-scrolling: touch;
-    outline: none !important;
+    outline: none;
     cursor: grab;
 
     /* Custom Scrollbar */
@@ -155,7 +155,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    touch-action: pan-y !important;
+    touch-action: pan-y;
 }
 
 .log-info {
@@ -163,11 +163,8 @@
     flex-direction: row;
     align-items: center;
     gap: var(--spacing-sm);
-    /* Reduced gap */
     flex: 1;
-    /* Take remaining space */
     min-width: 0;
-    /* Crucial for nested ellipsis */
     overflow: hidden;
 }
 
@@ -176,7 +173,6 @@
     font-weight: 700;
     font-family: var(--font-display);
     min-width: 20px;
-    /* Consitent width for alignment */
     text-align: center;
 }
 
@@ -293,7 +289,7 @@
 }
 
 /* User Record Highlighting Animation (GSAP 마이그레이션 예정) */
-.log-item.is-me {
+#leaderboard-popup .log-item.is-me {
     position: relative;
     border-color: rgba(0, 242, 255, 0.8) !important;
     background: rgba(0, 242, 255, 0.12) !important;

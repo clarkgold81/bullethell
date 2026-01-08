@@ -42,9 +42,15 @@ body::after {
 
 /* Utility Classes */
 .visually-hidden {
-    opacity: 0 !important;
-    pointer-events: none !important;
-    transition: none !important;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
 }
 
 .icon-inline {
@@ -53,9 +59,7 @@ body::after {
     margin-bottom: 0.15em;
 }
 
-/* .interact-lock은 UIManager에서 스크립트로 오버레이를 관리하므로, 
-   CSS 레벨에서의 강제 차단(pointer-events: none)은 팝업 조작까지 막을 수 있어 제거합니다. */
+/* UIManager에서 동적으로 추가되는 인터랙션 잠금 클래스 */
 .interact-lock {
-    /* pointer-events: none !important; */
-    user-select: none !important;
+    user-select: none;
 }

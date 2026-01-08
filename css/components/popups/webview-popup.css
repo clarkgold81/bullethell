@@ -1,6 +1,7 @@
 /* --- WebView Modal Styles --- */
 
-.webview-content {
+/* WebView는 .modal-content와 .webview-content 두 클래스를 모두 가짐 */
+.modal-content.webview-content {
     width: 90% !important;
     max-width: 576px !important;
     height: 80vh !important;

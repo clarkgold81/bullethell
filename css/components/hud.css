@@ -3,8 +3,7 @@
 /* Timer */
 #hud {
     position: absolute;
-    /* Base offset (JS에서 safe area와 합산하여 적용) */
-    top: calc(var(--spacing-xl) + 20px);
+    top: calc(var(--spacing-xl) + var(--spacing-hud-offset));
     left: 50%;
     transform: translateX(-50%);
 
