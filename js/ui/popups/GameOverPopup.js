@@ -300,38 +300,44 @@ export default class GameOverPopup extends BasePopup {
         }
     }
 
-    showNewRecordBadge(isNewRecord, rank, dailyRank) {
+    showNewRecordBadge(rank, dailyRank) {
         const badge = this.qs('#new-best-badge');
         if (!badge) return;
 
-        if (!isNewRecord) {
+        const rankNum = rank !== undefined && rank !== null ? parseInt(rank) : 0;
+        const dailyRankNum =
+            dailyRank !== undefined && dailyRank !== null ? parseInt(dailyRank) : 0;
+
+        // 둘 다 갱신되지 않았으면 숨김
+        if (rankNum <= 0 && dailyRankNum <= 0) {
             badge.classList.add('hidden');
             return;
         }
 
-        // Parse inputs safely
-        const rankNum = rank !== undefined && rank !== null ? parseInt(rank) : 0;
-        const dailyRankNum =
-            dailyRank !== undefined && dailyRank !== null ? parseInt(dailyRank) : 0;
-        const safeRank = isNaN(rankNum) ? 0 : rankNum;
-        const safeDailyRank = isNaN(dailyRankNum) ? 0 : dailyRankNum;
-
         let badgeText = '';
         let isTodayStyle = false;
 
-        if (safeRank > 0 && safeRank <= 10) {
-            badgeText = (this.localization.get('label_all_time_rank') || 'Rank #{rank}').replace(
-                '{rank}',
-                safeRank.toString()
-            );
-        } else if (safeDailyRank > 0 && safeDailyRank <= 10) {
-            badgeText = (this.localization.get('label_daily_rank') || 'Today Rank #{rank}').replace(
-                '{rank}',
-                safeDailyRank.toString()
-            );
-            isTodayStyle = true;
-        } else if (isNewRecord) {
-            badgeText = this.localization.get('label_new_best') || 'NEW BEST!';
+        // 1. 전체 랭킹 갱신 (우선순위 높음)
+        if (rankNum > 0) {
+            if (rankNum <= 10) {
+                badgeText = (
+                    this.localization.get('label_all_time_rank') || 'Rank #{rank}'
+                ).replace('{rank}', rankNum.toString());
+            } else {
+                badgeText = this.localization.get('label_new_best') || 'NEW BEST!';
+            }
+            isTodayStyle = false; // Gold Theme
+        }
+        // 2. 일일 랭킹 갱신 (전체 랭킹 갱신이 없을 때만 표시)
+        else if (dailyRankNum > 0) {
+            if (dailyRankNum <= 10) {
+                badgeText = (
+                    this.localization.get('label_daily_rank') || 'Today Rank #{rank}'
+                ).replace('{rank}', dailyRankNum.toString());
+            } else {
+                badgeText = this.localization.get('label_daily_best') || 'DAILY BEST!';
+            }
+            isTodayStyle = true; // Blue Theme
         }
 
         if (badgeText) {

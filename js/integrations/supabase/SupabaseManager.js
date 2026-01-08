@@ -240,37 +240,40 @@ class SupabaseManager {
             let rank = data?.rank;
             let dailyRank = data?.dailyRank;
 
-            // [Fallback] 만약 RPC에서 등수를 반환하지 않으면 수동으로 조회
-            if (
-                rank === undefined ||
-                rank === null ||
-                dailyRank === undefined ||
-                dailyRank === null
-            ) {
-                const [allEntry, dailyEntry] = await Promise.all([
-                    rank === undefined || rank === null
-                        ? this.getUserEntry(userId, 'all')
-                        : Promise.resolve(null),
-                    dailyRank === undefined || dailyRank === null
-                        ? this.getUserEntry(userId, 'daily')
-                        : Promise.resolve(null)
-                ]);
+            // 1. 기록 갱신 여부 판단 (서버 응답 + 로컬 캐시 활용)
+            // 서버가 isNewRecord를 주지만, Daily 갱신 여부는 클라에서 판단해야 함
+            const effectivePrevDaily =
+                this.profile && this.isTodayKST(this.profile.daily_updated_at)
+                    ? this.profile.daily_score
+                    : 0;
 
-                if (allEntry) rank = allEntry.rank;
-                if (dailyEntry) dailyRank = dailyEntry.rank;
+            const isDailyNewRecord = safeScore > effectivePrevDaily;
+
+            // 2. 사용자 요구사항: 갱신했을 때만 랭킹 반환, 아니면 0
+            const finalRank = isNewRecord ? rank || 0 : 0;
+            const finalDailyRank = isDailyNewRecord ? dailyRank || 0 : 0;
+
+            // 3. 프로필 캐시 즉시 업데이트 (다음 판을 위해)
+            if (this.profile) {
+                if (isNewRecord) this.profile.score = safeScore;
+                if (isDailyNewRecord) {
+                    this.profile.daily_score = safeScore;
+                    this.profile.daily_updated_at = new Date().toISOString();
+                }
             }
 
             this.logger?.log('GAMEPLAY', 'SCORE_SUBMIT', {
                 score: safeScore,
                 is_new_record: isNewRecord,
+                is_daily_new_record: isDailyNewRecord,
+                rank: finalRank,
+                daily_rank: finalDailyRank,
                 ...metadata
             });
 
             return {
-                success: true,
-                isNewRecord: isNewRecord,
-                rank: rank,
-                dailyRank: dailyRank
+                rank: finalRank,
+                dailyRank: finalDailyRank
             };
         } catch (error) {
             console.error('[Supabase] 점수 제출 실패:', error);
@@ -279,7 +282,7 @@ class SupabaseManager {
             // [Offline Support] 실패 시 로컬에 저장
             this._savePendingScore(userId, safeScore, metadata);
 
-            return { success: false, offline: true };
+            return { rank: 0, dailyRank: 0, offline: true };
         }
     }
 

@@ -276,7 +276,7 @@ export default class TestManager {
                 const goPopup = this.game?.screens?.gameover;
                 if (goPopup) {
                     goPopup.show({
-                        points: 12500,
+                        points: 9999,
                         time: 120.5,
                         hasRevived: false
                     });

@@ -74,7 +74,6 @@ export default class GameFlowManager {
                     if (result) {
                         // 1. 신기록 뱃지 표시
                         this.game.screens.gameover.showNewRecordBadge(
-                            result.isNewRecord,
                             result.rank,
                             result.dailyRank
                         );
