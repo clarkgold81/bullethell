@@ -18,6 +18,7 @@ export default class UIManager {
         this.startMessage = new StartMessageComponent();
 
         this.onResizeBound = this.initSafeArea.bind(this);
+        this._lastInsetsStr = null;
         window.addEventListener('resize', this.onResizeBound);
 
         this.perfMonitor = new PerformanceMonitor();
@@ -56,6 +57,12 @@ export default class UIManager {
         } catch (e) {
             insets = getLocalSafeAreaInsets();
         }
+
+        // [플리커링 수정] 실제 Insets 값이 변경되었을 때만 레이아웃 업데이트 수행
+        const insetsStr = JSON.stringify(insets);
+        if (this._lastInsetsStr === insetsStr) return;
+        this._lastInsetsStr = insetsStr;
+
         this.applySafeArea(insets);
     }
 
@@ -89,19 +96,6 @@ export default class UIManager {
 
         const brandGroup = document.querySelector('.studio-brand-group');
         if (brandGroup) /** @type {any} */ (brandGroup).style.bottom = '';
-    }
-
-    destroy() {
-        if (this.onResizeBound) {
-            window.removeEventListener('resize', this.onResizeBound);
-        }
-        if (this.perfMonitor) {
-            this.perfMonitor.destroy();
-        }
-        if (this._eventUnsubs) {
-            this._eventUnsubs.forEach((unsub) => unsub());
-            this._eventUnsubs = [];
-        }
     }
 
     reset() {
@@ -229,5 +223,32 @@ export default class UIManager {
 
     showModal(title, message, onConfirm, onCancel) {
         this.popupManager.showModal(title, message, onConfirm, onCancel);
+    }
+
+    destroy() {
+        // 이벤트 리스너 제거
+        window.removeEventListener('resize', this.onResizeBound);
+
+        // 이벤트 버스 구독 해제
+        if (this._eventUnsubs) {
+            this._eventUnsubs.forEach((unsub) => {
+                if (typeof unsub === 'function') unsub();
+            });
+            this._eventUnsubs = [];
+        }
+
+        // 서브 매니저/컴포넌트 정리
+        if (this.perfMonitor) this.perfMonitor.destroy();
+        if (this.popupManager) this.popupManager.destroy();
+
+        // 컴포넌트들 중 destroy가 정의된 경우 호출 (안전장치)
+        const components = [this.hud, this.loadingScreen, this.startMessage];
+        components.forEach((comp) => {
+            if (comp && typeof comp.destroy === 'function') {
+                comp.destroy();
+            }
+        });
+
+        console.log('[UIManager] Destroyed');
     }
 }

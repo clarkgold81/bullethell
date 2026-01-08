@@ -110,4 +110,62 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
         expect(result.rank).toBe(1);
         expect(result.dailyRank).toBe(1);
     });
+
+    describe('ensureUserInitialized (Localhost/Test Account)', () => {
+        it('localhost 환경에서는 새로운 유저 생성 시 is_test를 true로 설정해야 한다', async () => {
+            // Given
+            // window.location.hostname mock
+            vi.stubGlobal('location', { hostname: 'localhost' });
+
+            const mockUser = { uid: 'test-user-id' };
+
+            // 유저가 없는 상태 (select가 null 반환)
+            const mockInsert = vi.fn().mockResolvedValue({ error: null });
+            const mockMaybeSingle = vi.fn().mockResolvedValue({ data: null, error: null });
+            const chain = {
+                select: vi.fn().mockReturnThis(),
+                eq: vi.fn().mockReturnThis(),
+                maybeSingle: mockMaybeSingle,
+                insert: mockInsert
+            };
+            mockClient.from.mockReturnValue(chain);
+
+            // When
+            await manager.ensureUserInitialized(mockUser.uid);
+
+            // Then
+            expect(mockInsert).toHaveBeenCalled();
+            const insertCall = mockInsert.mock.calls[0][0];
+            expect(insertCall[0].is_test).toBe(true);
+
+            vi.unstubAllGlobals();
+        });
+
+        it('일반 도메인에서는 새로운 유저 생성 시 is_test를 false로 설정해야 한다', async () => {
+            // Given
+            vi.stubGlobal('location', { hostname: 'flash-dodge.com' });
+
+            const mockUser = { uid: 'real-user-id' };
+
+            const mockInsert = vi.fn().mockResolvedValue({ error: null });
+            const mockMaybeSingle = vi.fn().mockResolvedValue({ data: null, error: null });
+            const chain = {
+                select: vi.fn().mockReturnThis(),
+                eq: vi.fn().mockReturnThis(),
+                maybeSingle: mockMaybeSingle,
+                insert: mockInsert
+            };
+            mockClient.from.mockReturnValue(chain);
+
+            // When
+            await manager.ensureUserInitialized(mockUser.uid);
+
+            // Then
+            expect(mockInsert).toHaveBeenCalled();
+            const insertCall = mockInsert.mock.calls[0][0];
+            expect(insertCall[0].is_test).toBe(false);
+
+            vi.unstubAllGlobals();
+        });
+    });
 });

@@ -13,6 +13,12 @@ export default class ErrorBoundary {
         this.errorCount = 0;
         this.lastErrorTime = 0;
         this.MAX_ERRORS_PER_MINUTE = 5;
+        this.isFatal = false;
+
+        // 중복 에러 방지 (디바운스)
+        this.lastErrorMessage = '';
+        this.lastMessageTime = 0;
+        this.DEBOUNCE_MS = 1000;
 
         this.setupGlobalHandlers();
     }
@@ -22,20 +28,23 @@ export default class ErrorBoundary {
      */
     setupGlobalHandlers() {
         // 동기 에러 핸들러
-        window.addEventListener('error', (event) => {
+        this.errorHandler = (event) => {
             event.preventDefault(); // 기본 에러 표시 방지
             this.handleError(event.error || new Error(event.message), 'RUNTIME_ERROR', {
                 filename: event.filename,
                 lineno: event.lineno,
                 colno: event.colno
             });
-        });
+        };
 
         // 비동기 에러 핸들러 (Promise rejection)
-        window.addEventListener('unhandledrejection', (event) => {
+        this.rejectionHandler = (event) => {
             event.preventDefault();
             this.handleError(event.reason, 'UNHANDLED_REJECTION');
-        });
+        };
+
+        window.addEventListener('error', this.errorHandler);
+        window.addEventListener('unhandledrejection', this.rejectionHandler);
 
         console.log('[ErrorBoundary] Global error handlers initialized');
     }
@@ -44,7 +53,19 @@ export default class ErrorBoundary {
      * 에러 처리 메인 로직
      */
     handleError(error, type, context = {}) {
+        const message = error?.message || String(error);
+        const now = Date.now();
+
+        // 동일 에러 메시지 디바운스 (1초 이내 동일 메시지 무시)
+        if (message === this.lastErrorMessage && now - this.lastMessageTime < this.DEBOUNCE_MS) {
+            return;
+        }
+
+        this.lastErrorMessage = message;
+        this.lastMessageTime = now;
+
         console.error(`[ErrorBoundary] ${type}:`, error, context);
+        this.lastError = error;
 
         // 에러 빈도 체크 (DDoS 방지)
         if (this.isErrorFlood()) {
@@ -157,6 +178,12 @@ export default class ErrorBoundary {
      */
     handleCriticalFailure() {
         console.error('[ErrorBoundary] Critical failure - forcing reload');
+        this.isFatal = true;
+
+        // 게임 인스턴스 정리
+        if (this.game && typeof this.game.destroy === 'function') {
+            this.game.destroy();
+        }
 
         try {
             AnalyticsManager.logEvent(AnalyticsEvents.CRITICAL_FAILURE || 'CRITICAL_FAILURE');
@@ -174,7 +201,12 @@ export default class ErrorBoundary {
      * 정리
      */
     destroy() {
-        // 이벤트 핸들러는 제거하지 않음 (전역 보호 유지)
+        if (this.errorHandler) {
+            window.removeEventListener('error', this.errorHandler);
+        }
+        if (this.rejectionHandler) {
+            window.removeEventListener('unhandledrejection', this.rejectionHandler);
+        }
         this.game = null;
     }
 }

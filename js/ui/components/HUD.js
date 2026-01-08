@@ -98,7 +98,13 @@ export default class HUD extends BaseComponent {
      * 애니메이션 중단
      */
     killTweens() {
-        if (!this.element) return;
-        gsap.killTweensOf(this.element);
+        if (this.element) {
+            gsap.killTweensOf(this.element);
+        }
+    }
+
+    destroy() {
+        this.killTweens();
+        super.destroy();
     }
 }

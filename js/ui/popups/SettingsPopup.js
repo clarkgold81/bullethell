@@ -43,7 +43,6 @@ export default class SettingsPopup extends BasePopup {
         this.btnCopyUid = null;
 
         this.createUserInfoSection();
-        this.createLanguageSection();
 
         // 초기 마운트
         this.mount();
@@ -183,68 +182,6 @@ export default class SettingsPopup extends BasePopup {
         }
     }
 
-    createLanguageSection() {
-        if (!this.element) return;
-        if (!this.userInfoSection) return;
-        if (this.qs('#language-section')) return;
-
-        const langSection = document.createElement('div');
-        langSection.id = 'language-section';
-        langSection.className = 'settings-section';
-
-        langSection.innerHTML = `
-            <h3 class="settings-section-title" data-i18n="language_setting">언어 설정</h3>
-            <div class="settings-row">
-                <button id="btn-lang-ko" class="btn-lang ${
-                    localization.lang === 'ko' ? 'active' : ''
-                }">한국어</button>
-                <button id="btn-lang-en" class="btn-lang ${
-                    localization.lang === 'en' ? 'active' : ''
-                }">English</button>
-            </div>
-        `;
-
-        this.userInfoSection.after(langSection);
-
-        const btnKo = this.qs('#btn-lang-ko');
-        const btnEn = this.qs('#btn-lang-en');
-
-        if (btnKo) {
-            this.addListener(btnKo, 'click', () => this.setLanguage('ko'));
-        }
-        if (btnEn) {
-            this.addListener(btnEn, 'click', () => this.setLanguage('en'));
-        }
-    }
-
-    setLanguage(lang) {
-        if (localization.lang === lang) return;
-        this.playClickSound();
-
-        localization.lang = lang;
-        localization.apply();
-        this.updateLanguageUI();
-
-        if (this.callbacks && this.callbacks.onLanguageChange) {
-            this.callbacks.onLanguageChange();
-        }
-    }
-
-    updateLanguageUI() {
-        const btnKo = this.qs('#btn-lang-ko');
-        const btnEn = this.qs('#btn-lang-en');
-
-        if (btnKo && btnEn) {
-            if (localization.lang === 'ko') {
-                btnKo.classList.add('active');
-                btnEn.classList.remove('active');
-            } else {
-                btnKo.classList.remove('active');
-                btnEn.classList.add('active');
-            }
-        }
-    }
-
     async openNameChangeDialog() {
         const userId = this.authManager.getUserId();
         const currentName = this.userNameDisplay ? this.userNameDisplay.textContent : '';
@@ -363,8 +300,6 @@ export default class SettingsPopup extends BasePopup {
             this.versionInfo.textContent = `v${CONFIG.version}`;
         }
         this.loadUserInfo();
-        this.createLanguageSection();
-        this.updateLanguageUI();
 
         if (localization) {
             localization.apply();

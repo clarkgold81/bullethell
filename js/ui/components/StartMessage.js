@@ -88,4 +88,9 @@ export default class StartMessage {
 
         ctx.restore();
     }
+
+    destroy() {
+        this.active = false;
+        this.text = '';
+    }
 }

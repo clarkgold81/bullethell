@@ -256,9 +256,9 @@ export class PopupScenarioTest {
             hasRevived: false
         });
 
-        // Revised API: showNewRecordBadge(isNewRecord, rank, dailyRank)
-        if (isNewRecord || rank > 0 || dailyRank > 0) {
-            gameOverPopup.showNewRecordBadge(isNewRecord, rank, dailyRank);
+        // Revised API: showNewRecordBadge(rank, dailyRank)
+        if (rank > 0 || dailyRank > 0) {
+            gameOverPopup.showNewRecordBadge(rank, dailyRank);
         }
 
         await this.wait(2000);

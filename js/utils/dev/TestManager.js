@@ -282,7 +282,7 @@ export default class TestManager {
                     });
                     // Show Badge for testing
                     setTimeout(() => {
-                        goPopup.showNewRecordBadge(true, 5, 2);
+                        goPopup.showNewRecordBadge(5, 2);
                     }, 200); // 딜레이 단축하여 팝업 연출과 자연스럽게 연결
                 } else {
                     pm.systemPopup && pm.systemPopup.showAlert('GameOver 팝업을 찾을 수 없습니다.');

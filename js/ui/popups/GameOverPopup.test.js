@@ -23,8 +23,11 @@ const mockLocalization = {
             rank_daily_cheer_message: 'Today {dailyRank}!',
             rank_daily_first_message: 'Today 1st!',
             label_new_best: 'NEW BEST!',
+            label_daily_best: 'DAILY BEST!',
             label_all_time_rank: 'World Rank #{rank}!',
-            label_daily_rank: 'Daily Rank #{rank}!'
+            label_daily_rank: 'Daily Rank #{rank}!',
+            game_over_title: 'GAME OVER',
+            game_over_title_no_revive: 'FINAL RESULT'
         };
         return key in translations ? translations[key] : key;
     })
@@ -53,23 +56,33 @@ describe('GameOverPopup', () => {
             }
         };
 
-        popup = new GameOverPopup('game-over-screen', mockGame, mockLocalization, {});
+        const mockPopupManager = mockGame.uiManager.popupManager;
+
+        popup = new GameOverPopup(
+            'game-over-screen',
+            mockPopupManager,
+            mockGame,
+            mockLocalization,
+            {}
+        );
     });
 
-    it('showNewRecordBadge에서 dailyRank가 undefined일 때 크래시가 나지 않아야 한다', () => {
-        const badge = popup.qs('#new-best-badge');
+    it('showNewRecordBadge 메서드가 rank와 dailyRank에 따라 적절한 텍스트를 반환해야 한다', () => {
+        // 1. 전체 랭킹 10위 이내
+        popup.showNewRecordBadge(5, undefined);
+        expect(popup.qs('#new-best-badge').textContent).toBe('World Rank #5!');
 
-        // Rank 15 is outside Top 10, so even if it's a new record it shows 'NEW BEST!'
-        popup.showNewRecordBadge(true, 15, undefined);
-        expect(badge.textContent).toBe('NEW BEST!');
+        // 2. 전체 랭킹 10위 밖 (NEW BEST!)
+        popup.showNewRecordBadge(15, undefined);
+        expect(popup.qs('#new-best-badge').textContent).toBe('NEW BEST!');
 
-        // Rank 5 is within Top 10 AND it's a new record
-        popup.showNewRecordBadge(true, 5, undefined);
-        expect(badge.textContent).toBe('World Rank #5!');
+        // 3. 일일 랭킹 10위 이내
+        popup.showNewRecordBadge(0, 3);
+        expect(popup.qs('#new-best-badge').textContent).toBe('Daily Rank #3!');
 
-        // Rank 5 but NOT a new record -> No badge should be shown
-        popup.showNewRecordBadge(false, 5, undefined);
-        expect(badge.classList.contains('hidden')).toBe(true);
+        // 4. 일일 랭킹 10위 밖 (DAILY BEST!)
+        popup.showNewRecordBadge(0, 11);
+        expect(popup.qs('#new-best-badge').textContent).toBe('DAILY BEST!');
     });
 
     it('show() 호출 시 팝업이 올바르게 표시되어야 한다', () => {

@@ -73,6 +73,13 @@ export default defineConfig(({ mode }) => {
         },
         define: {
             'import.meta.env.VITE_DEBUG': JSON.stringify(process.env.VITE_DEBUG || 'false')
+        },
+        test: {
+            globals: true,
+            environment: 'jsdom',
+            setupFiles: ['./tests/vitest.setup.js'],
+            exclude: ['**/node_modules/**', '**/dist/**', '**/e2e/**'],
+            include: ['**/*.{test,spec}.{js,ts}']
         }
     };
 });

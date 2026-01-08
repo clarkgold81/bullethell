@@ -319,4 +319,27 @@ export default class PopupManager {
             }
         }
     }
+
+    destroy() {
+        const popups = [
+            this.modalPopup,
+            this.settingsPopup,
+            this.leaderboardPopup,
+            this.webViewPopup,
+            this.consentPopup,
+            this.systemPopup,
+            this.dailyRewardPopup,
+            this.rankRewardPopup
+        ];
+
+        popups.forEach((popup) => {
+            if (popup && typeof popup.destroy === 'function') {
+                popup.destroy();
+            }
+        });
+
+        this.activePopups = [];
+        this.uiManager = null;
+        this.game = null;
+    }
 }

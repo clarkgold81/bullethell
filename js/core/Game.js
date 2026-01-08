@@ -169,7 +169,6 @@ export default class Game {
                 this.screens.start.updateButtonStatus(this.localization);
                 this.shieldManager.updateUI();
                 this.updateModalLocalization();
-                this.uiManager.popupManager.settingsPopup.updateLanguageUI();
                 this.uiManager.popupManager.settingsPopup.loadUserInfo();
                 if (this.screens.gameover) this.screens.gameover.updateLocalization();
             }
@@ -181,12 +180,13 @@ export default class Game {
      */
     setupResizeListener() {
         window.addEventListener('resize', () => {
-            this.canvas.width = CONFIG.canvasWidth;
-            this.canvas.height = CONFIG.canvasHeight;
+            // [플리커링 수정] 캔버스의 width/height를 직접 재설정하면 캔버스 내용이 즉시 지워지며 깜빡임이 발생합니다.
+            // 현재 해상도는 CONFIG에서 고정되어 있으며 크기 조절은 main.js에서 CSS transform: scale()로 처리하므로
+            // 여기서 width/height를 건드릴 필요가 없습니다.
 
-            if (this.camera) this.camera.resize(this.canvas.width, this.canvas.height);
+            if (this.camera) this.camera.resize(CONFIG.canvasWidth, CONFIG.canvasHeight);
             if (this.backgroundManager)
-                this.backgroundManager.resize(this.canvas.width, this.canvas.height);
+                this.backgroundManager.resize(CONFIG.canvasWidth, CONFIG.canvasHeight);
             if (this.uiController) this.uiController.recalcStartScreenPosition();
         });
     }
