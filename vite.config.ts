@@ -1,33 +1,40 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import pkg from './package.json';
 
 export default defineConfig(({ mode }) => {
+    // [Fix] .env 파일 로드
+    const env = loadEnv(mode, process.cwd(), '');
+
     // build-debug.bat에서 설정할 환경변수 또는 mode 확인
-    const isDebug = process.env.VITE_DEBUG === 'true';
+    const isDebug = env.VITE_DEBUG === 'true';
     const shouldDropConsole = mode === 'production' && !isDebug;
 
-    // [New] 버전별 경로 설정을 위한 메타데이터
-    const versionPath = `v${pkg.version}`;
-    const base = './'; // [Fix] 절대 경로 대신 상대 경로를 사용하여 폴더 구조 이슈 해결
+    // [New] TOSS 빌드 인지 여부
+    const isToss = env.VITE_PLATFORM === 'TOSS';
+    const base = './';
 
-    return {
-        base: base,
-        plugins: [
+    console.log(`[ViteConfig] Mode: ${mode}, Platform: ${env.VITE_PLATFORM}, isToss: ${isToss}`);
+
+    const plugins = [];
+
+    // TOSS 빌드에서는 PWA 플러그인 제외 (인앱의 ait:// 프로토콜과 충돌 가능성)
+    if (!isToss) {
+        plugins.push(
             VitePWA({
                 registerType: 'autoUpdate',
                 injectRegister: 'auto',
                 devOptions: {
-                    enabled: mode === 'production' // 개발에서는 비활성화, 프로덕션에서만 활성화
+                    enabled: mode === 'production'
                 },
                 workbox: {
-                    globPatterns: ['**/*.{js,css,html,ico,png,svg,ogg,mp3,wav,json}'], // 캐싱할 파일 유형 (게임 에셋 포함)
-                    cleanupOutdatedCaches: true, // 이전 버전 캐시 자동 정리
-                    skipWaiting: true, // [New] 대기 중인 서비스 워커를 즉시 활성화
-                    clientsClaim: true, // [New] 활성화 즉시 모든 클라이언트 제어
+                    globPatterns: ['**/*.{js,css,html,ico,png,svg,ogg,mp3,wav,json}'],
+                    cleanupOutdatedCaches: true,
+                    skipWaiting: true,
+                    clientsClaim: true,
                     sourcemap: true
                 },
-                includeAssets: ['icon512.png'], // 추가로 포함할 정적 에셋
+                includeAssets: ['icon512.png'],
                 manifest: {
                     name: 'Bullet Hell: Neon Reflex',
                     short_name: 'Neon Reflex',
@@ -46,10 +53,27 @@ export default defineConfig(({ mode }) => {
                     ]
                 }
             })
-        ],
+        );
+    } else {
+        // [Fix] TOSS 빌드 시 가상 모듈 에러 방지를 위한 Mock 플러그인
+        plugins.push({
+            name: 'mock-pwa',
+            resolveId(id: string) {
+                if (id === 'virtual:pwa-register') return id;
+            },
+            load(id: string) {
+                if (id === 'virtual:pwa-register') return 'export const registerSW = () => {}';
+            }
+        });
+    }
+
+    return {
+        base: base,
+        plugins: plugins,
         build: {
+            target: 'es2015', // [Fix] 구형 안드로이드 WebView 호환성 확보
             outDir: 'dist',
-            emptyOutDir: false,
+            emptyOutDir: false, // [Fix] granite 빌드 시 내부 충돌 방지
             rollupOptions: {
                 input: {
                     main: './index.html',

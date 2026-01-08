@@ -22,7 +22,7 @@ if exist .env copy /y .env .env.backup > nul
 copy /y .env.toss .env > nul
 
 :: Run build without --mode flag (granite build handles internal vite config)
-call npm run build
+call npm run build:toss
 set BUILD_STATUS=%errorlevel%
 
 :: Restore .env
@@ -45,7 +45,7 @@ set DEPLOY_STATUS=%errorlevel%
 if %DEPLOY_STATUS% neq 0 goto :error_deploy
 
 echo ==========================================
-echo  TOSS Build & Deploy Success!
+echo  TOSS Build ^& Deploy Success!
 echo ==========================================
 exit /b 0
 

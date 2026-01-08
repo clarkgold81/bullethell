@@ -105,14 +105,22 @@ function updateDebugInfo() {
 document.addEventListener('DOMContentLoaded', () => {
     migrateStorage();
 
+    // [Debug] 안드로이드 실행 여부 및 플랫폼 정보 확인 (문제 해결용)
+    const isAndroid = /android/i.test(navigator.userAgent);
+    const platform = CONFIG.PLATFORM;
+
+    if (isAndroid && platform === 'TOSS') {
+        // window.alert(`[TOSS Debug] Host: ${window.location.hostname}, Port: ${window.location.port}`);
+    }
+
     // 네이티브 앱 전용 체크
-    const isLocalhost = ['localhost', '127.0.0.1', ''].includes(window.location.hostname);
+    const isLocalhost = ['localhost', '127.0.0.1', '::1', ''].includes(window.location.hostname);
     const isTWA =
         window.location.search.includes('utm_source=twa') ||
         window.matchMedia('(display-mode: standalone)').matches;
     const isNativeApp =
         typeof (/** @type {any} */ (window).AndroidAdMob) !== 'undefined' ||
-        CONFIG.PLATFORM === 'TOSS' ||
+        platform === 'TOSS' ||
         isTWA;
 
     if (!isLocalhost && !isNativeApp) {
@@ -155,9 +163,12 @@ document.addEventListener('DOMContentLoaded', () => {
     // 에러 바운더리 초기화
     errorBoundary = new ErrorBoundary(window.game);
 
-    // 게임 초기화 (에러 처리 포함)
+    // [Fix] 안드로이드 초기화 중 치명적 에러 발생 시 사용자에게 알림 (디버깅용)
     window.game.init().catch((error) => {
         console.error('[Main] Game initialization failed:', error);
+        if (isAndroid && platform === 'TOSS') {
+            window.alert(`[TOSS Error] ${error.message || error}`);
+        }
         if (errorBoundary) {
             errorBoundary.handleError(error, 'INIT_ERROR');
         }
