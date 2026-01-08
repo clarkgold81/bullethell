@@ -127,8 +127,12 @@ export default class PopupManager {
         if (!popupElement) return;
 
         const content = popupElement.querySelector('.modal-content');
+        let callbackExecuted = false;
 
         const completeHide = () => {
+            if (callbackExecuted) return; // 중복 실행 방지
+            callbackExecuted = true;
+
             popupElement.style.display = 'none';
             popupElement.classList.add('hidden');
 
@@ -138,7 +142,9 @@ export default class PopupManager {
                 this.activePopups.splice(index, 1);
             }
 
-            if (onHidden) onHidden();
+            if (onHidden) {
+                onHidden();
+            }
 
             // 팝업 닫힘 이벤트 발행 (애니메이션 완료 후 발행)
             eventBus.emit(EVENTS.UI.MODAL_CLOSED, { elementId: popupElement.id });
@@ -148,6 +154,13 @@ export default class PopupManager {
             content.classList.remove('pop-in');
             content.classList.remove('pop-out');
 
+            // Timeout Fallback: iOS Safari에서 GSAP onComplete가 실행되지 않는 경우 대비
+            const timeoutId = setTimeout(() => {
+                console.warn('[PopupManager] GSAP 애니메이션 타임아웃, 강제로 completeHide 실행');
+                gsap.set(content, { clearProps: 'transform,opacity' });
+                completeHide();
+            }, 1000); // 1초 타임아웃
+
             // GSAP Animation: Pop Out
             gsap.to(content, {
                 scale: 0.8,
@@ -155,6 +168,7 @@ export default class PopupManager {
                 duration: 0.2,
                 ease: 'power2.in',
                 onComplete: () => {
+                    clearTimeout(timeoutId); // 타임아웃 취소
                     // 다음 오픈을 위해 스타일 초기화 (선택 사항, fromTo를 사용하므로 필수는 아니지만 안전장치)
                     gsap.set(content, { clearProps: 'transform,opacity' });
                     completeHide();

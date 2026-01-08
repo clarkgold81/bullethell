@@ -196,7 +196,9 @@ export default class ConsentPopup extends BasePopup {
         }
 
         this.hide(() => {
-            if (this.onComplete) this.onComplete();
+            if (this.onComplete) {
+                this.onComplete();
+            }
         });
     }
 }

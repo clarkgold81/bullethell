@@ -26,6 +26,12 @@ export default class SettingsPopup extends BasePopup {
         this.btnDeleteAccount = this.qs('#btn-link-delete-account');
         this.versionInfo = this.qs('.version-info');
 
+        // 토스 플랫폼에서 숨길 legal links 전체
+        this.legalLinks = this.qs('.settings-legal-links');
+
+        // 구분선 요소들
+        this.separators = this.element.querySelectorAll('.settings-legal-links .separator');
+
         this.callbacks = null;
         this.authManager = authManager;
         this.onLoaded = null;
@@ -304,6 +310,13 @@ export default class SettingsPopup extends BasePopup {
                     this.callbacks.onSFXToggle(isEnabled);
                 }
             });
+        }
+
+        // 토스 플랫폼에서는 legal-links 전체를 숨김
+        const isTossPlatform = CONFIG.PLATFORM === 'TOSS';
+
+        if (isTossPlatform && this.legalLinks) {
+            this.legalLinks.style.display = 'none';
         }
 
         if (this.btnTerms) {

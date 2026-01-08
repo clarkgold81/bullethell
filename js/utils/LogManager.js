@@ -82,14 +82,29 @@ export default class LogManager {
                 }
             }
 
-            await supabaseManager.supabase.from('game_logs').insert({
-                user_id: user.uid,
-                event_category: category,
-                event_type: type,
-                payload: Object.assign({ session_id: this.sessionId }, payload), // session_id 순서 강제화
-                client_version: CONFIG.version, // CONFIG.version과 동기화
-                expires_at: expiresAt
-            });
+            await supabaseManager.supabase
+                .from('game_logs')
+                .insert({
+                    user_id: user.uid,
+                    event_category: category,
+                    event_type: type,
+                    payload: Object.assign({ session_id: this.sessionId }, payload), // session_id 순서 강제화
+                    client_version: CONFIG.version, // CONFIG.version과 동기화
+                    expires_at: expiresAt
+                })
+                .then(({ error }) => {
+                    if (error) {
+                        console.error('[LogManager] Insert failed:', {
+                            code: error.code,
+                            message: error.message,
+                            details: error.details,
+                            hint: error.hint,
+                            category,
+                            type
+                        });
+                        throw error;
+                    }
+                });
         } catch (e) {
             console.warn('[LogManager] Failed to send log:', e);
         }

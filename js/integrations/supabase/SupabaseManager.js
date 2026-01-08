@@ -180,13 +180,21 @@ class SupabaseManager {
             // 이름 생성 규칙
             const initialName = (userId || 'User').substring(0, 15).replace(/[<>]/g, '');
 
+            // localhost에서 생성된 계정은 테스트 계정으로 표시
+            const isLocalhost =
+                typeof window !== 'undefined' &&
+                (window.location.hostname === 'localhost' ||
+                    window.location.hostname === '127.0.0.1' ||
+                    window.location.hostname === '::1');
+
             const { error } = await this.client.from('user_profiles').insert([
                 {
                     id: userId,
                     player_name: initialName,
                     name_change_count: 0,
                     platform: import.meta.env.VITE_PLATFORM || 'TOSS',
-                    device_id: deviceId
+                    device_id: deviceId,
+                    is_test: isLocalhost // localhost = 테스트 계정
                 }
             ]);
 

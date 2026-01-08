@@ -274,8 +274,11 @@ export default class Game {
 
             const loadingScreen = document.getElementById('loading-screen');
             if (loadingScreen) {
-                // 필수 약관 동의 확인
-                const alreadyConsented = this.uiManager.popupManager.consentPopup.hasConsented();
+                // 토스 플랫폼은 약관 동의 없이 바로 시작
+                const isTossPlatform = CONFIG.PLATFORM === 'TOSS';
+                const alreadyConsented =
+                    isTossPlatform || this.uiManager.popupManager.consentPopup.hasConsented();
+
                 if (alreadyConsented) {
                     loadingScreen.classList.remove('is-initial');
                     AnalyticsManager.logEvent(AnalyticsEvents.LOADING_COMPLETE);
@@ -296,15 +299,11 @@ export default class Game {
 
                     this.uiManager.popupManager.consentPopup.show(
                         () => {
-                            console.log(
-                                '[Game] ★★★ ConsentPopup onComplete 콜백이 실행되었습니다! ★★★'
-                            );
                             this.soundManager.playSFX('click');
                             loadingScreen.classList.remove('awaiting-consent');
                             loadingScreen.classList.remove('is-initial');
                             loadingScreen.classList.add('hidden');
 
-                            console.log('[Game] 시작 화면 표시 시작');
                             this.screens.start.show(false); // First show: No animation
                             AnalyticsManager.logEvent(AnalyticsEvents.START_SCREEN_VIEW);
                             this.soundManager.playBGM(SoundKeys.BGM_LOBBY);
