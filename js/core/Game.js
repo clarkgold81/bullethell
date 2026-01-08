@@ -222,133 +222,178 @@ export default class Game {
     }
 
     async init() {
-        // 다국어 적용
-        this.localization.apply();
+        try {
+            // 다국어 적용
+            this.localization.apply();
 
-        // 앱 오픈 로그
-        AnalyticsManager.logEvent(AnalyticsEvents.APP_OPEN);
+            // 앱 오픈 로그
+            AnalyticsManager.logEvent(AnalyticsEvents.APP_OPEN);
 
-        // 개발 도구 초기화 (비동기)
-        bootstrapper.initDevTools(this);
+            // 개발 도구 초기화 (비동기)
+            bootstrapper.initDevTools(this);
 
-        // 백버튼 설정
-        platformManager.configureBackInterception(true, () => {
-            this.backButtonHandler.onBackPress(false);
-        });
+            // 백버튼 설정
+            platformManager.configureBackInterception(true, () => {
+                this.backButtonHandler.onBackPress(false);
+            });
 
-        // 웹 백버튼 시뮬레이션
-        window.addEventListener('popstate', (e) => {
-            this.backButtonHandler.onBackPress(true);
-        });
+            // 웹 백버튼 시뮬레이션
+            window.addEventListener('popstate', (e) => {
+                this.backButtonHandler.onBackPress(true);
+            });
 
-        // 시스템 부팅 및 에셋 로딩
-        this.uiManager.showLoading();
+            // 시스템 부팅 및 에셋 로딩
+            this.uiManager.showLoading();
 
-        const minLoadingTime = 2500; // 최소 로딩 시간 2.5초
-        const bootStartTime = performance.now();
-        console.log('[Game] Boot sequence started. Interaction Locked.');
+            const minLoadingTime = 2500; // 최소 로딩 시간 2.5초
+            const bootStartTime = performance.now();
+            console.log('[Game] Boot sequence started. Interaction Locked.');
 
-        await bootstrapper.boot(this);
+            try {
+                await bootstrapper.boot(this);
+            } catch (bootError) {
+                console.error('[Game] Boot failed:', bootError);
+                this.uiManager.hideLoading();
+                throw new Error('Failed to load game resources: ' + bootError.message);
+            }
 
-        // 오디오 컨텍스트 재개 시도
-        this.soundManager.resumeContext();
+            // 오디오 컨텍스트 재개 시도
+            this.soundManager.resumeContext();
 
-        // 최소 로딩 시간 보장
-        const elapsed = performance.now() - bootStartTime;
-        const remainingTime = Math.max(0, minLoadingTime - elapsed);
+            // 최소 로딩 시간 보장
+            const elapsed = performance.now() - bootStartTime;
+            const remainingTime = Math.max(0, minLoadingTime - elapsed);
 
-        if (remainingTime > 0) {
-            console.log(`[Game] Waiting for minimum loading time: ${remainingTime.toFixed(0)}ms`);
-            await delay(remainingTime);
-        }
-        console.log('[Game] Boot completed. Transitioning to start screen sequence.');
+            if (remainingTime > 0) {
+                console.log(
+                    `[Game] Waiting for minimum loading time: ${remainingTime.toFixed(0)}ms`
+                );
+                await delay(remainingTime);
+            }
+            console.log('[Game] Boot completed. Transitioning to start screen sequence.');
 
-        const loadingScreen = document.getElementById('loading-screen');
-        if (loadingScreen) {
-            // 필수 약관 동의 확인
+            const loadingScreen = document.getElementById('loading-screen');
+            if (loadingScreen) {
+                // 필수 약관 동의 확인
+                const alreadyConsented = this.uiManager.popupManager.consentPopup.hasConsented();
+                if (alreadyConsented) {
+                    loadingScreen.classList.remove('is-initial');
+                    AnalyticsManager.logEvent(AnalyticsEvents.LOADING_COMPLETE);
+
+                    gsap.to(loadingScreen, {
+                        duration: 0.5,
+                        onComplete: () => {
+                            loadingScreen.classList.add('hidden');
+                            this.screens.start.show(false); // First show: No animation
+                            AnalyticsManager.logEvent(AnalyticsEvents.START_SCREEN_VIEW);
+                            this.soundManager.playBGM(SoundKeys.BGM_LOBBY);
+                        }
+                    });
+                } else {
+                    AnalyticsManager.logEvent(AnalyticsEvents.LOADING_COMPLETE);
+                    loadingScreen.classList.add('awaiting-consent');
+                    AnalyticsManager.logEvent(AnalyticsEvents.CONSENT_VIEW);
+
+                    this.uiManager.popupManager.consentPopup.show(
+                        () => {
+                            console.log(
+                                '[Game] ★★★ ConsentPopup onComplete 콜백이 실행되었습니다! ★★★'
+                            );
+                            this.soundManager.playSFX('click');
+                            loadingScreen.classList.remove('awaiting-consent');
+                            loadingScreen.classList.remove('is-initial');
+                            loadingScreen.classList.add('hidden');
+
+                            console.log('[Game] 시작 화면 표시 시작');
+                            this.screens.start.show(false); // First show: No animation
+                            AnalyticsManager.logEvent(AnalyticsEvents.START_SCREEN_VIEW);
+                            this.soundManager.playBGM(SoundKeys.BGM_LOBBY);
+
+                            // 신규 유저도 약관 동의 후에는 오늘의 선물을 확인해야 함
+                            console.log('[Game] New user consented. Checking for daily reward.');
+                            this.uiManager.setInteractionLocked(true);
+                            this._handleDailyRewardAutoShow(800);
+                        },
+                        (url, title) => {
+                            this.uiManager.popupManager.webViewPopup.show(url, title);
+                        }
+                    );
+                }
+            }
+
+            // 팝업 초기화 (이미 상단에서 static import 됨)
+            this.uiManager.popupManager.dailyRewardPopup = new DailyRewardPopup(
+                this.uiManager.popupManager,
+                this.shieldManager
+            );
+
+            this.uiManager.popupManager.rankRewardPopup = new RankRewardPopup(
+                this.uiManager.popupManager
+            );
+
+            // 팝업 닫힘 콜백 설정
+            this.uiManager.popupManager.dailyRewardPopup.onHide = () => {
+                this._handleRankRewardAutoShow();
+            };
+
+            this.uiManager.popupManager.rankRewardPopup.onHide = () => {
+                console.log('[Game] RankRewardPopup hidden. Unlocking interaction.');
+                this.uiManager.setInteractionLocked(false);
+            };
+
+            // 일일 보상 팝업 자동 표시 시도
+            // (최초 로드 시 이미 동의한 유저만 체크하여 신규 유저와의 충돌 방지)
             const alreadyConsented = this.uiManager.popupManager.consentPopup.hasConsented();
             if (alreadyConsented) {
-                loadingScreen.classList.remove('is-initial');
-                AnalyticsManager.logEvent(AnalyticsEvents.LOADING_COMPLETE);
+                console.log('[Game] Consent checked, triggering daily reward auto-show');
+                this.uiManager.setInteractionLocked(true);
+                this._handleDailyRewardAutoShow(500);
+            }
 
-                gsap.to(loadingScreen, {
-                    duration: 0.5,
-                    onComplete: () => {
-                        loadingScreen.classList.add('hidden');
-                        this.screens.start.show(false); // First show: No animation
-                        AnalyticsManager.logEvent(AnalyticsEvents.START_SCREEN_VIEW);
-                        this.soundManager.playBGM(SoundKeys.BGM_LOBBY);
+            // 로그인 완료 후 실드 개수 동기화
+            if (this.authManager.isLoggedIn) {
+                await this.shieldManager.loadFromStorage();
+            }
+
+            // [Refactor] Use LoopController to start game loop
+            this.loopController.start();
+
+            document.addEventListener('visibilitychange', this.handleVisibilityChange.bind(this));
+
+            // 광고 배너 노출
+            this.adsManager.showBanner();
+        } catch (error) {
+            console.error('[Game] Initialization failed:', error);
+
+            // 로딩 화면 숨기기
+            if (this.uiManager) {
+                this.uiManager.hideLoading();
+            }
+
+            // 에러 다이얼로그 표시
+            if (this.uiManager?.popupManager?.systemPopup) {
+                this.uiManager.popupManager.systemPopup.show({
+                    title: '초기화 실패',
+                    message: '게임을 시작할 수 없습니다.\n다시 시도하시겠습니까?',
+                    confirmText: '재시작',
+                    onConfirm: () => {
+                        console.log('[Game] User chose to reload after init failure');
+                        window.location.reload();
                     }
                 });
             } else {
-                AnalyticsManager.logEvent(AnalyticsEvents.LOADING_COMPLETE);
-                loadingScreen.classList.add('awaiting-consent');
-                AnalyticsManager.logEvent(AnalyticsEvents.CONSENT_VIEW);
-
-                this.uiManager.popupManager.consentPopup.show(
-                    () => {
-                        this.soundManager.playSFX('click');
-                        loadingScreen.classList.remove('awaiting-consent');
-                        loadingScreen.classList.remove('is-initial');
-                        loadingScreen.classList.add('hidden');
-
-                        this.screens.start.show(false); // First show: No animation
-                        AnalyticsManager.logEvent(AnalyticsEvents.START_SCREEN_VIEW);
-                        this.soundManager.playBGM(SoundKeys.BGM_LOBBY);
-
-                        // 신규 유저도 약관 동의 후에는 오늘의 선물을 확인해야 함
-                        console.log('[Game] New user consented. Checking for daily reward.');
-                        this.uiManager.setInteractionLocked(true);
-                        this._handleDailyRewardAutoShow(800);
-                    },
-                    (url, title) => {
-                        this.uiManager.popupManager.webViewPopup.show(url, title);
-                    }
+                // Fallback
+                const shouldReload = confirm(
+                    '게임 초기화에 실패했습니다.\n페이지를 새로고침하시겠습니까?'
                 );
+                if (shouldReload) {
+                    window.location.reload();
+                }
             }
+
+            // 에러를 상위로 전파 (ErrorBoundary가 처리)
+            throw error;
         }
-
-        // 팝업 초기화 (이미 상단에서 static import 됨)
-        this.uiManager.popupManager.dailyRewardPopup = new DailyRewardPopup(
-            this.uiManager.popupManager,
-            this.shieldManager
-        );
-
-        this.uiManager.popupManager.rankRewardPopup = new RankRewardPopup(
-            this.uiManager.popupManager
-        );
-
-        // 팝업 닫힘 콜백 설정
-        this.uiManager.popupManager.dailyRewardPopup.onHide = () => {
-            this._handleRankRewardAutoShow();
-        };
-
-        this.uiManager.popupManager.rankRewardPopup.onHide = () => {
-            console.log('[Game] RankRewardPopup hidden. Unlocking interaction.');
-            this.uiManager.setInteractionLocked(false);
-        };
-
-        // 일일 보상 팝업 자동 표시 시도
-        // (최초 로드 시 이미 동의한 유저만 체크하여 신규 유저와의 충돌 방지)
-        const alreadyConsented = this.uiManager.popupManager.consentPopup.hasConsented();
-        if (alreadyConsented) {
-            console.log('[Game] Consent checked, triggering daily reward auto-show');
-            this.uiManager.setInteractionLocked(true);
-            this._handleDailyRewardAutoShow(500);
-        }
-
-        // 로그인 완료 후 실드 개수 동기화
-        if (this.authManager.isLoggedIn) {
-            await this.shieldManager.loadFromStorage();
-        }
-
-        // [Refactor] Use LoopController to start game loop
-        this.loopController.start();
-
-        document.addEventListener('visibilitychange', this.handleVisibilityChange.bind(this));
-
-        // 광고 배너 노출
-        this.adsManager.showBanner();
     }
 
     /**
@@ -420,22 +465,96 @@ export default class Game {
     }
 
     destroy() {
-        // [Refactor] Stop game loop
+        console.log('[Game] Starting cleanup...');
+
+        // 1. 게임 루프 중지 (가장 먼저)
         if (this.loopController) {
             this.loopController.stop();
+            this.loopController = null;
         }
 
+        // 2. 모든 매니저 정리 (순서 중요 - UI 먼저, 서비스 나중)
+        const managers = [
+            // UI 레이어 (사용자 인터랙션 차단)
+            'uiManager',
+            'uiController',
+            'hintManager',
+
+            // 게임 로직
+            'gameFlowManager',
+            'stateManager',
+            'bulletManager',
+            'bulletSpawner',
+            'effectManager',
+            'shieldManager',
+
+            // 엔티티
+            'player',
+
+            // 렌더링
+            'camera',
+            'backgroundManager',
+
+            // 입력
+            'inputHandler',
+
+            // 서비스 (마지막)
+            'soundManager',
+            'adsManager',
+            'authManager',
+            'backButtonHandler',
+            'logManager',
+            'consentManager'
+        ];
+
+        managers.forEach((key) => {
+            if (this[key]) {
+                if (typeof this[key].destroy === 'function') {
+                    try {
+                        this[key].destroy();
+                    } catch (e) {
+                        console.error(`[Game] Failed to destroy ${key}:`, e);
+                    }
+                }
+                this[key] = null;
+            }
+        });
+
+        // 3. 이벤트 리스너 제거
         document.removeEventListener('visibilitychange', this.handleVisibilityChange);
+
+        // resize 리스너는 setupResizeListener에서 등록되었지만
+        // 익명 함수라 제거가 어려움 (향후 개선 과제)
+
         if (this.backEventCleanup) {
-            this.backEventCleanup();
+            try {
+                this.backEventCleanup();
+            } catch (e) {
+                console.error('[Game] Failed to cleanup back event:', e);
+            }
             this.backEventCleanup = null;
         }
-        if (this.uiManager) {
-            this.uiManager.destroy();
+
+        // 4. Canvas 정리
+        if (this.ctx) {
+            this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+            this.ctx = null;
         }
-        if (this.backgroundManager) {
-            this.backgroundManager.destroy();
+        this.canvas = null;
+
+        // 5. Registry 정리 (순환 참조 방지)
+        if (this.registry) {
+            if (typeof this.registry.clear === 'function') {
+                this.registry.clear();
+            }
+            this.registry = null;
         }
+
+        // 6. 기타 참조 정리
+        this.screens = null;
+        this.localization = null;
+
+        console.log('[Game] Cleanup complete');
     }
 
     handleVisibilityChange() {

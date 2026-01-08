@@ -57,22 +57,32 @@ class Bootstrapper {
     async boot(gameInstance) {
         if (this.isInitialized) return;
 
-        platformManager.updateBannerHeightUI();
+        try {
+            platformManager.updateBannerHeightUI();
 
-        const loginTask = authManager
-            .login()
-            .catch((e) => console.warn('[Bootstrapper] 인증 실패:', e));
+            // 인증 Task (실패해도 계속 진행)
+            const loginTask = authManager.login().catch((e) => {
+                console.warn('[Bootstrapper] 인증 실패:', e);
+                return null; // 인증 실패는 치명적이지 않음
+            });
 
-        const minLoadTime = delay(CONFIG.isDev ? 0 : 2500);
+            // 사운드 로딩 Task (실패해도 계속 진행)
+            const soundsTask = gameInstance.soundManager.loadSounds().catch((e) => {
+                console.error('[Bootstrapper] Sound loading failed:', e);
+                return null; // 사운드 실패는 치명적이지 않음 (무음 플레이 가능)
+            });
 
-        await Promise.all([
-            gameInstance.soundManager.loadSounds(),
-            loginTask,
-            document.fonts.ready,
-            minLoadTime
-        ]);
+            const minLoadTime = delay(CONFIG.isDev ? 0 : 2500);
 
-        this.isInitialized = true;
+            // 모든 Task 병렬 실행
+            await Promise.all([soundsTask, loginTask, document.fonts.ready, minLoadTime]);
+
+            this.isInitialized = true;
+            console.log('[Bootstrapper] Boot completed successfully');
+        } catch (error) {
+            console.error('[Bootstrapper] Critical boot failure:', error);
+            throw new Error('System boot failed: ' + error.message);
+        }
     }
 
     /** 개발 도구 초기화 */

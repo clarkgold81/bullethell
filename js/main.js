@@ -8,6 +8,7 @@ import { registerSW } from 'virtual:pwa-register';
 import AnalyticsManager from './services/AnalyticsManager.js';
 import { AnalyticsEvents } from './config/Constants.js';
 import { gsap } from 'gsap';
+import ErrorBoundary from './core/ErrorBoundary.js';
 
 // [Dev] 개발 모드에서는 Service Worker 자동 해제 (캐싱 문제 방지)
 if (import.meta.env.DEV && 'serviceWorker' in navigator) {
@@ -32,6 +33,7 @@ if (import.meta.env.DEV && 'serviceWorker' in navigator) {
 }
 
 let resizeCount = 0;
+let errorBoundary = null;
 
 /** 게임 화면 크기 조정 */
 function resizeGame() {
@@ -147,5 +149,15 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     window.game = new Game('gameCanvas');
-    window.game.init();
+
+    // 에러 바운더리 초기화
+    errorBoundary = new ErrorBoundary(window.game);
+
+    // 게임 초기화 (에러 처리 포함)
+    window.game.init().catch((error) => {
+        console.error('[Main] Game initialization failed:', error);
+        if (errorBoundary) {
+            errorBoundary.handleError(error, 'INIT_ERROR');
+        }
+    });
 });
