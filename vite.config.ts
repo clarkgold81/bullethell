@@ -10,17 +10,11 @@ export default defineConfig(({ mode }) => {
     const isDebug = env.VITE_DEBUG === 'true';
     const shouldDropConsole = mode === 'production' && !isDebug;
 
-    // [New] TOSS 빌드 인지 여부
-    const isToss = env.VITE_PLATFORM === 'TOSS';
     const base = './';
 
-    console.log(`[ViteConfig] Mode: ${mode}, Platform: ${env.VITE_PLATFORM}, isToss: ${isToss}`);
-
-    const plugins = [];
-
-    // TOSS 빌드에서는 PWA 플러그인 제외 (인앱의 ait:// 프로토콜과 충돌 가능성)
-    if (!isToss) {
-        plugins.push(
+    return {
+        base: base,
+        plugins: [
             VitePWA({
                 registerType: 'autoUpdate',
                 injectRegister: 'auto',
@@ -53,27 +47,10 @@ export default defineConfig(({ mode }) => {
                     ]
                 }
             })
-        );
-    } else {
-        // [Fix] TOSS 빌드 시 가상 모듈 에러 방지를 위한 Mock 플러그인
-        plugins.push({
-            name: 'mock-pwa',
-            resolveId(id: string) {
-                if (id === 'virtual:pwa-register') return id;
-            },
-            load(id: string) {
-                if (id === 'virtual:pwa-register') return 'export const registerSW = () => {}';
-            }
-        });
-    }
-
-    return {
-        base: base,
-        plugins: plugins,
+        ],
         build: {
-            target: 'es2015', // [Fix] 구형 안드로이드 WebView 호환성 확보
             outDir: 'dist',
-            emptyOutDir: false, // [Fix] granite 빌드 시 내부 충돌 방지
+            emptyOutDir: true,
             rollupOptions: {
                 input: {
                     main: './index.html',

@@ -7,13 +7,14 @@ export default defineConfig({
         primaryColor: '#3182F6',
         icon: 'icon512.png'
     },
+    bridgeColorMode: 'basic',
 
     web: {
         host: '192.168.0.3',
         port: 5173,
         commands: {
             dev: 'vite --host',
-            build: 'vite build --mode toss'
+            build: 'vite build'
         }
     },
     permissions: [],
