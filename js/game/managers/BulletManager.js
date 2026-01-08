@@ -65,7 +65,8 @@ export default class BulletManager {
             b.y += b.dy * timeScale;
 
             // Collision Check
-            if (player && onHit) {
+            // 🔫 Bullet Test 모드: 충돌 무시 (무적)
+            if (player && onHit && !CONFIG.bulletTestMode) {
                 const dx = player.x - b.x;
                 const dy = player.y - b.y;
                 // [최적화] 거리 제곱 비교 (Math.sqrt 제거 상태 유지)

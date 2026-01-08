@@ -1,24 +1,27 @@
 ﻿const CONFIG = {
-    version: '0.0.96',
+    version: '0.0.97',
 
-    /** 개발 모드 여부 반환 */
+    /** 개발 모드 여부 반환 - localhost에서만 true */
     get isDev() {
-        // TOSS나 GOOGLE 플랫폼인 경우 개발 모드가 아닌 것으로 간주
-        const platform = this.PLATFORM;
-        if (platform === 'TOSS' || platform === 'GOOGLE') return false;
-
-        if (import.meta.env.PROD) return window['_isRuntimeDev'] === true;
-        if (import.meta.env.VITE_DEBUG === 'true') return true;
-
         const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
         const isLocalhost =
             hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1';
-        if (isLocalhost) return true;
-
-        return import.meta.env.DEV;
+        return isLocalhost;
     },
     set isDev(v) {
-        if (import.meta.env.DEV) window['_isRuntimeDev'] = v;
+        // Runtime override 지원 (선택 사항)
+        if (typeof window !== 'undefined') window['_isRuntimeDev'] = v;
+    },
+
+    /** 🔫 Bullet Test 모드 - 총알 10배 + 무적 모드 (localhost에서만) */
+    get bulletTestMode() {
+        return this.isDev && window['_bulletTestMode'] === true;
+    },
+    set bulletTestMode(v) {
+        if (this.isDev && typeof window !== 'undefined') {
+            window['_bulletTestMode'] = v;
+            console.log(`[Config] 🔫 Bullet Test Mode: ${v ? 'ON' : 'OFF'}`);
+        }
     },
 
     canvasWidth: 720,

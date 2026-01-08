@@ -57,6 +57,7 @@
                 <!-- UI Overlay Layer -->
                 <div id="ui-layer">
                     <div id="hud">0.0s</div>
+                    <div id="bullet-count" style="display: none">Bullets: 0</div>
                     <!-- Start Screen -->
                     <div id="start-screen" class="modal-overlay hidden">
                         <!-- Age Rating (Toss Requirement) -->
@@ -157,18 +158,6 @@
 
                         <div class="studio-brand-group">
                             <div class="studio-brand">RETRO GAMES STUDIO</div>
-                        </div>
-
-                        <!-- Dev/Debug UI Group (Pinned to bottom-left) -->
-                        <div class="dev-controls-group">
-                            <button
-                                id="btn-god-mode"
-                                class="btn-debug-toggle"
-                                style="display: none"
-                                data-i18n="btn_god"
-                            >
-                                God Mode
-                            </button>
                         </div>
                     </div>
                 </div>
@@ -343,6 +332,20 @@
                         </button>
                     </div>
                 </div>
+            </div>
+            <!-- Dev/Debug UI Group (Pinned to bottom-left, always visible in dev mode) -->
+            <div class="dev-controls-group">
+                <button id="btn-bullet-test" class="btn-debug-toggle" style="display: none">
+                    🔫 Bullet Test
+                </button>
+                <button
+                    id="btn-god-mode"
+                    class="btn-debug-toggle"
+                    style="display: none"
+                    data-i18n="btn_god"
+                >
+                    God Mode
+                </button>
             </div>
         </div>
         <!-- End of game-container -->

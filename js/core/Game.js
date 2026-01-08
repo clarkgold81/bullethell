@@ -1,6 +1,7 @@
 import CONFIG from '../config/Config.js';
 import GameState from '../states/GameState.js';
 import registry from './Registry.js';
+import * as PIXI from 'pixi.js';
 import ServiceInitializer from './ServiceInitializer.js';
 import { platformManager } from '../services/PlatformManager.js';
 import { bootstrapper } from './Bootstrapper.js';
@@ -68,6 +69,10 @@ export default class Game {
         /** @type {CanvasRenderingContext2D} */
         this.ctx = /** @type {any} */ (this.canvas.getContext('2d'));
 
+        // Pixi.js Application (WebGL 렌더링)
+        this.pixiApp = new PIXI.Application();
+        this.pixiReady = false;
+
         this.registry = registry;
 
         // 상태 요약 변수들
@@ -87,14 +92,8 @@ export default class Game {
         this.canvas.width = CONFIG.canvasWidth;
         this.canvas.height = CONFIG.canvasHeight;
 
-        // 서비스 초기화 (Service Locator 패턴 도입)
-        ServiceInitializer.initialize(this);
-
-        // 공통 UI 요소 텍스트 수동 설정 (추후 UIManager로 완전 이관 검토)
-        this.updateModalLocalization();
-
-        // 설정 모달 및 사운드 토글 콜백 등록
-        this.setupSettingsCallbacks();
+        // 서비스 초기화는 init()에서 Pixi.js 초기화 후 수행됨
+        // ServiceInitializer.initialize(this)를 init()로 이동
 
         this.handleVisibilityChange = this.handleVisibilityChange.bind(this);
 
@@ -223,6 +222,39 @@ export default class Game {
 
     async init() {
         try {
+            // Pixi.js Application 초기화 (WebGL 렌더링)
+            await this.pixiApp.init({
+                width: CONFIG.canvasWidth,
+                height: CONFIG.canvasHeight,
+                backgroundColor: 0x000000,
+                backgroundAlpha: 0, // 투명 배경 (Canvas 2D 위에 겹침)
+                antialias: true,
+                resolution: window.devicePixelRatio || 1,
+                autoDensity: true
+            });
+
+            // Pixi canvas를 기존 canvas 위에 배치
+            const gameContent = document.getElementById('game-content');
+            gameContent.insertBefore(this.pixiApp.canvas, this.canvas);
+
+            // Pixi canvas 스타일 조정
+            this.pixiApp.canvas.id = 'pixiCanvas';
+            this.pixiApp.canvas.style.position = 'absolute';
+            this.pixiApp.canvas.style.top = '0';
+            this.pixiApp.canvas.style.left = '0';
+            this.pixiApp.canvas.style.pointerEvents = 'none'; // 터치 이벤트는 기존 canvas로
+
+            this.pixiReady = true;
+
+            // 서비스 초기화 (Pixi.js 준비 완료 후)
+            ServiceInitializer.initialize(this);
+
+            // 공통 UI 요소 텍스트 수동 설정 (추후 UIManager로 완전 이관 검토)
+            this.updateModalLocalization();
+
+            // 설정 모달 및 사운드 토글 콜백 등록
+            this.setupSettingsCallbacks();
+
             // 다국어 적용
             this.localization.apply();
 

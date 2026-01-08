@@ -69,14 +69,11 @@
     height: 100%;
     border-radius: 50%;
     border: 3px solid transparent;
-    /* default transparent */
     border-top-color: var(--color-primary);
-    /* Only top visible */
     border-left-color: var(--color-primary);
-    /* Create 3/4 circle or arc */
     opacity: 0.8;
     box-shadow: none;
-    /* No heavy glow */
+    /* Animation handled by GSAP */
 }
 
 /* Hide extra bullets/decorations */
@@ -92,18 +89,18 @@
 .loader-orbit-inner {
     position: absolute;
     width: 70%;
-    /* Smaller */
     height: 70%;
     border-radius: 50%;
     border: 3px solid transparent;
     border-bottom-color: var(--color-accent-pink);
-    /* Pink Point */
     border-right-color: var(--color-accent-pink);
     opacity: 0.8;
     box-shadow: none;
+    /* Animation handled by GSAP */
 }
 
-/* Text Styling - Clean & Minimal */
+/* @keyframes removed - All animations now handled by GSAP */
+
 .loading-text {
     margin-top: 25px;
     font-family:

@@ -21,7 +21,13 @@ export default class BulletSpawner {
 
         if (this.timer > interval) {
             const difficulty = this.getDifficulty(elapsed);
-            this.spawnBullet(player, difficulty);
+
+            // 🔫 Bullet Test 모드: 한 번에 10개 생성
+            const bulletCount = CONFIG.bulletTestMode ? 10 : 1;
+            for (let i = 0; i < bulletCount; i++) {
+                this.spawnBullet(player, difficulty);
+            }
+
             this.timer = 0;
         }
     }

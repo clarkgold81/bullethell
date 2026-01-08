@@ -170,13 +170,10 @@ export default class TestManager {
         list.style.display = 'none';
 
         const items = [
-            { key: 'settings', label: 'Settings' },
-            { key: 'leaderboard', label: 'Leaderboard' },
             { key: 'daily', label: 'DailyReward' },
             { key: 'rank', label: 'RankReward' },
             { key: 'consent', label: 'Consent' },
             { key: 'system', label: 'System Alert' },
-            { key: 'webview', label: 'WebView (Privacy)' },
             { key: 'gameover', label: 'GameOver' },
             { key: 'newuser', label: '★ New User Test' }
         ];

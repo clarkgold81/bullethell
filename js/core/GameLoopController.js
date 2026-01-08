@@ -94,12 +94,36 @@ export class GameLoopController {
         this.game.ctx.save();
         this.game.camera.applyTransform(this.game.ctx);
 
+        // Pixi.js Stage에도 카메라 transform 적용 (Canvas 2D와 동기화)
+        if (this.game.pixiReady && this.game.pixiApp) {
+            const camera = this.game.camera;
+
+            // Shake offset 적용
+            this.game.pixiApp.stage.x = camera.shakeOffset.x;
+            this.game.pixiApp.stage.y = camera.shakeOffset.y;
+
+            // Zoom 적용 (scale과 focus)
+            if (camera.scale !== 1.0) {
+                this.game.pixiApp.stage.scale.set(camera.scale);
+                this.game.pixiApp.stage.pivot.set(camera.focus.x, camera.focus.y);
+                this.game.pixiApp.stage.position.set(camera.focus.x, camera.focus.y);
+            } else {
+                this.game.pixiApp.stage.scale.set(1.0);
+                this.game.pixiApp.stage.pivot.set(0, 0);
+                this.game.pixiApp.stage.position.set(0, 0);
+            }
+        }
+
         this.game.backgroundManager.draw(this.game.ctx);
 
         // 상태별 그리기 위임
         this.stateManager.draw(this.game.ctx);
 
-        this.game.bulletManager.draw(this.game.ctx);
+        // [Pixi.js] bulletManager.draw는 호출하지 않음
+        // PixiBulletManager는 Pixi.js Application이 자동으로 렌더링
+        // (Canvas 2D BulletManager는 빈 draw 메서드를 가지므로 호출해도 무방)
+        // this.game.bulletManager.draw(this.game.ctx);
+
         this.game.effectManager.draw(this.game.ctx);
 
         this.game.ctx.restore();

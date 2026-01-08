@@ -41,6 +41,7 @@ export default class UIManager {
 
     setGame(game) {
         this.game = game;
+        this.perfMonitor.game = game;
     }
 
     initSafeArea() {
@@ -110,6 +111,8 @@ export default class UIManager {
 
     setDevMode(isDev) {
         this.perfMonitor.setVisible(isDev);
+
+        // God Mode 버튼
         const btnGod = document.getElementById('btn-god-mode');
         if (btnGod) {
             /** @type {any} */ (btnGod).style.setProperty(
@@ -118,6 +121,28 @@ export default class UIManager {
                 'important'
             );
         }
+
+        // 🔫 Bullet Test 버튼
+        const btnBulletTest = document.getElementById('btn-bullet-test');
+        if (btnBulletTest) {
+            /** @type {any} */ (btnBulletTest).style.setProperty(
+                'display',
+                isDev ? 'block' : 'none',
+                'important'
+            );
+
+            // 클릭 이벤트 (중복 방지)
+            if (!btnBulletTest.hasAttribute('data-initialized')) {
+                btnBulletTest.setAttribute('data-initialized', 'true');
+                btnBulletTest.addEventListener('click', () => {
+                    CONFIG.bulletTestMode = !CONFIG.bulletTestMode;
+                    this.updateBulletTestButton();
+                });
+            }
+
+            this.updateBulletTestButton();
+        }
+
         const btnDevToggle = document.getElementById('btn-dev-mode-toggle');
         if (btnDevToggle) {
             btnDevToggle.innerText = isDev ? 'Dev: ON' : 'Dev: OFF';
@@ -125,6 +150,15 @@ export default class UIManager {
         const btnLangToggle = document.getElementById('btn-lang-toggle');
         if (btnLangToggle) {
             btnLangToggle.classList.toggle('hidden', !isDev);
+        }
+    }
+
+    updateBulletTestButton() {
+        const btnBulletTest = document.getElementById('btn-bullet-test');
+        if (btnBulletTest) {
+            const isActive = CONFIG.bulletTestMode;
+            btnBulletTest.textContent = isActive ? '🔫 Bullet Test: ON' : '🔫 Bullet Test: OFF';
+            btnBulletTest.style.opacity = isActive ? '1' : '0.5';
         }
     }
 

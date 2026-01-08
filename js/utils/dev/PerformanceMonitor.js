@@ -1,11 +1,13 @@
+import CONFIG from '../../config/Config.js';
+
 /**
  * Performance Monitor
  * FPS 및 메모리 사용량을 시각화하는 성능 모니터링 도구
  */
 
 export default class PerformanceMonitor {
-    constructor(width = 100, height = 105) {
-        // 50 (FPS) + 5 (Gap) + 50 (Mem)
+    constructor(width = 100, height = 160) {
+        // 50 (FPS) + 5 (Gap) + 50 (Mem) + 5 (Gap) + 50 (Bullets)
         this.width = width;
         this.height = height;
         this.scaleX = 4; // 4x dense history
@@ -23,10 +25,15 @@ export default class PerformanceMonitor {
         const bufferSize = width * this.scaleX;
         this.fpsData = new Float32Array(bufferSize);
         this.memData = new Float32Array(bufferSize);
+        this.bulletData = new Float32Array(bufferSize);
 
         this.lastTime = performance.now();
         this.frames = 0;
         this.fps = 60;
+        this.bulletCount = 0;
+
+        // Game reference (will be set externally)
+        this.game = null;
     }
 
     destroy() {
@@ -38,6 +45,7 @@ export default class PerformanceMonitor {
     reset() {
         this.fpsData.fill(0);
         this.memData.fill(0);
+        this.bulletData.fill(0);
     }
 
     setVisible(visible) {
@@ -69,11 +77,18 @@ export default class PerformanceMonitor {
             this.memData.set(this.memData.subarray(1));
             let mem = 0;
             // Native Performance interface often doesn't show memory in standard TS, but exists in Chrome
-            const perfWithMemory = performance;
+            const perfWithMemory = /** @type {any} */ (performance);
             if (perfWithMemory.memory) {
                 mem = perfWithMemory.memory.usedJSHeapSize / 1048576;
             }
             this.memData[this.memData.length - 1] = mem;
+
+            // Shift and Push Bullet Count
+            this.bulletData.set(this.bulletData.subarray(1));
+            if (this.game && this.game.bulletManager) {
+                this.bulletCount = this.game.bulletManager.bullets?.length || 0;
+            }
+            this.bulletData[this.bulletData.length - 1] = this.bulletCount;
         }
     }
 
@@ -99,7 +114,7 @@ export default class PerformanceMonitor {
         ctx.textBaseline = 'bottom';
         ctx.fillText(`${this.fps} FPS`, w - 2, boxH - 2);
 
-        // --- Memory Box (Bottom) ---
+        // --- Memory Box (Middle) ---
         const memY = 55;
 
         ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
@@ -113,6 +128,22 @@ export default class PerformanceMonitor {
         ctx.textBaseline = 'bottom';
         const currentMem = this.memData[this.memData.length - 1];
         ctx.fillText(`${currentMem.toFixed(1)} MB`, w - 2, memY + boxH - 2);
+
+        // --- Bullets Box (Bottom) - bulletTestMode일 때만 ---
+        if (CONFIG.bulletTestMode) {
+            const bulletY = 110;
+
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+            ctx.fillRect(0, bulletY, w, boxH);
+
+            const maxBullets = Math.max(100, ...this.bulletData) * 1.2;
+            this.drawGraph(ctx, this.bulletData, '#ff0', maxBullets, 0, bulletY, boxH);
+
+            ctx.fillStyle = '#ff0';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText(`${this.bulletCount}`, w - 2, bulletY + boxH - 2);
+        }
     }
 
     drawGraph(ctx, data, color, maxVal, minVal, offsetY, height) {

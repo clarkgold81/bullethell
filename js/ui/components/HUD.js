@@ -1,6 +1,8 @@
 import BaseComponent from '../BaseComponent.js';
 import { EVENTS } from '../../config/Events.js';
 import { gsap } from 'gsap';
+import CONFIG from '../../config/Config.js';
+import registry from '../../core/Registry.js';
 
 /**
  * 게임 중 시간을 표시하는 HUD 컴포넌트
@@ -9,6 +11,7 @@ export default class HUD extends BaseComponent {
     constructor() {
         super('hud');
         this.lastTimeText = '';
+        this.bulletCountEl = null;
         this.mount();
 
         // 초기 상태: 숨김
@@ -23,6 +26,9 @@ export default class HUD extends BaseComponent {
         this.subscribeEvent(EVENTS.GAME.SCORE_UPDATED, (data) => {
             this.render(data);
         });
+
+        // Bullet count 요소 찾기
+        this.bulletCountEl = document.getElementById('bullet-count');
     }
 
     /**
@@ -36,6 +42,18 @@ export default class HUD extends BaseComponent {
         if (newText !== this.lastTimeText) {
             this.element.innerText = newText;
             this.lastTimeText = newText;
+        }
+
+        // Bullet count 업데이트 (bulletTestMode일 때만)
+        if (CONFIG.bulletTestMode && this.bulletCountEl) {
+            const bulletManager = registry.get('bullet');
+            if (bulletManager && bulletManager.bullets) {
+                const count = bulletManager.bullets.length;
+                this.bulletCountEl.textContent = `Bullets: ${count}`;
+                this.bulletCountEl.style.display = 'block';
+            }
+        } else if (this.bulletCountEl) {
+            this.bulletCountEl.style.display = 'none';
         }
     }
 

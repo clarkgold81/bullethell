@@ -4,10 +4,12 @@ import registry from './Registry.js';
 // 매니저/클래스 임포트
 import ThemeManager from '../ui/managers/ThemeManager.js';
 import Player from '../entities/Player.js';
-import BulletManager from '../game/managers/BulletManager.js';
+import BulletManager from '../game/managers/BulletManager.js'; // Canvas 2D 버전 (백업)
+import PixiBulletManager from '../game/managers/PixiBulletManager.js'; // WebGL 버전
 import BulletSpawner from '../game/managers/BulletSpawner.js';
 import GameFlowManager from '../game/managers/GameFlowManager.js';
 import BackgroundManager from '../game/managers/BackgroundManager.js';
+import PixiNebulaManager from '../game/managers/PixiNebulaManager.js';
 import EffectManager from '../game/managers/EffectManager.js';
 import CameraManager from '../game/managers/CameraManager.js';
 import ShieldManager from '../game/managers/ShieldManager.js';
@@ -72,6 +74,17 @@ export class ServiceInitializer {
             'background',
             new BackgroundManager(game.canvas.width, game.canvas.height)
         );
+
+        // Pixi Nebula Manager (Pixi가 준비되었을 때만)
+        if (game.pixiReady) {
+            registry.register(
+                'pixiNebula',
+                new PixiNebulaManager(game.pixiApp, game.canvas.width, game.canvas.height)
+            );
+            // BackgroundManager의 성운 비활성화 (Pixi가 대신 처리)
+            backgroundManager.nebulaEnabled = false;
+        }
+
         const effectManager = registry.register('effect', new EffectManager(textureAtlasManager));
         const camera = registry.register(
             'camera',
@@ -81,7 +94,16 @@ export class ServiceInitializer {
 
         // 4. 게임 엔티티 및 로직 매니저 (Player 생성 후 InputHandler 주입)
         const player = registry.register('player', new Player());
-        const bulletManager = registry.register('bullet', new BulletManager(textureAtlasManager)); // Atlas 주입
+
+        // BulletManager: Pixi.js가 준비되었으면 WebGL 버전 사용, 아니면 Canvas 2D 사용
+        let bulletManager;
+        if (game.pixiReady) {
+            bulletManager = registry.register('bullet', new PixiBulletManager(game.pixiApp));
+        } else {
+            console.warn('[ServiceInitializer] Pixi.js not ready, using Canvas 2D BulletManager');
+            bulletManager = registry.register('bullet', new BulletManager(textureAtlasManager));
+        }
+
         const bulletSpawner = registry.register('spawner', new BulletSpawner(bulletManager));
         const gameFlowManager = registry.register('flow', new GameFlowManager(game));
 

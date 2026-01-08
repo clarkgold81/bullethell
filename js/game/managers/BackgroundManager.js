@@ -27,6 +27,7 @@ export default class BackgroundManager {
         this.nebulaRotation = 0;
         this.nebulaWanderX = 0;
         this.nebulaWanderY = 0;
+        this.nebulaEnabled = true; // 성운 표시 여부
 
         this.initStars();
         this._initNebula(); // 성운 프리렌더링 초기화
@@ -122,8 +123,8 @@ export default class BackgroundManager {
     }
 
     draw(ctx) {
-        // [추가] 성운 라이트 드로잉 (가장 먼저)
-        if (this.nebulaCanvas) {
+        // [추가] 성운 라이트 드로잉 (가장 먼저) - nebulaEnabled 체크
+        if (this.nebulaEnabled && this.nebulaCanvas) {
             ctx.save();
             ctx.globalCompositeOperation = 'screen';
             ctx.globalAlpha = 0.8;

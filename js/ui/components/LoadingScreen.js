@@ -23,6 +23,7 @@ export default class LoadingScreen extends BaseComponent {
         const orbit = this.qs('.loader-orbit:not(.loader-orbit-inner)');
         const orbitInner = this.qs('.loader-orbit-inner');
 
+        // Core: 부드러운 펄스 효과
         if (core) {
             this.animations.push(
                 gsap.to(core, {
@@ -36,24 +37,26 @@ export default class LoadingScreen extends BaseComponent {
             );
         }
 
+        // Outer Ring (Cyan): 1s rotation (CSS spin과 일치)
         if (orbit) {
             this.animations.push(
                 gsap.to(orbit, {
                     rotation: 360,
-                    duration: 1.2,
+                    duration: 1, // CSS의 1s와 일치
                     repeat: -1,
-                    ease: 'none'
+                    ease: 'none' // linear
                 })
             );
         }
 
+        // Inner Ring (Pink): 1.5s reverse rotation (CSS spin-reverse와 일치)
         if (orbitInner) {
             this.animations.push(
                 gsap.to(orbitInner, {
                     rotation: -360,
-                    duration: 1.2,
+                    duration: 1.5, // CSS의 1.5s와 일치
                     repeat: -1,
-                    ease: 'none'
+                    ease: 'none' // linear
                 })
             );
         }

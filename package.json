@@ -1,17 +1,17 @@
 {
     "name": "flash-dodge",
-    "version": "0.0.96",
+    "version": "0.0.97",
     "description": "",
     "main": "index.js",
     "type": "module",
     "scripts": {
         "test": "vitest run",
         "dev:toss": "copy .env.toss .env /y && granite dev",
-        "dev": "copy .env.google .env /y && vite --host --mode google",
-        "build": "granite build",
+        "dev:google": "copy .env.google .env /y && vite --host --mode google",
         "deploy:toss": "npx ait deploy",
+        "deploy:google": "google-deploy.bat",
         "toss": "toss.bat",
-        "deploy": "google-deploy.bat",
+        "build": "granite build",
         "preview": "vite preview",
         "typecheck": "tsc --noEmit"
     },
@@ -22,7 +22,8 @@
         "@apps-in-toss/web-framework": "latest",
         "@supabase/supabase-js": "^2.89.0",
         "firebase": "^11.1.0",
-        "gsap": "^3.14.2"
+        "gsap": "^3.14.2",
+        "pixi.js": "^8.15.0"
     },
     "devDependencies": {
         "@types/node": "^20.0.0",
