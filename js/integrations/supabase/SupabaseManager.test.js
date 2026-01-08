@@ -56,6 +56,7 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
         const result = await manager.submitScore('user123', 100);
 
         // Then
+        expect(result.success).toBe(true);
         expect(result.rank).toBe(1); // 100 > 50 (Server checked) -> Client accepts
         expect(result.dailyRank).toBe(5); // 100 > 50 -> Client accepts
     });
@@ -72,6 +73,7 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
         const result = await manager.submitScore('user123', 100);
 
         // Then
+        expect(result.success).toBe(true);
         expect(result.rank).toBe(0); // 100 < 200 -> filtered to 0
         expect(result.dailyRank).toBe(0); // 100 < 200 -> filtered to 0
     });
@@ -89,6 +91,7 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
         const result = await manager.submitScore('user123', 100);
 
         // Then
+        expect(result.success).toBe(true);
         expect(result.rank).toBe(0); // 100 < 500 -> 0
         expect(result.dailyRank).toBe(3); // 100 > 0 -> Client accepts dailyRank
     });
@@ -107,6 +110,7 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
 
         // Then: 프로필이 없으면 daily 갱신 여부를 알 수 없으므로(0으로 가정),
         // 100 > 0 이 되어 dailyRank도 반환될 것임.
+        expect(result.success).toBe(true);
         expect(result.rank).toBe(1);
         expect(result.dailyRank).toBe(1);
     });

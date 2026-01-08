@@ -77,6 +77,7 @@ export class ServiceInitializer {
             'camera',
             new CameraManager(game.canvas.width, game.canvas.height)
         );
+        effectManager.setCamera(camera);
 
         // 4. 게임 엔티티 및 로직 매니저 (Player 생성 후 InputHandler 주입)
         const player = registry.register('player', new Player());

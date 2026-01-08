@@ -122,8 +122,9 @@ export class GameLoopController {
         // 누적 시간에 실제 경과 시간 추가
         this.accumulator += elapsed;
 
-        // 너무 큰 누적 방지 (예: 탭 전환 후 복귀 시 총알 폭풍 방지)
-        if (this.accumulator > 100) {
+        // 너무 큰 누적 방지 (Spiral of Death 방지 및 탭 전환 후 복귀 시 총알 폭풍 방지)
+        // [최적화] 기존 100ms는 너무 공격적이라 80ms 이상의 지연 발생 시 시간 손실이 큼. 250ms(약 15프레임) 정도로 상향.
+        if (this.accumulator > 250) {
             this.accumulator = this.fpsInterval;
         }
 

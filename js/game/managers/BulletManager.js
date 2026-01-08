@@ -54,41 +54,42 @@ export default class BulletManager {
     }
 
     update(dt, player, onHit, timeScale = 1.0) {
+        // [최적화] 플레이어 크기는 자주 바뀌지 않으므로 미리 계산 가능성 있음 (현재는 매번 계산)
+        const playerRadius = CONFIG.playerSize / 2;
+
         // Update Bullets
         for (let i = this.bullets.length - 1; i >= 0; i--) {
             const b = this.bullets[i];
 
-            // Replaced manual dt/16 with timeScale
             b.x += b.dx * timeScale;
             b.y += b.dy * timeScale;
 
-            // Collision Check - Only if player exists (skip in Game Over)
+            // Collision Check
             if (player && onHit) {
                 const dx = player.x - b.x;
                 const dy = player.y - b.y;
-                // 최적화: Math.sqrt 제거, 거리 제곱 비교
+                // [최적화] 거리 제곱 비교 (Math.sqrt 제거 상태 유지)
                 const distSq = dx * dx + dy * dy;
-                const radiusSum = CONFIG.playerSize / 2 + b.radius;
+                const radiusSum = playerRadius + b.radius;
+                const radiusSumSq = radiusSum * radiusSum; // 매번 b.radius가 다를 수 있으므로 여기까지만 최적화
 
-                if (distSq < radiusSum * radiusSum) {
+                if (distSq < radiusSumSq) {
                     if (!player.isInvincible) {
-                        // Remove bullet immediately
                         this.pool.release(b);
                         this.bullets.splice(i, 1);
-
                         onHit();
                     }
                 }
             }
 
-            // Boundary Check
+            // Boundary Check (캔버스 밖으로 나간 총알 제거)
             if (
-                b.x < -50 ||
-                b.x > CONFIG.canvasWidth + 50 ||
-                b.y < -50 ||
-                b.y > CONFIG.canvasHeight + 50
+                b.x < -100 ||
+                b.x > CONFIG.canvasWidth + 100 ||
+                b.y < -100 ||
+                b.y > CONFIG.canvasHeight + 100
             ) {
-                this.pool.release(b); // Release to pool
+                this.pool.release(b);
                 this.bullets.splice(i, 1);
             }
         }
@@ -135,48 +136,22 @@ export default class BulletManager {
         const len = this.bullets.length;
         if (len === 0) return;
 
-        // 그룹핑 로직 (기존 유지)
-        const groups = this._colorGroups;
-        const colorKeys = this._colorKeys;
-
-        for (let i = 0; i < colorKeys.length; i++) {
-            if (groups[colorKeys[i]]) groups[colorKeys[i]].length = 0;
-        }
-
+        // [최적화] 매 프레임 그룹화(Grouping)하는 오버헤드 제거.
+        // 아틀라스(Atlas)를 사용하므로 소스 이미지가 동일하여 순차 드로잉의 성능 차이가 거의 없음.
         for (let i = 0; i < len; i++) {
             const b = this.bullets[i];
-            if (!groups[b.color]) {
-                groups[b.color] = [];
-                colorKeys.push(b.color);
-            }
-            groups[b.color].push(b);
-        }
+            const color = b.color;
 
-        // Draw Batches using Atlas
-        for (let c = 0; c < colorKeys.length; c++) {
-            const color = colorKeys[c];
-            const list = groups[color];
-            const listLen = list.length;
-            if (listLen === 0) continue;
-
-            // Lazy Definition
+            // Lazy Sprite Definition
             if (!this._definedSprites.has(color)) {
                 this._defineBulletSprite(color);
             }
 
             const spriteName = `bullet_${color}`;
+            const scale = b.radius / this.BASE_RADIUS;
 
-            // Draw all bullets of this color
-            for (let j = 0; j < listLen; j++) {
-                const b = list[j];
-                // 스케일 계산: 현재 총알 반지름 / 베이스 반지름
-                const scale = b.radius / this.BASE_RADIUS;
-
-                this.atlas.drawSprite(ctx, spriteName, b.x, b.y, scale);
-            }
+            // TextureAtlasManager의 최적화된 drawSprite 호출 (angle=0)
+            this.atlas.drawSprite(ctx, spriteName, b.x, b.y, scale);
         }
-
-        // 디버깅용 (필요시 주석 해제)
-        // if (!window.atlasDebug) { window.atlasDebug = true; this.atlas.debugRender(); }
     }
 }

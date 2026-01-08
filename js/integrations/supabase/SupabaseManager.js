@@ -280,6 +280,7 @@ class SupabaseManager {
             });
 
             return {
+                success: true,
                 rank: finalRank,
                 dailyRank: finalDailyRank
             };
@@ -290,7 +291,7 @@ class SupabaseManager {
             // [Offline Support] 실패 시 로컬에 저장
             this._savePendingScore(userId, safeScore, metadata);
 
-            return { rank: 0, dailyRank: 0, offline: true };
+            return { success: false, rank: 0, dailyRank: 0, offline: true };
         }
     }
 

@@ -17,13 +17,46 @@ export default class BackgroundManager {
         this.alphaGroups = new Map();
         this.fillStyleCache = new Map();
 
-        // HTML 별 요소
+        // HTML 관련 캐시 제거 (Canvas로 이관 예정)
         this.htmlStars1 = null;
         this.htmlStars2 = null;
         this.starAnimations = [];
 
+        // 성운(Nebula) 전용 상태
+        this.nebulaCanvas = null;
+        this.nebulaRotation = 0;
+        this.nebulaWanderX = 0;
+        this.nebulaWanderY = 0;
+
         this.initStars();
-        this.initHTMLStarAnimations();
+        this._initNebula(); // 성운 프리렌더링 초기화
+        // this.initHTMLStarAnimations(); // 제거 예정
+    }
+
+    _initNebula() {
+        // 초대형 오프스크린 캔버스 생성 (성운은 부드러워야 하므로 해상도는 낮아도 됨)
+        const size = 1024;
+        this.nebulaCanvas = document.createElement('canvas');
+        this.nebulaCanvas.width = size;
+        this.nebulaCanvas.height = size;
+        const ctx = this.nebulaCanvas.getContext('2d');
+
+        // 1. Cyan Nebula (Layer 1)
+        this._drawNebulaCloud(ctx, size * 0.5, size * 0.5, size * 0.4, 'rgba(0, 242, 255, 0.2)');
+        // 2. Blue Nebula (Layer 2)
+        this._drawNebulaCloud(ctx, size * 0.7, size * 0.3, size * 0.5, 'rgba(40, 100, 255, 0.15)');
+        // 3. Pink Nebula (Layer 3)
+        this._drawNebulaCloud(ctx, size * 0.3, size * 0.7, size * 0.45, 'rgba(255, 0, 128, 0.1)');
+    }
+
+    _drawNebulaCloud(ctx, x, y, radius, color) {
+        const grad = ctx.createRadialGradient(x, y, 0, x, y, radius);
+        grad.addColorStop(0, color);
+        grad.addColorStop(1, 'transparent');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fill();
     }
 
     initStars() {
@@ -67,36 +100,51 @@ export default class BackgroundManager {
     }
 
     update(baseSpeed, timeScale = 1.0, playerPos = null) {
+        // 성운 애니메이션 (TimeScale 적용)
+        this.nebulaRotation += 0.0005 * timeScale;
+        this.nebulaWanderX = Math.sin(this.nebulaRotation * 0.7) * 50;
+        this.nebulaWanderY = Math.cos(this.nebulaRotation * 0.5) * 50;
+
         // 1. Calculate Parallax Offsets if player position is available
         let nx = 0;
         let ny = 0;
 
         if (playerPos) {
-            // Normalize player position to -1 ~ 1 range
             nx = (playerPos.x / this.width) * 2 - 1;
             ny = (playerPos.y / this.height) * 2 - 1;
         }
 
-        // 2. Particle Stars Update (Use calculated nx, ny)
         const moveAmount = baseSpeed * timeScale;
         const starsLen = this.stars.length;
         for (let i = 0; i < starsLen; i++) {
             this.stars[i].update(this.height, moveAmount, timeScale, nx, ny);
         }
-
-        // 3. (Removed) Parallax Background Layers via DOM manipulation
-        // DOM Style 변경은 모바일 웹뷰에서 심각한 플리커링과 성능 저하를 유발하므로 제거함.
-        // 배경 효과는 Canvas 내의 별(Star) 렌더링으로 대체.
     }
 
     draw(ctx) {
+        // [추가] 성운 라이트 드로잉 (가장 먼저)
+        if (this.nebulaCanvas) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'screen';
+            ctx.globalAlpha = 0.8;
+
+            // 프리렌더링된 성운을 화면 중앙부에 크게 그림 (Parallax 포함)
+            const drawSize = Math.max(this.width, this.height) * 2.0;
+            ctx.translate(
+                this.width / 2 + this.nebulaWanderX,
+                this.height / 2 + this.nebulaWanderY
+            );
+            ctx.rotate(this.nebulaRotation);
+            ctx.drawImage(this.nebulaCanvas, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+            ctx.restore();
+            ctx.globalCompositeOperation = 'source-over';
+        }
+
         const len = this.stars.length;
         if (len === 0) return;
 
-        // [메모리 최적화] 기존 그룹 초기화 (Map 재사용)
+        // [메모리 최적화] 기존 그룹 초기화
         const alphaGroups = this.alphaGroups;
-
-        // 기존 배열들 비우기 (새 배열 생성하지 않음)
         alphaGroups.forEach((arr) => (arr.length = 0));
 
         // 알파값별로 그룹화
@@ -112,11 +160,10 @@ export default class BackgroundManager {
             group.push(star);
         }
 
-        // 각 알파 그룹별로 배치 렌더링 (Map.entries() 사용)
+        // 배치 렌더링
         for (const [alpha, stars] of alphaGroups.entries()) {
             if (stars.length === 0) continue;
 
-            // [메모리 최적화] fillStyle 문자열 캐싱
             let fillStyle = this.fillStyleCache.get(alpha);
             if (!fillStyle) {
                 fillStyle = `rgba(255, 255, 255, ${alpha})`;
@@ -125,11 +172,9 @@ export default class BackgroundManager {
 
             ctx.fillStyle = fillStyle;
             ctx.beginPath();
-
             for (let i = 0; i < stars.length; i++) {
                 stars[i].draw(ctx);
             }
-
             ctx.fill();
         }
     }
@@ -138,7 +183,6 @@ export default class BackgroundManager {
         this.width = width;
         this.height = height;
 
-        // 리사이즈로 인해 화면 밖으로 나간 별들을 화면 내에 랜덤하게 재배치하여 뭉침 현상 방지
         for (let star of this.stars) {
             if (star.y > height) {
                 star.y = Math.random() * height;
@@ -148,12 +192,16 @@ export default class BackgroundManager {
     }
 
     destroy() {
-        // GSAP 애니메이션 정리
-        this.starAnimations.forEach((anim) => anim.kill());
+        // GSAP 애니메이션 정리 (기존 명칭 유지)
+        if (this.starAnimations) {
+            this.starAnimations.forEach((anim) => {
+                if (anim && typeof anim.kill === 'function') anim.kill();
+            });
+        }
         this.starAnimations = [];
 
-        if (this.htmlStars1) gsap.killTweensOf(this.htmlStars1);
-        if (this.htmlStars2) gsap.killTweensOf(this.htmlStars2);
+        // 성운 캔버스 정리
+        this.nebulaCanvas = null;
 
         // Canvas 별 정리
         this.stars = [];

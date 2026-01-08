@@ -86,7 +86,18 @@ export class SoundManager {
      */
     resumeContext() {
         if (this.context.state === 'suspended') {
-            this.context.resume();
+            console.log('[SoundManager] Resuming suspended context...');
+            this.context
+                .resume()
+                .then(() => {
+                    console.log(
+                        '[SoundManager] Context resumed successfully. State:',
+                        this.context.state
+                    );
+                })
+                .catch((err) => {
+                    console.error('[SoundManager] Failed to resume context:', err);
+                });
         }
     }
 

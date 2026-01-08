@@ -115,11 +115,20 @@ export class GameScenarioTest {
         // 1. 이름 변경 팝업 열기
         this.simulateClick('btn-settings');
         await this.wait(500);
-        this.simulateClick('btn-change-name');
-        await this.wait(500);
+        // SettingsPopup.js의 실제 ID인 btn-edit-name-settings 사용
+        this.simulateClick('btn-edit-name-settings');
 
-        const input = /** @type {HTMLInputElement} */ (document.getElementById('input-user-name'));
-        const errorMsg = document.getElementById('name-error-msg');
+        // 이름 변경 대화상자(Modal) 및 입력 필드 대기
+        let input = null;
+        let errorMsg = null;
+
+        for (let i = 0; i < 10; i++) {
+            // SystemPopup.js의 실제 ID인 sys-popup-input, sys-popup-error 사용
+            input = /** @type {HTMLInputElement} */ (document.getElementById('sys-popup-input'));
+            errorMsg = document.getElementById('sys-popup-error');
+            if (input && input.offsetParent !== null) break; // 표시 여부까지 확인
+            await this.wait(300);
+        }
 
         if (!input) throw new Error('이름 입력 필드를 찾을 수 없습니다.');
 
@@ -138,8 +147,8 @@ export class GameScenarioTest {
             errorMsg && errorMsg.textContent.includes('특수문자')
         );
 
-        // 팝업 닫기 (정상 흐름을 위해)
-        this.simulateClick('btn-modal-close');
+        // 팝업 닫기 (정상 흐름을 위해 취소 버튼 클릭)
+        this.simulateClick('btn-sys-cancel');
         await this.wait(500);
         this.simulateClick('btn-settings-close');
         await this.wait(500);

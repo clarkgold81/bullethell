@@ -14,7 +14,11 @@ export default class CameraManager {
         this.phase = 'none'; // 'none', 'in', 'out', 'revive_in', 'revive_out'
         this.startTime = 0;
 
-        // Shake State (Optional integration later, currently in EffectManager)
+        // Shake State
+        this.shakeIntensity = 0;
+        this.shakeDuration = 0;
+        this.shakeTimer = 0;
+        this.shakeOffset = { x: 0, y: 0 };
     }
 
     resize(width, height) {
@@ -41,12 +45,32 @@ export default class CameraManager {
         this.focus = { x: this.width / 2, y: this.height / 2 };
     }
 
+    shake(intensity, duration) {
+        this.shakeIntensity = intensity;
+        this.shakeDuration = duration;
+        this.shakeTimer = duration;
+    }
+
     update() {
+        // 1. Shake Update
+        if (this.shakeTimer > 0) {
+            this.shakeTimer -= 1 / 60; // 60fps 가정 (루프 컨트롤러의 fixed dt와 맞춤)
+            if (this.shakeTimer <= 0) {
+                this.shakeOffset = { x: 0, y: 0 };
+            } else {
+                this.shakeOffset = {
+                    x: (Math.random() - 0.5) * this.shakeIntensity,
+                    y: (Math.random() - 0.5) * this.shakeIntensity
+                };
+            }
+        }
+
+        // 2. Zoom/Phase Update
         if (this.phase === 'none') return null;
 
         const now = performance.now();
         const elapsed = (now - this.startTime) / 1000;
-        let result = null; // Return value to signal events (e.g., show game over screen)
+        let result = null;
 
         if (this.phase === 'in') {
             const duration = 2.5;
@@ -55,7 +79,6 @@ export default class CameraManager {
                 this.startTime = now;
                 this.scale = 2.0;
             } else {
-                // Ease out cubic
                 const t = elapsed / duration;
                 const ease = 1 - Math.pow(1 - t, 3);
                 this.scale = 1.0 + 1.0 * ease;
@@ -67,21 +90,16 @@ export default class CameraManager {
                 this.scale = 1.0;
                 result = 'show_gameover';
             } else {
-                // Linear return
                 const t = elapsed / duration;
                 this.scale = 2.0 - 1.0 * t;
             }
-        }
-
-        // Revive Sequence
-        else if (this.phase === 'revive_in') {
+        } else if (this.phase === 'revive_in') {
             const duration = 2.5;
             if (elapsed >= duration) {
                 this.phase = 'revive_out';
                 this.startTime = now;
                 this.scale = 2.0;
             } else {
-                // Ease In Cubic
                 const t = elapsed / duration;
                 const ease = t * t * t;
                 this.scale = 1.0 + 1.0 * ease;
@@ -102,6 +120,11 @@ export default class CameraManager {
     }
 
     applyTransform(ctx) {
+        // [Optimization] 쉐이크 오프셋 적용
+        if (this.shakeOffset.x !== 0 || this.shakeOffset.y !== 0) {
+            ctx.translate(this.shakeOffset.x, this.shakeOffset.y);
+        }
+
         if (this.scale !== 1.0) {
             ctx.translate(this.focus.x, this.focus.y);
             ctx.scale(this.scale, this.scale);

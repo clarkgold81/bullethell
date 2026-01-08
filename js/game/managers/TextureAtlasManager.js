@@ -87,34 +87,40 @@ export default class TextureAtlasManager {
         const sprite = this.sprites.get(name);
         if (!sprite) return; // 없는 스프라이트 무시
 
-        // 화면 밖 클리핑 처리 (간단한 AABB)
-        // const renderW = sprite.w * scale;
-        // const renderH = sprite.h * scale;
-        // if (x + renderW < 0 || x - renderW > targetCtx.canvas.width || ... ) return;
-
-        targetCtx.save();
-        targetCtx.translate(x, y);
-        if (angle !== 0) {
-            targetCtx.rotate(angle);
-        }
-
-        // drawImage(image, sx, sy, sw, sh, dx, dy, dw, dh)
-        // 중심점을 기준으로 그리기 위해 dx, dy를 보정
         const dw = sprite.w * scale;
         const dh = sprite.h * scale;
 
-        targetCtx.drawImage(
-            this.canvas,
-            sprite.x,
-            sprite.y,
-            sprite.w,
-            sprite.h,
-            -dw / 2,
-            -dh / 2,
-            dw,
-            dh // 중심점 기준
-        );
-        targetCtx.restore();
+        if (angle === 0) {
+            // [최적화] 회전이 없는 경우 save/restore/translate/rotate 없이 직접 그리기
+            targetCtx.drawImage(
+                this.canvas,
+                sprite.x,
+                sprite.y,
+                sprite.w,
+                sprite.h,
+                x - dw / 2, // 중심점에서 좌상단으로 보정
+                y - dh / 2,
+                dw,
+                dh
+            );
+        } else {
+            // 회전이 필요한 경우에만 컨텍스트 상태 저장 및 변환 수행
+            targetCtx.save();
+            targetCtx.translate(x, y);
+            targetCtx.rotate(angle);
+            targetCtx.drawImage(
+                this.canvas,
+                sprite.x,
+                sprite.y,
+                sprite.w,
+                sprite.h,
+                -dw / 2,
+                -dh / 2,
+                dw,
+                dh
+            );
+            targetCtx.restore();
+        }
     }
 
     /**

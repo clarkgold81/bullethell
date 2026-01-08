@@ -9,8 +9,9 @@ import { delay } from '../../utils/AsyncUtils.js';
  */
 
 export default class EffectManager {
-    constructor(textureAtlasManager) {
+    constructor(textureAtlasManager, camera = null) {
         this.atlas = textureAtlasManager;
+        this.camera = camera;
 
         // Particle Pool
         this.particlePool = new ObjectPool(
@@ -98,30 +99,10 @@ export default class EffectManager {
         const len = this.particles.length;
         if (len === 0) return;
 
-        // 메모리 최적화: 그룹 객체 재사용
-        const groups = this._colorGroups;
-        const colorKeys = this._colorKeys;
-
-        // 기존 그룹 초기화
-        for (let i = 0; i < colorKeys.length; i++) {
-            if (groups[colorKeys[i]]) groups[colorKeys[i]].length = 0;
-        }
-
-        // Group by color to minimize atlas switching or logical batching
+        // [최적화] 매 프레임 그룹화 오버헤드 제거
         for (let i = 0; i < len; i++) {
             const p = this.particles[i];
-            if (!groups[p.color]) {
-                groups[p.color] = [];
-                colorKeys.push(p.color);
-            }
-            groups[p.color].push(p);
-        }
-
-        for (let c = 0; c < colorKeys.length; c++) {
-            const color = colorKeys[c];
-            const list = groups[color];
-            const listLen = list.length;
-            if (listLen === 0) continue;
+            const color = p.color;
 
             // Lazy Define
             if (!this._definedSprites.has(color)) {
@@ -129,19 +110,11 @@ export default class EffectManager {
             }
 
             const spriteName = `particle_${color}`;
+            const scale = p.size / this.BASE_PARTICLE_RADIUS;
 
-            // Draw Batch
-            for (let j = 0; j < listLen; j++) {
-                const p = list[j];
-
-                // Set Alpha per particle
-                ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
-
-                // Scale calculations: p.size is radius in Particle logic
-                const scale = p.size / this.BASE_PARTICLE_RADIUS;
-
-                this.atlas.drawSprite(ctx, spriteName, p.x, p.y, scale);
-            }
+            // Set Alpha per particle (파티클은 투명도가 제각각이므로 루프 내 설정 유지)
+            ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+            this.atlas.drawSprite(ctx, spriteName, p.x, p.y, scale);
         }
 
         ctx.globalAlpha = 1.0;
@@ -234,19 +207,31 @@ export default class EffectManager {
         this.particles.push(p);
     }
 
+    setCamera(camera) {
+        this.camera = camera;
+    }
+
     async shakeScreen(elementId = 'game-content') {
-        const container = document.getElementById(elementId);
-        if (!container) return;
+        // [최적화] DOM 조작 대신 CameraManager의 쉐이크 기능 사용
+        if (this.camera) {
+            const intensity = CONFIG.effects.shake.intensity;
+            const duration = (CONFIG.effects.shake.stepDuration * 3) / 1000; // 3스텝 총합
+            this.camera.shake(intensity, duration);
+        } else {
+            // Fallback (Camera가 아직 설정되지 않은 경우)
+            const container = document.getElementById(elementId);
+            if (!container) return;
 
-        const intensity = CONFIG.effects.shake.intensity;
-        const step = CONFIG.effects.shake.stepDuration;
+            const intensity = CONFIG.effects.shake.intensity;
+            const step = CONFIG.effects.shake.stepDuration;
 
-        container.style.transform = `translate(${intensity}px, ${intensity}px)`;
-        await delay(step);
-        container.style.transform = `translate(-${intensity}px, -${intensity}px)`;
-        await delay(step);
-        container.style.transform = `translate(${intensity}px, -${intensity}px)`;
-        await delay(step);
-        container.style.transform = 'translate(0, 0)';
+            container.style.transform = `translate(${intensity}px, ${intensity}px)`;
+            await delay(step);
+            container.style.transform = `translate(-${intensity}px, -${intensity}px)`;
+            await delay(step);
+            container.style.transform = `translate(${intensity}px, -${intensity}px)`;
+            await delay(step);
+            container.style.transform = 'translate(0, 0)';
+        }
     }
 }

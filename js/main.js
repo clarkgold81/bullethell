@@ -9,6 +9,7 @@ import AnalyticsManager from './services/AnalyticsManager.js';
 import { AnalyticsEvents } from './config/Constants.js';
 import { gsap } from 'gsap';
 import ErrorBoundary from './core/ErrorBoundary.js';
+import { soundManager } from './services/SoundManager.js';
 
 // [Dev] 개발 모드에서는 Service Worker 자동 해제 (캐싱 문제 방지)
 if (import.meta.env.DEV && 'serviceWorker' in navigator) {
@@ -125,6 +126,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 첫 터치 분석 로깅
     const onFirstTouch = () => {
         AnalyticsManager.logEvent(AnalyticsEvents.FIRST_TOUCH);
+        soundManager.resumeContext(); // 아이폰 사운드 재생 가능하도록 잠금 해제
         window.removeEventListener('pointerdown', onFirstTouch);
         window.removeEventListener('keydown', onFirstTouch);
     };
