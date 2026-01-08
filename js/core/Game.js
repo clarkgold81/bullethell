@@ -272,6 +272,8 @@ export default class Game {
             }
             console.log('[Game] Boot completed. Transitioning to start screen sequence.');
 
+            await this.authManager.login(); // Wait for auto-login attempt
+
             const loadingScreen = document.getElementById('loading-screen');
             if (loadingScreen) {
                 // 토스 플랫폼은 약관 동의 없이 바로 시작
@@ -360,7 +362,9 @@ export default class Game {
             document.addEventListener('visibilitychange', this.handleVisibilityChange.bind(this));
 
             // 광고 배너 노출
-            this.adsManager.showBanner();
+            if (CONFIG.PLATFORM === 'GOOGLE') {
+                this.adsManager.showBanner();
+            }
         } catch (error) {
             console.error('[Game] Initialization failed:', error);
 

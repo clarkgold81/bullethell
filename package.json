@@ -19,12 +19,12 @@
     "author": "",
     "license": "ISC",
     "dependencies": {
+        "@apps-in-toss/web-framework": "latest",
         "@supabase/supabase-js": "^2.89.0",
         "firebase": "^11.1.0",
         "gsap": "^3.14.2"
     },
     "devDependencies": {
-        "@apps-in-toss/web-framework": "latest",
         "@types/node": "^20.0.0",
         "jsdom": "^27.4.0",
         "prettier": "^3.7.4",

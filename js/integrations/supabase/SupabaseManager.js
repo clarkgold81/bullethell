@@ -45,6 +45,29 @@ class SupabaseManager {
     }
 
     /**
+     * 브라우저 언어 설정을 기반으로 국가 코드 추정
+     * @returns {string} 'KR', 'US', 'JP' etc.
+     */
+    _detectCountry() {
+        if (typeof navigator === 'undefined' || !navigator.language) return 'US';
+        try {
+            // 예: "ko-KR" -> "KR", "en-US" -> "US", "ja" -> "JP" (매핑 필요 시 확장)
+            const lang = navigator.language;
+            if (lang.includes('-')) {
+                return lang.split('-')[1].toUpperCase();
+            }
+            // 국가 코드가 없는 경우 언어 코드로 대략적 매핑
+            const langCode = lang.toLowerCase();
+            if (langCode === 'ko') return 'KR';
+            if (langCode === 'ja') return 'JP';
+            if (langCode === 'zh') return 'CN';
+            return 'US'; // 기본값
+        } catch (e) {
+            return 'US';
+        }
+    }
+
+    /**
      * 유저 프로필 조회
      */
     async getUserProfile(userId) {
@@ -156,14 +179,25 @@ class SupabaseManager {
 
         // 3단계: 여전히 프로필이 없다면 신규 생성
         if (profile) {
-            // 기존 유저인데 device_id가 없는 경우 업데이트
+            // [Feat] 기존 유저 정보(기기 ID, 국가 등) 누락 시 자동 업데이트
+            const updates = {};
+
             if (deviceId && !profile.device_id) {
-                await this.client
-                    .from('user_profiles')
-                    .update({ device_id: deviceId })
-                    .eq('id', userId);
+                updates.device_id = deviceId;
             }
-            this.logAccess(userId).catch((err) =>
+
+            if (!profile.country) {
+                updates.country = this._detectCountry();
+            }
+
+            if (Object.keys(updates).length > 0) {
+                await this.client.from('user_profiles').update(updates).eq('id', userId);
+                console.log('[Supabase] 기존 유저 정보 업데이트:', updates);
+
+                // 업데이트된 정보 로컬 프로필에 반영
+                Object.assign(profile, updates);
+            }
+            this.logAccess(userId, { device_id: deviceId }).catch((err) =>
                 console.error('[Supabase] Access Log Error:', err)
             );
             this.processPendingScores(userId).catch((e) => console.warn(e));
@@ -172,10 +206,11 @@ class SupabaseManager {
         }
 
         try {
-            this.logger?.log('GAMEPLAY', 'USER_INIT_START', {
-                user_id: userId,
-                device_id: deviceId
-            });
+            // [Fix] 로그는 유저 생성 후에만 가능하므로 INIT_START 로그는 생략 (FK Violation 방지)
+            // this.logger?.log('GAMEPLAY', 'USER_INIT_START', {
+            //     user_id: userId,
+            //     device_id: deviceId
+            // });
 
             // 이름 생성 규칙
             const initialName = (userId || 'User').substring(0, 15).replace(/[<>]/g, '');
@@ -187,6 +222,9 @@ class SupabaseManager {
                     window.location.hostname === '127.0.0.1' ||
                     window.location.hostname === '::1');
 
+            // 국가 추정
+            const countryCode = this._detectCountry();
+
             const { error } = await this.client.from('user_profiles').insert([
                 {
                     id: userId,
@@ -194,7 +232,8 @@ class SupabaseManager {
                     name_change_count: 0,
                     platform: import.meta.env.VITE_PLATFORM || 'TOSS',
                     device_id: deviceId,
-                    is_test: isLocalhost // localhost = 테스트 계정
+                    is_test: isLocalhost, // localhost = 테스트 계정
+                    country: countryCode
                 }
             ]);
 
@@ -204,7 +243,10 @@ class SupabaseManager {
                 throw error;
             }
 
-            this.logger?.log('GAMEPLAY', 'USER_INIT_SUCCESS', { user_id: userId });
+            this.logger?.log('GAMEPLAY', 'USER_INIT_SUCCESS', {
+                user_id: userId,
+                country: countryCode
+            });
             this.logAccess(userId, { type: 'new_user' }).catch((err) =>
                 console.error('[Supabase] Access Log Error:', err)
             );
@@ -804,13 +846,59 @@ class SupabaseManager {
             ]);
 
             if (error) throw error;
-        } catch (error) {
-            console.error('[Supabase] 접속 로그 기록 실패:', error);
-            this._hasLoggedAccess = false; // 실패 시 재시도 가능하게? 아니면 그냥 패스? -> 패스(Too many retries might spam)
-            // 하지만 실패했다면 다음 호출때 시도는 해볼수 있게 false로 돌리는게 나을수도.
-            // 여기서는 네트워크 오류 등을 고려해 false로 리셋
-            this._hasLoggedAccess = false;
+
+            // 유저 프로필의 device_info와 country 업데이트 (필요한 경우)
+            const deviceInfo = this._parseDeviceInfo(enrichedMetadata.userAgent);
+            const updateData = {
+                device_info: deviceInfo,
+                updated_at: new Date().toISOString()
+            };
+
+            // device_id가 metadata에 있으면 같이 업데이트
+            if (metadata.device_id) {
+                updateData.device_id = metadata.device_id;
+            }
+
+            await this.client.from('user_profiles').update(updateData).eq('id', userId);
+        } catch (err) {
+            console.error('[Supabase] logAccess Error:', err);
         }
+    }
+
+    /**
+     * User Agent 문자열에서 기기 정보 추출
+     * @param {string} ua
+     * @returns {string}
+     */
+    _parseDeviceInfo(ua) {
+        if (!ua) return 'Unknown';
+
+        let os = 'Unknown';
+        let browser = 'Unknown';
+
+        // OS 감지
+        if (ua.includes('iPhone') || ua.includes('iPad')) os = 'iOS';
+        else if (ua.includes('Android')) os = 'Android';
+        else if (ua.includes('Windows')) os = 'Windows';
+        else if (ua.includes('Macintosh')) os = 'Mac';
+        else if (ua.includes('Linux')) os = 'Linux';
+
+        // 브라우저/플랫폼 감지
+        if (ua.includes('Toss') || ua.includes('AppsInToss')) {
+            browser = 'Toss';
+            // Toss인 경우 UA 마지막에 기기명이 붙는 경우가 있음 (예: ... iPhone)
+            if (ua.endsWith(' iPhone')) os = 'iPhone';
+            else if (ua.endsWith(' Android')) os = 'Android';
+        } else if (ua.includes('Chrome')) browser = 'Chrome';
+        else if (ua.includes('Safari')) browser = 'Safari';
+        else if (ua.includes('Firefox')) browser = 'Firefox';
+        else if (ua.includes('Edge')) browser = 'Edge';
+
+        if (os === 'Unknown' && browser === 'Unknown') return 'Unknown';
+        if (os === 'Unknown') return browser;
+        if (browser === 'Unknown') return os;
+
+        return `${os} (${browser})`;
     }
 }
 

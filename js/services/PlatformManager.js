@@ -22,7 +22,9 @@ class PlatformManager {
      * 네이티브 배너 높이 가져오기
      */
     getBannerHeight() {
+        // @ts-ignore
         if (this.isNative && typeof this.bridge.getBannerHeight === 'function') {
+            // @ts-ignore
             return this.bridge.getBannerHeight();
         }
         // Fallback: 모바일 브라우저에서 화면 상하단 차이로 추정

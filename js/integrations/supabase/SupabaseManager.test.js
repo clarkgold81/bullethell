@@ -172,4 +172,120 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
             vi.unstubAllGlobals();
         });
     });
+
+    describe('ensureUserInitialized (Existing User Updates)', () => {
+        beforeEach(() => {
+            // _detectCountry Mock (기본적으로 KR 반환)
+            manager._detectCountry = vi.fn().mockReturnValue('KR');
+        });
+
+        it('기존 유저의 국가 코드가 누락된 경우 업데이트해야 한다', async () => {
+            // Given: 국가 코드가 없는 프로필
+            const mockProfile = { id: 'user1', device_id: 'dev1', country: null };
+            manager.getUserProfile = vi.fn().mockResolvedValue(mockProfile);
+
+            mockClient.from.mockReturnValue({
+                update: vi.fn().mockReturnThis(),
+                eq: vi.fn().mockResolvedValue({ error: null })
+            });
+
+            // When
+            await manager.ensureUserInitialized('user1', 'dev1');
+
+            // Then
+            const updateCall = mockClient.from().update.mock.calls[0][0];
+            expect(updateCall).toEqual({ country: 'KR' });
+        });
+
+        it('기존 유저의 device_id가 누락된 경우 업데이트해야 한다', async () => {
+            // Given: 기기 ID가 없는 프로필
+            const mockProfile = { id: 'user1', device_id: null, country: 'US' };
+            manager.getUserProfile = vi.fn().mockResolvedValue(mockProfile);
+
+            mockClient.from.mockReturnValue({
+                update: vi.fn().mockReturnThis(),
+                eq: vi.fn().mockResolvedValue({ error: null })
+            });
+
+            // When
+            await manager.ensureUserInitialized('user1', 'new_dev_id');
+
+            // Then
+            const updateCall = mockClient.from().update.mock.calls[0][0];
+            expect(updateCall).toEqual({ device_id: 'new_dev_id' });
+        });
+
+        it('모든 정보가 있는 경우 업데이트를 수행하지 않아야 한다', async () => {
+            // Given: 정보가 완벽한 프로필
+            const mockProfile = { id: 'user1', device_id: 'dev1', country: 'KR' };
+            manager.getUserProfile = vi.fn().mockResolvedValue(mockProfile);
+
+            const updateSpy = vi.fn();
+            mockClient.from.mockReturnValue({
+                update: updateSpy,
+                eq: vi.fn()
+            });
+
+            // When
+            await manager.ensureUserInitialized('user1', 'dev1');
+
+            // Then
+            expect(updateSpy).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('_parseDeviceInfo', () => {
+        it('Toss 앱 UA에서 기기 정보를 올바르게 추출해야 한다', () => {
+            const ua =
+                'AppsInToss TossApp/5.242.1 TossColorPreference/light TossFontAccessibility/Large TossFontScale/100 iPhone';
+            const info = manager._parseDeviceInfo(ua);
+            expect(info).toBe('iPhone (Toss)');
+        });
+
+        it('일반 브라우저 UA에서 기기 정보를 올바르게 추출해야 한다', () => {
+            const ua =
+                'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+            const info = manager._parseDeviceInfo(ua);
+            expect(info).toBe('Windows (Chrome)');
+        });
+
+        it('안드로이드 UA에서 기기 정보를 올바르게 추출해야 한다', () => {
+            const ua =
+                'Mozilla/5.0 (Linux; Android 13; SM-S911B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Mobile Safari/537.36';
+            const info = manager._parseDeviceInfo(ua);
+            expect(info).toBe('Android (Chrome)');
+        });
+
+        it('알 수 없는 UA의 경우 기본값을 반환해야 한다', () => {
+            const ua = 'Strange User Agent';
+            const info = manager._parseDeviceInfo(ua);
+            expect(info).toBe('Unknown');
+        });
+    });
+
+    describe('_detectCountry', () => {
+        it('언어 코드에 지역이 포함된 경우 올바른 국가 코드를 반환해야 한다 (예: ko-KR -> KR)', () => {
+            vi.stubGlobal('navigator', { language: 'ko-KR' });
+            expect(manager._detectCountry()).toBe('KR');
+            vi.unstubAllGlobals();
+        });
+
+        it('언어 코드만 있는 경우 매핑된 국가 코드를 반환해야 한다 (예: ja -> JP)', () => {
+            vi.stubGlobal('navigator', { language: 'ja' });
+            expect(manager._detectCountry()).toBe('JP');
+            vi.unstubAllGlobals();
+        });
+
+        it('매핑되지 않은 언어 코드는 US를 기본값으로 반환해야 한다', () => {
+            vi.stubGlobal('navigator', { language: 'fr' });
+            expect(manager._detectCountry()).toBe('US');
+            vi.unstubAllGlobals();
+        });
+
+        it('navigator 객체가 없는 환경에서는 US를 반환해야 한다', () => {
+            vi.stubGlobal('navigator', undefined);
+            expect(manager._detectCountry()).toBe('US');
+            vi.unstubAllGlobals();
+        });
+    });
 });

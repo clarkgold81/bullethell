@@ -1,10 +1,12 @@
 import { firebaseManager } from '../integrations/firebase/FirebaseManager.js';
 import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
 import { signInAnonymously, onAuthStateChanged } from 'firebase/auth';
+import { getUserKeyForGame } from '@apps-in-toss/web-framework';
+import CONFIG from '../config/Config.js';
 
 /**
  * 인증 매니저
- * Firebase 익명 로그인을 관리합니다.
+ * Firebase 및 Toss 인증을 통합 관리합니다.
  */
 export class AuthManager {
     static instance = null;
@@ -17,17 +19,16 @@ export class AuthManager {
         this.isLoggedIn = false;
 
         onAuthStateChanged(firebaseManager.auth, (user) => {
-            if (user) {
+            // Toss 환경에서는 Firebase Auth 상태 변화보다 직접 할당한 user 객체를 우선시할 수 있음
+            // 다만 Firebase Auth도 병행 사용 가능성이 있으므로 유지
+            if (user && !this.user) {
                 this.user = user;
                 this.isLoggedIn = true;
-            } else {
-                this.user = null;
-                this.isLoggedIn = false;
             }
         });
     }
 
-    /** 익명 로그인 수행 */
+    /** 로그인 수행 (플랫폼에 따라 분기) */
     async login() {
         if (this.loginPromise) return this.loginPromise;
 
@@ -41,26 +42,94 @@ export class AuthManager {
                     console.log('[Auth] Android Device ID Detected:', deviceId);
                 }
 
-                const currentAuth = firebaseManager.auth;
-                if (currentAuth.currentUser) {
-                    this.user = currentAuth.currentUser;
+                if (CONFIG.PLATFORM === 'TOSS') {
+                    // 1. Toss 환경인 경우 getUserKeyForGame 시도
+                    console.log('[Auth] Toss Platform detected. Starting silent identification...');
+                    try {
+                        let tossResult;
+                        // [Retry Logic] 쿠키 싱크 문제(503) 완화를 위한 3회 재시도
+                        for (let i = 0; i < 3; i++) {
+                            try {
+                                console.log(
+                                    `[Auth] Attempting getUserKeyForGame (Try ${i + 1}/3)...`
+                                );
+                                tossResult = await getUserKeyForGame();
+                                if (tossResult) {
+                                    console.log(
+                                        '[Auth] getUserKeyForGame raw result:',
+                                        JSON.stringify(tossResult)
+                                    );
+                                    break;
+                                }
+                            } catch (retryErr) {
+                                console.warn(
+                                    `[Auth] Toss Login Retry ${i + 1}/3 failed with error:`,
+                                    retryErr
+                                );
+                                if (i === 2) throw retryErr;
+                                await new Promise((resolve) => setTimeout(resolve, 1000));
+                            }
+                        }
+
+                        if (
+                            tossResult &&
+                            typeof tossResult === 'object' &&
+                            'type' in tossResult &&
+                            'hash' in tossResult
+                        ) {
+                            console.log(
+                                '[Auth] Toss Hash Acquisition Success! Hash ID:',
+                                tossResult.hash
+                            );
+
+                            // @ts-ignore
+                            this.user = {
+                                uid: tossResult.hash,
+                                isAnonymous: true,
+                                providerData: [],
+                                delete: async () => {
+                                    console.warn(
+                                        '[Auth] Toss User cannot be deleted via Firebase Client'
+                                    );
+                                }
+                            };
+                            this.isLoggedIn = true;
+
+                            console.log('[Auth] Initializing Supabase with Toss Hash...');
+                            await supabaseManager.ensureUserInitialized(this.user.uid, deviceId);
+                            console.log('[Auth] Toss Identification & Supabase Init Complete.');
+                            return this.user;
+                        } else {
+                            console.warn(
+                                '[Auth] Toss getUserKeyForGame returned invalid or empty result:',
+                                tossResult
+                            );
+                        }
+                    } catch (e) {
+                        console.error('[Auth] Toss Silent Identification failed critically:', e);
+                    }
+                } else {
+                    // 2. Google/WEB 환경 (Firebase 기반)
+                    // 세션 복구 시도
+                    const currentAuth = firebaseManager.auth;
+                    if (currentAuth.currentUser) {
+                        console.log('[Auth] Existing Firebase session found.');
+                        this.user = currentAuth.currentUser;
+                        this.isLoggedIn = true;
+                        await supabaseManager.ensureUserInitialized(this.user.uid, deviceId);
+                        return this.user;
+                    }
+
+                    // 익명 로그인 수행
+                    const userCredential = await signInAnonymously(currentAuth);
+                    this.user = userCredential.user;
                     this.isLoggedIn = true;
 
                     // Supabase 유저 초기화 (기기 ID 포함)
                     await supabaseManager.ensureUserInitialized(this.user.uid, deviceId);
 
-                    return currentAuth.currentUser;
+                    return this.user;
                 }
-
-                const userCredential = await signInAnonymously(currentAuth);
-                this.user = userCredential.user;
-                this.isLoggedIn = true;
-
-                // Supabase 유저 초기화 (기기 ID 포함)
-                // 만약 이 기기 ID로 이미 등록된 다른 유저가 있다면? (복구 로직은 supabaseManager 내에서 고도화 가능)
-                await supabaseManager.ensureUserInitialized(this.user.uid, deviceId);
-
-                return this.user;
             } catch (error) {
                 console.error('[Auth] 로그인 실패:', error);
                 throw error;

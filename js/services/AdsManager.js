@@ -92,7 +92,6 @@ export class AdsManager {
 
     _log(msg) {
         console.log(`[AdsManager] ${msg}`);
-        if (window.addDebugLog) window.addDebugLog(`[AdsManager] ${msg}`);
     }
 
     /**

@@ -3,6 +3,10 @@
 
     /** 개발 모드 여부 반환 */
     get isDev() {
+        // TOSS나 GOOGLE 플랫폼인 경우 개발 모드가 아닌 것으로 간주
+        const platform = this.PLATFORM;
+        if (platform === 'TOSS' || platform === 'GOOGLE') return false;
+
         if (import.meta.env.PROD) return window['_isRuntimeDev'] === true;
         if (import.meta.env.VITE_DEBUG === 'true') return true;
 

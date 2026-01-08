@@ -121,15 +121,11 @@ export class BaseAdsProvider {
     _log(msg) {
         const className = this.constructor.name;
         console.log(`[${className}] ${msg}`);
-        if (window.addDebugLog) window.addDebugLog(`[${className}] ${msg}`);
     }
 
     _error(msg, error) {
         const className = this.constructor.name;
         console.error(`[${className} ERROR] ${msg}`, error || '');
-        if (window.addDebugLog) {
-            window.addDebugLog(`[${className} ERROR] ${msg} ${error ? JSON.stringify(error) : ''}`);
-        }
     }
 
     // Abstract methods - implemented by subclasses, no-op or throw in JS base if desired

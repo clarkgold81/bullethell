@@ -71,11 +71,13 @@ export class UserManager {
             const lastActive = user.updated_at ? new Date(user.updated_at).toLocaleString() : '-';
             const platform = user.platform || '-';
             const country = user.country || '-';
+            const deviceInfo = user.device_id || '-';
 
             tr.innerHTML = `
                 <td><code style="color:#888" title="${user.id}">${user.id}</code></td>
                 <td><span class="badge ${platform === 'TOSS' ? 'blue' : 'gray'}">${platform}</span></td>
                 <td><span style="font-size:0.8rem; color:#aaa;">${country}</span></td>
+                <td><span style="font-size:0.8rem; color:#aaa;" title="${deviceInfo}">${deviceInfo}</span></td>
                 <td>
                     <b style="color:#00f2ff; cursor:pointer; text-decoration:underline;" 
                        onclick="window.adminAction('user', '${user.id}')">
@@ -163,6 +165,7 @@ export class UserManager {
                         <p><b>이름:</b> ${user.player_name}</p>
                         <p><b>ID:</b> <code style="font-size:0.8rem">${user.id}</code></p>
                         <p><b>국가:</b> ${user.country || '-'}</p>
+                        <p><b>기기:</b> ${user.device_id || '-'}</p>
                         <p><b>가입일:</b> ${new Date(user.created_at).toLocaleDateString()}</p>
                         <p><b>최근 활동:</b> ${new Date(user.updated_at).toLocaleString()}</p>
                     </div>

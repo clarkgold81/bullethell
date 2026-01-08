@@ -7,7 +7,6 @@ export default defineConfig({
         primaryColor: '#3182F6',
         icon: 'icon512.png'
     },
-    bridgeColorMode: 'basic',
 
     web: {
         host: '192.168.0.3',
