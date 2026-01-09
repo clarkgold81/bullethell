@@ -178,7 +178,7 @@ export default class UIManager {
     }
 
     setInteractionLocked(locked) {
-        console.log('[UIManager] Setting interaction locked:', locked);
+        console.log(`[UIManager] setInteractionLocked called with: ${locked}`);
 
         if (locked) {
             document.body.classList.add('interact-lock');
@@ -216,13 +216,19 @@ export default class UIManager {
             const gameContainer = document.getElementById('game-container');
             if (gameContainer) {
                 gameContainer.appendChild(this.interactionBlocker);
+                console.log('[UIManager] Interaction blocker appended to game-container');
             } else {
                 document.body.appendChild(this.interactionBlocker);
+                console.log('[UIManager] Interaction blocker appended to body');
             }
         } else {
+            console.log('[UIManager] Removing interaction blocker');
             document.body.classList.remove('interact-lock');
             if (this.interactionBlocker && this.interactionBlocker.parentNode) {
                 this.interactionBlocker.parentNode.removeChild(this.interactionBlocker);
+                console.log('[UIManager] Interaction blocker removed from DOM');
+            } else {
+                console.log('[UIManager] Interaction blocker was not in DOM or not created');
             }
         }
     }

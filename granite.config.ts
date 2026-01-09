@@ -9,7 +9,7 @@ export default defineConfig({
     },
 
     web: {
-        host: '192.168.0.3',
+        host: '192.168.0.16',
         port: 5173,
         commands: {
             dev: 'vite --host',

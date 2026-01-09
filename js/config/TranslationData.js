@@ -135,7 +135,7 @@ export const TEXTS = {
         btn_later: '일단은 사양할께요',
         btn_confirm_daily: '확인이요!',
         daily_reward_payout: '실드 {count}개',
-        msg_ad_failed: '광고가 준비되지 않았습니다. 잠시 후 다시 시도해주세요.',
+        msg_ad_failed: '광고가 준비되지 않았습니다.<br/>잠시 후 다시 시도해주세요.',
         day_1: '1일차',
         day_2: '2일차',
         day_3: '3일차',

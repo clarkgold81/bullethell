@@ -55,6 +55,22 @@ export default defineConfig(({ mode }) => {
                 input: {
                     main: './index.html',
                     admin: './admin.html'
+                },
+                output: {
+                    manualChunks(id: string) {
+                        if (id.includes('node_modules')) {
+                            if (id.includes('pixi.js')) {
+                                return 'vendor-pixi';
+                            }
+                            if (id.includes('gsap')) {
+                                return 'vendor-gsap';
+                            }
+                            if (id.includes('firebase') || id.includes('supabase')) {
+                                return 'vendor-db';
+                            }
+                            return 'vendor'; // 그 외 모든 라이브러리
+                        }
+                    }
                 }
             },
 

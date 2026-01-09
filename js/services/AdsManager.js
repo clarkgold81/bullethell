@@ -116,16 +116,16 @@ export class AdsManager {
 
         const toast = document.createElement('div');
         toast.className = 'ad-toast';
-        toast.textContent = message;
+        toast.innerHTML = message;
         toast.style.cssText = `
             position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%);
-            background: rgba(0, 0, 0, 0.8); color: white; padding: 12px 24px;
+            background: rgba(0, 0, 0, 0.85); color: white; padding: 14px 36px;
             border-radius: 30px; z-index: 100000; font-size: 14px;
             pointer-events: none; border: 1px solid rgba(255,255,255,0.2);
             box-shadow: 0 4px 15px rgba(0,0,0,0.5);
             font-family: sans-serif;
             text-align: center;
-            min-width: 200px;
+            min-width: 280px;
         `;
 
         this.currentToast = toast;
@@ -167,6 +167,13 @@ export class AdsManager {
      * 보상형 광고 표시 (로딩 오버레이 포함)
      */
     async showRewardedAd(adUnitType = 'shield') {
+        // [Cooldown Check]
+        if (this.cooldownEndTime && Date.now() < this.cooldownEndTime) {
+            this._log('Ad request blocked by cooldown.');
+            this.showToast(localization.get('msg_wait_seconds') || '잠시 후 다시 시도해주세요.');
+            return false;
+        }
+
         if (this.isShowingAd) {
             this._log('Ad is already showing. Ignoring request.');
             return false;
@@ -186,6 +193,10 @@ export class AdsManager {
             // [Modified] Strict Type Policy
             // shield/revive는 광고 시청 필수. 그 외(Daily 등)는 No Fill(실패)시에도 보상 지급.
             if (!adActuallySeen) {
+                // [Cooldown Set] 실패 시 10초 쿨다운
+                this.cooldownEndTime = Date.now() + 10000;
+                this._log('Ad not ready. Setting 10s cooldown.');
+
                 if (!AdPolicy.STRICT_TYPES.includes(adUnitType)) {
                     this._log(
                         `Ad failed/cancelled for lenient type '${adUnitType}'. Granting reward anyway.`
@@ -227,6 +238,8 @@ export class AdsManager {
             }
 
             console.warn('[AdsManager] Ad failed:', e);
+            // [Cooldown Set] 에러 시에도 10초 쿨다운
+            this.cooldownEndTime = Date.now() + 10000;
             this.showToast(localization.get('msg_ad_failed'));
             return false;
         } finally {
@@ -333,11 +346,50 @@ export class AdsManager {
         `;
 
         document.body.appendChild(this.loadingOverlay);
+
+        // Start Animations
+        const core = this.loadingOverlay.querySelector('.loader-core');
+        const orbit = this.loadingOverlay.querySelector('.loader-orbit:not(.loader-orbit-inner)');
+        const orbitInner = this.loadingOverlay.querySelector('.loader-orbit-inner');
+
+        if (core) {
+            gsap.to(core, {
+                scale: 1.1,
+                opacity: 1,
+                duration: 1,
+                repeat: -1,
+                yoyo: true,
+                ease: 'power1.inOut'
+            });
+        }
+
+        if (orbit) {
+            gsap.to(orbit, {
+                rotation: 360,
+                duration: 1,
+                repeat: -1,
+                ease: 'none'
+            });
+        }
+
+        if (orbitInner) {
+            gsap.to(orbitInner, {
+                rotation: -360,
+                duration: 1.5,
+                repeat: -1,
+                ease: 'none'
+            });
+        }
     }
 
     _removeLoadingOverlay() {
-        if (this.loadingOverlay && this.loadingOverlay.parentNode) {
-            this.loadingOverlay.parentNode.removeChild(this.loadingOverlay);
+        if (this.loadingOverlay) {
+            // Kill all GSAP animations inside the overlay
+            gsap.killTweensOf(this.loadingOverlay.querySelectorAll('*'));
+
+            if (this.loadingOverlay.parentNode) {
+                this.loadingOverlay.parentNode.removeChild(this.loadingOverlay);
+            }
             this.loadingOverlay = null;
         }
     }

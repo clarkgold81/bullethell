@@ -142,6 +142,12 @@ export default class PopupManager {
                 this.activePopups.splice(index, 1);
             }
 
+            // [Safety Fix] 모든 팝업이 닫혔다면, 만약 남아있을지 모르는 인터랙션 락을 해제한다.
+            if (this.activePopups.length === 0 && this.uiManager) {
+                console.log('[PopupManager] All popups closed. Force unlocking interaction.');
+                this.uiManager.setInteractionLocked(false);
+            }
+
             if (onHidden) {
                 onHidden();
             }
@@ -279,7 +285,11 @@ export default class PopupManager {
                 }
 
                 // 4. AuthManager를 통해 업데이트
-                if (this.uiManager) this.uiManager.setInteractionLocked(true);
+                if (this.uiManager) {
+                    console.log('[PopupManager] Locking interaction before name update');
+                    this.uiManager.setInteractionLocked(true);
+                }
+
                 try {
                     console.log('이름 변경 시작:', { userId, newName: trimmedName });
 
@@ -310,7 +320,10 @@ export default class PopupManager {
                     console.error('이름 변경 예외:', e);
                     await this.systemPopup.showAlert('서버 통신 중 오류가 발생했습니다.');
                 } finally {
-                    if (this.uiManager) this.uiManager.setInteractionLocked(false);
+                    if (this.uiManager) {
+                        console.log('[PopupManager] Unlocking interaction after name update');
+                        this.uiManager.setInteractionLocked(false);
+                    }
                 }
             } else {
                 // 취소 누름 -> 루프 처음으로 돌아가서 다시 입력창 (입력했던 이름 유지)

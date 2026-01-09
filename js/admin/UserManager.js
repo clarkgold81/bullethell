@@ -86,6 +86,9 @@ export class UserManager {
                 <td><span class="badge ${isTest ? 'orange' : 'green'}">${isTest ? 'TEST' : 'LIVE'}</span></td>
                 <td><span style="font-size:0.8rem; color:#aaa;">${country}</span></td>
                 <td><span style="font-size:0.8rem; color:#aaa;" title="ID: ${deviceId}">${deviceInfo}</span></td>
+                <td><span style="font-size:0.75rem; color:#888; font-family:monospace;" title="${deviceId}">${
+                    deviceId.length > 20 ? deviceId.substring(0, 10) + '...' : deviceId
+                }</span></td>
                 <td>
                     <b style="color:#00f2ff; cursor:pointer; text-decoration:underline;" 
                        onclick="window.adminAction('user', '${user.id}')">

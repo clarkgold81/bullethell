@@ -215,6 +215,7 @@ export class PlayingState extends BaseState {
             () => {
                 if (this.game.shieldManager.isActive) {
                     this.game.shieldManager.isActive = false;
+                    this.game.player.isShieldActive = false; // [Fix] Visual sync
                     this.game.player.setInvincible(true, 1500);
                     this.game.soundManager.playSFX(SoundKeys.REVIVE);
                     hapticManager.medium();
