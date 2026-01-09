@@ -142,6 +142,10 @@ export default class PixiEffectManager {
     }
 
     update(timeScale = 1.0) {
+        // [Opt] Loop 밖으로 상수 계산 이동
+        const swirlSpeed = 0.12 * timeScale;
+        const moveSpeed = Math.pow(0.96, timeScale);
+
         // 1. 파티클 업데이트
         for (let i = this.particles.length - 1; i >= 0; i--) {
             const p = this.particles[i];
@@ -156,8 +160,8 @@ export default class PixiEffectManager {
                 const angle = Math.atan2(dy, dx);
 
                 // 회전 및 중심 이동 (소용돌이)
-                const swirlSpeed = 0.12 * timeScale;
-                const moveSpeed = Math.pow(0.96, timeScale);
+                // const swirlSpeed = 0.12 * timeScale; // Moved out
+                // const moveSpeed = Math.pow(0.96, timeScale); // Moved out
 
                 const newAngle = angle - swirlSpeed;
                 // 타겟 지점(플레이어 원 내부 중 하나)에 거의 도달할 때까지 수축
@@ -240,7 +244,13 @@ export default class PixiEffectManager {
         if (!p) return;
         p.visible = false;
         this.pool.push(p);
-        this.particles.splice(index, 1);
+
+        // Swap & Pop (O(1))
+        const lastIndex = this.particles.length - 1;
+        if (index < lastIndex) {
+            this.particles[index] = this.particles[lastIndex];
+        }
+        this.particles.pop();
     }
 
     reset() {

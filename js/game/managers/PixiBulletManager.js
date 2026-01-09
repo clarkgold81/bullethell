@@ -250,6 +250,7 @@ export default class PixiBulletManager {
 
     /**
      * [최적화 1] 총알 제거 - Sprite를 풀로 반환
+     * [최적화 6] Swap & Pop 패턴으로 Array.splice 제거 (O(N) -> O(1))
      */
     _removeBullet(index) {
         const b = this.bullets[index];
@@ -262,7 +263,14 @@ export default class PixiBulletManager {
             b.sprite = null;
         }
         this.pool.release(b);
-        this.bullets.splice(index, 1);
+
+        // Swap with last element and pop
+        const lastIndex = this.bullets.length - 1;
+        if (index < lastIndex) {
+            this.bullets[index] = this.bullets[lastIndex];
+        }
+        this.bullets.pop();
+
         this._bulletCount--;
     }
 

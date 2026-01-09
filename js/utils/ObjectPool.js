@@ -23,6 +23,10 @@ export default class ObjectPool {
         if (!item) {
             item = this.createFn();
         }
+
+        // [Opt] 풀 상태 플래그 해제
+        item._inPool = false;
+
         if (this.resetFn) {
             this.resetFn(item, ...args);
         }
@@ -32,14 +36,15 @@ export default class ObjectPool {
     release(item) {
         if (!item) return;
 
-        // 중복 반환 방지 체크
-        if (this.pool.includes(item)) {
+        // [Opt] O(N) includes 대신 O(1) 플래그 체크
+        if (item._inPool) {
             console.warn('[ObjectPool] Attempted to release an item already in the pool.');
             return;
         }
 
         // 메모리 최적화: 풀이 너무 커지면 객체를 버림
         if (this.pool.length < this.maxSize) {
+            item._inPool = true;
             this.pool.push(item);
         }
     }

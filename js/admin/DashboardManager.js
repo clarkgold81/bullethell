@@ -104,8 +104,26 @@ export class DashboardManager {
             // 2. Process DAU for Charts
             const dates = dau_trend.map((i) => i.day);
             const dauValues = dau_trend.map((i) => i.dau);
-            const todayStr = new Date().toISOString().split('T')[0];
-            const todayDau = dau_trend.find((i) => i.day === todayStr)?.dau || 0;
+
+            // KST 기준 오늘 날짜 구하기
+            const now = new Date();
+            const utc = now.getTime();
+            const kstDiff = 9 * 60 * 60 * 1000;
+            const kstDate = new Date(utc + kstDiff);
+            const todayStr = kstDate.toISOString().split('T')[0];
+
+            // 그래프에는 있는데 대시보드에는 0인 문제 수정
+            // Trend 데이터에서 오늘 날짜를 찾거나, 가장 최근 데이터가 오늘이라면 그것을 사용
+            let todayDau = 0;
+            const todayStat = dau_trend.find((i) => i.day === todayStr);
+            if (todayStat) {
+                todayDau = todayStat.dau;
+            } else if (dau_trend.length > 0) {
+                const lastStat = dau_trend[dau_trend.length - 1];
+                if (lastStat.day === todayStr) {
+                    todayDau = lastStat.dau;
+                }
+            }
 
             // 3. Derived Stats
             const adsPerUser = todayDau > 0 ? (total_ads / todayDau).toFixed(2) : '0.00';
@@ -171,6 +189,7 @@ export class DashboardManager {
             }
         };
 
+        bind('card-total-users', this.showTotalUsersTrend);
         bind('card-new-users', this.showNewUsersTrend);
         bind('card-dau', this.showTodayHourlyTrend);
         bind('card-total-plays', this.showPlaysTrend);
@@ -182,15 +201,84 @@ export class DashboardManager {
         if (el) el.innerText = title;
     }
 
+    async showTotalUsersTrend() {
+        this.updateChartTitle('📈 누적 유저 추이 (Total Users Growth)');
+        const { start } = this.app.state.filters.dateRange;
+        const startDate = new Date(start).toISOString();
+        const end = new Date().toISOString();
+
+        // 1. Base Count (Created before Start Date)
+        const { count: baseCount, error: baseError } = await this.client
+            .from('profiles')
+            .select('*', { count: 'exact', head: true })
+            .eq('is_test', false)
+            .lt('created_at', startDate);
+
+        if (baseError) {
+            console.error('[Dashboard] Error fetching base users count:', baseError);
+            return;
+        }
+
+        // 2. New Users in Range
+        const { data: newUsers, error: newUsersError } = await this.client
+            .from('profiles')
+            .select('created_at')
+            .eq('is_test', false)
+            .gte('created_at', startDate)
+            .lte('created_at', end);
+
+        if (newUsersError) {
+            console.error('[Dashboard] Error fetching new users:', newUsersError);
+            return;
+        }
+
+        // 3. Process
+        const dailyNew = this.aggregateByDay(newUsers || []);
+        const labels = Object.keys(dailyNew);
+        let currentTotal = baseCount || 0;
+
+        const values = labels.map((day) => {
+            currentTotal += dailyNew[day];
+            return currentTotal;
+        });
+
+        // 데이터가 없어도 시작/끝 점은 표시
+        if (labels.length === 0) {
+            const kstStart = new Date(new Date(startDate).getTime() + 9 * 3600000)
+                .toISOString()
+                .split('T')[0];
+            const kstEnd = new Date(new Date(end).getTime() + 9 * 3600000)
+                .toISOString()
+                .split('T')[0];
+
+            if (kstStart === kstEnd) {
+                this.renderDauChart([kstStart], [currentTotal], 'Total Users', '#4bc0c0');
+            } else {
+                this.renderDauChart(
+                    [kstStart, kstEnd],
+                    [currentTotal, currentTotal],
+                    'Total Users',
+                    '#4bc0c0'
+                );
+            }
+            return;
+        }
+
+        this.renderDauChart(labels, values, 'Total Users', '#4bc0c0');
+    }
+
     async showNewUsersTrend() {
         this.updateChartTitle('📅 일별 신규 가입 (Daily New Users)');
-        const { start, end } = this.app.state.filters.dateRange;
+        const { start } = this.app.state.filters.dateRange;
+        // 오늘 데이터까지 확실하게 포함하기 위해 end를 현재 시간으로 설정
+        const end = new Date().toISOString();
+
         const { data } = await this.client
             .from('profiles')
             .select('created_at')
             .eq('is_test', false)
             .gte('created_at', new Date(start).toISOString())
-            .lte('created_at', new Date(end + 'T23:59:59').toISOString());
+            .lte('created_at', end);
 
         if (!data) return;
         const trend = this.aggregateByDay(data);
@@ -235,14 +323,17 @@ export class DashboardManager {
 
     async showPlaysTrend() {
         this.updateChartTitle('🎮 일별 플레이 횟수 (Daily Plays)');
-        const { start, end } = this.app.state.filters.dateRange;
+        const { start } = this.app.state.filters.dateRange;
+        // 오늘 데이터 포함
+        const end = new Date().toISOString();
+
         const { data, error } = await this.client
             .from('game_logs')
             .select('created_at, user_profiles!inner(player_name)')
             .eq('user_profiles.is_test', false)
             .eq('event_type', 'GAME_START')
             .gte('created_at', new Date(start).toISOString())
-            .lte('created_at', new Date(end + 'T23:59:59').toISOString());
+            .lte('created_at', end);
 
         if (error) {
             console.error('[Dashboard] showPlaysTrend Error:', error);
@@ -256,13 +347,16 @@ export class DashboardManager {
 
     async showAccessTrend() {
         this.updateChartTitle('📊 일별 접속 횟수 (Daily Access)');
-        const { start, end } = this.app.state.filters.dateRange;
+        const { start } = this.app.state.filters.dateRange;
+        // 오늘 데이터 포함
+        const end = new Date().toISOString();
+
         const { data, error } = await this.client
             .from('access_logs')
             .select('visited_at, user_profiles!inner(player_name)')
             .eq('user_profiles.is_test', false)
             .gte('visited_at', new Date(start).toISOString())
-            .lte('visited_at', new Date(end + 'T23:59:59').toISOString());
+            .lte('visited_at', end);
 
         if (error) {
             console.error('[Dashboard] showAccessTrend Error:', error);
@@ -280,7 +374,12 @@ export class DashboardManager {
         data.forEach((d) => {
             const dateStr = d.created_at || d.visited_at;
             if (!dateStr) return;
-            const day = dateStr.split('T')[0];
+
+            // UTC to KST 변환
+            const date = new Date(dateStr);
+            const kstDate = new Date(date.getTime() + 9 * 60 * 60 * 1000);
+            const day = kstDate.toISOString().split('T')[0];
+
             trend[day] = (trend[day] || 0) + 1;
         });
         // Sort keys
@@ -389,15 +488,53 @@ export class DashboardManager {
 
         if (this.chartScore) this.chartScore.destroy();
 
-        const bins = ['0-100', '101-500', '501-1000', '1001-5000', '5000+'];
-        const counts = [0, 0, 0, 0, 0];
+        // 1. Determine Max Score & Bins
+        let maxScore = 0;
+        stats.forEach((s) => {
+            if (s.score > maxScore) maxScore = s.score;
+        });
+
+        // 최대 점수에 맞춰 1000 단위로 버킷 생성 (최소 5000까지는 확보)
+        // 예: max=2500 -> 3000 (0-1000, 1001-2000, 2001-3000)
+        let maxCeil = Math.ceil(Math.max(maxScore, 5000) / 1000) * 1000;
+        const binCount = maxCeil / 1000;
+
+        const bins = [];
+        const counts = new Array(binCount).fill(0);
+
+        for (let i = 0; i < binCount; i++) {
+            const start = i * 1000;
+            const end = (i + 1) * 1000; // 1000, 2000 ...
+            // 라벨 생성 (예: 0-1000, 1001-2000)
+            // 첫 구간은 0-1000, 이후는 1001-2000 형식으로 표기 보정
+            if (i === 0) bins.push(`0-${end}`);
+            else bins.push(`${start + 1}-${end}`);
+        }
+
+        // 2. Count
         stats.forEach((s) => {
             const sc = s.score;
-            if (sc <= 100) counts[0]++;
-            else if (sc <= 500) counts[1]++;
-            else if (sc <= 1000) counts[2]++;
-            else if (sc <= 5000) counts[3]++;
-            else counts[4]++;
+            let idx = Math.floor((sc - 0.1) / 1000); // 1000점은 0번 인덱스(0-1000)에 포함시키기 위해, 혹은 0~999 / 1000~1999 방식?
+            // "1000 단위" 라고 하면 보통 0~1000, 1001~2000 보다는
+            // 0~999, 1000~1999 가 일반적이지만
+            // 기존 코드가 0-100, 101-500 방식이었음.
+
+            // 사용자의 "1000 단위" 요청에 맞게 1 ~ 1000, 1001 ~ 2000 식으로 처리
+            // score 0은 예외처리 혹은 0~1000에 포함.
+
+            // Bucket Index 계산: (score - 1) / 1000
+            // score=0 -> idx=-0.001 -> floor -> -1 (0점 처리 필요)
+            // score=1000 -> idx=0.999 -> floor -> 0
+            // score=1001 -> idx=1.0 -> floor -> 1
+
+            if (sc === 0) idx = 0;
+            else idx = Math.floor((sc - 1) / 1000);
+
+            if (idx >= 0 && idx < binCount) {
+                counts[idx]++;
+            } else if (idx >= binCount) {
+                counts[binCount - 1]++;
+            }
         });
 
         // @ts-ignore
@@ -408,13 +545,7 @@ export class DashboardManager {
                 datasets: [
                     {
                         data: counts,
-                        backgroundColor: [
-                            'rgba(255, 99, 132, 0.5)',
-                            'rgba(54, 162, 235, 0.5)',
-                            'rgba(255, 206, 86, 0.5)',
-                            'rgba(75, 192, 192, 0.5)',
-                            'rgba(153, 102, 255, 0.5)'
-                        ],
+                        backgroundColor: 'rgba(54, 162, 235, 0.5)',
                         borderWidth: 1
                     }
                 ]

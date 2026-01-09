@@ -26,6 +26,46 @@ export class AuthManager {
                 this.isLoggedIn = true;
             }
         });
+
+        // 기기 ID 미리 가져오기 시작
+        this.deviceId = null;
+        this.deviceIdPromise = this.fetchDeviceId();
+    }
+
+    /** 안드로이드 하이브리드 환경에서 기기 ID 가져오기 (독립 실행 가능) */
+    async fetchDeviceId() {
+        // Google 플랫폼(안드로이드 하이브리드)이 아니면 실행하지 않음
+        if (CONFIG.PLATFORM !== 'GOOGLE') {
+            return null;
+        }
+
+        // [Dev] 로컬 환경에서는 기기 ID 수집 건너뛰기
+        const hostname = window.location.hostname;
+        if (hostname === 'localhost' || hostname === '127.0.0.1') {
+            return null;
+        }
+
+        if (this.deviceId) return this.deviceId;
+
+        for (let i = 0; i < 5; i++) {
+            const androidDevice = window['AndroidDevice'];
+            // @ts-ignore
+            if (androidDevice && typeof androidDevice.getDeviceId === 'function') {
+                // @ts-ignore
+                let id = androidDevice.getDeviceId();
+                if (id === '') id = null;
+                if (id) {
+                    console.log(`[Auth] Android Device ID Detected (Attempt ${i + 1}):`, id);
+                    this.deviceId = id;
+                    return id;
+                }
+            }
+            console.log(`[Auth] Waiting for AndroidDevice bridge... (Attempt ${i + 1}/5)`);
+            await new Promise((r) => setTimeout(r, 150));
+        }
+
+        console.warn('[Auth] Android Device ID not detected after attempts');
+        return null;
     }
 
     /** 로그인 수행 (플랫폼에 따라 분기) */
@@ -34,29 +74,8 @@ export class AuthManager {
 
         this.loginPromise = (async () => {
             try {
-                // 안드로이드 하이브리드 환경에서 기기 ID 가져오기 (브릿지 주입 대기)
-                let deviceId = null;
-                for (let i = 0; i < 5; i++) {
-                    const androidDevice = window['AndroidDevice'];
-                    if (androidDevice && typeof androidDevice.getDeviceId === 'function') {
-                        deviceId = androidDevice.getDeviceId();
-                        // 빈 문자열 반환 시 null로 처리
-                        if (deviceId === '') deviceId = null;
-                        if (deviceId) {
-                            console.log(
-                                `[Auth] Android Device ID Detected (Attempt ${i + 1}):`,
-                                deviceId
-                            );
-                            break;
-                        }
-                    }
-                    console.log(`[Auth] Waiting for AndroidDevice bridge... (Attempt ${i + 1}/5)`);
-                    await new Promise((r) => setTimeout(r, 100));
-                }
-
-                if (!deviceId) {
-                    console.warn('[Auth] Android Device ID not detected after 500ms');
-                }
+                // 이미 시작된 기기 ID 획득 프로세스 대기
+                const deviceId = await this.deviceIdPromise;
 
                 if (CONFIG.PLATFORM === 'TOSS') {
                     // 1. Toss 환경인 경우 getUserKeyForGame 시도

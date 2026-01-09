@@ -377,8 +377,6 @@ export default class RankRewardPopup extends BasePopup {
     }
 
     destroy() {
-        if (this.onHide) this.onHide();
-
         // GSAP 애니메이션 정리
         if (this.element) {
             gsap.killTweensOf(this.element.querySelectorAll('*'));
@@ -401,6 +399,7 @@ export default class RankRewardPopup extends BasePopup {
 
     hide() {
         super.hide(() => {
+            if (this.onHide) this.onHide();
             this.destroy();
         });
     }

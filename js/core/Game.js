@@ -99,10 +99,11 @@ export default class Game {
         this.canvas.width = CONFIG.canvasWidth;
         this.canvas.height = CONFIG.canvasHeight;
 
+        // [Fix] 이벤트 리스너 바인딩 (참조 유지)
+        this.onVisibilityChange = this.handleVisibilityChange.bind(this);
+
         // 서비스 초기화는 init()에서 Pixi.js 초기화 후 수행됨
         // ServiceInitializer.initialize(this)를 init()로 이동
-
-        this.handleVisibilityChange = this.handleVisibilityChange.bind(this);
 
         // 화면 리사이즈 처리 리스너
         this.setupResizeListener();
@@ -253,7 +254,7 @@ export default class Game {
             // Bloom 필터 (글로우) 효과 적용 (PixiJS v8 내장 BlurFilter 활용)
             // 전용 BloomFilter 유틸이 없으므로 가벼운 블러로 글로우 효과 미세 적용
             const blurFilter = new PIXI.BlurFilter();
-            blurFilter.blur = 1; // 아주 미세한 글로우
+            blurFilter.strength = 1; // 아주 미세한 글로우 (Pixi 8.3+: use strength not blur)
             blurFilter.quality = 2;
             this.pixiGameLayer.filters = [blurFilter];
 
@@ -413,9 +414,10 @@ export default class Game {
             }
 
             // [Refactor] Use LoopController to start game loop
+            // [Refactor] Use LoopController to start game loop
             this.loopController.start();
 
-            document.addEventListener('visibilitychange', this.handleVisibilityChange.bind(this));
+            document.addEventListener('visibilitychange', this.onVisibilityChange);
 
             // 광고 배너 노출
             if (CONFIG.PLATFORM === 'GOOGLE') {
@@ -580,7 +582,7 @@ export default class Game {
         });
 
         // 3. 이벤트 리스너 제거
-        document.removeEventListener('visibilitychange', this.handleVisibilityChange);
+        document.removeEventListener('visibilitychange', this.onVisibilityChange);
 
         // resize 리스너는 setupResizeListener에서 등록되었지만
         // 익명 함수라 제거가 어려움 (향후 개선 과제)

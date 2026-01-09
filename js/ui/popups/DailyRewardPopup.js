@@ -408,7 +408,6 @@ export default class DailyRewardPopup extends BasePopup {
     }
 
     destroy() {
-        if (this.onHide) this.onHide();
         this.isTestBypass = false;
 
         // 애니메이션 정리
@@ -428,6 +427,7 @@ export default class DailyRewardPopup extends BasePopup {
 
     hide() {
         super.hide(() => {
+            if (this.onHide) this.onHide();
             this.logAnalyticsEvent(AnalyticsEvents.DAILY_REWARD_CLOSE); // [Analytics]
             if (this.rewardEarnedThisSession && !this.hadShieldsAtOpen) {
                 if (this.shieldManager && !this.shieldManager.isSelected) {
