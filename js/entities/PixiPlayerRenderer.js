@@ -46,6 +46,9 @@ export default class PixiPlayerRenderer {
      * 플레이어를 그립니다 (Transform 업데이트)
      */
     draw(x, y, isInvincible, blinkAlpha, scale = 1.0, shieldAnimLevel = 0.0) {
+        if (!this.container.visible) this.container.visible = true;
+        if (this.container.alpha !== 1) this.container.alpha = 1;
+
         // 1. 위치 및 스케일 업데이트
         this.container.position.set(x, y);
         this.container.scale.set(scale);
@@ -135,7 +138,12 @@ export default class PixiPlayerRenderer {
      * 컨테이너 표시/숨김
      */
     setVisible(visible) {
-        this.container.visible = visible;
+        if (this.container) {
+            this.container.visible = visible;
+            if (visible) {
+                this.container.alpha = 1;
+            }
+        }
     }
 
     /**

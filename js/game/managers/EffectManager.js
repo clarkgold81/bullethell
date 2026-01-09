@@ -43,6 +43,7 @@ export default class EffectManager {
                 p.friction = friction !== undefined ? friction : 1.0;
                 p.target = target;
                 p.attraction = attraction;
+                p.noFade = false; // 추가
             },
             100
         );
@@ -50,6 +51,7 @@ export default class EffectManager {
         this.particles = [];
         this.shockwaves = [];
         this.flashAlpha = 0;
+        this.flashDecay = 0.05;
 
         this._definedSprites = new Set();
         this.BASE_PARTICLE_RADIUS = 10;
@@ -68,8 +70,14 @@ export default class EffectManager {
         // 1. 파티클 업데이트
         for (let i = this.particles.length - 1; i >= 0; i--) {
             const p = this.particles[i];
+
             p.update(timeScale);
-            if (p.life <= 0 || p.size < 0.1) {
+            // [수정] noFade일 경우 알파 고정 (Particle 클래스 수정 대신 여기서 덮어씌움)
+            if (p.noFade) {
+                p.life = Math.max(0.1, p.life); // 생존하되 투명도는 명시적으로 draw에서 처리
+            }
+
+            if ((!p.noFade && p.life <= 0) || p.size < 0.1) {
                 this.particlePool.release(p);
                 this.particles.splice(i, 1);
             }
@@ -78,8 +86,13 @@ export default class EffectManager {
         // 2. 충격파 업데이트
         for (let i = this.shockwaves.length - 1; i >= 0; i--) {
             const sw = this.shockwaves[i];
-            sw.life -= 0.04 * timeScale;
-            sw.size += 15 * timeScale;
+            sw.life -= sw.decay * timeScale;
+            if (sw.isInverse) {
+                sw.size = sw.baseSize * sw.life;
+            } else {
+                sw.size += (sw.expandSpeed || 15) * timeScale;
+            }
+
             if (sw.life <= 0) {
                 this.shockwaves.splice(i, 1);
             }
@@ -87,7 +100,7 @@ export default class EffectManager {
 
         // 3. 플래시 업데이트
         if (this.flashAlpha > 0) {
-            this.flashAlpha -= 0.05 * timeScale;
+            this.flashAlpha -= this.flashDecay * timeScale;
         }
     }
 
@@ -110,19 +123,34 @@ export default class EffectManager {
         // 1. 충격파 그리기
         for (const sw of this.shockwaves) {
             ctx.save();
-            ctx.globalAlpha = Math.pow(sw.life, 1.5);
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 4;
-            ctx.beginPath();
-            ctx.arc(sw.x, sw.y, sw.size, 0, Math.PI * 2);
-            ctx.stroke();
+            ctx.globalAlpha = Math.pow(sw.life, sw.isInverse ? 1.0 : 1.5);
 
-            ctx.strokeStyle = sw.color;
-            ctx.lineWidth = 15;
-            ctx.globalAlpha *= 0.4;
-            ctx.beginPath();
-            ctx.arc(sw.x, sw.y, sw.size, 0, Math.PI * 2);
-            ctx.stroke();
+            if (sw.isInverse) {
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 3;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(sw.x, sw.y, sw.size, 0, Math.PI * 2);
+                ctx.stroke();
+            } else {
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 4;
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(sw.x, sw.y, sw.size, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.strokeStyle = sw.color;
+                ctx.lineWidth = 15;
+                ctx.shadowBlur = 20;
+                ctx.shadowColor = sw.color;
+                ctx.globalAlpha *= 0.4;
+                ctx.beginPath();
+                ctx.arc(sw.x, sw.y, sw.size, 0, Math.PI * 2);
+                ctx.stroke();
+            }
             ctx.restore();
         }
 
@@ -139,11 +167,12 @@ export default class EffectManager {
             const spriteName = `particle_${color}`;
             const scale = p.size / this.BASE_PARTICLE_RADIUS;
 
-            ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+            // [수정] noFade일 경우 알파 1.0 유지
+            ctx.globalAlpha = p.noFade ? 1.0 : Math.max(0, Math.min(1, p.life));
             this.atlas.drawSprite(ctx, spriteName, p.x, p.y, scale);
         }
 
-        // 3. 플래시 그리기 (전체 화면)
+        // 3. 플래시 그리기
         if (this.flashAlpha > 0) {
             ctx.save();
             ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -156,12 +185,22 @@ export default class EffectManager {
     }
 
     async createExplosion(x, y, color, count = CONFIG.effects.explosionCount, duration = 0.8) {
-        this.shockwaves.push({ x, y, color, life: 1.0, size: 20 });
-        this.flashAlpha = 0.5;
-
         const fps = 60;
         const frames = duration * fps;
         const decay = 1.0 / frames;
+
+        this.shockwaves.push({
+            x,
+            y,
+            color,
+            life: 1.0,
+            size: 20,
+            isInverse: false,
+            decay: decay * 2
+        });
+        this.flashAlpha = 0.5;
+        this.flashDecay = decay;
+
         const TWO_PI = Math.PI * 2;
 
         for (let i = 0; i < count; i++) {
@@ -191,13 +230,27 @@ export default class EffectManager {
         const fps = 60;
         const frames = duration * fps;
         const decay = 1.0 / frames;
-        const TWO_PI = Math.PI * 2;
 
+        // 1. 역충격파 (시간 절반 단축)
+        this.shockwaves.push({
+            x,
+            y,
+            color,
+            life: 1.0,
+            size: 400,
+            baseSize: 400,
+            isInverse: true,
+            decay: decay * 2
+        });
+
+        const TWO_PI = Math.PI * 2;
         for (let i = 0; i < count; i++) {
             const angle = Math.random() * TWO_PI;
             const distance = Math.random() * 200 + 400;
             const startX = x + Math.cos(angle) * distance;
             const startY = y + Math.sin(angle) * distance;
+
+            const spiralOffset = (Math.random() - 0.5) * 1.5;
             const velX = (x - startX) / frames;
             const velY = (y - startY) / frames;
 
@@ -205,17 +258,32 @@ export default class EffectManager {
                 startX,
                 startY,
                 color,
-                Math.random() * 3 + 2,
-                velX,
-                velY,
+                Math.random() * 4 + 2,
+                velX + Math.cos(angle + Math.PI / 2) * spiralOffset * 5,
+                velY + Math.sin(angle + Math.PI / 2) * spiralOffset * 5,
                 1.0,
                 1.0,
                 decay,
                 1.0
             );
+            p.noFade = true; // [수정] 투명해지지 않음
             this.particles.push(p);
         }
+
         await delay(duration * 1000);
+
+        // 2. 피날레
+        this.flashAlpha = 0.3;
+        this.flashDecay = 0.08;
+        this.shockwaves.push({
+            x,
+            y,
+            color: '#FFFFFF',
+            life: 1.0,
+            size: 10,
+            isInverse: false,
+            decay: 0.1
+        });
     }
 
     createPop(x, y, pvx = 0, pvy = 0, color = CONFIG.colors.primary) {

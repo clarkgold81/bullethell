@@ -53,10 +53,23 @@ export class GameUIController {
             const scaleY = this.game.canvas.height / canvasRect.height;
 
             // 캔버스 기준 Placeholder의 중앙 위치 계산
-            this.game.cachedStartPlayerX = (rect.left - canvasRect.left + rect.width / 2) * scaleX;
-            this.game.cachedStartPlayerY = (rect.top - canvasRect.top + rect.height / 2) * scaleY;
+            let targetX = (rect.left - canvasRect.left + rect.width / 2) * scaleX;
+            let targetY = (rect.top - canvasRect.top + rect.height / 2) * scaleY;
 
-            return { x: this.game.cachedStartPlayerX, y: this.game.cachedStartPlayerY };
+            // [Fix] 좌표가 비정상적(음수 등)으로 계산될 경우의 방어 코드
+            // 브라우저 레이아웃 계산 시점에 따라 rect 값이 0으로 나오거나
+            // transform scale 영향으로 음수가 나올 수 있음 (로그 분석 결과 x=-360 현상 발견)
+            if (targetX <= 0 || targetX >= this.game.canvas.width || isNaN(targetX)) {
+                targetX = this.game.canvas.width / 2;
+            }
+            if (targetY <= 0 || targetY >= this.game.canvas.height || isNaN(targetY)) {
+                targetY = this.game.canvas.height / 2;
+            }
+
+            this.game.cachedStartPlayerX = targetX;
+            this.game.cachedStartPlayerY = targetY;
+
+            return { x: targetX, y: targetY };
         }
         return null;
     }

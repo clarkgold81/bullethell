@@ -12,7 +12,6 @@ export default class PixiEffectManager {
         this.app = pixiApp;
         this.container = new PIXI.Container();
         this.container.label = 'EffectContainer';
-        this.app.stage.addChild(this.container);
 
         this.particles = [];
         this.pool = []; // 비활성 스프라이트 저장소
@@ -22,10 +21,19 @@ export default class PixiEffectManager {
         this.shockwavePool = [];
         this.specialContainer = new PIXI.Container();
         this.specialContainer.label = 'SpecialEffectContainer';
-        this.app.stage.addChildAt(
-            this.specialContainer,
-            this.app.stage.getChildIndex(this.container)
-        );
+
+        // [Fix] GameLayer에 추가하여 카메라 변환(줌/흔들림)을 따르도록 설정
+        const gameLayer = this.app.stage.getChildByLabel('GameLayer');
+        if (gameLayer) {
+            gameLayer.addChild(this.container);
+            gameLayer.addChild(this.specialContainer);
+        } else {
+            this.app.stage.addChild(this.container);
+            this.app.stage.addChild(this.specialContainer);
+        }
+
+        // 공용 블러 필터
+        this.shockwaveBlur = new PIXI.BlurFilter({ strength: 8 });
 
         // 화면 플래시용 오버레이
         this.flashOverlay = new PIXI.Graphics();
@@ -74,7 +82,21 @@ export default class PixiEffectManager {
     /**
      * 파티클 생성 (풀링)
      */
-    spawn(x, y, color, size, vx, vy, life, shrink, decay, friction, target = null, isGlow = false) {
+    spawn(
+        x,
+        y,
+        color,
+        size,
+        vx,
+        vy,
+        life,
+        shrink,
+        decay,
+        friction,
+        target = null,
+        isGlow = false,
+        isImplosion = false
+    ) {
         let sprite = this.pool.pop();
         if (!sprite) {
             sprite = new PIXI.Sprite();
@@ -110,6 +132,8 @@ export default class PixiEffectManager {
         sprite.target = target;
         sprite.isGlow = isGlow;
         sprite.isShockwave = false;
+        sprite.isImplosion = isImplosion;
+        sprite.noFade = false; // 추가: 투명해지지 않게 함
 
         sprite.baseScale = size / this.BASE_RADIUS;
         sprite.scale.set(sprite.baseScale);
@@ -122,32 +146,60 @@ export default class PixiEffectManager {
         for (let i = this.particles.length - 1; i >= 0; i--) {
             const p = this.particles[i];
 
-            p.vx *= p.friction;
-            p.vy *= p.friction;
-
-            p.x += p.vx * timeScale;
-            p.y += p.vy * timeScale;
-
             p.life -= p.decay * timeScale;
 
-            if (p.isShockwave) {
-                p.scale.x += 0.3 * timeScale;
-                p.scale.y = p.scale.x;
-            } else if (p.shrink !== 1.0) {
-                const currentScale = p.scale.x;
-                const newScale = currentScale * Math.pow(p.shrink, timeScale);
-                p.scale.set(newScale);
+            if (p.isImplosion && p.target) {
+                // Implosion 전용 소용돌이 이동 (개별 타겟 지점으로)
+                const dx = p.x - p.target.x;
+                const dy = p.y - p.target.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                const angle = Math.atan2(dy, dx);
+
+                // 회전 및 중심 이동 (소용돌이)
+                const swirlSpeed = 0.12 * timeScale;
+                const moveSpeed = Math.pow(0.96, timeScale);
+
+                const newAngle = angle - swirlSpeed;
+                // 타겟 지점(플레이어 원 내부 중 하나)에 거의 도달할 때까지 수축
+                const newDist = Math.max(2, dist * moveSpeed);
+
+                p.x = p.target.x + Math.cos(newAngle) * newDist;
+                p.y = p.target.y + Math.sin(newAngle) * newDist;
+
+                // 색상 보간 (흰색 -> 노란색)
+                const progress = Math.min(1, 1 - p.life);
+                p.tint = this._lerpColor(0xffffff, 0xffff00, progress);
+            } else {
+                p.vx *= p.friction;
+                p.vy *= p.friction;
+
+                p.x += p.vx * timeScale;
+                p.y += p.vy * timeScale;
+
+                if (p.isShockwave) {
+                    p.scale.x += 0.3 * timeScale;
+                    p.scale.y = p.scale.x;
+                } else if (p.shrink !== 1.0) {
+                    const currentScale = p.scale.x;
+                    const newScale = currentScale * Math.pow(p.shrink, timeScale);
+                    p.scale.set(newScale);
+                }
+
+                // 색상 보간 (흰색 -> 타겟 색상) - 일반 폭발용
+                if (p.isGlow && p.life > 0.4 && !p.noFade) {
+                    const ratio = Math.max(0, (p.life - 0.4) / 0.6); // 1.0(시작) -> 0.0(끝)
+                    p.tint = this._lerpColor(p.targetTint, 0xffffff, ratio);
+                }
             }
 
-            // 색상 보간 (흰색 -> 타겟 색상)
-            if (p.isGlow && p.life > 0.4) {
-                const ratio = Math.max(0, (p.life - 0.4) / 0.6); // 1.0(시작) -> 0.0(끝)
-                p.tint = this._lerpColor(p.targetTint, 0xffffff, ratio);
+            // [수정] noFade일 경우 투명해지지 않음
+            if (p.noFade) {
+                p.alpha = 1.0;
+            } else {
+                p.alpha = Math.max(0, Math.min(1, p.life));
             }
 
-            p.alpha = Math.max(0, Math.min(1, p.life));
-
-            if (p.life <= 0 || p.scale.x < 0.01) {
+            if (p.life <= 0 || (p.scale.x < 0.01 && !p.isImplosion)) {
                 this.remove(i);
             }
         }
@@ -155,10 +207,17 @@ export default class PixiEffectManager {
         // 2. 충격파 업데이트 (그래픽스 기반)
         for (let i = this.shockwaves.length - 1; i >= 0; i--) {
             const sw = this.shockwaves[i];
-            sw.life -= 0.04 * timeScale; // 0.06 -> 0.04 (더 천천히 사라짐)
+            sw.life -= sw.decay * timeScale;
             const progress = 1 - sw.life;
-            sw.scale.set(sw.baseScale * (1 + progress * 8));
-            sw.alpha = Math.pow(sw.life, 1.5);
+
+            if (sw.isInverse) {
+                // 중심으로 수축
+                sw.scale.set(sw.baseScale * (1 - progress));
+            } else {
+                // 바깥으로 팽창
+                sw.scale.set(sw.baseScale * (1 + progress * 8));
+            }
+            sw.alpha = Math.pow(sw.life, sw.isInverse ? 1.0 : 1.5);
 
             if (sw.life <= 0) {
                 sw.visible = false;
@@ -169,7 +228,7 @@ export default class PixiEffectManager {
 
         // 3. 플래시 업데이트
         if (this.flashOverlay.visible) {
-            this.flashOverlay.alpha -= 0.05 * timeScale; // 0.08 -> 0.05 (더 천천히 사라짐)
+            this.flashOverlay.alpha -= this.flashDecay * timeScale;
             if (this.flashOverlay.alpha <= 0) {
                 this.flashOverlay.visible = false;
             }
@@ -178,6 +237,7 @@ export default class PixiEffectManager {
 
     remove(index) {
         const p = this.particles[index];
+        if (!p) return;
         p.visible = false;
         this.pool.push(p);
         this.particles.splice(index, 1);
@@ -198,20 +258,21 @@ export default class PixiEffectManager {
         this.flashOverlay.visible = false;
     }
 
-    async createExplosion(x, y, color, count = CONFIG.effects.explosionCount, duration = 0.8) {
-        // 충격파 및 플래시
-        this.createShockwave(x, y, color);
-        this.createFlash(0.5);
-
+    async createExplosion(x, y, color, count = CONFIG.effects.explosionCount, duration = 2.0) {
         const fps = 60;
         const frames = duration * fps;
         const decay = 1.0 / frames;
+
+        // 충격파 시간을 전체 이펙트의 1/4로 단축 (빠르게 팍 퍼지고 사라짐)
+        this.createShockwave(x, y, color, false, decay * 4);
+        this.createFlash(0.5, decay);
+
         const TWO_PI = Math.PI * 2;
 
         for (let i = 0; i < count; i++) {
             const angle = Math.random() * TWO_PI;
             const speed = Math.random() * 16 + 8;
-            const friction = 0.9 + Math.random() * 0.06;
+            const friction = 0.92 + Math.random() * 0.06; // 마찰력 소폭 감소 (더 멀리 이동)
             const size = Math.random() * 8 + 4;
 
             this.spawn(
@@ -234,36 +295,54 @@ export default class PixiEffectManager {
         await delay(duration * 1000);
     }
 
-    async createImplosion(x, y, color, count = 40, duration = 0.8) {
+    async createImplosion(x, y, color, count = 120, duration = 3.0) {
         const fps = 60;
         const frames = duration * fps;
         const decay = 1.0 / frames;
         const TWO_PI = Math.PI * 2;
+        const playerRadius = CONFIG.playerSize || 20;
+
+        // 충격파 제거
 
         for (let i = 0; i < count; i++) {
             const angle = Math.random() * TWO_PI;
             const distance = Math.random() * 200 + 400;
+
             const startX = x + Math.cos(angle) * distance;
             const startY = y + Math.sin(angle) * distance;
-            const velX = (x - startX) / frames;
-            const velY = (y - startY) / frames;
+
+            // 플레이어 원 내부의 랜덤한 지점을 개별 타겟으로 설정
+            const targetAngle = Math.random() * TWO_PI;
+            const targetDist = Math.random() * playerRadius;
+            const targetX = x + Math.cos(targetAngle) * targetDist;
+            const targetY = y + Math.sin(targetAngle) * targetDist;
 
             this.spawn(
                 startX,
                 startY,
-                color,
-                Math.random() * 3 + 2,
-                velX,
-                velY,
+                '#FFFFFF',
+                Math.random() * 4 + 2,
+                0,
+                0,
                 1.0,
                 1.0,
                 decay,
                 1.0,
-                null,
-                true
+                { x: targetX, y: targetY }, // 플레이어 원 내부의 특정 점
+                true, // isGlow
+                true // isImplosion
             );
+
+            // [수정] 임플로전 파티클은 투명해하지 않음
+            const p = this.particles[this.particles.length - 1];
+            p.noFade = true;
         }
+
         await delay(duration * 1000);
+
+        // 종료 시점 마무리 플레어
+        this.createFlash(0.3, 0.08); // 마무리는 빠르게 사라짐
+        // 충격파 제거
     }
 
     createPop(x, y, pvx = 0, pvy = 0, color = CONFIG.colors.primary) {
@@ -298,7 +377,7 @@ export default class PixiEffectManager {
         }
     }
 
-    createShockwave(x, y, color) {
+    createShockwave(x, y, color, isInverse = false, decay = 0.04) {
         let sw = this.shockwavePool.pop();
         if (!sw) {
             sw = new PIXI.Graphics();
@@ -314,23 +393,32 @@ export default class PixiEffectManager {
 
         sw.clear();
         sw.circle(0, 0, 40);
-        sw.stroke({ width: 8, color: 0xffffff, alpha: 0.8 });
-        sw.stroke({ width: 20, color: tint, alpha: 0.4 });
+
+        if (isInverse) {
+            sw.stroke({ width: 4, color: 0xffffff, alpha: 0.6 });
+        } else {
+            sw.stroke({ width: 8, color: 0xffffff, alpha: 0.8 });
+            sw.stroke({ width: 20, color: tint, alpha: 0.4 });
+        }
 
         sw.x = x;
         sw.y = y;
-        sw.baseScale = 0.5;
-        sw.scale.set(0.5);
+        sw.baseScale = isInverse ? 8.0 : 0.5;
+        sw.scale.set(sw.baseScale);
         sw.life = 1.0;
         sw.alpha = 1.0;
         sw.blendMode = 'add';
+        sw.isInverse = isInverse;
+        sw.decay = decay;
+        sw.filters = [this.shockwaveBlur];
 
         this.shockwaves.push(sw);
     }
 
-    createFlash(intensity = 0.5) {
+    createFlash(intensity = 0.5, decay = 0.05) {
         this.flashOverlay.visible = true;
         this.flashOverlay.alpha = intensity;
+        this.flashDecay = decay;
     }
 
     _lerpColor(start, end, amount) {

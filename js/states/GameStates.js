@@ -28,14 +28,25 @@ export class StartState extends BaseState {
         // 로비 BGM 재생
         this.game.soundManager.playBGM(SoundKeys.BGM_LOBBY);
 
+        // [Fix] 카메라 리셋 (게임 오버 줌 상태가 남아있을 수 있음)
+        this.game.camera.reset();
+
         // [Fix] 플레이어 상태 리셋 (가시성, 알파, 위치 초기화 보장)
         this.game.player.reset();
-        this.game.player.renderer.setVisible(true);
+        if (this.game.player.renderer) {
+            this.game.player.renderer.setVisible(true);
+        }
+        this.game.player.blinkAlpha = 1;
     }
 
     update(dt, timeScale) {
         // UI 컨트롤러를 통해 플레이어 부유 위치 업데이트
         this.game.updateStartScreenPlayerPosition();
+
+        // [Fix] 기존 총알들이 자연스럽게 화면 밖으로 사라지도록 업데이트 호출 (충돌 체크는 제외)
+        if (this.game.bulletManager) {
+            this.game.bulletManager.update(dt, null, null, timeScale);
+        }
 
         // 쉴드 애니메이션 업데이트 (초 단위 dt 전달)
         this.game.screens.start.updateShieldAnimation(dt / 1000);
@@ -248,6 +259,9 @@ export class GameOverState extends BaseState {
 
         this.game.uiManager.setGameUI(false);
         this.game.deathTime = performance.now();
+
+        // 카메라 연출 및 상태 리셋 (줌 상태에서 메인으로 돌아올 때 보장)
+        this.game.camera.reset();
 
         // [Pixi.js] 죽었을 때 플레이어 숨김
         if (this.game.player.renderer.isPixi) {

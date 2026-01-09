@@ -98,7 +98,8 @@ export function createGameOverCallbacks(game) {
             game.uiManager.setGameUI(false);
             game.stateManager.changeState(GameState.START);
 
-            // [수정] 플레이어를 리셋하고 Placeholder 위치로 즉시 동기화
+            // [수정] 카메라 및 플레이어 상태 리셋
+            game.camera.reset();
             game.player.reset();
             game.recalcStartScreenPosition();
             game.updateStartScreenPlayerPosition();

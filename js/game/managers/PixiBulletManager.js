@@ -22,7 +22,14 @@ export default class PixiBulletManager {
         this.container = new PIXI.Container();
         this.container.label = 'BulletsContainer';
         this.container.sortableChildren = false; // 정렬 비활성화 (성능 향상)
-        this.app.stage.addChild(this.container);
+
+        // [Fix] GameLayer에 추가하여 카메라 변환(줌/흔들림)을 따르도록 설정
+        const gameLayer = this.app.stage.getChildByLabel('GameLayer');
+        if (gameLayer) {
+            gameLayer.addChild(this.container);
+        } else {
+            this.app.stage.addChild(this.container);
+        }
 
         // [최적화 1] Sprite Pool: Sprite 객체 재사용
         this.spritePool = [];
