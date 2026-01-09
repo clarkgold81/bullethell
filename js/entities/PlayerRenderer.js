@@ -5,6 +5,18 @@ import CONFIG from '../config/Config.js';
  * 플레이어의 비주얼을 담당하는 렌더링 클래스
  */
 export default class PlayerRenderer {
+    constructor() {
+        this.isPixi = false;
+        this.visible = true;
+    }
+
+    /**
+     * 가시성 설정 (하위 호환성)
+     */
+    setVisible(visible) {
+        this.visible = visible;
+    }
+
     /**
      * 플레이어를 그립니다
      *
@@ -17,6 +29,8 @@ export default class PlayerRenderer {
      * @param {number|boolean} shieldAnimLevel - 쉴드 애니메이션 레벨 (0-1) 또는 boolean (하위 호환성)
      */
     draw(ctx, x, y, isInvincible, blinkAlpha, scale = 1.0, shieldAnimLevel = 0.0) {
+        if (!this.visible) return;
+
         ctx.save();
         ctx.globalAlpha = blinkAlpha; // Apply overall transparency
         ctx.translate(x, y);
@@ -66,7 +80,6 @@ export default class PlayerRenderer {
         ctx.fill();
 
         // 4. Shield Effect
-        // Support boolean for backward compatibility (true = 1.0, false = 0.0)
         let animValue = 0.0;
         if (typeof shieldAnimLevel === 'boolean') {
             animValue = shieldAnimLevel ? 1.0 : 0.0;
@@ -79,12 +92,7 @@ export default class PlayerRenderer {
             ctx.save();
             ctx.translate(x, y);
 
-            // Animation: Fade in/out (Transparency instead of Scale)
-            // User requested to remove the "grow/shrink" effect.
-            // We apply the scale passed from the argument, but don't animate scale based on animValue.
             ctx.scale(scale, scale);
-
-            // Apply Fade Alpha
             ctx.globalAlpha = animValue;
 
             ctx.beginPath();
@@ -95,12 +103,10 @@ export default class PlayerRenderer {
             ctx.shadowColor = color;
             ctx.stroke();
 
-            // Inner semi-transparent fill (Base alpha 0.1 * fade level)
             ctx.fillStyle = `rgba(255, 215, 0, 0.1)`;
             ctx.fill();
 
             ctx.restore();
-            // Restore context state for subsequent calls
             ctx.save();
             ctx.translate(x, y);
             ctx.scale(scale, scale);

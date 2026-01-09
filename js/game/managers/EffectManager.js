@@ -13,7 +13,6 @@ export default class EffectManager {
         this.atlas = textureAtlasManager;
         this.camera = camera;
 
-        // Particle Pool
         this.particlePool = new ObjectPool(
             () => new Particle(0, 0, '', 0, 0, 0, 0),
             (
@@ -49,26 +48,24 @@ export default class EffectManager {
         );
 
         this.particles = [];
-        this.screenShakeTimer = null;
+        this.shockwaves = [];
+        this.flashAlpha = 0;
 
-        // 메모리 최적화: 그룹 객체 재사용
-        this._colorGroups = {};
-        this._colorKeys = [];
-
-        // 스프라이트 정의 캐싱
         this._definedSprites = new Set();
         this.BASE_PARTICLE_RADIUS = 10;
     }
 
     reset() {
-        // 최적화: forEach → for 루프
         for (let i = 0; i < this.particles.length; i++) {
             this.particlePool.release(this.particles[i]);
         }
         this.particles = [];
+        this.shockwaves = [];
+        this.flashAlpha = 0;
     }
 
     update(timeScale = 1.0) {
+        // 1. 파티클 업데이트
         for (let i = this.particles.length - 1; i >= 0; i--) {
             const p = this.particles[i];
             p.update(timeScale);
@@ -77,11 +74,25 @@ export default class EffectManager {
                 this.particles.splice(i, 1);
             }
         }
+
+        // 2. 충격파 업데이트
+        for (let i = this.shockwaves.length - 1; i >= 0; i--) {
+            const sw = this.shockwaves[i];
+            sw.life -= 0.04 * timeScale;
+            sw.size += 15 * timeScale;
+            if (sw.life <= 0) {
+                this.shockwaves.splice(i, 1);
+            }
+        }
+
+        // 3. 플래시 업데이트
+        if (this.flashAlpha > 0) {
+            this.flashAlpha -= 0.05 * timeScale;
+        }
     }
 
     _defineParticleSprite(color) {
         const r = this.BASE_PARTICLE_RADIUS;
-        // 여유분을 둔 캔버스 크기
         const size = r * 2 + 4;
         const spriteName = `particle_${color}`;
 
@@ -96,15 +107,31 @@ export default class EffectManager {
     }
 
     draw(ctx) {
-        const len = this.particles.length;
-        if (len === 0) return;
+        // 1. 충격파 그리기
+        for (const sw of this.shockwaves) {
+            ctx.save();
+            ctx.globalAlpha = Math.pow(sw.life, 1.5);
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(sw.x, sw.y, sw.size, 0, Math.PI * 2);
+            ctx.stroke();
 
-        // [최적화] 매 프레임 그룹화 오버헤드 제거
+            ctx.strokeStyle = sw.color;
+            ctx.lineWidth = 15;
+            ctx.globalAlpha *= 0.4;
+            ctx.beginPath();
+            ctx.arc(sw.x, sw.y, sw.size, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // 2. 파티클 그리기
+        const len = this.particles.length;
         for (let i = 0; i < len; i++) {
             const p = this.particles[i];
             const color = p.color;
 
-            // Lazy Define
             if (!this._definedSprites.has(color)) {
                 this._defineParticleSprite(color);
             }
@@ -112,67 +139,65 @@ export default class EffectManager {
             const spriteName = `particle_${color}`;
             const scale = p.size / this.BASE_PARTICLE_RADIUS;
 
-            // Set Alpha per particle (파티클은 투명도가 제각각이므로 루프 내 설정 유지)
             ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
             this.atlas.drawSprite(ctx, spriteName, p.x, p.y, scale);
+        }
+
+        // 3. 플래시 그리기 (전체 화면)
+        if (this.flashAlpha > 0) {
+            ctx.save();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.fillStyle = `rgba(255, 255, 255, ${this.flashAlpha})`;
+            ctx.fillRect(0, 0, CONFIG.canvasWidth, CONFIG.canvasHeight);
+            ctx.restore();
         }
 
         ctx.globalAlpha = 1.0;
     }
 
-    async createExplosion(x, y, color, count = CONFIG.effects.explosionCount, duration = null) {
-        let decay = null;
-        let shrink = 0.95;
+    async createExplosion(x, y, color, count = CONFIG.effects.explosionCount, duration = 0.8) {
+        this.shockwaves.push({ x, y, color, life: 1.0, size: 20 });
+        this.flashAlpha = 0.5;
 
-        if (duration) {
-            const fps = 60;
-            const frames = duration * fps;
-            decay = 1.0 / frames;
-            shrink = Math.pow(0.05, 1 / frames);
-        }
-
+        const fps = 60;
+        const frames = duration * fps;
+        const decay = 1.0 / frames;
         const TWO_PI = Math.PI * 2;
+
         for (let i = 0; i < count; i++) {
             const angle = Math.random() * TWO_PI;
-            const speed = Math.random() * 12 + 6; // 속도감 있는 폭발
-            const friction = 0.94 + Math.random() * 0.03; // 감속 효과
-            const size = Math.random() * 6 + 3;
-
+            const speed = Math.random() * 15 + 8;
+            const friction = 0.9 + Math.random() * 0.05;
             const p = this.particlePool.get(
                 x,
                 y,
                 color,
-                size,
+                Math.random() * 8 + 4,
                 Math.cos(angle) * speed,
                 Math.sin(angle) * speed,
                 1.0,
-                shrink,
+                0.94,
                 decay,
                 friction
             );
             this.particles.push(p);
         }
 
-        if (duration) {
-            await delay(duration * 1000);
-        }
+        this.shakeScreen();
+        await delay(duration * 1000);
     }
 
     async createImplosion(x, y, color, count = 40, duration = 0.8) {
         const fps = 60;
         const frames = duration * fps;
         const decay = 1.0 / frames;
-
         const TWO_PI = Math.PI * 2;
-        // 가장 단순한 방식: 외부 랜덤 지점에서 플레이어 위치(x,y)로 직선 모임
+
         for (let i = 0; i < count; i++) {
             const angle = Math.random() * TWO_PI;
-            const distance = Math.random() * 200 + 400; // 400~600px 밖
-
+            const distance = Math.random() * 200 + 400;
             const startX = x + Math.cos(angle) * distance;
             const startY = y + Math.sin(angle) * distance;
-
-            // 목적지까지 frames 내에 등속도로 도달
             const velX = (x - startX) / frames;
             const velY = (y - startY) / frames;
 
@@ -180,58 +205,48 @@ export default class EffectManager {
                 startX,
                 startY,
                 color,
-                Math.random() * 3 + 2, // 2~5px 고정된 크기 범위
+                Math.random() * 3 + 2,
                 velX,
                 velY,
                 1.0,
-                1.0, // 크기 변화 없음
+                1.0,
                 decay,
-                1.0 // 마찰력 없음 (단순 등속)
+                1.0
             );
             this.particles.push(p);
         }
-
         await delay(duration * 1000);
     }
 
-    createTrail(x, y, color = CONFIG.effects.trail.color) {
-        const p = this.particlePool.get(
-            x,
-            y,
-            color,
-            Math.random() * 3 + 1,
-            (Math.random() - 0.5) * 0.5,
-            2,
-            0.5
-        );
-        this.particles.push(p);
+    createPop(x, y, pvx = 0, pvy = 0, color = CONFIG.colors.primary) {
+        const count = 2;
+        for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const dist = Math.random() * 20;
+            const speed = Math.random() * 2 + 1;
+
+            const p = this.particlePool.get(
+                x + Math.cos(angle) * dist,
+                y + Math.sin(angle) * dist,
+                color,
+                Math.random() * 3 + 1,
+                Math.cos(angle) * speed,
+                Math.sin(angle) * speed,
+                0.8
+            );
+            p.decay = 0.03 + Math.random() * 0.02;
+            p.shrink = 0.85;
+            this.particles.push(p);
+        }
     }
 
     setCamera(camera) {
         this.camera = camera;
     }
 
-    async shakeScreen(elementId = 'game-content') {
-        // [최적화] DOM 조작 대신 CameraManager의 쉐이크 기능 사용
+    async shakeScreen() {
         if (this.camera) {
-            const intensity = CONFIG.effects.shake.intensity;
-            const duration = (CONFIG.effects.shake.stepDuration * 3) / 1000; // 3스텝 총합
-            this.camera.shake(intensity, duration);
-        } else {
-            // Fallback (Camera가 아직 설정되지 않은 경우)
-            const container = document.getElementById(elementId);
-            if (!container) return;
-
-            const intensity = CONFIG.effects.shake.intensity;
-            const step = CONFIG.effects.shake.stepDuration;
-
-            container.style.transform = `translate(${intensity}px, ${intensity}px)`;
-            await delay(step);
-            container.style.transform = `translate(-${intensity}px, -${intensity}px)`;
-            await delay(step);
-            container.style.transform = `translate(${intensity}px, -${intensity}px)`;
-            await delay(step);
-            container.style.transform = 'translate(0, 0)';
+            this.camera.shake(12, 0.4);
         }
     }
 }

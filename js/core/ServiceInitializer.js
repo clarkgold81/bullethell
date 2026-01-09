@@ -10,7 +10,9 @@ import BulletSpawner from '../game/managers/BulletSpawner.js';
 import GameFlowManager from '../game/managers/GameFlowManager.js';
 import BackgroundManager from '../game/managers/BackgroundManager.js';
 import PixiNebulaManager from '../game/managers/PixiNebulaManager.js';
+import PixiPlayerRenderer from '../entities/PixiPlayerRenderer.js';
 import EffectManager from '../game/managers/EffectManager.js';
+import PixiEffectManager from '../game/managers/PixiEffectManager.js';
 import CameraManager from '../game/managers/CameraManager.js';
 import ShieldManager from '../game/managers/ShieldManager.js';
 import LogManager from '../utils/LogManager.js';
@@ -75,17 +77,32 @@ export class ServiceInitializer {
             new BackgroundManager(game.canvas.width, game.canvas.height)
         );
 
+        // 팝업 시스템 원복: PixiPopupManager 대신 기존 UIManager 사용
+        // (PixiPopupManager 및 Pixi*Popup 관련 코드 제거)
+
         // Pixi Nebula Manager (Pixi가 준비되었을 때만)
+        let pixiNebula = null;
         if (game.pixiReady) {
-            registry.register(
+            pixiNebula = registry.register(
                 'pixiNebula',
-                new PixiNebulaManager(game.pixiApp, game.canvas.width, game.canvas.height)
+                new PixiNebulaManager(
+                    game.pixiApp,
+                    game.canvas.width,
+                    game.canvas.height,
+                    game.pixiGameLayer // gameLayer에 추가
+                )
             );
             // BackgroundManager의 성운 비활성화 (Pixi가 대신 처리)
             backgroundManager.nebulaEnabled = false;
         }
 
-        const effectManager = registry.register('effect', new EffectManager(textureAtlasManager));
+        // EffectManager: Pixi 사용 시 PixiEffectManager 대체
+        let effectManager;
+        if (game.pixiReady) {
+            effectManager = registry.register('effect', new PixiEffectManager(game.pixiApp));
+        } else {
+            effectManager = registry.register('effect', new EffectManager(textureAtlasManager));
+        }
         const camera = registry.register(
             'camera',
             new CameraManager(game.canvas.width, game.canvas.height)
@@ -94,6 +111,11 @@ export class ServiceInitializer {
 
         // 4. 게임 엔티티 및 로직 매니저 (Player 생성 후 InputHandler 주입)
         const player = registry.register('player', new Player());
+
+        // Pixi Player Renderer 교체
+        if (game.pixiReady) {
+            player.setRenderer(new PixiPlayerRenderer(game.pixiApp));
+        }
 
         // BulletManager: Pixi.js가 준비되었으면 WebGL 버전 사용, 아니면 Canvas 2D 사용
         let bulletManager;
@@ -113,16 +135,19 @@ export class ServiceInitializer {
             new InputHandler(game.canvas, player, () => game.state)
         );
 
-        // 5. UI 화면 및 팝업 (가장 마지막에 생성)
+        // 팝업 원복 (Pixi 교체 로직 제거)
+
+        const gameOverScreen = new GameOverPopup(
+            'game-over-screen',
+            uiManager.popupManager,
+            game,
+            localization,
+            createGameOverCallbacks(game)
+        );
+
         const screens = {
             start: new StartScreen('start-screen', createStartScreenCallbacks(game), localization),
-            gameover: new GameOverPopup(
-                'game-over-screen',
-                uiManager.popupManager,
-                game,
-                localization,
-                createGameOverCallbacks(game)
-            )
+            gameover: gameOverScreen
         };
         registry.register('screens', screens);
 
@@ -137,6 +162,7 @@ export class ServiceInitializer {
             bulletSpawner,
             gameFlowManager,
             backgroundManager,
+            pixiNebula,
             effectManager,
             camera,
             inputHandler,

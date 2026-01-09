@@ -6,7 +6,7 @@ import { gsap } from 'gsap';
  * 3개의 성운 레이어를 WebGL로 렌더링합니다.
  */
 export default class PixiNebulaManager {
-    constructor(pixiApp, width, height) {
+    constructor(pixiApp, width, height, gameLayer = null) {
         this.app = pixiApp;
         this.width = width;
         this.height = height;
@@ -14,7 +14,10 @@ export default class PixiNebulaManager {
         // 성운 컨테이너
         this.container = new PIXI.Container();
         this.container.label = 'NebulaContainer';
-        this.app.stage.addChildAt(this.container, 0); // 가장 뒤에 배치
+
+        // gameLayer가 있으면 그곳에, 없으면 stage에 추가 (하위 호환)
+        const targetLayer = gameLayer || this.app.stage;
+        targetLayer.addChildAt(this.container, 0); // 가장 뒤에 배치
 
         // 성운 스프라이트들
         this.nebulaSprites = [];

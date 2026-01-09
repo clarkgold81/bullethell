@@ -50,7 +50,7 @@
 
     effects: {
         shake: { intensity: 5, stepDuration: 50 },
-        trail: { chance: 0.2, color: 'rgba(0, 242, 255, 0.5)' },
+        pop: { chance: 0.4, color: 'rgba(0, 242, 255, 0.5)' },
         explosionCount: 30
     },
 

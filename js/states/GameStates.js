@@ -27,16 +27,24 @@ export class StartState extends BaseState {
 
         // 로비 BGM 재생
         this.game.soundManager.playBGM(SoundKeys.BGM_LOBBY);
+
+        // [Fix] 플레이어 상태 리셋 (가시성, 알파, 위치 초기화 보장)
+        this.game.player.reset();
+        this.game.player.renderer.setVisible(true);
     }
 
     update(dt, timeScale) {
         // UI 컨트롤러를 통해 플레이어 부유 위치 업데이트
         this.game.updateStartScreenPlayerPosition();
+
+        // 쉴드 애니메이션 업데이트 (초 단위 dt 전달)
+        this.game.screens.start.updateShieldAnimation(dt / 1000);
     }
 
     draw(ctx) {
-        // 시작 화면용 거대 플레이어 출력
-        this.game.screens.start.drawVirtualPlayer(2.0);
+        // 시작 화면용 거대 플레이어 출력 (Pixi/Canvas 공용)
+        const shieldAnim = this.game.screens.start.getShieldAnimLevel();
+        this.game.player.draw(ctx, 2.0, shieldAnim);
     }
 }
 
@@ -181,18 +189,21 @@ export class PlayingState extends BaseState {
 
         this.game.player.update(dt, timeScale);
 
-        // Trail 효과
-        if (Math.random() < CONFIG.effects.trail.chance * timeScale) {
-            this.game.effectManager.createTrail(this.game.player.x, this.game.player.y + 10);
-        }
+        // 플레이어 주변 랜덤 파티클 효과 (Pop Effect)
+        if (Math.random() < CONFIG.effects.pop.chance * timeScale) {
+            const player = this.game.player;
+            const color = player.isInvincible ? CONFIG.colors.god : CONFIG.colors.primary;
 
+            // EffectManager 내부에서 무작위 분산을 처리함
+            this.game.effectManager.createPop(player.x, player.y, player.vx, player.vy, color);
+        }
         this.game.bulletSpawner.update(dt, elapsed, this.game.player);
         this.game.bulletManager.update(
             dt,
             this.game.player,
             () => {
-                if (this.game.player.isShieldActive) {
-                    this.game.player.isShieldActive = false;
+                if (this.game.shieldManager.isActive) {
+                    this.game.shieldManager.isActive = false;
                     this.game.player.setInvincible(true, 1500);
                     this.game.soundManager.playSFX(SoundKeys.REVIVE);
                     hapticManager.medium();
@@ -238,6 +249,11 @@ export class GameOverState extends BaseState {
         this.game.uiManager.setGameUI(false);
         this.game.deathTime = performance.now();
 
+        // [Pixi.js] 죽었을 때 플레이어 숨김
+        if (this.game.player.renderer.isPixi) {
+            this.game.player.renderer.setVisible(false);
+        }
+
         // 효과 및 사운드
         this.game.soundManager.playSFX(SoundKeys.EXPLOSION);
         hapticManager.heavy();
@@ -250,15 +266,14 @@ export class GameOverState extends BaseState {
         // 카메라 연출
         this.game.camera.startZoomSequence('gameover', this.game.player.x, this.game.player.y);
 
-        // 폭발 이펙트
+        // 폭발 이펙트 (충격파, 플래시, 쉐이크가 매니저 내부에서 통합 실행됨)
         this.game.effectManager.createExplosion(
             this.game.player.x,
             this.game.player.y,
             CONFIG.colors.primary,
             CONFIG.effects.explosionCount * 2,
-            2.5
+            2.0
         );
-        this.game.effectManager.shakeScreen();
 
         // 점수 계산 및 분석
         const finalElapsed = (this.game.deathTime - this.game.startTime) / 1000;

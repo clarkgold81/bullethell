@@ -167,6 +167,11 @@ export default class GameFlowManager {
     resumeGameAfterRevive() {
         this.game.uiManager.setGameUI(true);
 
+        // [Pixi.js] 부활 시 플레이어 다시 표시
+        if (this.game.player.renderer.isPixi) {
+            this.game.player.renderer.setVisible(true);
+        }
+
         this.game.player.targetX = this.game.player.x;
         this.game.player.targetY = this.game.player.y;
         this.game.player.setInvincible(true, GameConfig.Physics.PLAYER_INVINCIBLE_DURATION);

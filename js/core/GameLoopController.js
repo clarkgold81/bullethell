@@ -94,23 +94,23 @@ export class GameLoopController {
         this.game.ctx.save();
         this.game.camera.applyTransform(this.game.ctx);
 
-        // Pixi.js Stage에도 카메라 transform 적용 (Canvas 2D와 동기화)
-        if (this.game.pixiReady && this.game.pixiApp) {
+        // Pixi.js GameLayer에만 카메라 transform 적용 (UILayer는 고정)
+        if (this.game.pixiReady && this.game.pixiApp && this.game.pixiGameLayer) {
             const camera = this.game.camera;
 
             // Shake offset 적용
-            this.game.pixiApp.stage.x = camera.shakeOffset.x;
-            this.game.pixiApp.stage.y = camera.shakeOffset.y;
+            this.game.pixiGameLayer.x = camera.shakeOffset.x;
+            this.game.pixiGameLayer.y = camera.shakeOffset.y;
 
             // Zoom 적용 (scale과 focus)
             if (camera.scale !== 1.0) {
-                this.game.pixiApp.stage.scale.set(camera.scale);
-                this.game.pixiApp.stage.pivot.set(camera.focus.x, camera.focus.y);
-                this.game.pixiApp.stage.position.set(camera.focus.x, camera.focus.y);
+                this.game.pixiGameLayer.scale.set(camera.scale);
+                this.game.pixiGameLayer.pivot.set(camera.focus.x, camera.focus.y);
+                this.game.pixiGameLayer.position.set(camera.focus.x, camera.focus.y);
             } else {
-                this.game.pixiApp.stage.scale.set(1.0);
-                this.game.pixiApp.stage.pivot.set(0, 0);
-                this.game.pixiApp.stage.position.set(0, 0);
+                this.game.pixiGameLayer.scale.set(1.0);
+                this.game.pixiGameLayer.pivot.set(0, 0);
+                this.game.pixiGameLayer.position.set(0, 0);
             }
         }
 

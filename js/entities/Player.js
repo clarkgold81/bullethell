@@ -22,6 +22,13 @@ export default class Player {
         this.invincibleTimer = 0;
         this.blinkAlpha = 1;
         this.isShieldActive = false;
+        this.vx = 0;
+        this.vy = 0;
+
+        // 렌더러 가시성 초기화
+        if (this.renderer && typeof this.renderer.setVisible === 'function') {
+            this.renderer.setVisible(true);
+        }
     }
 
     setInvincible(value, duration = 0) {
@@ -40,8 +47,11 @@ export default class Player {
         const adjustedLerp = 1 - Math.pow(1 - CONFIG.gameplay.playerLerp, timeScale);
 
         // Linear Interpolation (Lerp) for smooth movement
-        this.x += (this.targetX - this.x) * adjustedLerp;
-        this.y += (this.targetY - this.y) * adjustedLerp;
+        this.vx = (this.targetX - this.x) * adjustedLerp;
+        this.vy = (this.targetY - this.y) * adjustedLerp;
+
+        this.x += this.vx;
+        this.y += this.vy;
 
         // 무적 타이머 업데이트
         if (this.isInvincible && this.invincibleTimer > 0) {
@@ -74,15 +84,37 @@ export default class Player {
         }
     }
 
-    draw(ctx, scale = 1.0) {
-        this.renderer.draw(
-            ctx,
-            this.x,
-            this.y,
-            this.isInvincible,
-            this.blinkAlpha,
-            scale,
-            this.isShieldActive
-        );
+    /**
+     * 사용할 렌더러를 설정합니다. (Canvas 또는 Pixi)
+     */
+    setRenderer(renderer) {
+        this.renderer = renderer;
+    }
+
+    draw(ctx, scale = 1.0, shieldOverride = null) {
+        const shieldValue = shieldOverride !== null ? shieldOverride : this.isShieldActive;
+
+        if (this.renderer.isPixi) {
+            // Pixi 렌더러는 ctx를 사용하지 않음
+            /** @type {any} */ (this.renderer).draw(
+                this.x,
+                this.y,
+                this.isInvincible,
+                this.blinkAlpha,
+                scale,
+                shieldValue
+            );
+        } else {
+            // Canvas 2D 렌더러
+            this.renderer.draw(
+                ctx,
+                this.x,
+                this.y,
+                this.isInvincible,
+                this.blinkAlpha,
+                scale,
+                shieldValue
+            );
+        }
     }
 }

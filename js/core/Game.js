@@ -73,6 +73,13 @@ export default class Game {
         this.pixiApp = new PIXI.Application();
         this.pixiReady = false;
 
+        /** @type {import('pixi.js').Container | null} */
+        this.pixiGameLayer = null;
+        /** @type {import('pixi.js').Container | null} */
+        this.pixiUILayer = null;
+        /** @type {import('../game/managers/PixiNebulaManager.js').default | null} */
+        this.pixiNebula = null;
+
         this.registry = registry;
 
         // 상태 요약 변수들
@@ -186,6 +193,7 @@ export default class Game {
             if (this.camera) this.camera.resize(CONFIG.canvasWidth, CONFIG.canvasHeight);
             if (this.backgroundManager)
                 this.backgroundManager.resize(CONFIG.canvasWidth, CONFIG.canvasHeight);
+            if (this.pixiNebula) this.pixiNebula.resize(CONFIG.canvasWidth, CONFIG.canvasHeight);
             if (this.uiController) this.uiController.recalcStartScreenPosition();
         });
     }
@@ -232,6 +240,22 @@ export default class Game {
                 resolution: window.devicePixelRatio || 1,
                 autoDensity: true
             });
+
+            // 레이어 분리: gameLayer (카메라 변환 적용) + uiLayer (고정)
+            this.pixiGameLayer = new PIXI.Container();
+            this.pixiGameLayer.label = 'GameLayer';
+            this.pixiApp.stage.addChild(this.pixiGameLayer);
+
+            this.pixiUILayer = new PIXI.Container();
+            this.pixiUILayer.label = 'UILayer';
+            this.pixiApp.stage.addChild(this.pixiUILayer);
+
+            // Bloom 필터 (글로우) 효과 적용 (PixiJS v8 내장 BlurFilter 활용)
+            // 전용 BloomFilter 유틸이 없으므로 가벼운 블러로 글로우 효과 미세 적용
+            const blurFilter = new PIXI.BlurFilter();
+            blurFilter.blur = 1; // 아주 미세한 글로우
+            blurFilter.quality = 2;
+            this.pixiGameLayer.filters = [blurFilter];
 
             // Pixi canvas를 기존 canvas 위에 배치
             const gameContent = document.getElementById('game-content');
@@ -354,7 +378,7 @@ export default class Game {
                 }
             }
 
-            // 팝업 초기화 (이미 상단에서 static import 됨)
+            // 팝업 초기화 (DOM 기반 팝업으로 원복)
             this.uiManager.popupManager.dailyRewardPopup = new DailyRewardPopup(
                 this.uiManager.popupManager,
                 this.shieldManager

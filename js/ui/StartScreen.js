@@ -1,7 +1,7 @@
 import BaseComponent from './BaseComponent.js';
 import { gsap } from 'gsap';
 import AnalyticsManager from '../services/AnalyticsManager.js';
-import PlayerRenderer from '../entities/PlayerRenderer.js';
+
 import { UIUtils } from '../utils/UIUtils.js';
 import { GameConfig, AnalyticsEvents } from '../config/Constants.js';
 import CONFIG from '../config/Config.js';
@@ -26,14 +26,7 @@ export default class StartScreen extends BaseComponent {
         this.shieldTargetValue = 0.0;
         this.lastFrameTime = performance.now();
 
-        this.virtualCanvas = /** @type {HTMLCanvasElement} */ (this.qs('#virtual-player-canvas'));
-        this.virtualCtx = null;
-        this.playerRenderer = null;
-
-        if (this.virtualCanvas) {
-            this.virtualCtx = this.virtualCanvas.getContext('2d');
-            this.playerRenderer = new PlayerRenderer();
-        }
+        // 제거됨: virtualCanvas, virtualCtx, playerRenderer - Pixi.js 마이그레이션
 
         this.animState = 'idle'; // 'idle' | 'exiting'
         this.exitStartTime = 0;
@@ -277,9 +270,23 @@ export default class StartScreen extends BaseComponent {
             }
 
             this.render();
+
+            // [추가] persistent 애니메이션 재시작
+            // gsap.killTweensOf(this.qsa('*')) 이후에 호출되어야 함
+            const btnShield = this.qs('#btn-shield-toggle');
+            if (btnShield) {
+                const countLabel = this.qs('#shield-count-label');
+                const countMatch = countLabel ? countLabel.textContent.match(/\d+/) : null;
+                const count = countMatch ? parseInt(countMatch[0]) : 0;
+
+                if (count === 0) {
+                    this._startEmptyShieldAnimation(btnShield);
+                } else if (this.isShieldActive) {
+                    this._startActiveGlowAnimation(btnShield);
+                }
+            }
         }
         this.animState = 'idle';
-        if (this.virtualCanvas) this.virtualCanvas.style.display = 'block';
     }
 
     playExitAnimations() {
@@ -344,7 +351,7 @@ export default class StartScreen extends BaseComponent {
     }
 
     hide() {
-        if (this.virtualCanvas) this.virtualCanvas.style.display = 'none';
+        // if (this.virtualCanvas) this.virtualCanvas.style.display = 'none'; // 제거됨
 
         const el = this.element;
         if (!el) return;
@@ -364,18 +371,7 @@ export default class StartScreen extends BaseComponent {
         gsap.set(this.qsa('*'), { clearProps: 'all' });
     }
 
-    drawVirtualPlayer(scale = 2.0) {
-        if (!this.virtualCtx || !this.virtualCanvas || !this.playerRenderer) return;
-
-        const ctx = this.virtualCtx;
-        const width = this.virtualCanvas.width;
-        const height = this.virtualCanvas.height;
-        const now = performance.now();
-        const dt = (now - this.lastFrameTime) / 1000;
-        this.lastFrameTime = now;
-
-        let currentScale = this.animState === 'exiting' ? 2.0 : scale;
-
+    updateShieldAnimation(dt) {
         const speed = 10.0;
         const diff = this.shieldTargetValue - this.shieldAnimValue;
 
@@ -384,18 +380,13 @@ export default class StartScreen extends BaseComponent {
         } else {
             this.shieldAnimValue = this.shieldTargetValue;
         }
-
-        ctx.clearRect(0, 0, width, height);
-        this.playerRenderer.draw(
-            ctx,
-            width / 2,
-            height / 2,
-            false,
-            1.0,
-            currentScale,
-            this.shieldAnimValue > 0.1
-        );
     }
+
+    getShieldAnimLevel() {
+        return this.shieldAnimValue;
+    }
+
+    // drawVirtualPlayer 제거됨 (Pixi.js로 대체)
 
     updateTitle(localization) {
         const h1 = this.qs('h1');
