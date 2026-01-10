@@ -1,58 +1,93 @@
+/**
+ * Vitest 전역 설정
+ * 모든 테스트 실행 전에 로드됩니다.
+ */
+
 import { vi } from 'vitest';
 
-// Global Mock for Web Audio API
-if (typeof window !== 'undefined') {
-    function MockAudioContext() {
-        return {
-            createGain: vi.fn().mockReturnValue({
-                connect: vi.fn(),
-                gain: {
-                    value: 0,
-                    cancelScheduledValues: vi.fn(),
-                    setValueAtTime: vi.fn(),
-                    linearRampToValueAtTime: vi.fn()
-                }
-            }),
-            createBiquadFilter: vi.fn().mockReturnValue({
-                connect: vi.fn(),
-                type: '',
-                frequency: { value: 0 },
-                gain: { value: 0 }
-            }),
-            createDynamicsCompressor: vi.fn().mockReturnValue({
-                connect: vi.fn(),
-                threshold: { value: 0 },
-                knee: { value: 0 },
-                ratio: { value: 0 },
-                attack: { value: 0 },
-                release: { value: 0 }
-            }),
-            destination: {},
-            currentTime: 0,
-            resume: vi.fn(),
-            suspend: vi.fn(),
-            decodeAudioData: vi.fn(),
-            state: 'suspended'
-        };
-    }
+// 전역 Mock 설정
+global.localStorage = {
+    getItem: vi.fn(),
+    setItem: vi.fn(),
+    removeItem: vi.fn(),
+    clear: vi.fn()
+};
 
-    window.AudioContext = MockAudioContext;
-    window.webkitAudioContext = MockAudioContext;
-}
+global.location = {
+    hostname: 'localhost',
+    href: 'http://localhost:3000',
+    search: '',
+    reload: vi.fn()
+};
 
-// LocalStorage Mock (JSDOM usually has it, but just in case)
-if (typeof window !== 'undefined' && !window.localStorage) {
-    const storage = {};
-    window.localStorage = {
-        getItem: vi.fn((key) => storage[key] || null),
-        setItem: vi.fn((key, value) => {
-            storage[key] = value.toString();
-        }),
-        removeItem: vi.fn((key) => {
-            delete storage[key];
-        }),
-        clear: vi.fn(() => {
-            for (let key in storage) delete storage[key];
-        })
-    };
-}
+// Canvas Mock (Pixi.js 테스트용)
+HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
+    fillRect: vi.fn(),
+    clearRect: vi.fn(),
+    getImageData: vi.fn(),
+    putImageData: vi.fn(),
+    createImageData: vi.fn(),
+    setTransform: vi.fn(),
+    drawImage: vi.fn(),
+    save: vi.fn(),
+    fillText: vi.fn(),
+    restore: vi.fn(),
+    beginPath: vi.fn(),
+    moveTo: vi.fn(),
+    lineTo: vi.fn(),
+    closePath: vi.fn(),
+    stroke: vi.fn(),
+    translate: vi.fn(),
+    scale: vi.fn(),
+    rotate: vi.fn(),
+    arc: vi.fn(),
+    fill: vi.fn(),
+    measureText: vi.fn(() => ({ width: 0 })),
+    transform: vi.fn(),
+    rect: vi.fn(),
+    clip: vi.fn()
+}));
+
+// Audio Mock
+global.Audio = vi.fn().mockImplementation(() => ({
+    play: vi.fn(),
+    pause: vi.fn(),
+    load: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn()
+}));
+
+// matchMedia Mock
+global.matchMedia = vi.fn().mockImplementation((query) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn()
+}));
+
+// IntersectionObserver Mock
+global.IntersectionObserver = vi.fn().mockImplementation(() => ({
+    observe: vi.fn(),
+    unobserve: vi.fn(),
+    disconnect: vi.fn()
+}));
+
+// ResizeObserver Mock
+global.ResizeObserver = vi.fn().mockImplementation(() => ({
+    observe: vi.fn(),
+    unobserve: vi.fn(),
+    disconnect: vi.fn()
+}));
+
+// requestAnimationFrame Mock
+global.requestAnimationFrame = vi.fn((cb) => setTimeout(cb, 16));
+global.cancelAnimationFrame = vi.fn((id) => clearTimeout(id));
+
+// 환경 변수 기본값
+process.env.VITE_PLATFORM = process.env.VITE_PLATFORM || 'WEB';
+
+console.log('✅ Vitest 전역 설정 로드 완료');

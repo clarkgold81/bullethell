@@ -1,6 +1,5 @@
-import { firebaseManager } from '../integrations/firebase/FirebaseManager.js';
+// @ts-nocheck - Supabase User 타입에 uid 속성을 동적으로 추가 (Firebase 호환성)
 import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
-import { signInAnonymously, onAuthStateChanged } from 'firebase/auth';
 import { getUserKeyForGame } from '@apps-in-toss/web-framework';
 import CONFIG from '../config/Config.js';
 
@@ -18,12 +17,36 @@ export class AuthManager {
         this.user = null;
         this.isLoggedIn = false;
 
-        onAuthStateChanged(firebaseManager.auth, (user) => {
-            // Toss 환경에서는 Firebase Auth 상태 변화보다 직접 할당한 user 객체를 우선시할 수 있음
-            // 다만 Firebase Auth도 병행 사용 가능성이 있으므로 유지
-            if (user && !this.user) {
+        // Supabase Auth 상태 감지
+        supabaseManager.supabase.auth.onAuthStateChange((event, session) => {
+            // Toss 환경은 자체 인증 방식을 사용하므로 Supabase Auth 상태 변화에 영향을 받지 않도록 함
+            if (CONFIG.PLATFORM === 'TOSS') return;
+
+            // 세션 이벤트 로깅 (디버깅용)
+            if (import.meta.env.DEV) {
+                console.log(`[Auth] Session Event: ${event}`, {
+                    userId: session?.user?.id,
+                    expiresIn: session?.expires_in
+                        ? `${session.expires_in}초 (${Math.floor(session.expires_in / 60)}분)`
+                        : 'N/A',
+                    expiresAt: session?.expires_at
+                        ? new Date(session.expires_at * 1000).toLocaleString()
+                        : 'N/A',
+                    hasRefreshToken: !!session?.refresh_token
+                });
+            }
+            if (session?.user) {
+                console.log('[Auth] Supabase Session Detected/Updated');
+                const user = session.user;
+                // Firebase 호환성을 위해 uid 속성 추가 (Supabase uses 'id')
+                // @ts-ignore - Supabase User 타입에 uid 속성 동적 추가
+                user.uid = user.id;
                 this.user = user;
                 this.isLoggedIn = true;
+            } else if (!this.loginPromise) {
+                // 로그인 진행 중이 아닐 때만 로그아웃 처리 (Toss 제외)
+                this.user = null;
+                this.isLoggedIn = false;
             }
         });
 
@@ -117,14 +140,15 @@ export class AuthManager {
                                 tossResult.hash
                             );
 
-                            // @ts-ignore
+                            // @ts-ignore - Toss 사용자 객체 생성 (Firebase/Supabase 호환)
                             this.user = {
                                 uid: tossResult.hash,
+                                id: tossResult.hash,
                                 isAnonymous: true,
                                 providerData: [],
                                 delete: async () => {
                                     console.warn(
-                                        '[Auth] Toss User cannot be deleted via Firebase Client'
+                                        '[Auth] Toss User cannot be deleted via Client SDK'
                                     );
                                 }
                             };
@@ -144,20 +168,33 @@ export class AuthManager {
                         console.error('[Auth] Toss Silent Identification failed critically:', e);
                     }
                 } else {
-                    // 2. Google/WEB 환경 (Firebase 기반)
-                    // 세션 복구 시도
-                    const currentAuth = firebaseManager.auth;
-                    if (currentAuth.currentUser) {
-                        console.log('[Auth] Existing Firebase session found.');
-                        this.user = currentAuth.currentUser;
+                    // 2. Google/WEB 환경 (Supabase Auth 기반)
+                    // 현재 세션 확인
+                    const {
+                        data: { session }
+                    } = await supabaseManager.supabase.auth.getSession();
+
+                    if (session?.user) {
+                        console.log('[Auth] Existing Supabase session found.');
+                        this.user = session.user;
+                        // @ts-ignore - Supabase User 타입에 uid 속성 동적 추가
+                        this.user.uid = this.user.id; // Compatibility
                         this.isLoggedIn = true;
+
+                        // DB 초기화/동기화 (프로필이 없으면 deviceId로 복구 시도)
                         await supabaseManager.ensureUserInitialized(this.user.uid, deviceId);
                         return this.user;
                     }
 
                     // 익명 로그인 수행
-                    const userCredential = await signInAnonymously(currentAuth);
-                    this.user = userCredential.user;
+                    console.log('[Auth] Starting Supabase Anonymous Sign-In...');
+                    const { data, error } = await supabaseManager.supabase.auth.signInAnonymously();
+
+                    if (error) throw error;
+
+                    this.user = data.user;
+                    // @ts-ignore - Supabase User 타입에 uid 속성 동적 추가
+                    this.user.uid = this.user.id; // Compatibility
                     this.isLoggedIn = true;
 
                     // Supabase 유저 초기화 (기기 ID 포함)
@@ -209,11 +246,15 @@ export class AuthManager {
     async deleteAccount() {
         if (!this.user) return;
         try {
-            await this.user.delete();
+            // Supabase 로그아웃 (익명 계정인 경우 서버 삭제는 별도 RPC 필요하거나 자동 관리)
+            // 현재 클라이언트 SDK에서는 deleteUser 불가 (Admin 권한 필요)
+            // 로그아웃 처리 및 로컬 데이터 삭제로 갈음
+            await supabaseManager.supabase.auth.signOut();
+
             localStorage.clear();
             location.reload();
         } catch (error) {
-            console.error('[Auth] 계정 삭제 실패:', error);
+            console.error('[Auth] 계정 삭제(로그아웃) 실패:', error);
             throw error;
         }
     }
