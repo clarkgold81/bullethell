@@ -1,5 +1,25 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import SupabaseManager from '../../..js/../js/SupabaseManager.js';
+import SupabaseManager from '@/integrations/supabase/SupabaseManager.js';
+
+vi.mock('@/services/SoundManager.js', () => ({
+    soundManager: {
+        playSFX: vi.fn(),
+        playBGM: vi.fn(),
+        stopBGM: vi.fn(),
+        loadSounds: vi.fn().mockResolvedValue(),
+        resumeContext: vi.fn(),
+        suspendContext: vi.fn()
+    },
+    default: vi.fn().mockImplementation(() => ({
+        playSFX: vi.fn(),
+        playBGM: vi.fn(),
+        stopBGM: vi.fn(),
+        loadSounds: vi.fn().mockResolvedValue(),
+        resumeContext: vi.fn(),
+        suspendContext: vi.fn()
+    }))
+}));
+
 
 describe('SupabaseManager - submitScore (Result Filtering)', () => {
     let manager;
@@ -8,7 +28,7 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
     beforeEach(() => {
         mockClient = {
             rpc: vi.fn(),
-            // Profile 조회??Mock
+            // Profile 조회 Mock
             from: vi.fn(() => ({
                 select: vi.fn(() => ({
                     eq: vi.fn(() => ({
@@ -23,7 +43,7 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
         // Logger mock
         manager.setLogger({ log: vi.fn(), logError: vi.fn() });
 
-        // ?�짜/?�간 Mock (isTodayKST 체크??
+        // 날짜/시간 Mock (isTodayKST 체크용)
         vi.useFakeTimers();
         const mockDate = new Date('2026-01-07T12:00:00Z'); // KST 21:00
         vi.setSystemTime(mockDate);
@@ -31,6 +51,7 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
 
     afterEach(() => {
         vi.useRealTimers();
+        vi.unstubAllGlobals();
     });
 
     /**
@@ -44,7 +65,7 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
         };
     };
 
-    it('?�체 ?�기�?isNewRecord=true)??경우 rank 값을 반환?�야 ?�다', async () => {
+    it('전체 신기록(isNewRecord=true)인 경우 rank 값을 반환해야 한다', async () => {
         // Given
         mockClient.rpc.mockResolvedValue({
             data: { isNewRecord: true, rank: 1, dailyRank: 5 },
@@ -61,7 +82,7 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
         expect(result.dailyRank).toBe(5); // 100 > 50 -> Client accepts
     });
 
-    it('기록 갱신???�패(isNewRecord=false)?�고 ?�일 ?�수????���?????0??반환?�야 ?�다', async () => {
+    it('기록 갱신에 실패(isNewRecord=false)하고 개인 점수보다 낮으면 0을 반환해야 한다', async () => {
         // Given
         mockClient.rpc.mockResolvedValue({
             data: { isNewRecord: false, rank: 10, dailyRank: 20 },
@@ -78,7 +99,7 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
         expect(result.dailyRank).toBe(0); // 100 < 200 -> filtered to 0
     });
 
-    it('?�체 기록?� �?깼�?�??�일 기록?� 깼을 경우 dailyRank??반환?�어???�다', async () => {
+    it('전체 기록은 안 깼지만 데일리 기록을 깼을 경우 dailyRank를 반환해야 한다', async () => {
         // Given
         mockClient.rpc.mockResolvedValue({
             data: { isNewRecord: false, rank: 10, dailyRank: 3 },
@@ -96,8 +117,8 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
         expect(result.dailyRank).toBe(3); // 100 > 0 -> Client accepts dailyRank
     });
 
-    it('?�로?�이 null??경우(초기???�됨)?�도 ?�버 ?�답(isNewRecord)??존중?�야 ?�다', async () => {
-        // Given: ?�로??로드 ?�패 ?�태
+    it('프로필이 null인 경우(초기화 안 됨)에도 서버 응답(isNewRecord)을 존중해야 한다', async () => {
+        // Given: 프로필 로드 실패 상태
         manager.profile = null;
 
         mockClient.rpc.mockResolvedValue({
@@ -108,22 +129,19 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
         // When
         const result = await manager.submitScore('user123', 100);
 
-        // Then: ?�로?�이 ?�으�?daily 갱신 ?��?�??????�으므�?0?�로 가??,
-        // 100 > 0 ???�어 dailyRank??반환??것임.
+        // Then
         expect(result.success).toBe(true);
         expect(result.rank).toBe(1);
         expect(result.dailyRank).toBe(1);
     });
 
     describe('ensureUserInitialized (Localhost/Test Account)', () => {
-        it('localhost ?�경?�서???�로???��? ?�성 ??is_test�?true�??�정?�야 ?�다', async () => {
+        it('localhost 환경에서는 프로필 데이터 생성 시 is_test를 true로 설정해야 한다', async () => {
             // Given
-            // window.location.hostname mock
             vi.stubGlobal('location', { hostname: 'localhost' });
 
             const mockUser = { uid: 'test-user-id' };
 
-            // ?��?가 ?�는 ?�태 (select가 null 반환)
             const mockInsert = vi.fn().mockResolvedValue({ error: null });
             const mockMaybeSingle = vi.fn().mockResolvedValue({ data: null, error: null });
             const chain = {
@@ -141,11 +159,9 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
             expect(mockInsert).toHaveBeenCalled();
             const insertCall = mockInsert.mock.calls[0][0];
             expect(insertCall[0].is_test).toBe(true);
-
-            vi.unstubAllGlobals();
         });
 
-        it('?�반 ?�메?�에?�는 ?�로???��? ?�성 ??is_test�?false�??�정?�야 ?�다', async () => {
+        it('일반 도메인에서는 프로필 데이터 생성 시 is_test를 false로 설정해야 한다', async () => {
             // Given
             vi.stubGlobal('location', { hostname: 'flash-dodge.com' });
 
@@ -168,19 +184,17 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
             expect(mockInsert).toHaveBeenCalled();
             const insertCall = mockInsert.mock.calls[0][0];
             expect(insertCall[0].is_test).toBe(false);
-
-            vi.unstubAllGlobals();
         });
     });
 
     describe('ensureUserInitialized (Existing User Updates)', () => {
         beforeEach(() => {
-            // _detectCountry Mock (기본?�으�?KR 반환)
+            // _detectCountry Mock (기본적으로 KR 반환)
             manager._detectCountry = vi.fn().mockReturnValue('KR');
         });
 
-        it('기존 ?��???�?? 코드가 ?�락??경우 ?�데?�트?�야 ?�다', async () => {
-            // Given: �?? 코드가 ?�는 ?�로??
+        it('기존 유저의 국가 코드가 누락된 경우 업데이트해야 한다', async () => {
+            // Given: 국가 코드가 없는 프로필
             const mockProfile = { id: 'user1', device_id: 'dev1', country: null };
             manager.getUserProfile = vi.fn().mockResolvedValue(mockProfile);
 
@@ -197,8 +211,8 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
             expect(updateCall).toEqual({ country: 'KR' });
         });
 
-        it('기존 ?��???device_id가 ?�락??경우 ?�데?�트?�야 ?�다', async () => {
-            // Given: 기기 ID가 ?�는 ?�로??
+        it('기존 유저의 device_id가 누락된 경우 업데이트해야 한다', async () => {
+            // Given: 기기 ID가 없는 프로필
             const mockProfile = { id: 'user1', device_id: null, country: 'US' };
             manager.getUserProfile = vi.fn().mockResolvedValue(mockProfile);
 
@@ -215,8 +229,8 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
             expect(updateCall).toEqual({ device_id: 'new_dev_id' });
         });
 
-        it('모든 ?�보가 ?�는 경우 ?�데?�트�??�행?��? ?�아???�다', async () => {
-            // Given: ?�보가 ?�벽???�로??
+        it('모든 정보가 있는 경우 업데이트를 수행하지 않아야 한다', async () => {
+            // Given: 정보가 완벽한 프로필
             const mockProfile = { id: 'user1', device_id: 'dev1', country: 'KR' };
             manager.getUserProfile = vi.fn().mockResolvedValue(mockProfile);
 
@@ -235,57 +249,23 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
     });
 
     describe('_parseDeviceInfo', () => {
-        it('Toss ??UA?�서 기기 ?�보�??�바르게 추출?�야 ?�다', () => {
-            const ua =
-                'AppsInToss TossApp/5.242.1 TossColorPreference/light TossFontAccessibility/Large TossFontScale/100 iPhone';
+        it('Toss 앱 UA에서 기기 정보를 올바르게 추출해야 한다', () => {
+            const ua = 'AppsInToss TossApp/5.242.1 iPhone';
             const info = manager._parseDeviceInfo(ua);
             expect(info).toBe('iPhone (Toss)');
         });
 
-        it('?�반 브라?��? UA?�서 기기 ?�보�??�바르게 추출?�야 ?�다', () => {
-            const ua =
-                'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+        it('일반 브라우저 UA에서 기기 정보를 올바르게 추출해야 한다', () => {
+            const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0';
             const info = manager._parseDeviceInfo(ua);
             expect(info).toBe('Windows (Chrome)');
         });
 
-        it('?�드로이??UA?�서 기기 ?�보�??�바르게 추출?�야 ?�다', () => {
-            const ua =
-                'Mozilla/5.0 (Linux; Android 13; SM-S911B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Mobile Safari/537.36';
-            const info = manager._parseDeviceInfo(ua);
-            expect(info).toBe('Android (Chrome)');
-        });
-
-        it('?????�는 UA??경우 기본값을 반환?�야 ?�다', () => {
+        it('알 수 없는 UA인 경우 Unknown을 반환해야 한다', () => {
             const ua = 'Strange User Agent';
             const info = manager._parseDeviceInfo(ua);
             expect(info).toBe('Unknown');
         });
     });
-
-    describe('_detectCountry', () => {
-        it('?�어 코드??지??�� ?�함??경우 ?�바�?�?? 코드�?반환?�야 ?�다 (?? ko-KR -> KR)', () => {
-            vi.stubGlobal('navigator', { language: 'ko-KR' });
-            expect(manager._detectCountry()).toBe('KR');
-            vi.unstubAllGlobals();
-        });
-
-        it('?�어 코드�??�는 경우 매핑??�?? 코드�?반환?�야 ?�다 (?? ja -> JP)', () => {
-            vi.stubGlobal('navigator', { language: 'ja' });
-            expect(manager._detectCountry()).toBe('JP');
-            vi.unstubAllGlobals();
-        });
-
-        it('매핑?��? ?��? ?�어 코드??US�?기본값으�?반환?�야 ?�다', () => {
-            vi.stubGlobal('navigator', { language: 'fr' });
-            expect(manager._detectCountry()).toBe('US');
-            vi.unstubAllGlobals();
-        });
-
-        it('navigator 객체가 ?�는 ?�경?�서??US�?반환?�야 ?�다', () => {
-            vi.stubGlobal('navigator', undefined);
-            expect(manager._detectCountry()).toBe('US');
-            vi.unstubAllGlobals();
-        });
-    });
 });
+

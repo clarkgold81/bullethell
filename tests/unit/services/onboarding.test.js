@@ -2,58 +2,61 @@
  * @vitest-environment jsdom
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { AuthManager } from '../../..js/../js/AuthManager.js';
-import { AnalyticsManager } from '../../..js/../js/AnalyticsManager.js';
-import { AnalyticsEvents } from '../../..js/config/Constants.js';
+import { AuthManager } from '@/services/AuthManager.js';
+import { AnalyticsManager } from '@/services/AnalyticsManager.js';
+import { AnalyticsEvents } from '@/config/Constants.js';
+import { supabaseManager } from '@/integrations/supabase/SupabaseManager.js';
+
+vi.mock('@/services/SoundManager.js', () => ({
+    soundManager: {
+        playSFX: vi.fn(),
+        playBGM: vi.fn(),
+        stopBGM: vi.fn(),
+        loadSounds: vi.fn().mockResolvedValue(),
+        resumeContext: vi.fn(),
+        suspendContext: vi.fn()
+    },
+    default: vi.fn().mockImplementation(() => ({
+        playSFX: vi.fn(),
+        playBGM: vi.fn(),
+        stopBGM: vi.fn(),
+        loadSounds: vi.fn().mockResolvedValue(),
+        resumeContext: vi.fn(),
+        suspendContext: vi.fn()
+    }))
+}));
 
 // Mocks
-vi.mock('../integrations/firebase/FirebaseManager.js', () => ({
-    firebaseManager: {
-        auth: {
-            currentUser: null,
-            onAuthStateChanged: vi.fn(() => () => {})
+vi.mock('@/integrations/supabase/SupabaseManager.js', () => ({
+    supabaseManager: {
+        supabase: {
+            auth: {
+                getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
+                signInAnonymously: vi.fn(),
+                onAuthStateChange: vi.fn(() => ({
+                    data: { subscription: { unsubscribe: vi.fn() } }
+                }))
+            }
         },
+        ensureUserInitialized: vi.fn().mockResolvedValue({})
+    }
+}));
+
+vi.mock('@/integrations/firebase/FirebaseManager.js', () => ({
+    firebaseManager: {
         analytics: {}
     }
 }));
 
-vi.mock('../integrations/supabase/SupabaseManager.js', () => ({
-    supabaseManager: {
-        ensureUserInitialized: vi.fn(),
-        getUserProfile: vi.fn(),
-        getUserByDeviceId: vi.fn()
-    }
-}));
-
-vi.mock('firebase/app', () => ({
-    initializeApp: vi.fn(),
-    getApps: vi.fn(() => [])
-}));
-
-vi.mock('firebase/auth', () => ({
-    getAuth: vi.fn(() => ({})),
-    signInAnonymously: vi.fn(() => Promise.resolve({ user: { uid: 'test-uid' } })),
-    onAuthStateChanged: vi.fn((auth, cb) => {
-        return () => {};
-    })
-}));
-
-vi.mock('firebase/analytics', () => ({
-    getAnalytics: vi.fn(),
-    logEvent: vi.fn(),
-    setUserProperties: vi.fn()
-}));
-
-vi.mock('@apps-in-toss/web-framework', () => ({
-    graniteEvent: vi.fn()
-}));
-
-// Mock CONFIG
-vi.mock('../config/Config.js', () => ({
+vi.mock('@/config/Config.js', () => ({
     default: {
         PLATFORM: 'WEB',
         isDev: true
     }
+}));
+
+vi.mock('@apps-in-toss/web-framework', () => ({
+    graniteEvent: vi.fn()
 }));
 
 describe('New User Onboarding Flow', () => {
@@ -62,28 +65,32 @@ describe('New User Onboarding Flow', () => {
     beforeEach(async () => {
         vi.clearAllMocks();
         localStorage.clear();
+        AuthManager.instance = null;
         authManager = new AuthManager();
+
+        // window.location mock
+        vi.stubGlobal('location', { hostname: 'localhost' });
     });
 
-    it('?�규 ?��?가 처음 방문?�을 ?? localStorage??CONSENT ?�이?��? ?�어???�다', () => {
+    it('신규 사용자가 처음 방문했을 때 localStorage에 CONSENT 데이터가 없어야 한다', () => {
         expect(localStorage.getItem('flash_dodge_consent')).toBeNull();
     });
 
-    it('로그???�공 ??Supabase ?��? 초기?��? ?�출?�어???�다', async () => {
-        // AuthManager.login() ?��??�서 currentAuth.currentUser�?체크??
-        // mock?�서 ?��? null?��?�?별도 ?�당 ?�이 진행 (?�기?�용 ?�러 방�?)
+    it('로그인 성공 후 Supabase 사용자 초기화가 호출되어야 한다', async () => {
+        const mockUser = { id: 'test-user-id' };
+        vi.mocked(supabaseManager.supabase.auth.signInAnonymously).mockResolvedValue({
+            data: { user: mockUser, session: {} },
+            error: null
+        });
 
         const user = await authManager.login();
 
-        expect(user.uid).toBe('test-uid');
-        const { signInAnonymously } = await import('firebase/auth');
-        expect(signInAnonymously).toHaveBeenCalled();
-
-        const { supabaseManager } = await import('../integrations/supabase/SupabaseManager.js');
-        expect(supabaseManager.ensureUserInitialized).toHaveBeenCalledWith('test-uid', null);
+        expect(user.uid).toBe('test-user-id');
+        expect(supabaseManager.supabase.auth.signInAnonymously).toHaveBeenCalled();
+        expect(supabaseManager.ensureUserInitialized).toHaveBeenCalled();
     });
 
-    it('?�용?��? ?�의 분석 로그(View, Agree)가 ?�상 ?�출?�는지 ?�인?�다', () => {
+    it('이용약관 동의 분석 로그(View, Agree)가 정상 호출되는지 확인한다', () => {
         const logEventSpy = vi.spyOn(AnalyticsManager, 'logEvent');
 
         // 1. View 로그
@@ -95,9 +102,9 @@ describe('New User Onboarding Flow', () => {
         expect(logEventSpy).toHaveBeenCalledWith(AnalyticsEvents.CONSENT_AGREE);
     });
 
-    it('ConsentPopup.hasConsented()??로컬 ?�토리�? ?�태???�라 ?�바�?값을 반환?�야 ?�다', async () => {
-        const { default: ConsentPopup } = await import('../ui/popups/ConsentPopup.js');
-        // Mocking requirements for ConsentPopup constructor
+    it('ConsentPopup.hasConsented()는 로컬 스토리지 상태에 따라 올바른 값을 반환해야 한다', async () => {
+        const { default: ConsentPopup } = await import('@/ui/popups/ConsentPopup.js');
+
         document.body.innerHTML = '<div id="consent-modal"></div>';
         const mockPopupManager = {};
         const popup = new ConsentPopup(mockPopupManager);

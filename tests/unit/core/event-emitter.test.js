@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import EventEmitter from '../../..js/../js/EventEmitter.js';
+import EventEmitter from '@/core/EventEmitter.js';
 
 describe('EventEmitter', () => {
     let emitter;
@@ -8,7 +8,7 @@ describe('EventEmitter', () => {
         emitter = new EventEmitter();
     });
 
-    it('?´ë²¤?¸ë? êµ¬ë…?˜ê³  ë°œí–‰?????ˆì–´???œë‹¤', () => {
+    it('??ï¿½ï¿½???? ï¿½ï¿½ï¿½ï¿½??ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½??????ï¿½ï¿½????ï¿½ï¿½', () => {
         let called = false;
         let receivedData = null;
 
@@ -23,7 +23,7 @@ describe('EventEmitter', () => {
         expect(receivedData).toEqual({ foo: 'bar' });
     });
 
-    it('once????ë²ˆë§Œ ?¤í–‰?˜ì–´???œë‹¤', () => {
+    it('once????ï¿½ï¿½ï¿½ï¿½ ??ï¿½ï¿½??ï¿½ï¿½????ï¿½ï¿½', () => {
         let count = 0;
         emitter.once('test', () => {
             count++;
@@ -35,7 +35,7 @@ describe('EventEmitter', () => {
         expect(count).toBe(1);
     });
 
-    it('hasListener??ë¦¬ìŠ¤??ì¡´ì¬ ?¬ë?ë¥??•í™•??ë°˜í™˜?´ì•¼ ?œë‹¤', () => {
+    it('hasListener??ï¿½ï¿½ï¿½ï¿½??ï¿½ï¿½ï¿½ï¿½ ????????È®??ï¿½ï¿½È¯??ï¿½ï¿½ ??ï¿½ï¿½', () => {
         const callback = () => {};
 
         expect(emitter.hasListener('test')).toBe(false);
@@ -45,7 +45,9 @@ describe('EventEmitter', () => {
 
         emitter.off('test', callback);
         expect(emitter.hasListener('test')).toBe(false);
-        // Map?ì„œ???„ì „???œê±°?˜ì–´????(ë©”ëª¨ë¦?ìµœì ??
+        // Map??ï¿½ï¿½????ï¿½ï¿½????ï¿½ï¿½??ï¿½ï¿½????(ï¿½Ş¸ï¿½??ï¿½ï¿½ï¿½ï¿½??
         expect(emitter.events.has('test')).toBe(false);
     });
 });
+
+

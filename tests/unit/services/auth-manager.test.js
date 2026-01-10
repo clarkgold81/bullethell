@@ -1,12 +1,33 @@
 // @ts-nocheck - 테스트 파일의 Mock 객체는 완전한 타입 구현이 불필요함
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { AuthManager } from '../../../js/services/AuthManager.js';
-import { supabaseManager } from '../../../js/integrations/supabase/SupabaseManager.js';
+import { AuthManager } from '@/services/AuthManager.js';
+import { supabaseManager } from '@/integrations/supabase/SupabaseManager.js';
 import { getUserKeyForGame } from '@apps-in-toss/web-framework';
-import CONFIG from '../../../js/config/Config.js';
+import CONFIG from '@/config/Config.js';
+import { setupTossTest, teardownTossTest } from '@tests/helpers/toss-mocks.js';
+
+vi.mock('@/services/SoundManager.js', () => ({
+    soundManager: {
+        playSFX: vi.fn(),
+        playBGM: vi.fn(),
+        stopBGM: vi.fn(),
+        loadSounds: vi.fn().mockResolvedValue(),
+        resumeContext: vi.fn(),
+        suspendContext: vi.fn()
+    },
+    default: vi.fn().mockImplementation(() => ({
+        playSFX: vi.fn(),
+        playBGM: vi.fn(),
+        stopBGM: vi.fn(),
+        loadSounds: vi.fn().mockResolvedValue(),
+        resumeContext: vi.fn(),
+        suspendContext: vi.fn()
+    }))
+}));
+
 
 // Mocks
-vi.mock('../../../js/integrations/supabase/SupabaseManager.js', () => ({
+vi.mock('@/integrations/supabase/SupabaseManager.js', () => ({
     supabaseManager: {
         supabase: {
             auth: {
@@ -23,7 +44,7 @@ vi.mock('@apps-in-toss/web-framework', () => ({
     getUserKeyForGame: vi.fn()
 }));
 
-vi.mock('../../../js/config/Config.js', () => ({
+vi.mock('@/config/Config.js', () => ({
     default: {
         // Getter를 mock 하기 위해 빈 객체 정의 후 spyOn 사용 예정
         PLATFORM: 'WEB'
@@ -43,6 +64,9 @@ describe('AuthManager.login() - Branching & Retry Logic', () => {
         vi.stubGlobal('window', {
             AndroidDevice: {
                 getDeviceId: vi.fn().mockReturnValue('mock-device-id')
+            },
+            location: {
+                hostname: 'localhost'
             }
         });
     });
@@ -586,3 +610,4 @@ describe('AuthManager.login() - Branching & Retry Logic', () => {
         });
     });
 });
+

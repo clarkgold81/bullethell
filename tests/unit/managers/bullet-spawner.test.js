@@ -1,12 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
-import BulletSpawner from '../../..js/../js/BulletSpawner.js';
+import BulletSpawner from '@/game/managers/BulletSpawner.js';
 
 // Mock CONFIG
-vi.mock('../../config/Config.js', () => ({
+vi.mock('@/config/Config.js', () => ({
     default: {
         difficulty: {
-            rampDuration: 10, // 10초마???�이???�승
-            baseInterval: 1000 // 기본 간격 1000ms
+            rampDuration: 10, // 10�ʸ�????��????��
+            baseInterval: 1000 // �⺻ ���� 1000ms
         },
         colors: {
             danger: '#ff0000',
@@ -20,17 +20,19 @@ vi.mock('../../config/Config.js', () => ({
 }));
 
 describe('BulletSpawner', () => {
-    it('경과 ?�간???�라 ?�바�??�폰 간격??계산?�야 ?�다', () => {
+    it('��� ??��????�� ??��????�� ����??���??�� ??��', () => {
         const mockBulletManager = { spawn: vi.fn() };
         const spawner = new BulletSpawner(mockBulletManager);
 
-        // 0초일 ?? ?�이??1, 간격 1000ms
+        // 0���� ?? ??��??1, ���� 1000ms
         expect(spawner.getSpawnInterval(0)).toBe(1000);
 
-        // 10초일 ?? ?�이??2, 간격 500ms
+        // 10���� ?? ??��??2, ���� 500ms
         expect(spawner.getSpawnInterval(10)).toBe(500);
 
-        // 20초일 ?? ?�이??3, 간격 333.33...ms
+        // 20���� ?? ??��??3, ���� 333.33...ms
         expect(spawner.getSpawnInterval(20)).toBeCloseTo(333.33, 2);
     });
 });
+
+

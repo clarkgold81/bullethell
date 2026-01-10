@@ -1,4 +1,4 @@
-// @ts-nocheck - E2E 테스트 파일
+﻿// @ts-nocheck - E2E 테스트 파일
 /**
  * Toss 플랫폼 E2E 테스트
  *

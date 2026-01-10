@@ -1,5 +1,25 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import ObjectPool from '../../..js/../js/ObjectPool.js';
+import ObjectPool from '@/utils/ObjectPool.js';
+
+vi.mock('@/services/SoundManager.js', () => ({
+    soundManager: {
+        playSFX: vi.fn(),
+        playBGM: vi.fn(),
+        stopBGM: vi.fn(),
+        loadSounds: vi.fn().mockResolvedValue(),
+        resumeContext: vi.fn(),
+        suspendContext: vi.fn()
+    },
+    default: vi.fn().mockImplementation(() => ({
+        playSFX: vi.fn(),
+        playBGM: vi.fn(),
+        stopBGM: vi.fn(),
+        loadSounds: vi.fn().mockResolvedValue(),
+        resumeContext: vi.fn(),
+        suspendContext: vi.fn()
+    }))
+}));
+
 
 describe('ObjectPool', () => {
     let createFn;
@@ -14,40 +34,42 @@ describe('ObjectPool', () => {
         pool = new ObjectPool(createFn, resetFn, 2, 5);
     });
 
-    it('초기 ?�이즈만??객체�??�성?�야 ?�다', () => {
+    it('�ʱ� ??���??��ü????��??�� ??��', () => {
         expect(createFn).toHaveBeenCalledTimes(2);
     });
 
-    it('객체�?가?�올 ??resetFn???�출?�야 ?�다', () => {
+    it('��ü??��??�� ??resetFn????��??�� ??��', () => {
         const item = pool.get('arg1', 'arg2');
         expect(resetFn).toHaveBeenCalledWith(item, 'arg1', 'arg2');
     });
 
-    it('?�??비어?�으�??�로 ?�성?�야 ?�다', () => {
-        pool.get(); // 1번째 (기존)
-        pool.get(); // 2번째 (기존)
+    it('????���??��????�� ??��??�� ??��', () => {
+        pool.get(); // 1��° (����)
+        pool.get(); // 2��° (����)
         createFn.mockClear();
 
-        const newItem = pool.get(); // 3번째 (?�로 ?�성)
+        const newItem = pool.get(); // 3��° (??�� ??��)
         expect(createFn).toHaveBeenCalledTimes(1);
     });
 
-    it('중복 반환??방�??�야 ?�다 (?�재 ?�패??것임)', () => {
+    it('�ߺ� ��ȯ??��????�� ??�� (??�� ??��??����)', () => {
         const item = pool.get();
         pool.release(item);
-        pool.release(item); // 중복 반환
+        pool.release(item); // �ߺ� ��ȯ
 
         const first = pool.get();
         const second = pool.get();
 
-        // 중복 반환???�용?�면 first?� second가 같�? 객체가 ??
+        // �ߺ� ��ȯ????��??�� first?? second�� ��?? ��ü�� ??
         expect(first).not.toBe(second);
     });
 
-    it('최�? ?�이즈�? 초과?�여 보�??��? ?�아???�다', () => {
+    it('��?? ??����?? �ʰ�??�� ��?????? ??��????��', () => {
         const items = Array.from({ length: 10 }, () => pool.get());
         items.forEach((item) => pool.release(item));
 
         expect(pool.pool.length).toBeLessThanOrEqual(5);
     });
 });
+
+

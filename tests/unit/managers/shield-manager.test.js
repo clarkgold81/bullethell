@@ -1,28 +1,70 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import ShieldManager from '../../..js/../js/ShieldManager.js';
-import { eventBus } from '../../..js/../core/EventEmitter.js';
+import ShieldManager from '@/game/managers/ShieldManager.js';
+import { eventBus } from '@/core/EventEmitter.js';
+
+vi.mock('@/services/SoundManager.js', () => ({
+    soundManager: {
+        playSFX: vi.fn(),
+        playBGM: vi.fn(),
+        stopBGM: vi.fn(),
+        loadSounds: vi.fn().mockResolvedValue(),
+        resumeContext: vi.fn(),
+        suspendContext: vi.fn()
+    },
+    default: vi.fn().mockImplementation(() => ({
+        playSFX: vi.fn(),
+        playBGM: vi.fn(),
+        stopBGM: vi.fn(),
+        loadSounds: vi.fn().mockResolvedValue(),
+        resumeContext: vi.fn(),
+        suspendContext: vi.fn()
+    }))
+}));
+
 
 // Mock dependencies
-vi.mock('../../utils/StorageKeys.js', () => ({
+vi.mock('@/utils/StorageKeys.js', () => ({
     default: { SHIELD_COUNT: 'shield_count' }
 }));
-vi.mock('../../services/AuthManager.js', () => ({
-    default: { isLoggedIn: false, getUserId: () => null }
-}));
-vi.mock('../../integrations/supabase/SupabaseManager.js', () => ({
-    supabaseManager: {
-        getShieldCount: vi.fn(),
-        useShield: vi.fn()
+vi.mock('@/services/AuthManager.js', () => ({
+    authManager: { 
+        isLoggedIn: false, 
+        getUserId: () => null 
+    },
+    default: { 
+        isLoggedIn: false, 
+        getUserId: () => null 
+    },
+    AuthManager: {
+        instance: {
+            isLoggedIn: false,
+            getUserId: () => null
+        }
     }
 }));
-vi.mock('../../services/AnalyticsManager.js', () => ({
-    default: { setTotalShields: vi.fn() }
+vi.mock('@/integrations/supabase/SupabaseManager.js', () => ({
+    supabaseManager: {
+        getShieldCount: vi.fn(),
+        useShield: vi.fn(),
+        supabase: {
+            auth: {
+                getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
+                onAuthStateChange: vi.fn(() => ({
+                    data: { subscription: { unsubscribe: vi.fn() } }
+                }))
+            }
+        }
+    }
 }));
-vi.mock('../../config/Config.js', () => ({
+vi.mock('@/services/AnalyticsManager.js', () => ({
+    AnalyticsManager: { setTotalShields: vi.fn(), logEvent: vi.fn() },
+    default: { setTotalShields: vi.fn(), logEvent: vi.fn() }
+}));
+vi.mock('@/config/Config.js', () => ({
     default: { PLATFORM: 'GOOGLE' }
 }));
-vi.mock('../../config/Events.js', () => ({
+vi.mock('@/config/Events.js', () => ({
     EVENTS: {
         ASSETS: {
             SHIELD_COUNT_CHANGED: 'shield_count_changed',
@@ -47,7 +89,7 @@ describe('ShieldManager', () => {
         vi.clearAllMocks();
     });
 
-    it('?�드가 0개일 ???�용?�려�??�면 false�?반환?�야 ?�다', () => {
+    it('쉴드가 0개일 때 사용 시도하면 false를 반환해야 한다', () => {
         manager.count = 0;
         manager.isSelected = true;
 
@@ -58,31 +100,27 @@ describe('ShieldManager', () => {
         expect(manager.isActive).toBe(false);
     });
 
-    it('?�드�?추�??????�수�??�용?�야 ?�다 (?�재 ?�패?????�음)', () => {
+    it('음수 개수의 쉴드 추가 시도가 무시되어야 한다', () => {
         manager.count = 5;
         manager.addShields(-10);
 
-        // ?�수 추�? ??무시?�거??최소 0?�로 ?��??�야 ??
-        expect(manager.count).toBeGreaterThanOrEqual(0);
-        expect(manager.count).toBe(5); // 무시?�는 것이 ?�상??
+        expect(manager.count).toBe(5); 
     });
 
-    it('?�제 ?�드 ?�량??0???�면 ?�택 ?�태가 ?�제?�어???�다 (?�집증적 ?�나리오)', () => {
+    it('쉴드 사용 시 개수가 감소하고 0개가 되면 선택 해제되어야 한다', () => {
         manager.count = 1;
         manager.isSelected = true;
 
-        manager.useIfSelected(); // 1�??�모 -> 0�???
+        manager.useIfSelected();
 
         expect(manager.count).toBe(0);
         expect(manager.isSelected).toBe(false);
 
-        // ?�시 0개인 ?�태?�서 ?�택 ?�도
         manager.setSelected(true);
-        // 보유?�이 0?�면 ?�택???��? ?�아????(?�규 ?�구?�항)
         expect(manager.isSelected).toBe(false);
     });
 
-    it('?�벤??발행???�확???�이?��? ?�께 ?�어?�야 ?�다', () => {
+    it('개수 변경 시 UI 업데이트 이벤트가 발생해야 한다', () => {
         const spy = vi.spyOn(eventBus, 'emit');
         manager.count = 3;
         manager.updateUI();

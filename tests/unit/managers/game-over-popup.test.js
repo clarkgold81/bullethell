@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import GameOverPopup from '../../..js/../js/GameOverPopup.js';
+import GameOverPopup from '@/ui/popups/GameOverPopup.js';
 
 // Mock Dependencies
 vi.mock('gsap', () => ({
@@ -10,6 +10,25 @@ vi.mock('gsap', () => ({
         set: vi.fn(),
         killTweensOf: vi.fn()
     }
+}));
+
+vi.mock('@/services/SoundManager.js', () => ({
+    soundManager: {
+        playSFX: vi.fn(),
+        playBGM: vi.fn(),
+        stopBGM: vi.fn(),
+        loadSounds: vi.fn().mockResolvedValue(),
+        resumeContext: vi.fn(),
+        suspendContext: vi.fn()
+    },
+    default: vi.fn().mockImplementation(() => ({
+        playSFX: vi.fn(),
+        playBGM: vi.fn(),
+        stopBGM: vi.fn(),
+        loadSounds: vi.fn().mockResolvedValue(),
+        resumeContext: vi.fn(),
+        suspendContext: vi.fn()
+    }))
 }));
 
 // Mock Localization
@@ -38,13 +57,7 @@ describe('GameOverPopup', () => {
 
     beforeEach(() => {
         // Mock DOM
-        document.body.innerHTML = `
-            <div id="game-over-screen">
-                <div id="final-rank"></div>
-                <div id="new-best-badge" class="hidden"></div>
-                <button id="btn-revive" style="display: block;"></button>
-            </div>
-        `;
+        document.body.innerHTML = '<div id=\"game-over-screen\"><div id=\"final-rank\"></div><div id=\"new-best-badge\" class=\"hidden\"></div><button id=\"btn-revive\" style=\"display: block;\"></button></div>';
 
         // Create Instance (Mock Game)
         const mockGame = {
@@ -67,25 +80,25 @@ describe('GameOverPopup', () => {
         );
     });
 
-    it('showNewRecordBadge 메서?��? rank?� dailyRank???�라 ?�절???�스?��? 반환?�야 ?�다', () => {
-        // 1. ?�체 ??�� 10???�내
+    it('showNewRecordBadge 메서드는 rank와 dailyRank값에 따라 적절한 텍스트를 반환해야 한다', () => {
+        // 1. 전체 랭크 10위권내
         popup.showNewRecordBadge(5, undefined);
         expect(popup.qs('#new-best-badge').textContent).toBe('World Rank #5!');
 
-        // 2. ?�체 ??�� 10??�?(NEW BEST!)
+        // 2. 전체 랭크 10위권밖(NEW BEST!)
         popup.showNewRecordBadge(15, undefined);
         expect(popup.qs('#new-best-badge').textContent).toBe('NEW BEST!');
 
-        // 3. ?�일 ??�� 10???�내
+        // 3. 데일리 랭크 10위권내
         popup.showNewRecordBadge(0, 3);
         expect(popup.qs('#new-best-badge').textContent).toBe('Daily Rank #3!');
 
-        // 4. ?�일 ??�� 10??�?(DAILY BEST!)
+        // 4. 데일리 랭크 10위권밖(DAILY BEST!)
         popup.showNewRecordBadge(0, 11);
         expect(popup.qs('#new-best-badge').textContent).toBe('DAILY BEST!');
     });
 
-    it('show() ?�출 ???�업???�바르게 ?�시?�어???�다', () => {
+    it('show() 호출 시 팝업매니저의 showPopup이 호출되어야 한다', () => {
         const data = { points: 100, time: 10, hasRevived: false };
         popup.show(data);
 

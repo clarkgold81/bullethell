@@ -1,8 +1,28 @@
 import { describe, test, expect, beforeEach, vi } from 'vitest';
-import { migrateStorage } from '../../..js/../js/StorageMigration.js';
+import { migrateStorage } from '@/utils/StorageMigration.js';
+
+vi.mock('@/services/SoundManager.js', () => ({
+    soundManager: {
+        playSFX: vi.fn(),
+        playBGM: vi.fn(),
+        stopBGM: vi.fn(),
+        loadSounds: vi.fn().mockResolvedValue(),
+        resumeContext: vi.fn(),
+        suspendContext: vi.fn()
+    },
+    default: vi.fn().mockImplementation(() => ({
+        playSFX: vi.fn(),
+        playBGM: vi.fn(),
+        stopBGM: vi.fn(),
+        loadSounds: vi.fn().mockResolvedValue(),
+        resumeContext: vi.fn(),
+        suspendContext: vi.fn()
+    }))
+}));
+
 
 /**
- * StorageMigration ? ë‹› ?ŒìŠ¤??
+ * StorageMigration ??ï¿½ï¿½ ??ï¿½ï¿½??
  */
 describe('StorageMigration', () => {
     // LocalStorage Mocking
@@ -23,7 +43,7 @@ describe('StorageMigration', () => {
         };
     })();
 
-    // ë¸Œë¼?°ì? ?˜ê²½??localStorageë¥?Mock?¼ë¡œ êµì²´
+    // ï¿½ï¿½ï¿½???? ??ï¿½ï¿½??localStorage??Mock??ï¿½ï¿½ ï¿½ï¿½Ã¼
     vi.stubGlobal('localStorage', localStorageMock);
 
     beforeEach(() => {
@@ -31,33 +51,35 @@ describe('StorageMigration', () => {
         vi.clearAllMocks();
     });
 
-    test('ë§ˆì´ê·¸ë ˆ?´ì…˜ ???¹ì • ?¤ë“¤???œê±°?˜ì–´???œë‹¤', () => {
-        // Given: êµ¬í˜• ?°ì´???¤ì •
+    test('ï¿½ï¿½ï¿½Ì±×·ï¿½??ï¿½ï¿½ ????ï¿½ï¿½ ??ï¿½ï¿½????ï¿½ï¿½??ï¿½ï¿½????ï¿½ï¿½', () => {
+        // Given: ï¿½ï¿½ï¿½ï¿½ ??ï¿½ï¿½????ï¿½ï¿½
         localStorage.setItem('flash_dodge_daily_best_score', '100');
         localStorage.setItem('flash_dodge_play_count', '5');
         localStorage.setItem('keep_me', 'important');
 
-        // When: ë§ˆì´ê·¸ë ˆ?´ì…˜ ?¤í–‰
+        // When: ï¿½ï¿½ï¿½Ì±×·ï¿½??ï¿½ï¿½ ??ï¿½ï¿½
         migrateStorage();
 
-        // Then: êµ¬í˜• ?¤ëŠ” ?œê±°?˜ê³ , ? ì??´ì•¼ ???¤ëŠ” ?¨ì•„?ˆì–´????
+        // Then: ï¿½ï¿½ï¿½ï¿½ ??ï¿½ï¿½ ??ï¿½ï¿½??ï¿½ï¿½, ??????ï¿½ï¿½ ????ï¿½ï¿½ ??ï¿½ï¿½??ï¿½ï¿½????
         expect(localStorage.getItem('flash_dodge_daily_best_score')).toBeNull();
         expect(localStorage.getItem('flash_dodge_play_count')).toBeNull();
         expect(localStorage.getItem('keep_me')).toBe('important');
 
-        // ë§ˆì´ê·¸ë ˆ?´ì…˜ ?Œë˜ê·??¤ì • ?•ì¸
+        // ï¿½ï¿½ï¿½Ì±×·ï¿½??ï¿½ï¿½ ??ï¿½ï¿½????ï¿½ï¿½ ??ï¿½ï¿½
         expect(localStorage.getItem('flash_dodge_storage_v2_migrated')).toBe('true');
     });
 
-    test('?´ë? ë§ˆì´ê·¸ë ˆ?´ì…˜ ??ê²½ìš° ?¤ì‹œ ?¤í–‰?˜ì? ?Šì•„???œë‹¤', () => {
-        // Given: ?´ë? ?„ë£Œ???íƒœ
+    test('???? ï¿½ï¿½ï¿½Ì±×·ï¿½??ï¿½ï¿½ ??ï¿½ï¿½ï¿½ ??ï¿½ï¿½ ??ï¿½ï¿½???? ??ï¿½ï¿½????ï¿½ï¿½', () => {
+        // Given: ???? ??ï¿½ï¿½????ï¿½ï¿½
         localStorage.setItem('flash_dodge_storage_v2_migrated', 'true');
-        localStorage.setItem('flash_dodge_daily_best_score', '200'); // ?ë˜??ì§€?Œì ¸????ê²?
+        localStorage.setItem('flash_dodge_daily_best_score', '200'); // ??ï¿½ï¿½??ï¿½ï¿½??ï¿½ï¿½??????
 
-        // When: ë§ˆì´ê·¸ë ˆ?´ì…˜ ?¤í–‰
+        // When: ï¿½ï¿½ï¿½Ì±×·ï¿½??ï¿½ï¿½ ??ï¿½ï¿½
         migrateStorage();
 
-        // Then: ?´ë? ?„ë£Œ?˜ì—ˆ?¼ë?ë¡?ë¡œì§???¤í‚µ?˜ì–´ ?¤ê? ?¨ì•„?ˆì–´????
+        // Then: ???? ??ï¿½ï¿½??ï¿½ï¿½??????ï¿½ï¿½ï¿½ï¿½????Åµ??ï¿½ï¿½ ???? ??ï¿½ï¿½??ï¿½ï¿½????
         expect(localStorage.getItem('flash_dodge_daily_best_score')).toBe('200');
     });
 });
+
+

@@ -1,16 +1,18 @@
-/**
+﻿/**
  * Vitest 전역 설정
  * 모든 테스트 실행 전에 로드됩니다.
  */
 
 import { vi } from 'vitest';
 
-// 전역 Mock 설정
+// 실제 localStorage의 일부 동작을 시뮬레이션하는 간단한 저장소
+const storage = new Map();
+
 global.localStorage = {
-    getItem: vi.fn(),
-    setItem: vi.fn(),
-    removeItem: vi.fn(),
-    clear: vi.fn()
+    getItem: vi.fn((key) => storage.has(key) ? storage.get(key) : null),
+    setItem: vi.fn((key, value) => storage.set(key, String(value))),
+    removeItem: vi.fn((key) => storage.delete(key)),
+    clear: vi.fn(() => storage.clear())
 };
 
 global.location = {
@@ -57,6 +59,38 @@ global.Audio = vi.fn().mockImplementation(() => ({
     removeEventListener: vi.fn()
 }));
 
+// AudioContext & webkitAudioContext Mock
+const createAudioNode = () => ({
+    connect: vi.fn(),
+    disconnect: vi.fn(),
+    gain: { value: 0, cancelScheduledValues: vi.fn(), setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn() },
+    frequency: { value: 0 },
+    threshold: { value: 0 },
+    knee: { value: 0 },
+    ratio: { value: 0 },
+    attack: { value: 0 },
+    release: { value: 0 },
+    playbackRate: { value: 1.0 },
+    start: vi.fn(),
+    stop: vi.fn()
+});
+
+const mockAudioContext = vi.fn().mockImplementation(() => ({
+    state: 'suspended',
+    currentTime: 0,
+    resume: vi.fn().mockResolvedValue(),
+    suspend: vi.fn().mockResolvedValue(),
+    createGain: vi.fn(createAudioNode),
+    createBiquadFilter: vi.fn(createAudioNode),
+    createDynamicsCompressor: vi.fn(createAudioNode),
+    createBufferSource: vi.fn(createAudioNode),
+    decodeAudioData: vi.fn().mockResolvedValue({}),
+    destination: {}
+}));
+
+global.AudioContext = mockAudioContext;
+global.webkitAudioContext = mockAudioContext;
+
 // matchMedia Mock
 global.matchMedia = vi.fn().mockImplementation((query) => ({
     matches: false,
@@ -90,4 +124,4 @@ global.cancelAnimationFrame = vi.fn((id) => clearTimeout(id));
 // 환경 변수 기본값
 process.env.VITE_PLATFORM = process.env.VITE_PLATFORM || 'WEB';
 
-console.log('✅ Vitest 전역 설정 로드 완료');
+console.log(' Vitest 전역 설정 로드 완료');

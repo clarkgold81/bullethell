@@ -1,5 +1,25 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import ErrorBoundary from '../../..js/../js/ErrorBoundary.js';
+import ErrorBoundary from '@/core/ErrorBoundary.js';
+
+vi.mock('@/services/SoundManager.js', () => ({
+    soundManager: {
+        playSFX: vi.fn(),
+        playBGM: vi.fn(),
+        stopBGM: vi.fn(),
+        loadSounds: vi.fn().mockResolvedValue(),
+        resumeContext: vi.fn(),
+        suspendContext: vi.fn()
+    },
+    default: vi.fn().mockImplementation(() => ({
+        playSFX: vi.fn(),
+        playBGM: vi.fn(),
+        stopBGM: vi.fn(),
+        loadSounds: vi.fn().mockResolvedValue(),
+        resumeContext: vi.fn(),
+        suspendContext: vi.fn()
+    }))
+}));
+
 
 describe('ErrorBoundary', () => {
     let errorBoundary;
@@ -32,11 +52,11 @@ describe('ErrorBoundary', () => {
         vi.restoreAllMocks();
     });
 
-    it('?„ì—­ ?ëŸ¬ê°€ ë°œìƒ?˜ë©´ ì²˜ë¦¬?˜ì–´???œë‹¤', () => {
+    it('??ï¿½ï¿½ ??ï¿½ï¿½ï¿½ï¿½ ï¿½ß»ï¿½??ï¿½ï¿½ Ã³ï¿½ï¿½??ï¿½ï¿½????ï¿½ï¿½', () => {
         const error = new Error('Test Error');
         const event = new ErrorEvent('error', { error });
 
-        // ì´ˆê¸°??(?´ì „ ?ŒìŠ¤?¸ë‚˜ ?˜ê²½ ?ëŸ¬ ë°©ì?)
+        // ï¿½Ê±ï¿½??(??ï¿½ï¿½ ??ï¿½ï¿½??ï¿½ï¿½ ??ï¿½ï¿½ ??ï¿½ï¿½ ï¿½ï¿½??)
         errorBoundary.errorCount = 0;
 
         window.dispatchEvent(event);
@@ -45,7 +65,7 @@ describe('ErrorBoundary', () => {
         expect(errorBoundary.lastError).toBe(error);
     });
 
-    it('?™ì¼???ëŸ¬ ë©”ì‹œì§€??ì§§ì? ?œê°„ ?´ì— ì¤‘ë³µ ì²˜ë¦¬?˜ì? ?Šì•„???œë‹¤ (?”ë°”?´ìŠ¤)', () => {
+    it('??ï¿½ï¿½????ï¿½ï¿½ ï¿½Ş½ï¿½ï¿½ï¿½??Âª?? ??ï¿½ï¿½ ??ï¿½ï¿½ ï¿½ßºï¿½ Ã³ï¿½ï¿½???? ??ï¿½ï¿½????ï¿½ï¿½ (??ï¿½ï¿½??ï¿½ï¿½)', () => {
         const error = new Error('Repeated Error');
 
         errorBoundary.handleError(error);
@@ -55,8 +75,8 @@ describe('ErrorBoundary', () => {
         expect(errorBoundary.errorCount).toBe(1);
     });
 
-    it('?ëŸ¬ê°€ ?¨ì‹œê°„ì— ??£¼?˜ë©´ ì¹˜ëª…???íƒœë¡?ê°„ì£¼?˜ê³  ê²Œì„???•ì??´ì•¼ ?œë‹¤', () => {
-        // ?œë¡œ ?¤ë¥¸ ?ëŸ¬ ë©”ì‹œì§€ë¡???£¼ ? ë„ (?”ë°”?´ìŠ¤ ?°íšŒ)
+    it('??ï¿½ï¿½ï¿½ï¿½ ??ï¿½Ã°ï¿½ï¿½ï¿½ ??????ï¿½ï¿½ Ä¡ï¿½ï¿½????ï¿½ï¿½??ï¿½ï¿½ï¿½ï¿½??ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½????????ï¿½ï¿½ ??ï¿½ï¿½', () => {
+        // ??ï¿½ï¿½ ??ï¿½ï¿½ ??ï¿½ï¿½ ï¿½Ş½ï¿½ï¿½ï¿½?????? ??ï¿½ï¿½ (??ï¿½ï¿½??ï¿½ï¿½ ??È¸)
         for (let i = 0; i < 15; i++) {
             errorBoundary.handleError(new Error(`Error ${i}`));
         }
@@ -65,7 +85,7 @@ describe('ErrorBoundary', () => {
         expect(mockGame.destroy).toHaveBeenCalled();
     });
 
-    it('unhandledrejection ?´ë²¤?¸ë„ ìº¡ì²˜?´ì•¼ ?œë‹¤', () => {
+    it('unhandledrejection ??ï¿½ï¿½??ï¿½ï¿½ Ä¸Ã³??ï¿½ï¿½ ??ï¿½ï¿½', () => {
         const reason = 'Promise Rejected';
         const event = new PromiseRejectionEvent('unhandledrejection', {
             promise: Promise.resolve(),
@@ -75,7 +95,9 @@ describe('ErrorBoundary', () => {
         window.dispatchEvent(event);
 
         expect(errorBoundary.errorCount).toBe(1);
-        // Error ê°ì²´ê°€ ?„ë‹Œ ê²½ìš° ë¬¸ì?´ë¡œ ë³€?˜ë˜???€?¥ë¨
+        // Error ï¿½ï¿½Ã¼ï¿½ï¿½ ??ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½??ï¿½ï¿½ ï¿½ï¿½??ï¿½ï¿½??????ï¿½ï¿½
         expect(errorBoundary.lastError).toContain(reason);
     });
 });
+
+
