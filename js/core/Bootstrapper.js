@@ -3,6 +3,8 @@ import { platformManager } from '../services/PlatformManager.js';
 import authManager from '../services/AuthManager.js';
 import { delay } from '../utils/AsyncUtils.js';
 import TestManager from '../utils/dev/TestManager.js';
+import SystemPopup from '../ui/popups/SystemPopup.js';
+import { localization } from '../config/Localization.js';
 
 // 배포 식별자(_deploymentId) 또는 앱 버전(CONFIG.version) 변경 시 이전 서비스워커/캐시 제거 후 새로고침
 (async () => {
@@ -24,6 +26,37 @@ import TestManager from '../utils/dev/TestManager.js';
             (needsReloadDeployment || needsReloadVersion) &&
             !sessionStorage.getItem('flash_dodge_reload_done')
         ) {
+            // DOM 로딩 대기 (팝업 요소 접근 위해)
+            if (document.readyState === 'loading') {
+                await new Promise((resolve) =>
+                    document.addEventListener('DOMContentLoaded', resolve)
+                );
+            }
+
+            // 부팅 시 SystemPopup 사용을 위한 Mock PopupManager
+            const mockPopupManager = {
+                showPopup: (el) => {
+                    if (el) {
+                        el.classList.remove('hidden');
+                        el.style.display = 'flex';
+                        el.style.zIndex = '99999'; // 최상위 강제 설정
+                    }
+                },
+                hidePopup: (el, cb) => {
+                    if (el) {
+                        el.classList.add('hidden');
+                        el.style.display = 'none';
+                    }
+                    if (cb) cb();
+                }
+            };
+
+            const sysPopup = new SystemPopup(mockPopupManager);
+            const title = localization.get('new_version_title');
+            const msg = localization.get('new_version_msg');
+
+            await sysPopup.showAlert(msg, title);
+
             sessionStorage.setItem('flash_dodge_reload_done', '1');
 
             if ('serviceWorker' in navigator) {
