@@ -104,6 +104,9 @@ export class UserManager {
                     <button class="neon-btn small" onclick="window.adminAction('gift', '${
                         user.id
                     }')">🎁 선물</button>
+                    <button class="neon-btn small" onclick="window.adminAction('deleteUser', '${
+                        user.id
+                    }')" style="margin-left:5px; border-color:#ff3333; color:#ff3333; box-shadow: 0 0 5px #ff333355;">🗑️ 삭제</button>
                 </td>
             `;
             tbody.appendChild(tr);
@@ -250,6 +253,34 @@ export class UserManager {
         } catch (e) {
             console.error('Shield Grant Error:', e);
             alert(`실패: ${e.message}`);
+        }
+    }
+
+    async deleteUser(userId) {
+        if (
+            !confirm(
+                `⚠️ 경고: 유저(${userId})를 정말로 삭제하시겠습니까?\n이 작업은 되돌릴 수 없으며, 모든 플레이 데이터가 사라집니다.`
+            )
+        )
+            return;
+
+        try {
+            // Use RPC for safe deletion including dependent logs
+            const { error } = await this.client.rpc('admin_delete_user', {
+                p_target_user_id: userId
+            });
+
+            if (error) {
+                console.error('Delete User Error:', error);
+                throw error;
+            }
+
+            alert('유저가 성공적으로 삭제되었습니다.');
+            this.app.audit.logAdminAction('DELETE_USER', userId, {});
+            this.loadUsers(); // 목록 갱신
+        } catch (e) {
+            console.error('Delete User Exception:', e);
+            alert(`삭제 실패: ${e.message || '권한 부족 또는 서버 오류'}`);
         }
     }
 }

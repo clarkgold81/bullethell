@@ -35,14 +35,16 @@ export class AuditManager {
         tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">로딩 중...</td></tr>';
 
         try {
-            let query = this.client
-                .from('admin_audit_logs')
-                .select('*, user_profiles(player_name, platform)', { count: 'exact' });
+            let query = this.client.from('admin_audit_logs').select('*', { count: 'exact' });
 
             // Global Platform Filter (DB 레벨 Join Filter)
             const gp = this.app.state.globalPlatform;
+            // Join이 제거되었으므로 DB 레벨 필터링은 불가능하거나 구조 변경 필요.
+            // 현재는 필터링을 건너뛰거나, 필요한 경우 차후에 비정규화된 컬럼을 추가해야 함.
             if (gp && gp !== 'all') {
-                query = query.filter('user_profiles.platform', 'eq', gp);
+                console.warn(
+                    '[Audit] Platform filtering temporarily disabled due to schema change'
+                );
             }
 
             const { data, error, count } = await query
@@ -76,7 +78,12 @@ export class AuditManager {
                         if (JSON.stringify(log.details).length > 50) details += '...';
                     }
 
-                    const targetName = log.user_profiles?.player_name || log.target_user_id || '-';
+                    let targetName = log.target_user_id || '-';
+                    // 만약 log.details에 player_name이 백업되어 있다면 그것을 사용 (향후 개선 사항)
+                    if (log.details && log.details.player_name_snapshot) {
+                        targetName = `${log.details.player_name_snapshot} (${targetName})`;
+                    }
+
                     return `
                     <tr>
                         <td><span style="font-size:0.8rem; color:#888;">${time}</span></td>

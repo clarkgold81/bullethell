@@ -117,10 +117,13 @@ class SupabaseManager {
     async getUserByDeviceId(deviceId) {
         if (!deviceId) return null;
         try {
+            // device_id가 중복될 경우, 가장 최근 활동한(업데이트된) 계정을 우선하여 가져옴
             const { data, error } = await this.client
                 .from('profiles')
                 .select('*')
                 .eq('device_id', deviceId)
+                .order('updated_at', { ascending: false })
+                .limit(1)
                 .maybeSingle();
 
             if (error) throw error;

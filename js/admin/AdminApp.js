@@ -293,6 +293,7 @@ class AdminApp {
         window.adminAction = (action, id) => {
             if (action === 'user') this.users.showUserDetail(id);
             if (action === 'gift') this.users.showGiftShield(id);
+            if (action === 'deleteUser') this.users.deleteUser(id);
             if (action === 'viewSession') this.logs.viewSessionLogs(id);
             if (action === 'viewError') this.logs.viewErrorDetail(id);
             if (action === 'deleteLog') this.logs.deleteLog(id);
