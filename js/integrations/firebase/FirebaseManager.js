@@ -1,6 +1,8 @@
 import { initializeApp, getApps } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getAnalytics } from 'firebase/analytics';
+import { Logger } from '../../utils/Logger.js';
+import BaseSingleton from '../../core/BaseSingleton.js';
 
 const firebaseConfig = {
     apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -13,19 +15,29 @@ const firebaseConfig = {
 };
 
 /**
+ * FirebaseManager.js
  * Firebase 매니저
- * 인증(Auth) 및 분석(Analytics) 서비스를 관리합니다.
+ *
+ * BaseSingleton을 상속받아 싱글톤으로 관리되며,
+ * 인증(Auth) 및 분석(Analytics) 서비스를 제공합니다.
  */
-class FirebaseManager {
-    static instance = null;
-
+export class FirebaseManager extends BaseSingleton {
     constructor() {
-        if (FirebaseManager.instance) return FirebaseManager.instance;
-        FirebaseManager.instance = this;
+        super();
+        if (this.initialized) return FirebaseManager.instance;
 
-        this.app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
-        this.auth = getAuth(this.app);
-        this.analytics = typeof window !== 'undefined' ? getAnalytics(this.app) : null;
+        this.logger = new Logger('FirebaseManager');
+
+        try {
+            this.app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+            this.auth = getAuth(this.app);
+            this.analytics = typeof window !== 'undefined' ? getAnalytics(this.app) : null;
+
+            this.initialized = true;
+            this.logger.log('Firebase Initialized');
+        } catch (e) {
+            this.logger.error('Firebase Initialization Failed:', e);
+        }
     }
 }
 

@@ -1,19 +1,19 @@
 import CONFIG from '../config/Config.js';
 import STORAGE_KEYS from '../utils/StorageKeys.js';
 import { delay } from '../utils/AsyncUtils.js';
+import BaseManager from '../core/BaseManager.js';
 
 /**
  * 사운드 관리 클래스
  * BGM과 SFX를 관리하고 Web Audio API를 통해 재생합니다.
  */
-export class SoundManager {
-    static instance = null;
-
+export class SoundManager extends BaseManager {
     constructor() {
-        if (SoundManager.instance) {
-            return SoundManager.instance;
-        }
-        SoundManager.instance = this;
+        super('SoundManager');
+
+        // BaseManager (via BaseSingleton) handles singleton logic.
+        // If we reach here, this is the first instance.
+
         // Initialize AudioContext
         // @ts-ignore
         const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -31,12 +31,10 @@ export class SoundManager {
 
         // Master Volume Gain Nodes
         this.bgmGainNode = this.context.createGain();
-        // this.bgmGainNode.connect(this.context.destination); // 기존 직결 제거
         this.bgmGainNode.gain.value = 0.1; // Default BGM volume
         this.bgmVolume = 0.1; // Store default volume
 
         this.sfxGainNode = this.context.createGain();
-        // this.sfxGainNode.connect(this.context.destination); // 기존 직결 제거
         this.sfxGainNode.gain.value = 0.3; // Default SFX volume
 
         // --- Sound Polishing (날카로운 소리 제거) ---
@@ -44,10 +42,10 @@ export class SoundManager {
         // 1. High-shelf Filter: 고음역대(4kHz이상)를 부드럽게 깎음
         this.masterFilter = this.context.createBiquadFilter();
         this.masterFilter.type = 'highshelf';
-        this.masterFilter.frequency.value = 4000; // 4000Hz 이상 대역
-        this.masterFilter.gain.value = -12; // -12dB 감소 (소리를 둥글게 만듦)
+        this.masterFilter.frequency.value = 4000;
+        this.masterFilter.gain.value = -12;
 
-        // 2. Dynamics Compressor: 갑작스런 큰 소리(피크)를 눌러줌
+        // 2. Dynamics Compressor: 갑작스러운 큰 소리(피크)를 눌러줌
         this.masterCompressor = this.context.createDynamicsCompressor();
         this.masterCompressor.threshold.value = -24;
         this.masterCompressor.knee.value = 30;
@@ -74,29 +72,23 @@ export class SoundManager {
                 const audioBuffer = await this.context.decodeAudioData(arrayBuffer);
                 this.buffers[key] = audioBuffer;
             } catch (error) {
-                // Error silently caught
+                this.logger.warn(`Sound loading failed for ${key}:`, error);
             }
         });
 
         await Promise.all(promises);
     }
 
-    /**
-     * Must be called from a user gesture event handler
-     */
     resumeContext() {
         if (this.context.state === 'suspended') {
-            console.log('[SoundManager] Resuming suspended context...');
+            this.logger.log('Resuming suspended context...');
             this.context
                 .resume()
                 .then(() => {
-                    console.log(
-                        '[SoundManager] Context resumed successfully. State:',
-                        this.context.state
-                    );
+                    this.logger.log(`Context resumed successfully. State: ${this.context.state}`);
                 })
                 .catch((err) => {
-                    console.error('[SoundManager] Failed to resume context:', err);
+                    this.logger.error('Failed to resume context:', err);
                 });
         }
     }
@@ -107,16 +99,10 @@ export class SoundManager {
         }
     }
 
-    /**
-     * 광고 시청 등을 위해 일시적으로 모든 사운드를 차단합니다.
-     */
     mute() {
         this.suspendContext();
     }
 
-    /**
-     * 광고 시청 완료 후 사운드 상태를 복구합니다.
-     */
     unmute() {
         if (this.isSoundEnabled) {
             this.resumeContext();
@@ -125,24 +111,20 @@ export class SoundManager {
 
     playBGM(name = 'bgm', volume = null) {
         if (!this.isBgmEnabled) return;
-        this.resumeContext(); // Ensure context is running
+        this.resumeContext();
 
-        // 볼륨 설정 (전달된 값이 있으면 사용, 없으면 기본값)
         const targetVolume = volume !== null ? volume : this.bgmVolume;
 
-        // 이미 재생 중이고 같은 곡이면 볼륨만 조절
         if (this.bgmSource && this.buffers[name] === this.bgmSource.buffer) {
-            this.setBGMVolume(targetVolume, 0.5); // 0.5초 걸쳐 부드럽게 조절
+            this.setBGMVolume(targetVolume, 0.5);
             return;
         }
 
-        // Stop previous BGM if any
         this.stopBGM();
 
         const buffer = this.buffers[name];
         if (!buffer) return;
 
-        // Reset Volume
         this.bgmGainNode.gain.cancelScheduledValues(this.context.currentTime);
         this.bgmGainNode.gain.setValueAtTime(targetVolume, this.context.currentTime);
 
@@ -154,13 +136,10 @@ export class SoundManager {
         try {
             this.bgmSource.start(0);
         } catch (e) {
-            // Ignore if already started
+            this.logger.warn('Failed to start BGM:', e);
         }
     }
 
-    /**
-     * BGM의 볼륨을 부드럽게 조절합니다.
-     */
     setBGMVolume(volume, duration = 0) {
         const currentTime = this.context.currentTime;
         this.bgmGainNode.gain.cancelScheduledValues(currentTime);
@@ -191,7 +170,7 @@ export class SoundManager {
             try {
                 this.bgmSource.stop();
             } catch (e) {
-                // Ignore if already stopped
+                this.logger.warn('Failed to stop BGM:', e);
             }
             this.bgmSource.disconnect();
             this.bgmSource = null;
@@ -209,14 +188,12 @@ export class SoundManager {
         source.buffer = buffer;
         source.playbackRate.value = rate;
 
-        // Per-sound volume control
         const gainNode = this.context.createGain();
         gainNode.gain.value = volume;
 
         source.connect(gainNode);
         gainNode.connect(this.sfxGainNode);
 
-        // Track source
         this.activeSFXSources.push(source);
         source.onended = () => {
             const index = this.activeSFXSources.indexOf(source);
@@ -233,7 +210,7 @@ export class SoundManager {
             try {
                 source.stop();
             } catch (e) {
-                // Ignore if already stopped
+                this.logger.warn('Failed to stop SFX:', e);
             }
         });
         this.activeSFXSources = [];
@@ -242,10 +219,7 @@ export class SoundManager {
     toggleBGM() {
         this.isBgmEnabled = !this.isBgmEnabled;
         localStorage.setItem(STORAGE_KEYS.BGM_ENABLED, this.isBgmEnabled.toString());
-
-        // Sync global state
         this.isSoundEnabled = this.isBgmEnabled || this.isSfxEnabled;
-
         if (!this.isBgmEnabled) {
             this.stopBGM();
         }
@@ -255,32 +229,23 @@ export class SoundManager {
     toggleSFX() {
         this.isSfxEnabled = !this.isSfxEnabled;
         localStorage.setItem(STORAGE_KEYS.SFX_ENABLED, this.isSfxEnabled.toString());
-
-        // Sync global state
         this.isSoundEnabled = this.isBgmEnabled || this.isSfxEnabled;
-
         return this.isSfxEnabled;
     }
 
-    /**
-     * 전체 사운드(BGM + SFX)를 한꺼번에 토글합니다.
-     */
     toggleGlobalSound() {
         this.isSoundEnabled = !this.isSoundEnabled;
-
         this.isBgmEnabled = this.isSoundEnabled;
         this.isSfxEnabled = this.isSoundEnabled;
-
         localStorage.setItem(STORAGE_KEYS.BGM_ENABLED, this.isBgmEnabled.toString());
         localStorage.setItem(STORAGE_KEYS.SFX_ENABLED, this.isSfxEnabled.toString());
-
         if (!this.isBgmEnabled) {
             this.stopBGM();
         }
-
         return this.isSoundEnabled;
     }
 }
 
-export const soundManager = new SoundManager();
+const soundManager = new SoundManager();
+export { soundManager };
 export default SoundManager;

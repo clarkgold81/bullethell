@@ -2,14 +2,16 @@ import VersionManager from '../../config/VersionManager.js';
 import CONFIG from '../../config/Config.js';
 import { delay } from '../../utils/AsyncUtils.js';
 import { gsap } from 'gsap';
+import { BaseManager } from '../../core/BaseManager.js';
 
 /**
  * 힌트 관리 클래스
  * 시작 화면 상단의 힌트 배너 시스템을 전담 관리하는 매니저 클래스입니다.
  * 힌트가 하나씩 등장하여 잠시 멈췄다가 퇴장하는 애니메이션 사이클을 구현합니다.
  */
-export default class HintManager {
+export default class HintManager extends BaseManager {
     constructor(localization) {
+        super('HintManager');
         this.localization = localization;
         this.hintBanner = document.getElementById('hint-banner');
         this.hintTextElement = document.getElementById('hint-text');

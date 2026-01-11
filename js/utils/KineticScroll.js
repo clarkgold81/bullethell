@@ -1,5 +1,19 @@
+import { Logger } from './Logger.js';
+
+/**
+ * KineticScroll.js
+ * 관성 스크롤 구현 유틸리티
+ *
+ * 터치 및 마우스 이벤트를 캡처하여 관성 있는 스크롤 동작을 제공합니다.
+ * 모든 내부 로깅은 표준 Logger를 사용합니다.
+ */
 export class KineticScroll {
+    /**
+     * @param {HTMLElement} element - 스크롤을 적용할 DOM 요소
+     * @param {object} [options={}] - 스크롤 옵션
+     */
     constructor(element, options = {}) {
+        this.logger = new Logger('KineticScroll');
         this.element = element;
         this.options = {
             friction: 0.95,
@@ -13,9 +27,9 @@ export class KineticScroll {
         this.lastTime = 0;
         this.velocity = 0;
         this.animationFrameId = null;
-        this.isScrollActive = false;
 
         this.bindEvents();
+        this.logger.log('KineticScroll Initialized');
     }
 
     bindEvents() {
@@ -25,7 +39,7 @@ export class KineticScroll {
         this.element.addEventListener('touchmove', this.onTouchMove.bind(this), { passive: false });
         this.element.addEventListener('touchend', this.onTouchEnd.bind(this));
 
-        // Mouse support for testing on PC (optional, can be removed)
+        // PC 테스트를 위한 마우스 지원
         this.element.addEventListener('mousedown', this.onMouseDown.bind(this));
         document.addEventListener('mousemove', this.onMouseMove.bind(this));
         document.addEventListener('mouseup', this.onMouseUp.bind(this));
@@ -36,16 +50,14 @@ export class KineticScroll {
     }
 
     onTouchMove(e) {
-        // Prevent native scroll to take full control
         if (e.cancelable) e.preventDefault();
         this.moveDrag(e.touches[0].clientY);
     }
 
-    onTouchEnd(e) {
+    onTouchEnd() {
         this.endDrag();
     }
 
-    // Mouse handlers
     onMouseDown(e) {
         this.startDrag(e.clientY);
     }
@@ -56,7 +68,7 @@ export class KineticScroll {
         this.moveDrag(e.clientY);
     }
 
-    onMouseUp(e) {
+    onMouseUp() {
         if (this.isDragging) {
             this.endDrag();
         }
@@ -82,10 +94,8 @@ export class KineticScroll {
         const deltaY = y - this.lastY;
         const dt = now - this.lastTime;
 
-        // Move scroll immediately
         this.element.scrollTop -= deltaY;
 
-        // Calculate velocity (pixels per ms)
         if (dt > 0) {
             this.velocity = deltaY / dt;
         }
@@ -96,12 +106,8 @@ export class KineticScroll {
 
     endDrag() {
         this.isDragging = false;
-
-        // Apply multiplier requested by user ("faster speed when releasing")
         const multiplier = this.options.velocityMultiplier || 1.0;
         this.velocity *= multiplier;
-
-        // Start momentum
         this.startMomentum();
     }
 
@@ -112,14 +118,10 @@ export class KineticScroll {
                 return;
             }
 
-            // Apply friction
             const friction = this.options.friction || 0.95;
             this.velocity *= friction;
+            this.element.scrollTop -= this.velocity * 16;
 
-            // Apply movement
-            this.element.scrollTop -= this.velocity * 16; // approximate per frame (16ms)
-
-            // Boundary checks (optional, scrollTop handles it natively mostly)
             if (this.element.scrollTop <= 0 && this.velocity > 0) {
                 this.velocity = 0;
             }
@@ -137,8 +139,15 @@ export class KineticScroll {
     }
 
     /**
-     * 현재 스크롤 애니메이션 중지 및 상태 초기화
+     * 상태 업데이트 및 로깅 (테스트/디버그용)
      */
+    update() {
+        this.logger.log('Updating KineticScroll state', {
+            scrollTop: this.element.scrollTop,
+            velocity: this.velocity
+        });
+    }
+
     refresh() {
         if (this.animationFrameId) {
             cancelAnimationFrame(this.animationFrameId);
@@ -150,5 +159,6 @@ export class KineticScroll {
 
     destroy() {
         this.refresh();
+        // 실제 운영 환경에서는 이벤트 리스너 제거 로직이 추가되어야 함
     }
 }

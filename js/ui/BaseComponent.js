@@ -1,5 +1,6 @@
-import { UIUtils } from '../utils/UIUtils.js';
+import { uiUtils } from '../utils/UIUtils.js';
 import { eventBus } from '../core/EventEmitter.js';
+import { LoggerFactory } from '../utils/LoggerFactory.js';
 
 /**
  * BaseComponent.js
@@ -11,6 +12,7 @@ export default class BaseComponent {
      * @param {string} elementId - 대상 DOM 요소의 ID
      */
     constructor(elementId) {
+        this.logger = LoggerFactory.create(this.constructor.name);
         /** @type {string} */
         this.elementId = elementId;
 
@@ -168,7 +170,7 @@ export default class BaseComponent {
 
         // UIUtils가 이미 내부적으로 중복 방지를 하므로 addUnsubscribe 등록 없이 바로 호출
         // (BaseComponent 상속 구조에서 일관성을 위해 제공)
-        UIUtils.bindFastClick(el, callback);
+        uiUtils.bindFastClick(el, callback);
     }
 
     /**

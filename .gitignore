@@ -8,8 +8,6 @@ temp/
 flash-dodge.ait
 .env
 .firebase
-.agent/
 /supabase/
 docs/
-tasks/toss_auth_server.md
 dev-dist/

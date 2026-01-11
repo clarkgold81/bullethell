@@ -1,3 +1,5 @@
+import { LoggerFactory } from '../utils/LoggerFactory.js';
+
 /**
  * Registry.js
  * 서비스 로케이터 패턴을 구현하여 모든 매니저와 서비스를 중앙 관리합니다.
@@ -6,6 +8,7 @@
 export class Registry {
     constructor() {
         this._services = new Map();
+        this.logger = LoggerFactory.create('Registry');
     }
 
     /**
@@ -15,7 +18,7 @@ export class Registry {
      */
     register(name, instance) {
         if (this._services.has(name)) {
-            console.warn(`[Registry] 서비스 '${name}'가 이미 등록되어 있습니다. 덮어씁니다.`);
+            this.logger.warn(`서비스 '${name}'가 이미 등록되어 있습니다. 덮어씁니다.`);
         }
         this._services.set(name, instance);
         return instance;
@@ -27,6 +30,8 @@ export class Registry {
      */
     get(name) {
         if (!this._services.has(name)) {
+            // throw 전에 에러 로그를 남기는 것이 디버깅에 유리함
+            this.logger.error(`서비스 '${name}'를 찾을 수 없습니다.`);
             throw new Error(`[Registry] 서비스 '${name}'를 찾을 수 없습니다.`);
         }
         return this._services.get(name);

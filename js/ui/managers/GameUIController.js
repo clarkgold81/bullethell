@@ -1,5 +1,6 @@
 import GameState from '../../states/GameState.js';
 import CONFIG from '../../config/Config.js';
+import { LoggerFactory } from '../../utils/LoggerFactory.js';
 
 /**
  * 게임 UI 컨트롤러
@@ -8,6 +9,7 @@ import CONFIG from '../../config/Config.js';
 export class GameUIController {
     constructor(game) {
         this.game = game;
+        this.logger = LoggerFactory.create('GameUIController');
     }
 
     /**
@@ -60,6 +62,9 @@ export class GameUIController {
             // 브라우저 레이아웃 계산 시점에 따라 rect 값이 0으로 나오거나
             // transform scale 영향으로 음수가 나올 수 있음 (로그 분석 결과 x=-360 현상 발견)
             if (targetX <= 0 || targetX >= this.game.canvas.width || isNaN(targetX)) {
+                this.logger.warn(
+                    `Invalid Start Player X detected: ${targetX}. Resetting to center.`
+                );
                 targetX = this.game.canvas.width / 2;
             }
             if (targetY <= 0 || targetY >= this.game.canvas.height || isNaN(targetY)) {
@@ -116,6 +121,10 @@ export class GameUIController {
      * 실드 광고 보상 처리
      */
     async handleShieldAdReward() {
-        await this.game.shieldManager.handleAdReward();
+        try {
+            await this.game.shieldManager.handleAdReward();
+        } catch (error) {
+            this.logger.error('Failed to handle shield ad reward', error);
+        }
     }
 }

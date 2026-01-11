@@ -66,7 +66,7 @@ export class IntroState extends BaseState {
     onEnter(data = { invincible: false }) {
         const { invincible = false } = data;
 
-        console.log('[IntroState] Initializing game setup');
+        this.logger.log('[IntroState] Initializing game setup');
 
         // 광고 및 분석
         this.game.adsManager.hideBanner();
@@ -159,7 +159,7 @@ export class IntroState extends BaseState {
         this.game.player.targetY = this.game.player.y;
 
         if (progress >= 1) {
-            console.log('[IntroState] Animation complete. Switching to PLAYING.');
+            this.logger.log('[IntroState] Animation complete. Switching to PLAYING.');
             this.game.stateManager.changeState(GameState.PLAYING);
         }
     }
@@ -180,7 +180,7 @@ export class IntroState extends BaseState {
  */
 export class PlayingState extends BaseState {
     onEnter() {
-        console.log('[PlayingState] Game started! Input fully enabled.');
+        this.logger.log('[PlayingState] Game started! Input fully enabled.');
         if (!this.game.hasRevived) {
             this.game.startTime = performance.now();
         }
@@ -256,7 +256,7 @@ export class PlayingState extends BaseState {
  */
 export class GameOverState extends BaseState {
     onEnter() {
-        console.log('[GameOverState] Processing game over');
+        this.logger.log('[GameOverState] Processing game over');
 
         this.game.uiManager.setGameUI(false);
         this.game.deathTime = performance.now();

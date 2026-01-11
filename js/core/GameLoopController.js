@@ -1,6 +1,7 @@
 import GameState from '../states/GameState.js';
 import GameStateManager from '../states/GameStateManager.js';
 import { StartState, IntroState, PlayingState, GameOverState } from '../states/GameStates.js';
+import { LoggerFactory } from '../utils/LoggerFactory.js';
 
 /**
  * 게임 루프 컨트롤러
@@ -9,6 +10,7 @@ import { StartState, IntroState, PlayingState, GameOverState } from '../states/G
 export class GameLoopController {
     constructor(game) {
         this.game = game;
+        this.logger = LoggerFactory.create('GameLoopController');
 
         // 상태 매니저 초기화 및 상태 등록
         this.stateManager = new GameStateManager(this.game);
@@ -44,6 +46,7 @@ export class GameLoopController {
         this.lastFrameTime = performance.now();
         this.accumulator = 0;
         this.rafId = requestAnimationFrame(this.boundLoop);
+        this.logger.log('Game Loop Started');
     }
 
     /**
@@ -55,6 +58,7 @@ export class GameLoopController {
             cancelAnimationFrame(this.rafId);
             this.rafId = null;
         }
+        this.logger.log('Game Loop Stopped');
     }
 
     /**
@@ -149,6 +153,9 @@ export class GameLoopController {
         // 너무 큰 누적 방지 (Spiral of Death 방지 및 탭 전환 후 복귀 시 총알 폭풍 방지)
         // [최적화] 기존 100ms는 너무 공격적이라 80ms 이상의 지연 발생 시 시간 손실이 큼. 250ms(약 15프레임) 정도로 상향.
         if (this.accumulator > 250) {
+            this.logger.warn(
+                `Frame drop detected. Accumulator: ${this.accumulator.toFixed(2)}ms, clamping to ${this.fpsInterval.toFixed(2)}ms`
+            );
             this.accumulator = this.fpsInterval;
         }
 

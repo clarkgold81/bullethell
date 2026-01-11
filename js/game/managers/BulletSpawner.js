@@ -1,12 +1,14 @@
 import CONFIG from '../../config/Config.js';
+import { BaseManager } from '../../core/BaseManager.js';
 
 /**
  * 총알 생성 관리 클래스
  * 시간 경과에 따라 총알 생성 빈도와 난이도를 조절합니다.
  */
 
-export default class BulletSpawner {
+export default class BulletSpawner extends BaseManager {
     constructor(bulletManager) {
+        super('BulletSpawner');
         this.bulletManager = bulletManager;
         this.timer = 0;
     }

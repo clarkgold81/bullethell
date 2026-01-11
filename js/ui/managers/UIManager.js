@@ -10,9 +10,11 @@ import { getSafeAreaInsets, SafeAreaInsets } from '@apps-in-toss/web-framework';
 import { localization } from '../../config/Localization.js';
 import { eventBus } from '../../core/EventEmitter.js';
 import { EVENTS } from '../../config/Events.js';
+import { BaseManager } from '../../core/BaseManager.js';
 
-export default class UIManager {
+export default class UIManager extends BaseManager {
     constructor() {
+        super('UIManager');
         this.hud = new HUD();
         this.loadingScreen = new LoadingScreen();
         this.startMessage = new StartMessageComponent();
@@ -178,7 +180,7 @@ export default class UIManager {
     }
 
     setInteractionLocked(locked) {
-        console.log(`[UIManager] setInteractionLocked called with: ${locked}`);
+        this.logger.log(`setInteractionLocked called with: ${locked}`);
 
         if (locked) {
             document.body.classList.add('interact-lock');
@@ -197,8 +199,6 @@ export default class UIManager {
                 this.interactionBlocker.addEventListener('mousedown', blockEvent, true);
             }
 
-            // 복잡한 Z-Index 계산 대신, 모달(1000+)보다 확실히 낮은 값으로 고정
-            // 게임 UI 레이어보다는 높아야 함.
             const blockerZIndex = 998;
 
             const blockerEl = /** @type {any} */ (this.interactionBlocker);
@@ -210,25 +210,23 @@ export default class UIManager {
             blockerEl.style.width = '100%';
             blockerEl.style.height = '100%';
             blockerEl.style.userSelect = 'none';
-            // 터치/클릭 이벤트를 확실히 차단하기 위해 pointer-events 설정은 유지하되,
-            // 팝업이 이 위에 올라오면 팝업은 클릭 가능함.
 
             const gameContainer = document.getElementById('game-container');
             if (gameContainer) {
                 gameContainer.appendChild(this.interactionBlocker);
-                console.log('[UIManager] Interaction blocker appended to game-container');
+                this.logger.log('Interaction blocker appended to game-container');
             } else {
                 document.body.appendChild(this.interactionBlocker);
-                console.log('[UIManager] Interaction blocker appended to body');
+                this.logger.log('Interaction blocker appended to body');
             }
         } else {
-            console.log('[UIManager] Removing interaction blocker');
+            this.logger.log('Removing interaction blocker');
             document.body.classList.remove('interact-lock');
             if (this.interactionBlocker && this.interactionBlocker.parentNode) {
                 this.interactionBlocker.parentNode.removeChild(this.interactionBlocker);
-                console.log('[UIManager] Interaction blocker removed from DOM');
+                this.logger.log('Interaction blocker removed from DOM');
             } else {
-                console.log('[UIManager] Interaction blocker was not in DOM or not created');
+                this.logger.log('Interaction blocker was not in DOM or not created');
             }
         }
     }
@@ -289,6 +287,6 @@ export default class UIManager {
             }
         });
 
-        console.log('[UIManager] Destroyed');
+        this.logger.log('Destroyed');
     }
 }

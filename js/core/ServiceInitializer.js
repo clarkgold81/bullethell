@@ -2,7 +2,7 @@ import CONFIG from '../config/Config.js';
 import registry from './Registry.js';
 
 // 매니저/클래스 임포트
-import ThemeManager from '../ui/managers/ThemeManager.js';
+import themeManager from '../ui/managers/ThemeManager.js';
 import Player from '../entities/Player.js';
 import BulletManager from '../game/managers/BulletManager.js'; // Canvas 2D 버전 (백업)
 import PixiBulletManager from '../game/managers/PixiBulletManager.js'; // WebGL 버전
@@ -21,14 +21,15 @@ import UIManager from '../ui/managers/UIManager.js';
 import InputHandler from './InputHandler.js';
 import StartScreen from '../ui/StartScreen.js';
 import GameOverPopup from '../ui/popups/GameOverPopup.js';
-import TextureAtlasManager from '../game/managers/TextureAtlasManager.js'; // Added
+import TextureAtlasManager from '../game/managers/TextureAtlasManager.js';
 import { createStartScreenCallbacks, createGameOverCallbacks } from '../game/GameCallbacks.js';
+import { LoggerFactory } from '../utils/LoggerFactory.js';
 
 // 싱글톤 서비스 임포트
 import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
 import { hapticManager } from '../services/HapticManager.js';
 import { soundManager } from '../services/SoundManager.js';
-import { adsManager } from '../services/AdsManager.js';
+import { adsManager } from '../services/AdsManager.js'; // Service
 import authManager from '../services/AuthManager.js';
 import { localization } from '../config/Localization.js';
 
@@ -36,17 +37,18 @@ import { localization } from '../config/Localization.js';
 import { GameUIController } from '../ui/managers/GameUIController.js';
 import { GameLoopController } from './GameLoopController.js';
 import { BackButtonHandler } from '../services/BackButtonHandler.js';
-
 /**
  * ServiceInitializer.js
  * Game 인스턴스에 필요한 모든 서비스와 매니저의 인스턴스화 및 조립을 담당합니다.
  */
 export class ServiceInitializer {
+    static logger = LoggerFactory.create('ServiceInitializer');
+
     static initialize(game) {
-        console.log('[ServiceInitializer] 초기화 시작...');
+        ServiceInitializer.logger.log('초기화 시작...');
 
         // 0. 테마 시스템 초기화 (CSS 변수 설정)
-        ThemeManager.init();
+        themeManager.init();
 
         // 1. 기본 인프라 및 싱글톤 등록
         registry.register('game', game);
@@ -122,7 +124,7 @@ export class ServiceInitializer {
         if (game.pixiReady) {
             bulletManager = registry.register('bullet', new PixiBulletManager(game.pixiApp));
         } else {
-            console.warn('[ServiceInitializer] Pixi.js not ready, using Canvas 2D BulletManager');
+            ServiceInitializer.logger.warn('Pixi.js not ready, using Canvas 2D BulletManager');
             bulletManager = registry.register('bullet', new BulletManager(textureAtlasManager));
         }
 
@@ -198,7 +200,7 @@ export class ServiceInitializer {
         shieldManager.updateUI();
         hintManager.startCycle();
 
-        console.log('[ServiceInitializer] 초기화 완료.');
+        ServiceInitializer.logger.log('초기화 완료.');
     }
 }
 

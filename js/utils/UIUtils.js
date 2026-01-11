@@ -1,42 +1,70 @@
+import { Logger } from './Logger.js';
+
 /**
+ * UIUtils.js
  * UI 관련 공통 유틸리티 함수 모음
+ *
+ * 클래스 구조로 리팩토링되었으며, 모든 로깅은 표준 Logger를 사용합니다.
  */
-export const UIUtils = {
+export class UIUtils {
+    constructor() {
+        this.logger = new Logger('UIUtils');
+    }
+
     /**
      * 요소에 터치 및 마우스 즉시 반응 이벤트를 바인딩합니다.
-     * 모바일에서는 touchstart (딜레이 없음), PC에서는 mousedown을 사용합니다.
-     *
      * @param {HTMLElement|null} element - 이벤트를 바인딩할 DOM 요소
-     * @param {Function} callback - 실행할 콜백 함수 (Event 객체를 인자로 받음)
+     * @param {Function} callback - 실행할 콜백 함수
      */
     bindFastClick(element, callback) {
         if (!element) return;
 
-        // 동적 속성(_fastClickHandler) 사용을 위해 any 타입으로 처리
         const el = /** @type {any} */ (element);
 
-        // 기존 바인딩 제거 (중복 방지)
         if (el._fastClickHandler) {
-            // removeEventListener는 capture 옵션만 확인하므로 passive 불필요
             el.removeEventListener('touchstart', el._fastClickHandler, false);
             el.removeEventListener('mousedown', el._fastClickHandler);
         }
 
         const handler = (e) => {
-            // 중복 실행 방지 (터치 후 가상 마우스 이벤트 등)
             if (e.type === 'touchstart') {
                 try {
-                    e.preventDefault(); // 마우스 이뮬레이션 및 딜레이 방지
+                    e.preventDefault();
                 } catch (err) {}
             }
             callback(e);
         };
 
-        // 나중에 제거하기 위해 핸들러 저장
         el._fastClickHandler = handler;
-
-        // Passive: false는 preventDefault() 호출을 위해 필수
         el.addEventListener('touchstart', handler, { passive: false });
         el.addEventListener('mousedown', handler);
     }
-};
+
+    /**
+     * DOM 요소를 생성하고 속성을 설정합니다.
+     * @param {string} tag
+     * @param {object} attributes
+     * @returns {HTMLElement}
+     */
+    createElement(tag, attributes = {}) {
+        this.logger.log(`Creating element: ${tag}`, attributes);
+        const element = document.createElement(tag);
+        Object.entries(attributes).forEach(([key, value]) => {
+            if (key === 'className') {
+                element.className = value;
+            } else if (key === 'innerHTML') {
+                element.innerHTML = value;
+            } else {
+                element.setAttribute(key, value);
+            }
+        });
+        return element;
+    }
+}
+
+// 기존 객체 스타일 호환성 유지
+const defaultInstance = new UIUtils();
+export const uiUtils = defaultInstance; // 싱글톤 패턴처럼 사용 가능
+export const bindFastClick = defaultInstance.bindFastClick.bind(defaultInstance);
+
+export default UIUtils;

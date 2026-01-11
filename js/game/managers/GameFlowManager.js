@@ -4,14 +4,16 @@ import { SoundKeys, AnalyticsEvents } from '../../config/Constants.js';
 import AnalyticsManager from '../../services/AnalyticsManager.js';
 import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
 import authManager from '../../services/AuthManager.js';
+import { BaseManager } from '../../core/BaseManager.js';
 
 /**
  * 게임 흐름 관리 클래스
  * 게임 오버, 부활 등의 게임 흐름을 관리합니다.
  */
 
-export default class GameFlowManager {
+export default class GameFlowManager extends BaseManager {
     constructor(game) {
+        super('GameFlowManager');
         this.game = game;
     }
 

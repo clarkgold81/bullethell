@@ -5,9 +5,11 @@
 import GameState from './GameState.js';
 import { eventBus } from '../core/EventEmitter.js';
 import { EVENTS } from '../config/Events.js';
+import { BaseManager } from '../core/BaseManager.js';
 
-export default class GameStateManager {
+export default class GameStateManager extends BaseManager {
     constructor(game) {
+        super('GameStateManager');
         this.game = game;
         this.states = new Map();
         this.currentState = null;
@@ -32,7 +34,7 @@ export default class GameStateManager {
 
         const nextState = this.states.get(key);
         if (nextState) {
-            console.log(`[State] Transition: ${this.currentStateKey} -> ${key}`);
+            this.logger.log(`[State] Transition: ${this.currentStateKey} -> ${key}`);
             const prevStateKey = this.currentStateKey;
 
             this.currentState = nextState;
@@ -48,7 +50,7 @@ export default class GameStateManager {
                 data: data
             });
         } else {
-            console.warn(`[State] State not found: ${key}`);
+            this.logger.warn(`[State] State not found: ${key}`);
         }
     }
 

@@ -1,5 +1,6 @@
 import CONFIG from '../../config/Config.js';
 import ObjectPool from '../../utils/ObjectPool.js';
+import { BaseManager } from '../../core/BaseManager.js';
 
 /**
  * 총알 관리 클래스
@@ -9,8 +10,9 @@ import ObjectPool from '../../utils/ObjectPool.js';
 // 최적화: 상수 캐싱
 const TWO_PI = Math.PI * 2;
 
-export default class BulletManager {
+export default class BulletManager extends BaseManager {
     constructor(textureAtlasManager) {
+        super('BulletManager');
         this.bullets = [];
         this.atlas = textureAtlasManager;
 

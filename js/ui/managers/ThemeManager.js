@@ -4,6 +4,8 @@
  * CSS 변수와 JS CONFIG를 동기화하여 Canvas와 DOM 모두에 테마를 적용합니다.
  */
 import CONFIG from '../../config/Config.js';
+import BaseSingleton from '../../core/BaseSingleton.js';
+import { BaseManager } from '../../core/BaseManager.js';
 
 export const THEMES = {
     DEFAULT: {
@@ -40,24 +42,29 @@ export const THEMES = {
     }
 };
 
-export default class ThemeManager {
-    static get currentTheme() {
-        return this._currentTheme || THEMES.DEFAULT;
+export class ThemeManager extends BaseManager {
+    constructor() {
+        super('ThemeManager');
+        this._currentTheme = THEMES.DEFAULT;
+    }
+
+    get currentTheme() {
+        return this._currentTheme;
     }
 
     /**
      * 초기화: 기본 테마 적용 또는 저장된 테마 불러오기
      */
-    static init() {
+    init() {
         this.applyTheme(THEMES.DEFAULT);
-        console.log('[ThemeManager] Initialized');
+        this.logger.log('Initialized');
     }
 
     /**
      * 테마 적용
      * @param {Object} theme - THEMES 상수에 정의된 테마 객체
      */
-    static applyTheme(theme) {
+    applyTheme(theme) {
         if (!theme) return;
 
         this._currentTheme = theme;
@@ -88,14 +95,14 @@ export default class ThemeManager {
         // 3. Body 클래스 토글 (CSS 쪽에서 특정 테마 스타일링이 필요할 경우)
         document.body.setAttribute('data-theme', theme.name);
 
-        console.log(`[ThemeManager] Applied theme: ${theme.name}`);
+        this.logger.log(`Applied theme: ${theme.name}`);
     }
 
     /**
      * 랭크에 따른 테마 자동 전환 (예시)
      * @param {number} rank
      */
-    static updateThemeByRank(rank) {
+    updateThemeByRank(rank) {
         if (rank === 1) {
             // 1등은 골드 테마? (예시)
             // this.applyTheme(THEMES.GOLD);
@@ -104,3 +111,6 @@ export default class ThemeManager {
         }
     }
 }
+
+const themeManager = new ThemeManager();
+export default themeManager;

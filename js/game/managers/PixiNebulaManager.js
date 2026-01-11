@@ -1,12 +1,14 @@
 import * as PIXI from 'pixi.js';
 import { gsap } from 'gsap';
+import { BaseManager } from '../../core/BaseManager.js';
 
 /**
  * Pixi.js 기반 성운 관리자
  * 3개의 성운 레이어를 WebGL로 렌더링합니다.
  */
-export default class PixiNebulaManager {
+export default class PixiNebulaManager extends BaseManager {
     constructor(pixiApp, width, height, gameLayer = null) {
+        super('PixiNebulaManager');
         this.app = pixiApp;
         this.width = width;
         this.height = height;

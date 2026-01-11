@@ -1,3 +1,5 @@
+import { LoggerFactory } from '../utils/LoggerFactory.js';
+
 /**
  * BaseState.js
  * 모든 게임 상태의 부모 클래스입니다.
@@ -6,6 +8,7 @@ export default class BaseState {
     constructor(game) {
         /** @type {import('../core/Game.js').default} */
         this.game = game;
+        this.logger = LoggerFactory.create(this.constructor.name);
     }
 
     /** 상태 진입 시 호출 */

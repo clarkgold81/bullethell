@@ -1,15 +1,27 @@
 /**
+ * UserManager.js
  * 유저 관리 탭 관리자
+ *
+ * BaseManager를 상속받아 표준화된 로깅과 공통 기능을 제공합니다.
  * 유저 목록 조회, 상세 정보 모달, 자산(실드) 지급 기능을 담당합니다.
  */
 import { gsap } from 'gsap';
+import BaseManager from '../core/BaseManager.js';
 
-export class UserManager {
+export class UserManager extends BaseManager {
+    /**
+     * @param {any} adminApp - AdminApp 메인 인스턴스 (상호작용용)
+     */
     constructor(adminApp) {
+        super('UserManager');
         this.app = adminApp;
         this.client = adminApp.state.client;
     }
 
+    /**
+     * 유저 목록 로드
+     * @param {number|null} targetPage - 불러올 페이지 번호
+     */
     async loadUsers(targetPage = null) {
         if (targetPage !== null) this.app.state.pagination.users.page = targetPage;
 
@@ -18,8 +30,8 @@ export class UserManager {
         const from = (page - 1) * limit;
         const to = from + limit - 1;
 
-        console.log(
-            `[Users] Loading Page ${page}, Search: ${search}, Sort: ${sort.field} ${sort.direction}`
+        this.logger.log(
+            `Loading Page ${page}, Search: ${search}, Sort: ${sort.field} ${sort.direction}`
         );
 
         // Base Query
@@ -55,7 +67,7 @@ export class UserManager {
         const { data, error, count } = await query.range(from, to);
 
         if (error) {
-            console.error('User Load Error:', error);
+            this.logger.error('User Load Error:', error);
             return;
         }
 
@@ -124,8 +136,13 @@ export class UserManager {
         }
     }
 
+    /**
+     * 유저 상세 정보 표시
+     * @param {string} userId - 상세 정보를 조회할 유저 ID
+     */
     async showUserDetail(userId) {
-        document.getElementById('loading-overlay').classList.remove('hidden');
+        const loadingEl = document.getElementById('loading-overlay');
+        if (loadingEl) loadingEl.classList.remove('hidden');
 
         try {
             const [profileRes, logsRes] = await Promise.all([
@@ -215,7 +232,7 @@ export class UserManager {
                 { y: 0, opacity: 1, scale: 1, duration: 0.4, ease: 'back.out(1.2)', delay: 0.1 }
             );
         } catch (e) {
-            console.error('Detailed View Error', e);
+            this.logger.error('Detailed View Error', e);
             alert('유저 정보를 불러오는데 실패했습니다.');
         } finally {
             const loading = document.getElementById('loading-overlay');
@@ -229,6 +246,10 @@ export class UserManager {
         }
     }
 
+    /**
+     * 실드 지급
+     * @param {string} userId - 실드를 지급할 유저 ID
+     */
     async showGiftShield(userId) {
         const amountStr = prompt('지급할 실드 개수를 입력하세요 (예: 10)');
         if (!amountStr) return;
@@ -253,11 +274,15 @@ export class UserManager {
             this.app.audit.logAdminAction('GRANT_SHIELD', userId, { amount: amount });
             this.loadUsers();
         } catch (e) {
-            console.error('Shield Grant Error:', e);
+            this.logger.error('Shield Grant Error:', e);
             alert(`실패: ${e.message}`);
         }
     }
 
+    /**
+     * 유저 삭제
+     * @param {string} userId - 삭제할 유저 ID
+     */
     async deleteUser(userId) {
         if (
             !confirm(
@@ -273,7 +298,6 @@ export class UserManager {
             });
 
             if (error) {
-                console.error('Delete User Error:', error);
                 throw error;
             }
 
@@ -281,7 +305,7 @@ export class UserManager {
             this.app.audit.logAdminAction('DELETE_USER', userId, {});
             this.loadUsers(); // 목록 갱신
         } catch (e) {
-            console.error('Delete User Exception:', e);
+            this.logger.error('Delete User Exception:', e);
             alert(`삭제 실패: ${e.message || '권한 부족 또는 서버 오류'}`);
         }
     }

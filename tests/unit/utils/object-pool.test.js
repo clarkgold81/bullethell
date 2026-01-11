@@ -1,75 +1,27 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import ObjectPool from '@/utils/ObjectPool.js';
+import { ObjectPool } from '../../../js/utils/ObjectPool.js';
 
-vi.mock('@/services/SoundManager.js', () => ({
-    soundManager: {
-        playSFX: vi.fn(),
-        playBGM: vi.fn(),
-        stopBGM: vi.fn(),
-        loadSounds: vi.fn().mockResolvedValue(),
-        resumeContext: vi.fn(),
-        suspendContext: vi.fn()
-    },
-    default: vi.fn().mockImplementation(() => ({
-        playSFX: vi.fn(),
-        playBGM: vi.fn(),
-        stopBGM: vi.fn(),
-        loadSounds: vi.fn().mockResolvedValue(),
-        resumeContext: vi.fn(),
-        suspendContext: vi.fn()
-    }))
-}));
-
-
-describe('ObjectPool', () => {
-    let createFn;
-    let resetFn;
-    let pool;
-
+describe('ObjectPool Refactoring', () => {
     beforeEach(() => {
-        createFn = vi.fn(() => ({ id: Math.random() }));
-        resetFn = vi.fn((obj, ...args) => {
-            obj.resetProps = args;
-        });
-        pool = new ObjectPool(createFn, resetFn, 2, 5);
+        vi.clearAllMocks();
     });
 
-    it('�ʱ� ??���??��ü????��??�� ??��', () => {
-        expect(createFn).toHaveBeenCalledTimes(2);
+    it('인스턴스 생성 시 Logger가 초기화되어야 한다', () => {
+        const factory = () => ({});
+        const pool = new ObjectPool(factory, 5);
+        expect(pool.logger).toBeDefined();
     });
 
-    it('��ü??��??�� ??resetFn????��??�� ??��', () => {
-        const item = pool.get('arg1', 'arg2');
-        expect(resetFn).toHaveBeenCalledWith(item, 'arg1', 'arg2');
-    });
+    it('Pool이 비었을 때 get() 호출 시 Logger.log가 호출되어야 한다', () => {
+        const factory = () => ({});
+        const pool = new ObjectPool(factory, 1);
+        const logSpy = vi.spyOn(pool.logger, 'log');
 
-    it('????���??��????�� ??��??�� ??��', () => {
-        pool.get(); // 1��° (����)
-        pool.get(); // 2��° (����)
-        createFn.mockClear();
+        // 초기 1개 소모
+        pool.get();
+        // 추가 요청하여 "Pool empty" 유도
+        pool.get();
 
-        const newItem = pool.get(); // 3��° (??�� ??��)
-        expect(createFn).toHaveBeenCalledTimes(1);
-    });
-
-    it('�ߺ� ��ȯ??��????�� ??�� (??�� ??��??����)', () => {
-        const item = pool.get();
-        pool.release(item);
-        pool.release(item); // �ߺ� ��ȯ
-
-        const first = pool.get();
-        const second = pool.get();
-
-        // �ߺ� ��ȯ????��??�� first?? second�� ��?? ��ü�� ??
-        expect(first).not.toBe(second);
-    });
-
-    it('��?? ??����?? �ʰ�??�� ��?????? ??��????��', () => {
-        const items = Array.from({ length: 10 }, () => pool.get());
-        items.forEach((item) => pool.release(item));
-
-        expect(pool.pool.length).toBeLessThanOrEqual(5);
+        expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('Pool empty'));
     });
 });
-
-

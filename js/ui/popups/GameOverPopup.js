@@ -1,6 +1,5 @@
 import BasePopup from './BasePopup.js';
 import AnalyticsManager from '../../services/AnalyticsManager.js';
-import { UIUtils } from '../../utils/UIUtils.js';
 import CONFIG from '../../config/Config.js';
 import { AnalyticsEvents } from '../../config/Constants.js';
 import { delay } from '../../utils/AsyncUtils.js';

@@ -1,6 +1,7 @@
 import * as PIXI from 'pixi.js';
 import CONFIG from '../../config/Config.js';
 import ObjectPool from '../../utils/ObjectPool.js';
+import { BaseManager } from '../../core/BaseManager.js';
 
 /**
  * Pixi.js 기반 총알 관리 클래스 (최적화 버전)
@@ -13,8 +14,9 @@ import ObjectPool from '../../utils/ObjectPool.js';
  * 4. Texture Atlas 사전 생성
  * 5. Container 계층 구조 최적화
  */
-export default class PixiBulletManager {
+export default class PixiBulletManager extends BaseManager {
     constructor(pixiApp) {
+        super('PixiBulletManager');
         this.app = pixiApp;
         this.bullets = []; // 활성 총알 데이터 배열
 
@@ -61,14 +63,13 @@ export default class PixiBulletManager {
         this.textures = new Map();
         this.BASE_RADIUS = 20;
 
-        // 게임에서 사용하는 총알 색상들을 미리 생성
         this._preloadTextures();
 
         // [최적화 4] 성능 모니터링
         this._bulletCount = 0;
         this._frameCount = 0;
 
-        this._log('PixiBulletManager initialized');
+        this.logger.log('initialized');
     }
 
     /**
@@ -88,7 +89,7 @@ export default class PixiBulletManager {
             this._createBulletTexture(color);
         });
 
-        this._log(`Preloaded ${colors.length} bullet textures`);
+        this.logger.log(`Preloaded ${colors.length} bullet textures`);
     }
 
     /**
@@ -311,9 +312,5 @@ export default class PixiBulletManager {
             texture.destroy(true);
         }
         this.textures.clear();
-    }
-
-    _log(msg) {
-        console.log(`[PixiBulletManager] ${msg}`);
     }
 }

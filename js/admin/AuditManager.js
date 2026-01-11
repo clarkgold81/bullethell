@@ -1,13 +1,28 @@
 /**
+ * AuditManager.js
  * 감사 로그 탭 관리자
+ *
+ * BaseManager를 상속받아 표준화된 로깅과 공통 기능을 제공합니다.
  * 관리자 작업 내역 기록 및 조회 기능을 담당합니다.
  */
-export class AuditManager {
+import BaseManager from '../core/BaseManager.js';
+
+export class AuditManager extends BaseManager {
+    /**
+     * @param {any} adminApp - AdminApp 메인 인스턴스 (상호작용용)
+     */
     constructor(adminApp) {
+        super('AuditManager');
         this.app = adminApp;
         this.client = adminApp.state.client;
     }
 
+    /**
+     * 관리자 작업 로그 기록
+     * @param {string} actionType - 작업 유형
+     * @param {string} targetUserId - 대상 유저 ID
+     * @param {any} details - 상세 내역
+     */
     async logAdminAction(actionType, targetUserId, details = {}) {
         if (!this.app.state.currentUser) return;
         try {
@@ -17,12 +32,16 @@ export class AuditManager {
                 target_user_id: targetUserId,
                 details: details
             });
-            console.log(`[Audit] ${actionType} logged.`);
+            this.logger.log(`${actionType} logged.`);
         } catch (e) {
-            console.error('Audit Log Failed:', e);
+            this.logger.error('Audit Log Failed:', e);
         }
     }
 
+    /**
+     * 감사 로그 로드
+     * @param {number|null} targetPage - 불러올 페이지 번호
+     */
     async loadAuditLogs(targetPage = null) {
         if (targetPage !== null) this.app.state.pagination.audit.page = targetPage;
 
@@ -39,12 +58,8 @@ export class AuditManager {
 
             // Global Platform Filter (DB 레벨 Join Filter)
             const gp = this.app.state.globalPlatform;
-            // Join이 제거되었으므로 DB 레벨 필터링은 불가능하거나 구조 변경 필요.
-            // 현재는 필터링을 건너뛰거나, 필요한 경우 차후에 비정규화된 컬럼을 추가해야 함.
             if (gp && gp !== 'all') {
-                console.warn(
-                    '[Audit] Platform filtering temporarily disabled due to schema change'
-                );
+                this.logger.warn('Platform filtering temporarily disabled due to schema change');
             }
 
             const { data, error, count } = await query
@@ -56,11 +71,15 @@ export class AuditManager {
             this.app.state.auditLogs = data || [];
             this.renderAuditLogs(count);
         } catch (e) {
-            console.error('Failed to load audit logs:', e);
+            this.logger.error('Failed to load audit logs:', e);
             tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:red;">로드 실패: ${e.message}</td></tr>`;
         }
     }
 
+    /**
+     * 감사 로그 렌더링
+     * @param {number} totalCount - 전체 데이터 개수
+     */
     renderAuditLogs(totalCount) {
         const tbody = document.getElementById('audit-table-body');
         if (!tbody) return;

@@ -16,14 +16,16 @@ import STORAGE_KEYS from '../../utils/StorageKeys.js';
 import { eventBus } from '../../core/EventEmitter.js';
 import { EVENTS } from '../../config/Events.js';
 import { AnalyticsEvents } from '../../config/Constants.js';
+import { BaseManager } from '../../core/BaseManager.js';
 
 /**
  * 팝업 관리 클래스
  * 모든 팝업(모달, 설정, 리더보드 등)을 통합 관리합니다.
  */
 
-export default class PopupManager {
+export default class PopupManager extends BaseManager {
     constructor() {
+        super('PopupManager');
         // Sub-Managers (Popups)
         this.modalPopup = new ModalPopup(this);
         this.settingsPopup = new SettingsPopup(this);
@@ -144,7 +146,7 @@ export default class PopupManager {
 
             // [Safety Fix] 모든 팝업이 닫혔다면, 만약 남아있을지 모르는 인터랙션 락을 해제한다.
             if (this.activePopups.length === 0 && this.uiManager) {
-                console.log('[PopupManager] All popups closed. Force unlocking interaction.');
+                this.logger.log('All popups closed. Force unlocking interaction.');
                 this.uiManager.setInteractionLocked(false);
             }
 
@@ -162,7 +164,7 @@ export default class PopupManager {
 
             // Timeout Fallback: iOS Safari에서 GSAP onComplete가 실행되지 않는 경우 대비
             const timeoutId = setTimeout(() => {
-                console.warn('[PopupManager] GSAP 애니메이션 타임아웃, 강제로 completeHide 실행');
+                this.logger.warn('GSAP 애니메이션 타임아웃, 강제로 completeHide 실행');
                 gsap.set(content, { clearProps: 'transform,opacity' });
                 completeHide();
             }, 1000); // 1초 타임아웃
@@ -200,7 +202,7 @@ export default class PopupManager {
      * @returns {Promise<string|null>}
      */
     async handleNameChangeFlow(currentName, onSuccessCallback = null) {
-        console.log('[PopupManager] Name Change Flow Started');
+        this.logger.log('Name Change Flow Started');
         AnalyticsManager.logEvent(AnalyticsEvents.NAME_CHANGE_CLICK);
         const userId = authManager.getUserId();
 
@@ -211,7 +213,7 @@ export default class PopupManager {
 
         // 0. 이름 변경 횟수 확인
         const count = await authManager.getNameChangeCount();
-        console.log('[PopupManager] Change Count:', count);
+        this.logger.log(`Change Count: ${count}`);
 
         // 1. 메시지 표시 (최초 1회만) 및 광고 로직
         const hasSeenGuide = localStorage.getItem(STORAGE_KEYS.HAS_SEEN_NAME_CHANGE_GUIDE);
@@ -230,7 +232,7 @@ export default class PopupManager {
         const validator = (name) => validateUserName(name, currentName, localization);
 
         while (true) {
-            console.log('[PopupManager] Showing Prompt...');
+            this.logger.log('Showing Prompt...');
             // 입력창 표시
             const inputName = await this.systemPopup.showPrompt(
                 localization
@@ -242,7 +244,7 @@ export default class PopupManager {
                 false, // keepOpen=false: 확인 누르면 일단 닫히고(혹은 교체되고) 다음 팝업 점유
                 20 // maxLength
             );
-            console.log('[PopupManager] Prompt Result:', inputName);
+            this.logger.log(`Prompt Result: ${inputName}`);
 
             if (inputName === null) return null; // 취소 (입력창에서 취소 누름)
 
@@ -268,7 +270,7 @@ export default class PopupManager {
             }
 
             const isConfirmed = await this.systemPopup.showConfirm(confirmMsg, '확인', useAdButton);
-            console.log('[PopupManager] Confirm Result:', isConfirmed);
+            this.logger.log(`Confirm Result: ${isConfirmed}`);
 
             if (isConfirmed) {
                 // 3.5 광고 시청 (유료인 경우)
@@ -286,15 +288,15 @@ export default class PopupManager {
 
                 // 4. AuthManager를 통해 업데이트
                 if (this.uiManager) {
-                    console.log('[PopupManager] Locking interaction before name update');
+                    this.logger.log('Locking interaction before name update');
                     this.uiManager.setInteractionLocked(true);
                 }
 
                 try {
-                    console.log('이름 변경 시작:', { userId, newName: trimmedName });
+                    this.logger.log('이름 변경 시작', { userId, newName: trimmedName });
 
                     const res = await authManager.updateName(trimmedName, currentName);
-                    console.log('[PopupManager] Update Result:', res);
+                    this.logger.log(`Update Result: ${JSON.stringify(res)}`);
 
                     if (res.success) {
                         AnalyticsManager.logEvent(AnalyticsEvents.NAME_CHANGE_SUCCESS);
@@ -311,23 +313,23 @@ export default class PopupManager {
 
                         return trimmedName;
                     } else {
-                        console.error('이름 변경 서버 오류:', res.error);
+                        this.logger.error(`이름 변경 서버 오류: ${res.error}`);
                         await this.systemPopup.showAlert(
                             res.error || '이름 변경 중 오류가 발생했습니다.'
                         );
                     }
                 } catch (e) {
-                    console.error('이름 변경 예외:', e);
+                    this.logger.error('이름 변경 예외:', e);
                     await this.systemPopup.showAlert('서버 통신 중 오류가 발생했습니다.');
                 } finally {
                     if (this.uiManager) {
-                        console.log('[PopupManager] Unlocking interaction after name update');
+                        this.logger.log('Unlocking interaction after name update');
                         this.uiManager.setInteractionLocked(false);
                     }
                 }
             } else {
                 // 취소 누름 -> 루프 처음으로 돌아가서 다시 입력창 (입력했던 이름 유지)
-                console.log('[PopupManager] User cancelled confirmation, loop back');
+                this.logger.log('User cancelled confirmation, loop back');
                 currentInput = trimmedName;
             }
         }

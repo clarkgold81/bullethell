@@ -1,41 +1,61 @@
+import { Logger } from './Logger.js';
+
 /**
  * StorageMigration.js
  *
  * 구형 로컬 스토리지 데이터를 정리하고 최신 설계(Server-Mastered)로 마이그레이션합니다.
- * 시니어 개발자 권장 사항에 따라 정합성에 문제를 줄 수 있는 구형 로컬 키들을 자동으로 제거합니다.
+ * 클래스 구조로 리팩토링되었으며, 모든 로깅은 표준 Logger를 사용합니다.
  */
+export class StorageMigration {
+    constructor() {
+        this.logger = new Logger('StorageMigration');
+        this.MIGRATION_VERSION_KEY = 'flash_dodge_storage_v2_migrated';
 
-const MIGRATION_VERSION_KEY = 'flash_dodge_storage_v2_migrated';
-
-export const migrateStorage = () => {
-    // 이미 마이그레이션이 완료되었는지 확인
-    if (localStorage.getItem(MIGRATION_VERSION_KEY)) {
-        return;
+        // 제거할 구형 키 목록
+        this.keysToRemove = [
+            'flash_dodge_daily_best_score',
+            'flash_dodge_last_score_date',
+            'flash_dodge_play_count',
+            'flash_dodge_restart_count',
+            'flash_dodge_daily_reward',
+            'flash_dodge_logs',
+            'undefined'
+        ];
     }
 
-    console.log('[Migration] Starting storage migration to v2 (Server-Mastered flow)...');
-
-    // 제거할 구형 키 목록 (StorageKeys.js에서 제거된 항목들)
-    const keysToRemove = [
-        'flash_dodge_daily_best_score',
-        'flash_dodge_last_score_date',
-        'flash_dodge_play_count',
-        'flash_dodge_restart_count',
-        'flash_dodge_daily_reward',
-        'flash_dodge_logs',
-        'undefined'
-    ];
-
-    let removedCount = 0;
-    keysToRemove.forEach((key) => {
-        if (localStorage.getItem(key)) {
-            localStorage.removeItem(key);
-            removedCount++;
+    /**
+     * 마이그레이션을 실행합니다.
+     */
+    migrate() {
+        // 이미 마이그레이션이 완료되었는지 확인
+        if (localStorage.getItem(this.MIGRATION_VERSION_KEY)) {
+            return;
         }
-    });
 
-    // 마이그레이션 완료 표시
-    localStorage.setItem(MIGRATION_VERSION_KEY, 'true');
+        this.logger.log('Starting storage migration to v2 (Server-Mastered flow)...');
 
-    console.log(`[Migration] Finished. Removed ${removedCount} obsolete keys.`);
+        let removedCount = 0;
+        try {
+            this.keysToRemove.forEach((key) => {
+                if (localStorage.getItem(key)) {
+                    localStorage.removeItem(key);
+                    removedCount++;
+                }
+            });
+
+            // 마이그레이션 완료 표시
+            localStorage.setItem(this.MIGRATION_VERSION_KEY, 'true');
+            this.logger.log(`Finished migration. Removed ${removedCount} obsolete keys.`);
+        } catch (e) {
+            this.logger.error('Storage migration failed:', e);
+        }
+    }
+}
+
+// 기존 함수형 API 호환성 유지
+export const migrateStorage = () => {
+    const migration = new StorageMigration();
+    migration.migrate();
 };
+
+export default StorageMigration;

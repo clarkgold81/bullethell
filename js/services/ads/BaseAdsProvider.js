@@ -131,6 +131,14 @@ export class BaseAdsProvider {
     // Abstract methods - implemented by subclasses, no-op or throw in JS base if desired
     // But since JS doesn't enforce abstract, we can leave them out or add placeholders.
     /**
+     * 초기화 (비동기)
+     * 필요 시 서브클래스에서 오버라이드
+     */
+    async init() {
+        return Promise.resolve();
+    }
+
+    /**
      * 광고 프리로드 (서브클래스 구현 필요)
      */
     async preloadAd(type, adUnitType) {

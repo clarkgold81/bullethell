@@ -124,7 +124,7 @@ export default class SettingsPopup extends BasePopup {
                             );
                         })
                         .catch((err) => {
-                            console.error('Failed to copy: ', err);
+                            this.logger.error('Failed to copy: ', err);
                         });
                 }
             });
@@ -139,7 +139,7 @@ export default class SettingsPopup extends BasePopup {
                 const user = await this.authManager.login();
                 userId = user.uid;
             } catch (e) {
-                console.error('[Settings] Auth resolution failed', e);
+                this.logger.error('Auth resolution failed', e);
             }
         }
 

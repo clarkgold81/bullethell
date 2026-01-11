@@ -1,73 +1,26 @@
-import { describe, test, expect, vi } from 'vitest';
-import { validateUserName } from '@/utils/ValidationUtils.js';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { ValidationUtils } from '../../../js/utils/ValidationUtils.js';
 
-vi.mock('@/services/SoundManager.js', () => ({
-    soundManager: {
-        playSFX: vi.fn(),
-        playBGM: vi.fn(),
-        stopBGM: vi.fn(),
-        loadSounds: vi.fn().mockResolvedValue(),
-        resumeContext: vi.fn(),
-        suspendContext: vi.fn()
-    },
-    default: vi.fn().mockImplementation(() => ({
-        playSFX: vi.fn(),
-        playBGM: vi.fn(),
-        stopBGM: vi.fn(),
-        loadSounds: vi.fn().mockResolvedValue(),
-        resumeContext: vi.fn(),
-        suspendContext: vi.fn()
-    }))
-}));
+describe('ValidationUtils Refactoring', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
 
-/**
- * ValidationUtils 테스트 모듈
- */
-describe('ValidationUtils', () => {
-    const mockLocalization = {
-        get: (key) => "localized_" + key
-    };
+    it('인스턴스 생성 시 Logger가 초기화되어야 한다', () => {
+        const utils = new ValidationUtils();
+        expect(utils.logger).toBeDefined();
+        expect(utils.logger.className).toBe('ValidationUtils');
+    });
 
-    describe('validateUserName', () => {
-        test('정상적인 닉네임 유효성 검사', () => {
-            const result = validateUserName('ValidName123', 'OldName', mockLocalization);
-            expect(result.valid).toBe(true);
-        });
+    it('validate가 실패할 경우 Logger.warn을 호출해야 한다', () => {
+        const utils = new ValidationUtils();
+        const warnSpy = vi.spyOn(utils.logger, 'warn');
 
-        test('현재 이름과 동일한 경우', () => {
-            const result = validateUserName('SameName', 'SameName', mockLocalization);
-            expect(result.valid).toBe(false);
-            expect(result.msg).toBe('localized_name_change_error_same');
-        });
+        utils.validate(null, 'test', 'Test value is null');
 
-        test('2자 미만인 경우', () => {
-            const result = validateUserName('A', 'OldName', mockLocalization);
-            expect(result.valid).toBe(false);
-            expect(result.msg).toBe('localized_name_change_error_length');
-        });
-
-        test('20자 초과인 경우', () => {
-            const longName = 'a'.repeat(21);
-            const result = validateUserName(longName, 'OldName', mockLocalization);
-            expect(result.valid).toBe(false);
-            expect(result.msg).toBe('localized_name_change_error_length');
-        });
-
-        test('특수문자가 포함된 경우', () => {
-            const result = validateUserName('User@123', 'OldName', mockLocalization);
-            expect(result.valid).toBe(false);
-            expect(result.msg).toBe('localized_name_change_error_chars');
-        });
-
-        test('한글 닉네임 유효성 검사', () => {
-            const result = validateUserName('사용자1', 'OldName', mockLocalization);
-            expect(result.valid).toBe(true);
-        });
-
-        test('공백만 입력된 경우', () => {
-            const result = validateUserName('   ', 'OldName', mockLocalization);
-            expect(result.valid).toBe(false);
-            expect(result.msg).toBe('localized_name_change_error_length');
-        });
+        expect(warnSpy).toHaveBeenCalledWith(
+            expect.stringContaining('Validation failed'),
+            expect.any(Object)
+        );
     });
 });

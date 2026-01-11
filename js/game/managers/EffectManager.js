@@ -2,14 +2,16 @@ import ObjectPool from '../../utils/ObjectPool.js';
 import Particle from '../../entities/Particle.js';
 import CONFIG from '../../config/Config.js';
 import { delay } from '../../utils/AsyncUtils.js';
+import { BaseManager } from '../../core/BaseManager.js';
 
 /**
  * 이펙트 관리 클래스
  * 파티클 효과와 화면 흔들림 등을 관리합니다.
  */
 
-export default class EffectManager {
+export default class EffectManager extends BaseManager {
     constructor(textureAtlasManager, camera = null) {
+        super('EffectManager');
         this.atlas = textureAtlasManager;
         this.camera = camera;
 

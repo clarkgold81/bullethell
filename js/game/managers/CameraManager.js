@@ -1,10 +1,13 @@
+import { BaseManager } from '../../core/BaseManager.js';
+
 /**
  * 카메라 관리 클래스
  * 줌 인/아웃 효과를 관리합니다.
  */
 
-export default class CameraManager {
+export default class CameraManager extends BaseManager {
     constructor(canvasWidth, canvasHeight) {
+        super('CameraManager');
         this.width = canvasWidth;
         this.height = canvasHeight;
 

@@ -12,6 +12,7 @@ import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
 import DailyRewardPopup from '../ui/popups/DailyRewardPopup.js';
 import RankRewardPopup from '../ui/popups/RankRewardPopup.js';
 import { AnalyticsEvents, SoundKeys } from '../config/Constants.js';
+import { LoggerFactory } from '../utils/LoggerFactory.js';
 
 /**
  * Game.js
@@ -64,6 +65,9 @@ export default class Game {
     stateManager;
 
     constructor(canvasId) {
+        // Logger 초기화 (Factory Pattern)
+        this.logger = LoggerFactory.create('Game');
+
         /** @type {HTMLCanvasElement} */
         this.canvas = /** @type {any} */ (document.getElementById(canvasId));
         /** @type {CanvasRenderingContext2D} */
@@ -304,12 +308,12 @@ export default class Game {
 
             const minLoadingTime = 2500; // 최소 로딩 시간 2.5초
             const bootStartTime = performance.now();
-            console.log('[Game] Boot sequence started. Interaction Locked.');
+            this.logger.log('Boot sequence started. Interaction Locked.');
 
             try {
                 await bootstrapper.boot(this);
             } catch (bootError) {
-                console.error('[Game] Boot failed:', bootError);
+                this.logger.error('Boot failed:', bootError);
                 this.uiManager.hideLoading();
                 throw new Error('Failed to load game resources: ' + bootError.message);
             }
@@ -322,12 +326,10 @@ export default class Game {
             const remainingTime = Math.max(0, minLoadingTime - elapsed);
 
             if (remainingTime > 0) {
-                console.log(
-                    `[Game] Waiting for minimum loading time: ${remainingTime.toFixed(0)}ms`
-                );
+                this.logger.log(`Waiting for minimum loading time: ${remainingTime.toFixed(0)}ms`);
                 await delay(remainingTime);
             }
-            console.log('[Game] Boot completed. Transitioning to start screen sequence.');
+            this.logger.log('Boot completed. Transitioning to start screen sequence.');
 
             await this.authManager.login(); // Wait for auto-login attempt
 
@@ -368,7 +370,7 @@ export default class Game {
                             this.soundManager.playBGM(SoundKeys.BGM_LOBBY);
 
                             // 신규 유저도 약관 동의 후에는 오늘의 선물을 확인해야 함
-                            console.log('[Game] New user consented. Checking for daily reward.');
+                            this.logger.log('New user consented. Checking for daily reward.');
                             this.uiManager.setInteractionLocked(true);
                             this._handleDailyRewardAutoShow(800);
                         },
@@ -395,7 +397,7 @@ export default class Game {
             };
 
             this.uiManager.popupManager.rankRewardPopup.onHide = () => {
-                console.log('[Game] RankRewardPopup hidden. Unlocking interaction.');
+                this.logger.log('RankRewardPopup hidden. Unlocking interaction.');
                 this.uiManager.setInteractionLocked(false);
             };
 
@@ -403,7 +405,7 @@ export default class Game {
             // (최초 로드 시 이미 동의한 유저만 체크하여 신규 유저와의 충돌 방지)
             const alreadyConsented = this.uiManager.popupManager.consentPopup.hasConsented();
             if (alreadyConsented) {
-                console.log('[Game] Consent checked, triggering daily reward auto-show');
+                this.logger.log('Consent checked, triggering daily reward auto-show');
                 this.uiManager.setInteractionLocked(true);
                 this._handleDailyRewardAutoShow(500);
             }
@@ -414,7 +416,6 @@ export default class Game {
             }
 
             // [Refactor] Use LoopController to start game loop
-            // [Refactor] Use LoopController to start game loop
             this.loopController.start();
 
             document.addEventListener('visibilitychange', this.onVisibilityChange);
@@ -424,7 +425,7 @@ export default class Game {
                 this.adsManager.showBanner();
             }
         } catch (error) {
-            console.error('[Game] Initialization failed:', error);
+            this.logger.error('Initialization failed:', error);
 
             // 로딩 화면 숨기기
             if (this.uiManager) {
@@ -438,7 +439,7 @@ export default class Game {
                     message: '게임을 시작할 수 없습니다.\n다시 시도하시겠습니까?',
                     confirmText: '재시작',
                     onConfirm: () => {
-                        console.log('[Game] User chose to reload after init failure');
+                        this.logger.log('User chose to reload after init failure');
                         window.location.reload();
                     }
                 });
@@ -469,7 +470,7 @@ export default class Game {
                         await this._handleRankRewardAutoShow();
                     }
                 } catch (e) {
-                    console.error('[DailyReward] Auto-show failed', e);
+                    this.logger.error('Auto-show failed', e);
                     await this._handleRankRewardAutoShow();
                 }
             });
@@ -482,10 +483,10 @@ export default class Game {
      * 데일리 순위 보상 팝업 자동 표시 처리
      */
     async _handleRankRewardAutoShow() {
-        console.log('[Game] Checking for Rank Reward...');
+        this.logger.log('Checking for Rank Reward...');
         const userId = this.authManager.getUserId();
         if (!userId) {
-            console.log('[Game] No user ID, unlocking interaction.');
+            this.logger.log('No user ID, unlocking interaction.');
             this.uiManager.setInteractionLocked(false);
             return;
         }
@@ -499,14 +500,14 @@ export default class Game {
                 status.rewardCount > 0 &&
                 this.uiManager.popupManager.rankRewardPopup
             ) {
-                console.log(
-                    `[Game] Rank Reward found: rank ${status.rank}, count ${status.rewardCount}. Showing popup.`
+                this.logger.log(
+                    `Rank Reward found: rank ${status.rank}, count ${status.rewardCount}. Showing popup.`
                 );
                 this.uiManager.popupManager.rankRewardPopup.show(status.rank, status.rewardCount);
                 await this.shieldManager.loadFromStorage();
             } else {
-                console.log(
-                    '[Game] No Rank Reward to show. Destroying popup and unlocking interaction.'
+                this.logger.log(
+                    'No Rank Reward to show. Destroying popup and unlocking interaction.'
                 );
                 if (this.uiManager.popupManager.rankRewardPopup) {
                     this.uiManager.popupManager.rankRewardPopup.destroy();
@@ -514,9 +515,9 @@ export default class Game {
                 this.uiManager.setInteractionLocked(false);
             }
         } catch (e) {
-            console.error('[RankReward] Failed to check reward', e);
-            console.log(
-                '[Game] Rank reward check failed, destroying popup and unlocking interaction.'
+            this.logger.error('Failed to check reward', e);
+            this.logger.log(
+                'Rank reward check failed, destroying popup and unlocking interaction.'
             );
             if (this.uiManager.popupManager.rankRewardPopup) {
                 this.uiManager.popupManager.rankRewardPopup.destroy();
@@ -526,7 +527,7 @@ export default class Game {
     }
 
     destroy() {
-        console.log('[Game] Starting cleanup...');
+        this.logger.log('Starting cleanup...');
 
         // 1. 게임 루프 중지 (가장 먼저)
         if (this.loopController) {
@@ -574,7 +575,7 @@ export default class Game {
                     try {
                         this[key].destroy();
                     } catch (e) {
-                        console.error(`[Game] Failed to destroy ${key}:`, e);
+                        this.logger.error(`Failed to destroy ${key}:`, e);
                     }
                 }
                 this[key] = null;
@@ -591,7 +592,7 @@ export default class Game {
             try {
                 this.backEventCleanup();
             } catch (e) {
-                console.error('[Game] Failed to cleanup back event:', e);
+                this.logger.error('Failed to cleanup back event:', e);
             }
             this.backEventCleanup = null;
         }
@@ -615,7 +616,7 @@ export default class Game {
         this.screens = null;
         this.localization = null;
 
-        console.log('[Game] Cleanup complete');
+        this.logger.log('Cleanup complete');
     }
 
     handleVisibilityChange() {

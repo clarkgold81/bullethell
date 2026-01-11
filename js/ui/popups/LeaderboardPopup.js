@@ -26,7 +26,7 @@ export default class LeaderboardPopup extends BasePopup {
         this.btnTabAll = this.qs('#tab-all');
         this.timerEl = this.qs('#leaderboard-timer'); // 타이머 엘리먼트
 
-        console.log('[LeaderboardPopup] Constructed. Elements found:', {
+        this.logger.log('Constructed. Elements found:', {
             timerEl: !!this.timerEl,
             element: !!this.element,
             closeBtn: !!this.btnClose
@@ -61,7 +61,7 @@ export default class LeaderboardPopup extends BasePopup {
     }
 
     onMount() {
-        console.log('[LeaderboardPopup] onMount called');
+        this.logger.log('onMount called');
         this.bindEvents();
         this.initEventListeners();
         if (this.kineticScroll) {
@@ -111,7 +111,7 @@ export default class LeaderboardPopup extends BasePopup {
     }
 
     startTimer() {
-        console.log('[LeaderboardPopup] startTimer called. timerEl:', this.timerEl);
+        this.logger.log('startTimer called. timerEl:', this.timerEl);
         this.stopTimer(); // 기존 타이머 제거
         if (!this.timerEl) {
             console.warn('[LeaderboardPopup] timerEl not found!');
@@ -246,16 +246,14 @@ export default class LeaderboardPopup extends BasePopup {
         if (!this.element) {
             this.element = document.getElementById('leaderboard-modal');
             if (this.element) {
-                console.log(
-                    '[LeaderboardPopup] Element found eagerly in show(). Re-initializing references.'
-                );
+                this.logger.log('Element found eagerly in show(). Re-initializing references.');
                 this.timerEl = this.qs('#leaderboard-timer');
                 this.btnClose = this.qs('#btn-leaderboard-close');
                 this.btnTabDaily = this.qs('#tab-daily');
                 this.btnTabAll = this.qs('#tab-all');
                 // 필요한 경우 bindEvents는 super.show() -> mount() 내부에서 호출됨
             } else {
-                console.error('[LeaderboardPopup] Still cannot find #leaderboard-modal');
+                this.logger.error('Still cannot find #leaderboard-modal');
             }
         }
 

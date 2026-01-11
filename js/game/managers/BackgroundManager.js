@@ -1,14 +1,16 @@
 import Star from '../../entities/Star.js';
 import CONFIG from '../../config/Config.js';
 import gsap from 'gsap';
+import { BaseManager } from '../../core/BaseManager.js';
 
 /**
  * 배경 관리 클래스
  * Canvas 별들과 HTML 별 요소 애니메이션을 관리합니다.
  */
 
-export default class BackgroundManager {
+export default class BackgroundManager extends BaseManager {
     constructor(width, height) {
+        super('BackgroundManager');
         this.width = width;
         this.height = height;
         this.stars = [];

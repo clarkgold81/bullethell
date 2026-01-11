@@ -12,9 +12,11 @@ import { SoundKeys } from '../../config/Constants.js';
 import { eventBus } from '../../core/EventEmitter.js';
 import { EVENTS } from '../../config/Events.js';
 import { delay } from '../../utils/AsyncUtils.js';
+import { BaseManager } from '../../core/BaseManager.js';
 
-export default class ShieldManager {
+export default class ShieldManager extends BaseManager {
     constructor(game) {
+        super('ShieldManager');
         this.game = game;
 
         // 실드 상태 초기화 (Game에서 이전)
@@ -41,7 +43,7 @@ export default class ShieldManager {
                     // [Fix] 로컬 값이 서버 값보다 작다면, 소모 내역이 아직 서버에 반영되지 않은 것으로 판단하고
                     // 로컬 값을 신뢰하여 서버에 강제 동기화 (새로고침 시 실드 복구 방지)
                     if (localCountStr !== null && localCount < serverCount) {
-                        console.log(
+                        this.logger.log(
                             `Local shield count (${localCount}) < Server (${serverCount}). Consumption might be pending.`
                         );
                         // 여기서 직접 saveToStorage를 부르면 규칙 에러가 나므로,
@@ -57,13 +59,15 @@ export default class ShieldManager {
                     return;
                 }
             } catch (error) {
-                console.error('Shield load from Supabase failed:', error);
+                this.logger.error('Shield load from Supabase failed:', error);
                 // 실드 로드 실패 시 localStorage fallback
             }
         }
 
         // localStorage에서 로드 (fallback)
         this.count = localCount;
+        this.logger.log(`Loaded shield count from local storage: ${this.count}`);
+
         // [Analytics] 로컬 로드 시에도 설정
         AnalyticsManager.setTotalShields(this.count);
     }
@@ -202,7 +206,7 @@ export default class ShieldManager {
                 return { success: false, error: 'Server returned failure' };
             }
         } catch (error) {
-            console.error('[ShieldManager] Daily reward claim failed:', error);
+            this.logger.error('Daily reward claim failed:', error);
             return { success: false, error: error };
         }
     }
@@ -230,7 +234,7 @@ export default class ShieldManager {
             }
             return { success: false, rewardCount: 0 };
         } catch (e) {
-            console.error('[ShieldManager] Rank reward claim failed:', e);
+            this.logger.error('Rank reward claim failed:', e);
             throw e;
         }
     }

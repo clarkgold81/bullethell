@@ -2,13 +2,15 @@ import * as PIXI from 'pixi.js';
 import CONFIG from '../../config/Config.js';
 import ObjectPool from '../../utils/ObjectPool.js';
 import { delay } from '../../utils/AsyncUtils.js';
+import { BaseManager } from '../../core/BaseManager.js';
 
 /**
  * Pixi.js 기반 이펙트(파티클) 매니저
  * EffectManager.js의 WebGL 버전
  */
-export default class PixiEffectManager {
+export default class PixiEffectManager extends BaseManager {
     constructor(pixiApp) {
+        super('PixiEffectManager');
         this.app = pixiApp;
         this.container = new PIXI.Container();
         this.container.label = 'EffectContainer';

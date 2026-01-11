@@ -1,5 +1,6 @@
 import CONFIG from '../config/Config.js';
 import PlayerRenderer from './PlayerRenderer.js';
+import { LoggerFactory } from '../utils/LoggerFactory.js';
 
 /**
  * 플레이어 엔터티
@@ -7,6 +8,7 @@ import PlayerRenderer from './PlayerRenderer.js';
  */
 export default class Player {
     constructor() {
+        this.logger = LoggerFactory.create('Player');
         this.renderer = new PlayerRenderer();
         this.reset();
     }

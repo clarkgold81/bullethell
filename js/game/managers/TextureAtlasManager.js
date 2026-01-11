@@ -5,8 +5,11 @@
  * - 런타임에 동적으로 스프라이트를 생성하여 등록할 수 있습니다.
  * - drawImage 호출 효율을 높이고, 향후 WebGL 도입 시 배칭 처리를 용이하게 합니다.
  */
-export default class TextureAtlasManager {
+import { BaseManager } from '../../core/BaseManager.js';
+
+export default class TextureAtlasManager extends BaseManager {
     constructor(width = 2048, height = 2048) {
+        super('TextureAtlasManager');
         this.width = width;
         this.height = height;
 
@@ -36,7 +39,7 @@ export default class TextureAtlasManager {
      */
     defineSprite(name, width, height, drawFn) {
         if (this.sprites.has(name)) {
-            console.warn(`[TextureAtlas] Sprite '${name}' already exists. Overwriting.`);
+            this.logger.warn(`Sprite '${name}' already exists. Overwriting.`);
         }
 
         // 공간 부족 시 다음 행으로 이동
@@ -48,7 +51,7 @@ export default class TextureAtlasManager {
 
         // 높이 초과 시 경고 (실제로는 더 큰 아틀라스 필요)
         if (this.cursorY + height > this.height) {
-            console.error(`[TextureAtlas] Out of space! Cannot add '${name}'`);
+            this.logger.error(`Out of space! Cannot add '${name}'`);
             return;
         }
 
