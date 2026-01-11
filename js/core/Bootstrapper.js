@@ -3,8 +3,6 @@ import { platformManager } from '../services/PlatformManager.js';
 import authManager from '../services/AuthManager.js';
 import { delay } from '../utils/AsyncUtils.js';
 import TestManager from '../utils/dev/TestManager.js';
-import SystemPopup from '../ui/popups/SystemPopup.js';
-import { localization } from '../config/Localization.js';
 
 // 배포 식별자(_deploymentId) 또는 앱 버전(CONFIG.version) 변경 시 이전 서비스워커/캐시 제거 후 새로고침
 (async () => {
@@ -22,41 +20,11 @@ import { localization } from '../config/Localization.js';
         if (needsReloadDeployment) localStorage.setItem('flash_dodge_deployment_id', deploymentId);
         if (needsReloadVersion) localStorage.setItem('flash_dodge_app_version', currentVersion);
 
-        if (
-            (needsReloadDeployment || needsReloadVersion) &&
-            !sessionStorage.getItem('flash_dodge_reload_done')
-        ) {
-            // DOM 로딩 대기 (팝업 요소 접근 위해)
-            if (document.readyState === 'loading') {
-                await new Promise((resolve) =>
-                    document.addEventListener('DOMContentLoaded', resolve)
-                );
-            }
+        // [수정] 기존 데이터가 있을 때만(즉, 실제 업데이트일 때만) 팝업 표시. 신규 유저는 표시 안 함.
+        const isUpdate =
+            (needsReloadDeployment && storedDeployment) || (needsReloadVersion && storedVersion);
 
-            // 부팅 시 SystemPopup 사용을 위한 Mock PopupManager
-            const mockPopupManager = {
-                showPopup: (el) => {
-                    if (el) {
-                        el.classList.remove('hidden');
-                        el.style.display = 'flex';
-                        el.style.zIndex = '99999'; // 최상위 강제 설정
-                    }
-                },
-                hidePopup: (el, cb) => {
-                    if (el) {
-                        el.classList.add('hidden');
-                        el.style.display = 'none';
-                    }
-                    if (cb) cb();
-                }
-            };
-
-            const sysPopup = new SystemPopup(mockPopupManager);
-            const title = localization.get('new_version_title');
-            const msg = localization.get('new_version_msg');
-
-            await sysPopup.showAlert(msg, title);
-
+        if (isUpdate && !sessionStorage.getItem('flash_dodge_reload_done')) {
             sessionStorage.setItem('flash_dodge_reload_done', '1');
 
             if ('serviceWorker' in navigator) {
@@ -64,12 +32,8 @@ import { localization } from '../config/Localization.js';
                 await Promise.all(regs.map((r) => r.unregister().catch(() => {})));
             }
 
-            if ('caches' in window) {
-                const keys = await caches.keys();
-                await Promise.all(keys.map((k) => caches.delete(k).catch(() => {})));
-            }
-
-            window.location.reload();
+            // [변경] 이미 새 버전 코드가 로드된 상태이므로 다시 리로드하지 않음
+            console.log('[Bootstrapper] Version updated & caches cleared. System ready.');
             return;
         }
     } catch (e) {

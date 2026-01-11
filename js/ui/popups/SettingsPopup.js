@@ -159,7 +159,8 @@ export default class SettingsPopup extends BasePopup {
         }
 
         if (this.userIdDisplay) {
-            this.userIdDisplay.textContent = userId;
+            const shortId = userId.length > 20 ? userId.substring(0, 20) + '...' : userId;
+            this.userIdDisplay.textContent = shortId;
         }
 
         const cachedName = localStorage.getItem(STORAGE_KEYS.USER_NAME);

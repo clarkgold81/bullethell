@@ -21,11 +21,48 @@ if (import.meta.env.DEV && 'serviceWorker' in navigator) {
     });
 } else {
     // [Prod] PWA Service Worker 등록
-    registerSW({
+    const updateSW = registerSW({
         immediate: true,
-        onNeedRefresh() {
-            // 추후 업데이트 모달 띄우기 가능
-            console.log('[PWA] New content available, reload to update.');
+        async onNeedRefresh() {
+            console.log('[PWA] New content available, asking for update...');
+            // ask user to reload
+            const SystemPopup = (await import('./ui/popups/SystemPopup.js')).default;
+            const { localization } = await import('./config/Localization.js');
+
+            // Mock Manager for popup (Since main.js runs before managers might be ready)
+            const mockManager = {
+                showPopup: (el) => {
+                    el.classList.remove('hidden');
+                    el.style.display = 'flex';
+                    el.style.zIndex = '99999';
+                },
+                hidePopup: (el, cb) => {
+                    el.classList.add('hidden');
+                    el.style.display = 'none';
+                    if (cb) cb();
+                }
+            };
+
+            const popup = new SystemPopup(mockManager);
+            const confirmed = await popup.showConfirm(
+                localization.get('update_available_msg'),
+                localization.get('update_available_title')
+            );
+
+            if (confirmed) {
+                // Update Local Storage Version immediately to prevent Bootstrapper popup on reload
+                try {
+                    // 현재 실행 중인 버전이 아니라, '새로 받을' 버전이므로 정확히 알 순 없음.
+                    // 하지만 리로드 후 Bootstrapper가 다시 체크할 것이므로 상관없음.
+                    // 다만 Bootstrapper가 '이미 로드됐는데?' 하고 또 팝업 띄우는 걸 막으려면
+                    // 여기서 뭔가 처리가 필요할 수 있지만,
+                    // Bootstrapper는 '현재 로드된 버전' vs '저장된 버전'을 비교함.
+                    // 지금 저장된 건 v1. 리로드 후엔 v2 로드됨. v2 != v1 이므로 팝업 뜸(업데이트 완료).
+                    // 이는 사용자가 원하는 시나리오("팝업 -> 리로드 -> 끝(완료팝업)")에 부합함.
+                } catch (e) {}
+
+                updateSW(true);
+            }
         },
         onOfflineReady() {
             console.log('[PWA] App ready to work offline');

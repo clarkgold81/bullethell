@@ -16,7 +16,7 @@ export default defineConfig(({ mode }) => {
         base: base,
         plugins: [
             VitePWA({
-                registerType: 'autoUpdate',
+                registerType: 'prompt', // [Modified] autoUpdate -> prompt
                 injectRegister: 'auto',
                 devOptions: {
                     enabled: mode === 'production'
@@ -24,7 +24,7 @@ export default defineConfig(({ mode }) => {
                 workbox: {
                     globPatterns: ['**/*.{js,css,html,ico,png,svg,ogg,mp3,wav,json}'],
                     cleanupOutdatedCaches: true,
-                    skipWaiting: true,
+                    skipWaiting: false, // [Modified] true -> false (Wait for user confirmation)
                     clientsClaim: true,
                     sourcemap: true
                 },

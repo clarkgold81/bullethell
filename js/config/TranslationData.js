@@ -158,8 +158,8 @@ export const TEXTS = {
         rank_daily_first_message: '네가 오늘 1위야! 대단해!',
 
         // 버전 업데이트 알림
-        new_version_title: '업데이트 알림',
-        new_version_msg: '새로운 버전이 감지되었습니다. 확인을 누르면 업데이트된 버전을 로드합니다.'
+        update_available_title: '업데이트 알림',
+        update_available_msg: '새로운 버전이 있습니다. 업데이트하시겠습니까?'
     },
     en: {
         title: 'Bullet Hell: Neon Reflex',
@@ -316,7 +316,7 @@ export const TEXTS = {
         rank_daily_first_message: "You're #1 today! Amazing!",
 
         // 버전 업데이트 알림
-        new_version_title: 'Update Available',
-        new_version_msg: 'A new version has been detected. Click OK to reload the updated version.'
+        update_available_title: 'Update Available',
+        update_available_msg: 'A new version is available. Update now?'
     }
 };
