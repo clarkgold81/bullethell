@@ -1,7 +1,8 @@
 import BasePopup from './BasePopup.js';
 import AnalyticsManager from '../../services/AnalyticsManager.js';
 import { UIUtils } from '../../utils/UIUtils.js';
-import { GameConfig, AnalyticsEvents } from '../../config/Constants.js';
+import CONFIG from '../../config/Config.js';
+import { AnalyticsEvents } from '../../config/Constants.js';
 import { delay } from '../../utils/AsyncUtils.js';
 import { gsap } from 'gsap';
 
@@ -190,7 +191,7 @@ export default class GameOverPopup extends BasePopup {
         const pointsEl = this.qs('#final-points');
         if (pointsEl && this.localization) {
             const suffix = this.localization.get('points_suffix') || '';
-            this.animateValue(pointsEl, 0, points, GameConfig.Animation.SCORE_COUNT, suffix);
+            this.animateValue(pointsEl, 0, points, CONFIG.animation.scoreCount, suffix);
         }
     }
 
@@ -248,7 +249,7 @@ export default class GameOverPopup extends BasePopup {
                     this.timerElement.style.opacity = '';
                 }
 
-                const startCount = GameConfig.Animation.REVIVE_COUNTDOWN;
+                const startCount = CONFIG.animation.reviveCountdown;
                 let timeLeft = startCount;
 
                 const questionText = this.localization.get('revive_question') || '';
@@ -268,8 +269,8 @@ export default class GameOverPopup extends BasePopup {
                         if (this.reviveCountdownTimer) clearInterval(this.reviveCountdownTimer);
                         this.reviveCountdownTimer = null;
 
-                        delay(GameConfig.Animation.REVIVE_WAIT_ZERO).then(() => {
-                            const duration = GameConfig.Animation.REVIVE_FADE / 1000;
+                        delay(CONFIG.animation.reviveWaitZero).then(() => {
+                            const duration = CONFIG.animation.reviveFade / 1000;
 
                             const tl = gsap.timeline({
                                 onComplete: () => {

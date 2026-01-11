@@ -137,16 +137,36 @@ class SupabaseManager {
     /**
      * 유저 초기화 및 계정 복구
      */
-    async ensureUserInitialized(userId, deviceId = null) {
+    async ensureUserInitialized(userId, deviceId = null, legacyDeviceId = null) {
         if (!userId) return null;
 
         // 1단계: 현재 UID로 프로필이 있는지 확인
         let profile = await this.getUserProfile(userId);
 
         // 2단계: 프로필이 없고 기기 ID가 있다면, 기기 ID로 기존 유저 검색 (계정 복구)
-        if (!profile && deviceId) {
-            console.log(`[Supabase] 프로필 없음, 기기 ID(${deviceId})로 복구 시도...`);
-            const oldProfile = await this.getUserByDeviceId(deviceId);
+        if (!profile && (deviceId || legacyDeviceId)) {
+            let oldProfile = null;
+            let usedDeviceId = null;
+            let isLegacyMigration = false;
+
+            // 2-1. 우선 Primary Device ID로 검색
+            if (deviceId) {
+                console.log(
+                    `[Supabase] 프로필 없음, Primary Device ID(${deviceId})로 복구 시도...`
+                );
+                oldProfile = await this.getUserByDeviceId(deviceId);
+                usedDeviceId = deviceId;
+            }
+
+            // 2-2. 없다면 Legacy Device ID로 검색 (마이그레이션 대상)
+            if (!oldProfile && legacyDeviceId) {
+                console.log(
+                    `[Supabase] Primary ID로 실패, Legacy Device ID(${legacyDeviceId})로 복구 시도...`
+                );
+                oldProfile = await this.getUserByDeviceId(legacyDeviceId);
+                usedDeviceId = legacyDeviceId;
+                isLegacyMigration = true;
+            }
 
             if (oldProfile && oldProfile.id !== userId) {
                 console.log(
@@ -154,9 +174,22 @@ class SupabaseManager {
                 );
                 try {
                     // ID 업데이트 (이전 UID -> 현재 UID)
+                    // Legacy Migration인 경우, device_id도 새로운 ID로 업데이트
+                    const updateData = {
+                        id: userId,
+                        updated_at: new Date().toISOString()
+                    };
+
+                    if (isLegacyMigration && deviceId) {
+                        updateData.device_id = deviceId; // 새 ID로 교체하여 영구화
+                        console.log(
+                            '[Supabase] Legacy ID -> New MediaDrm ID로 device_id 업데이트 예약'
+                        );
+                    }
+
                     const { error: updateError } = await this.client
                         .from('user_profiles')
-                        .update({ id: userId, updated_at: new Date().toISOString() })
+                        .update(updateData)
                         .eq('id', oldProfile.id);
 
                     if (!updateError) {
@@ -164,7 +197,8 @@ class SupabaseManager {
                         this.logger?.log('GAMEPLAY', 'USER_RECOVERED', {
                             old_uid: oldProfile.id,
                             new_uid: userId,
-                            device_id: deviceId
+                            device_id: usedDeviceId,
+                            is_legacy_migration: isLegacyMigration
                         });
                         profile = await this.getUserProfile(userId);
                     } else {

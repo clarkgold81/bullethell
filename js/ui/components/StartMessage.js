@@ -3,7 +3,6 @@
  * "DODGE!" 등의 시작 메시지 애니메이션 연출을 담당합니다.
  */
 import CONFIG from '../../config/Config.js';
-import { GameConfig } from '../../config/Constants.js';
 
 export default class StartMessage {
     constructor() {
@@ -50,7 +49,7 @@ export default class StartMessage {
         } else if (this.phase === 'stay') {
             this.timer++;
             this.skew = 0;
-            if (this.timer > GameConfig.Animation.START_MESSAGE_HOLD) {
+            if (this.timer > CONFIG.animation.startMessageHold) {
                 this.phase = 'out';
             }
         } else if (this.phase === 'out') {

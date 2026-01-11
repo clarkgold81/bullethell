@@ -8,7 +8,7 @@ import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js'
 import AnalyticsManager from '../../services/AnalyticsManager.js';
 import CONFIG from '../../config/Config.js';
 import GameState from '../../states/GameState.js';
-import { GameConfig, SoundKeys } from '../../config/Constants.js';
+import { SoundKeys } from '../../config/Constants.js';
 import { eventBus } from '../../core/EventEmitter.js';
 import { EVENTS } from '../../config/Events.js';
 import { delay } from '../../utils/AsyncUtils.js';
@@ -34,7 +34,7 @@ export default class ShieldManager {
         // 로그인 상태면 DB에서 로드 (Supabase 우선)
         if (authManager.isLoggedIn && authManager.user) {
             try {
-                const serverCount = await supabaseManager.getShieldCount(authManager.user.uid);
+                const serverCount = await supabaseManager.getShieldCount(authManager.user.id);
                 if (serverCount !== null) {
                     this.count = serverCount;
 

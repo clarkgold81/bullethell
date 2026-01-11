@@ -70,21 +70,36 @@ export class AuthManager {
 
         if (this.deviceId) return this.deviceId;
 
-        for (let i = 0; i < 5; i++) {
+        for (let i = 0; i < 10; i++) {
             const androidDevice = window['AndroidDevice'];
             // @ts-ignore
             if (androidDevice && typeof androidDevice.getDeviceId === 'function') {
                 // @ts-ignore
                 let id = androidDevice.getDeviceId();
+                // @ts-ignore
+                let legacyId = null;
+                if (typeof androidDevice.getLegacyDeviceId === 'function') {
+                    // @ts-ignore
+                    legacyId = androidDevice.getLegacyDeviceId();
+                }
+
                 if (id === '') id = null;
+                if (legacyId === '') legacyId = null;
+
                 if (id) {
-                    console.log(`[Auth] Android Device ID Detected (Attempt ${i + 1}):`, id);
+                    const type = id.length === 64 ? 'MediaDrm Hash' : 'Legacy Android ID';
+                    console.log(`[Auth] Device ID Detected (${type}, Attempt ${i + 1}):`, id);
+                    if (legacyId) {
+                        console.log(`[Auth] Legacy Device ID Detected:`, legacyId);
+                    }
+
                     this.deviceId = id;
+                    this.legacyDeviceId = legacyId;
                     return id;
                 }
             }
-            console.log(`[Auth] Waiting for AndroidDevice bridge... (Attempt ${i + 1}/5)`);
-            await new Promise((r) => setTimeout(r, 150));
+            console.log(`[Auth] Waiting for AndroidDevice bridge... (Attempt ${i + 1}/10)`);
+            await new Promise((r) => setTimeout(r, 200));
         }
 
         console.warn('[Auth] Android Device ID not detected after attempts');
@@ -182,7 +197,11 @@ export class AuthManager {
                         this.isLoggedIn = true;
 
                         // DB 초기화/동기화 (프로필이 없으면 deviceId로 복구 시도)
-                        await supabaseManager.ensureUserInitialized(this.user.uid, deviceId);
+                        await supabaseManager.ensureUserInitialized(
+                            this.user.uid,
+                            deviceId,
+                            this.legacyDeviceId
+                        );
                         return this.user;
                     }
 
@@ -198,7 +217,11 @@ export class AuthManager {
                     this.isLoggedIn = true;
 
                     // Supabase 유저 초기화 (기기 ID 포함)
-                    await supabaseManager.ensureUserInitialized(this.user.uid, deviceId);
+                    await supabaseManager.ensureUserInitialized(
+                        this.user.uid,
+                        deviceId,
+                        this.legacyDeviceId
+                    );
 
                     return this.user;
                 }

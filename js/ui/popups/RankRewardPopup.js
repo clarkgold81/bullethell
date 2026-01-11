@@ -4,7 +4,8 @@ import { localization } from '../../config/Localization.js';
 import { hapticManager } from '../../services/HapticManager.js';
 import authManager from '../../services/AuthManager.js';
 import gsap from 'gsap';
-import { GameConfig, SoundKeys, AnalyticsEvents } from '../../config/Constants.js';
+import CONFIG from '../../config/Config.js';
+import { SoundKeys, AnalyticsEvents } from '../../config/Constants.js';
 import AnalyticsManager from '../../services/AnalyticsManager.js';
 
 /**
@@ -143,8 +144,8 @@ export default class RankRewardPopup extends BasePopup {
 
         if (this.iconsContainer) {
             this.iconsContainer.innerHTML = '';
-            const landingInterval = GameConfig.RankReward.LANDING_INTERVAL;
-            const initialDelay = GameConfig.RankReward.INITIAL_DELAY;
+            const landingInterval = CONFIG.rankReward.landingInterval;
+            const initialDelay = CONFIG.rankReward.initialDelay;
 
             for (let i = 0; i < rewardCount; i++) {
                 const wrapper = document.createElement('div');
@@ -234,9 +235,7 @@ export default class RankRewardPopup extends BasePopup {
 
             // 최종 축하 효과
             const finalBoomDelay =
-                rewardCount * landingInterval +
-                initialDelay +
-                GameConfig.RankReward.FINAL_BOOM_DELAY;
+                rewardCount * landingInterval + initialDelay + CONFIG.rankReward.finalBoomDelay;
 
             gsap.delayedCall(finalBoomDelay, () => {
                 this.spawnConfetti(rank, this.visualContainer, true);
@@ -276,8 +275,8 @@ export default class RankRewardPopup extends BasePopup {
         }
 
         let count = isFinale
-            ? GameConfig.RankReward.CONFETTI_COUNT_FINALE
-            : GameConfig.RankReward.CONFETTI_COUNT_DEFAULT;
+            ? CONFIG.rankReward.confettiCountFinale
+            : CONFIG.rankReward.confettiCountDefault;
         if (rank === 1) count *= 1.5;
         else if (rank === 3) count *= 0.7;
 
@@ -359,7 +358,7 @@ export default class RankRewardPopup extends BasePopup {
         }
 
         // 클린업
-        gsap.delayedCall(GameConfig.RankReward.CLEANUP_DELAY, () => {
+        gsap.delayedCall(CONFIG.rankReward.cleanupDelay, () => {
             if (container.parentNode) {
                 container.parentNode.removeChild(container);
             }

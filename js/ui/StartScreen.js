@@ -3,7 +3,7 @@ import { gsap } from 'gsap';
 import AnalyticsManager from '../services/AnalyticsManager.js';
 
 import { UIUtils } from '../utils/UIUtils.js';
-import { GameConfig, AnalyticsEvents } from '../config/Constants.js';
+import { AnalyticsEvents } from '../config/Constants.js';
 import CONFIG from '../config/Config.js';
 import { hapticManager } from '../services/HapticManager.js';
 import { eventBus } from '../core/EventEmitter.js';

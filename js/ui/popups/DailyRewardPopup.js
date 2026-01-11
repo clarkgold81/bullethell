@@ -7,7 +7,7 @@ import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js'
 import authManager from '../../services/AuthManager.js';
 import { localization } from '../../config/Localization.js';
 import AnalyticsManager from '../../services/AnalyticsManager.js';
-import { GameConfig, SoundKeys, AnalyticsEvents } from '../../config/Constants.js';
+import { SoundKeys, AnalyticsEvents } from '../../config/Constants.js';
 import gsap from 'gsap';
 
 /**

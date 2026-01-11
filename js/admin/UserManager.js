@@ -27,7 +27,9 @@ export class UserManager {
 
         // Test User Filter
         const { showTestUsers } = this.app.state.filters.users;
-        if (!showTestUsers) {
+        if (showTestUsers) {
+            query = query.eq('is_test', true);
+        } else {
             query = query.eq('is_test', false);
         }
 

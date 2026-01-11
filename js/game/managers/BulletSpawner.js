@@ -1,5 +1,4 @@
 import CONFIG from '../../config/Config.js';
-import { GameConfig } from '../../config/Constants.js';
 
 /**
  * 총알 생성 관리 클래스
@@ -45,7 +44,7 @@ export default class BulletSpawner {
         const side = Math.floor(Math.random() * 4);
         let x, y;
 
-        const offset = GameConfig.Physics.BULLET_SPAWN_OFFSET;
+        const offset = CONFIG.physics.bulletSpawnOffset;
         switch (side) {
             case 0:
                 x = Math.random() * CONFIG.canvasWidth;
@@ -71,8 +70,8 @@ export default class BulletSpawner {
 
         const speedMult = 1 + (difficulty - 1) * CONFIG.difficulty.speedIncreasePerLevel;
         let speed =
-            (Math.random() * GameConfig.Physics.BULLET_BASE_SPEED_RANGE +
-                GameConfig.Physics.BULLET_BASE_SPEED_MIN) *
+            (Math.random() * CONFIG.physics.bulletBaseSpeedRange +
+                CONFIG.physics.bulletBaseSpeedMin) *
             speedMult;
         let dx, dy, color;
 
@@ -88,28 +87,7 @@ export default class BulletSpawner {
             // [Phase 1] 0s ~ 15s : Red 100%
             // 화면 안쪽을 향하도록 각도 제한
             // side: 0(Top), 1(Right), 2(Bottom), 3(Left)
-            let minAngle, maxAngle;
-
-            switch (side) {
-                case 0: // Top -> 아래로 (PI/4 ~ 3PI/4)
-                    minAngle = Math.PI * 0.25;
-                    maxAngle = Math.PI * 0.75;
-                    break;
-                case 1: // Right -> 왼쪽으로 (3PI/4 ~ 5PI/4)
-                    minAngle = Math.PI * 0.75;
-                    maxAngle = Math.PI * 1.25;
-                    break;
-                case 2: // Bottom -> 위로 (5PI/4 ~ 7PI/4)
-                    minAngle = Math.PI * 1.25;
-                    maxAngle = Math.PI * 1.75;
-                    break;
-                case 3: // Left -> 오른쪽으로 (-PI/4 ~ PI/4 == 7PI/4 ~ PI/4? 그냥 -0.25 ~ 0.25)
-                    minAngle = -Math.PI * 0.25;
-                    maxAngle = Math.PI * 0.25;
-                    break;
-            }
-
-            const angle = minAngle + Math.random() * (maxAngle - minAngle);
+            const angle = this._getInwardAngle(side);
             dx = Math.cos(angle) * speed;
             dy = Math.sin(angle) * speed;
             color = CONFIG.colors.danger;
@@ -124,26 +102,8 @@ export default class BulletSpawner {
                 color = CONFIG.colors.homing;
             } else {
                 // Red (Normal) - 안쪽 조준
-                let minAngle, maxAngle;
-                switch (side) {
-                    case 0:
-                        minAngle = Math.PI * 0.25;
-                        maxAngle = Math.PI * 0.75;
-                        break;
-                    case 1:
-                        minAngle = Math.PI * 0.75;
-                        maxAngle = Math.PI * 1.25;
-                        break;
-                    case 2:
-                        minAngle = Math.PI * 1.25;
-                        maxAngle = Math.PI * 1.75;
-                        break;
-                    case 3:
-                        minAngle = -Math.PI * 0.25;
-                        maxAngle = Math.PI * 0.25;
-                        break;
-                }
-                const angle = minAngle + Math.random() * (maxAngle - minAngle);
+                speed *= 1.1; // Phase 2 Slightly faster
+                const angle = this._getInwardAngle(side);
                 dx = Math.cos(angle) * speed;
                 dy = Math.sin(angle) * speed;
                 color = CONFIG.colors.danger;
@@ -164,9 +124,9 @@ export default class BulletSpawner {
             const rand = Math.random();
 
             if (rand < specialProb) {
-                // White (Slow): 박자 뺏기용 저속탄
+                // White (Slow): 박자 뺏기용 저속탄 - 안쪽 조준 (예측불허 속도 + 방향)
                 speed *= 0.6;
-                const angle = Math.random() * Math.PI * 2; // White는 랜덤 각도 허용 (예측불허)
+                const angle = this._getInwardAngle(side);
                 dx = Math.cos(angle) * speed;
                 dy = Math.sin(angle) * speed;
                 color = CONFIG.colors.white;
@@ -180,26 +140,7 @@ export default class BulletSpawner {
             } else {
                 // Red (Fast): 고속 일반탄 - 안쪽 조준
                 speed *= 1.2;
-                let minAngle, maxAngle;
-                switch (side) {
-                    case 0:
-                        minAngle = Math.PI * 0.25;
-                        maxAngle = Math.PI * 0.75;
-                        break;
-                    case 1:
-                        minAngle = Math.PI * 0.75;
-                        maxAngle = Math.PI * 1.25;
-                        break;
-                    case 2:
-                        minAngle = Math.PI * 1.25;
-                        maxAngle = Math.PI * 1.75;
-                        break;
-                    case 3:
-                        minAngle = -Math.PI * 0.25;
-                        maxAngle = Math.PI * 0.25;
-                        break;
-                }
-                const angle = minAngle + Math.random() * (maxAngle - minAngle);
+                const angle = this._getInwardAngle(side);
                 dx = Math.cos(angle) * speed;
                 dy = Math.sin(angle) * speed;
                 color = CONFIG.colors.danger;
@@ -211,5 +152,33 @@ export default class BulletSpawner {
 
     reset() {
         this.timer = 0;
+    }
+
+    /**
+     * 화면 안쪽을 조준하기 위한 랜덤 각도를 반환합니다.
+     * @param {number} side - 0: Top, 1: Right, 2: Bottom, 3: Left
+     * @returns {number} 라디안 각도
+     */
+    _getInwardAngle(side) {
+        let minAngle, maxAngle;
+        switch (side) {
+            case 0: // Top -> 아래 (45~135도)
+                minAngle = Math.PI * 0.25;
+                maxAngle = Math.PI * 0.75;
+                break;
+            case 1: // Right -> 왼쪽 (135~225도)
+                minAngle = Math.PI * 0.75;
+                maxAngle = Math.PI * 1.25;
+                break;
+            case 2: // Bottom -> 위 (225~315도)
+                minAngle = Math.PI * 1.25;
+                maxAngle = Math.PI * 1.75;
+                break;
+            case 3: // Left -> 오른쪽 (-45~45도)
+                minAngle = -Math.PI * 0.25;
+                maxAngle = Math.PI * 0.25;
+                break;
+        }
+        return minAngle + Math.random() * (maxAngle - minAngle);
     }
 }

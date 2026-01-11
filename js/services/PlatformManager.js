@@ -80,6 +80,17 @@ class PlatformManager {
             window.open(url, '_blank');
         }
     }
+    /**
+     * 앱 종료 (네이티브)
+     */
+    exitApp() {
+        if (this.isNative && this.bridge['exitApp']) {
+            console.log('[Platform] Exiting App via Native Bridge');
+            this.bridge['exitApp']();
+        } else {
+            console.warn('[Platform] exitApp not supported or bridge missing');
+        }
+    }
 }
 
 export const platformManager = new PlatformManager();

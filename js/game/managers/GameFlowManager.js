@@ -1,6 +1,6 @@
 import CONFIG from '../../config/Config.js';
 import GameState from '../../states/GameState.js';
-import { GameConfig, SoundKeys, AnalyticsEvents } from '../../config/Constants.js';
+import { SoundKeys, AnalyticsEvents } from '../../config/Constants.js';
 import AnalyticsManager from '../../services/AnalyticsManager.js';
 import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
 import authManager from '../../services/AuthManager.js';
@@ -172,9 +172,8 @@ export default class GameFlowManager {
             this.game.player.renderer.setVisible(true);
         }
 
-        this.game.player.targetX = this.game.player.x;
         this.game.player.targetY = this.game.player.y;
-        this.game.player.setInvincible(true, GameConfig.Physics.PLAYER_INVINCIBLE_DURATION);
+        this.game.player.setInvincible(true, CONFIG.physics.playerInvincibleDuration);
 
         this.game.stateManager.changeState(GameState.PLAYING);
         this.game.soundManager.playBGM();

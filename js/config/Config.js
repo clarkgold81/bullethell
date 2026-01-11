@@ -100,6 +100,38 @@
         }
     },
 
+    // --- [Moved from Constants.js] Adjustable Balancing Values ---
+    physics: {
+        playerInvincibleDuration: 3000,
+        playerCollisionSize: 20,
+        bulletSpawnOffset: 20,
+        bulletBaseSpeedMin: 3,
+        bulletBaseSpeedRange: 2
+    },
+
+    animation: {
+        exitWait: 600,
+        fadeDuration: 600,
+        reviveCountdown: 7,
+        reviveFade: 1000,
+        reviveWaitZero: 500,
+        scoreCount: 800,
+        reviveProcessWait: 2500,
+        startMessageHold: 45,
+        floatingAmplitude: 8,
+        tooltipDuration: 3000
+    },
+
+    rankReward: {
+        landingInterval: 0.45,
+        initialDelay: 0.3,
+        impactOffset: 0.35,
+        finalBoomDelay: 0.6,
+        confettiCountDefault: 30,
+        confettiCountFinale: 100,
+        cleanupDelay: 6000
+    },
+
     /** 로드맵 기능 버전 관리 */
     features: {
         itemGauge: '1.1',
@@ -139,6 +171,45 @@
 
     error(...args) {
         console.error('[Neon Reflex]', ...args);
+    }
+};
+
+/**
+ * 하위 호환성을 위한 GameConfig 매핑
+ * (Constants.js에서 이관된 코드들이 참조함)
+ */
+export const GameConfig = {
+    Resolution: {
+        WIDTH: CONFIG.canvasWidth,
+        HEIGHT: CONFIG.canvasHeight
+    },
+    Animation: {
+        EXIT_WAIT: CONFIG.animation.exitWait,
+        FADE_DURATION: CONFIG.animation.fadeDuration,
+        REVIVE_COUNTDOWN: CONFIG.animation.reviveCountdown,
+        REVIVE_FADE: CONFIG.animation.reviveFade,
+        REVIVE_WAIT_ZERO: CONFIG.animation.reviveWaitZero,
+        SCORE_COUNT: CONFIG.animation.scoreCount,
+        REVIVE_PROCESS_WAIT: CONFIG.animation.reviveProcessWait,
+        START_MESSAGE_HOLD: CONFIG.animation.startMessageHold,
+        FLOATING_AMPLITUDE: CONFIG.animation.floatingAmplitude,
+        TOOLTIP_DURATION: CONFIG.animation.tooltipDuration
+    },
+    RankReward: {
+        LANDING_INTERVAL: CONFIG.rankReward.landingInterval,
+        INITIAL_DELAY: CONFIG.rankReward.initialDelay,
+        IMPACT_OFFSET: CONFIG.rankReward.impactOffset,
+        FINAL_BOOM_DELAY: CONFIG.rankReward.finalBoomDelay,
+        CONFETTI_COUNT_DEFAULT: CONFIG.rankReward.confettiCountDefault,
+        CONFETTI_COUNT_FINALE: CONFIG.rankReward.confettiCountFinale,
+        CLEANUP_DELAY: CONFIG.rankReward.cleanupDelay
+    },
+    Physics: {
+        PLAYER_INVINCIBLE_DURATION: CONFIG.physics.playerInvincibleDuration,
+        PLAYER_COLLISION_SIZE: CONFIG.physics.playerCollisionSize,
+        BULLET_SPAWN_OFFSET: CONFIG.physics.bulletSpawnOffset,
+        BULLET_BASE_SPEED_MIN: CONFIG.physics.bulletBaseSpeedMin,
+        BULLET_BASE_SPEED_RANGE: CONFIG.physics.bulletBaseSpeedRange
     }
 };
 

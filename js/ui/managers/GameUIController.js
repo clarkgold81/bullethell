@@ -1,5 +1,5 @@
 import GameState from '../../states/GameState.js';
-import { GameConfig } from '../../config/Constants.js';
+import CONFIG from '../../config/Config.js';
 
 /**
  * 게임 UI 컨트롤러
@@ -98,7 +98,7 @@ export class GameUIController {
             const time = performance.now() / 1000;
             this.game.player.y =
                 this.game.cachedStartPlayerY +
-                Math.sin(time * 2) * GameConfig.Animation.FLOATING_AMPLITUDE;
+                Math.sin(time * 2) * CONFIG.animation.floatingAmplitude;
 
             this.game.player.targetX = this.game.player.x;
             this.game.player.targetY = this.game.player.y;

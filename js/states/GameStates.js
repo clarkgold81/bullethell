@@ -10,7 +10,7 @@ import { eventBus } from '../core/EventEmitter.js';
 import { EVENTS } from '../config/Events.js';
 import AnalyticsManager from '../services/AnalyticsManager.js';
 import { platformManager } from '../services/PlatformManager.js';
-import { SoundKeys, GameConfig, AnalyticsEvents } from '../config/Constants.js';
+import { SoundKeys, AnalyticsEvents } from '../config/Constants.js';
 import { gsap } from 'gsap';
 
 /**

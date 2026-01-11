@@ -1,4 +1,5 @@
 import { soundManager } from './SoundManager.js';
+import { platformManager } from './PlatformManager.js';
 import GameState from '../states/GameState.js';
 
 /**
@@ -218,9 +219,9 @@ export class BackButtonHandler {
             }
 
             // 앱 종료 처리
-            if (typeof AndroidAdMob !== 'undefined' && AndroidAdMob.exitApp) {
-                AndroidAdMob.exitApp();
-            } else {
+            platformManager.exitApp();
+
+            if (!platformManager.isNative) {
                 if (fromPopState) {
                     history.back();
                 } else {
