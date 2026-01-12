@@ -142,6 +142,13 @@ export class GameLoopController {
         // 다음 프레임 예약
         this.rafId = requestAnimationFrame(this.boundLoop);
 
+        // 경과 시간 계산
+        const elapsed = timestamp - this.lastFrameTime;
+        this.lastFrameTime = timestamp;
+
+        // 누적 시간에 실제 경과 시간 추가
+        this.accumulator += elapsed;
+
         // [Embedded Optimization] Adaptive FPS
         // If system is lagging (frame time > 20ms) for too long, throttle to 30 FPS.
         const FRAME_BUDGET_60 = 18; // Slightly generous than 16.6ms

@@ -243,6 +243,9 @@ export default class PixiEffectManager extends BaseManager {
             }
         }
 
+        // 3. 플래시 업데이트
+        if (this.flashOverlay.visible) {
+            this.flashOverlay.alpha -= this.flashDecay * timeScale;
             if (this.flashOverlay.alpha <= 0) {
                 this.flashOverlay.visible = false;
             }
