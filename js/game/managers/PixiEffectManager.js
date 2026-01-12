@@ -47,6 +47,8 @@ export default class PixiEffectManager extends BaseManager {
 
         // 텍스처 캐시
         this.textures = new Map();
+        // [Optimization] Color Parse Cache
+        this.colorCache = {};
 
         // 카메라 참조 (Game Loop에서 주입됨)
         this.camera = null;
@@ -83,6 +85,7 @@ export default class PixiEffectManager extends BaseManager {
 
     /**
      * 파티클 생성 (풀링)
+     * [Optimization] Zero-allocation: target object removed, flattened to targetX, targetY
      */
     spawn(
         x,
@@ -95,7 +98,8 @@ export default class PixiEffectManager extends BaseManager {
         shrink,
         decay,
         friction,
-        target = null,
+        targetX = 0,
+        targetY = 0,
         isGlow = false,
         isImplosion = false
     ) {
@@ -116,9 +120,15 @@ export default class PixiEffectManager extends BaseManager {
         sprite.texture = this.commonTexture;
 
         let tint = 0xffffff;
-        if (typeof color === 'string' && color.startsWith('#')) {
+        if (typeof color === 'number') {
+            tint = color;
+        } else if (this.colorCache[color] !== undefined) {
+            tint = this.colorCache[color];
+        } else if (typeof color === 'string' && color.startsWith('#')) {
             tint = parseInt(color.substring(1), 16);
+            this.colorCache[color] = tint;
         }
+
         sprite.targetTint = tint;
         sprite.tint = isGlow ? 0xffffff : tint;
 
@@ -131,7 +141,11 @@ export default class PixiEffectManager extends BaseManager {
         sprite.shrink = shrink !== undefined ? shrink : 0.95;
         sprite.decay = decay !== undefined && decay !== null ? decay : Math.random() * 0.03 + 0.01;
         sprite.friction = friction !== undefined ? friction : 1.0;
-        sprite.target = target;
+
+        // Flattened target
+        sprite.targetX = targetX;
+        sprite.targetY = targetY;
+
         sprite.isGlow = isGlow;
         sprite.isShockwave = false;
         sprite.isImplosion = isImplosion;
@@ -154,23 +168,20 @@ export default class PixiEffectManager extends BaseManager {
 
             p.life -= p.decay * timeScale;
 
-            if (p.isImplosion && p.target) {
+            if (p.isImplosion) {
                 // Implosion 전용 소용돌이 이동 (개별 타겟 지점으로)
-                const dx = p.x - p.target.x;
-                const dy = p.y - p.target.y;
+                // [Optimization] Use flattened properties
+                const dx = p.x - p.targetX;
+                const dy = p.y - p.targetY;
                 const dist = Math.sqrt(dx * dx + dy * dy);
                 const angle = Math.atan2(dy, dx);
-
-                // 회전 및 중심 이동 (소용돌이)
-                // const swirlSpeed = 0.12 * timeScale; // Moved out
-                // const moveSpeed = Math.pow(0.96, timeScale); // Moved out
 
                 const newAngle = angle - swirlSpeed;
                 // 타겟 지점(플레이어 원 내부 중 하나)에 거의 도달할 때까지 수축
                 const newDist = Math.max(2, dist * moveSpeed);
 
-                p.x = p.target.x + Math.cos(newAngle) * newDist;
-                p.y = p.target.y + Math.sin(newAngle) * newDist;
+                p.x = p.targetX + Math.cos(newAngle) * newDist;
+                p.y = p.targetY + Math.sin(newAngle) * newDist;
 
                 // 색상 보간 (흰색 -> 노란색)
                 const progress = Math.min(1, 1 - p.life);
@@ -232,9 +243,6 @@ export default class PixiEffectManager extends BaseManager {
             }
         }
 
-        // 3. 플래시 업데이트
-        if (this.flashOverlay.visible) {
-            this.flashOverlay.alpha -= this.flashDecay * timeScale;
             if (this.flashOverlay.alpha <= 0) {
                 this.flashOverlay.visible = false;
             }
@@ -270,7 +278,11 @@ export default class PixiEffectManager extends BaseManager {
         this.flashOverlay.visible = false;
     }
 
-    async createExplosion(x, y, color, count = CONFIG.effects.explosionCount, duration = 2.0) {
+    damage(index) {
+        // ... (not used?)
+    }
+
+    createExplosion(x, y, color, count = CONFIG.effects.explosionCount, duration = 2.0) {
         const fps = 60;
         const frames = duration * fps;
         const decay = 1.0 / frames;
@@ -298,13 +310,15 @@ export default class PixiEffectManager extends BaseManager {
                 0.94,
                 decay,
                 friction,
-                null,
+                0,
+                0, // No target
                 true // Glow(ADD) 적용
             );
         }
 
         this.shakeScreen();
-        await delay(duration * 1000);
+        // await delay(duration * 1000); // Removed async wait in call (fire and forget generally)
+        delay(duration * 1000);
     }
 
     async createImplosion(x, y, color, count = 120, duration = 3.0) {
@@ -340,7 +354,8 @@ export default class PixiEffectManager extends BaseManager {
                 1.0,
                 decay,
                 1.0,
-                { x: targetX, y: targetY }, // 플레이어 원 내부의 특정 점
+                targetX,
+                targetY, // [Optimization] Pass flattened coordinates
                 true, // isGlow
                 true // isImplosion
             );
@@ -374,7 +389,9 @@ export default class PixiEffectManager extends BaseManager {
                 0.8,
                 0.85,
                 0.03 + Math.random() * 0.02,
-                0.95
+                0.95,
+                0,
+                0 // No target
             );
         }
     }

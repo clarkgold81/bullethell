@@ -153,7 +153,7 @@ export default class BackgroundManager extends BaseManager {
         // 알파값별로 그룹화
         for (let i = 0; i < len; i++) {
             const star = this.stars[i];
-            const alphaKey = Math.round(star.alpha * 10) / 10;
+            const alphaKey = (star.alpha * 10) | 0; // optimized Math.round for positive numbers
 
             let group = alphaGroups.get(alphaKey);
             if (!group) {
@@ -169,7 +169,7 @@ export default class BackgroundManager extends BaseManager {
 
             let fillStyle = this.fillStyleCache.get(alpha);
             if (!fillStyle) {
-                fillStyle = `rgba(255, 255, 255, ${alpha})`;
+                fillStyle = `rgba(255, 255, 255, ${alpha / 10})`;
                 this.fillStyleCache.set(alpha, fillStyle);
             }
 

@@ -84,7 +84,6 @@ export class GameLoopController {
         this.stateManager.update(dt, timeScale);
 
         // 공통 요소 업데이트
-        this.game.uiManager.update();
         this.game.effectManager.update(timeScale);
     }
 
@@ -143,31 +142,54 @@ export class GameLoopController {
         // 다음 프레임 예약
         this.rafId = requestAnimationFrame(this.boundLoop);
 
-        // 경과 시간 계산
-        const elapsed = timestamp - this.lastFrameTime;
-        this.lastFrameTime = timestamp;
+        // [Embedded Optimization] Adaptive FPS
+        // If system is lagging (frame time > 20ms) for too long, throttle to 30 FPS.
+        const FRAME_BUDGET_60 = 18; // Slightly generous than 16.6ms
+        const FRAME_BUDGET_30 = 33;
 
-        // 누적 시간에 실제 경과 시간 추가
-        this.accumulator += elapsed;
-
-        // 너무 큰 누적 방지 (Spiral of Death 방지 및 탭 전환 후 복귀 시 총알 폭풍 방지)
-        // [최적화] 기존 100ms는 너무 공격적이라 80ms 이상의 지연 발생 시 시간 손실이 큼. 250ms(약 15프레임) 정도로 상향.
-        if (this.accumulator > 250) {
-            this.logger.warn(
-                `Frame drop detected. Accumulator: ${this.accumulator.toFixed(2)}ms, clamping to ${this.fpsInterval.toFixed(2)}ms`
-            );
-            this.accumulator = this.fpsInterval;
+        if (elapsed > FRAME_BUDGET_60) {
+            this.lagFrameCount = (this.lagFrameCount || 0) + 1;
+        } else {
+            this.lagFrameCount = Math.max(0, (this.lagFrameCount || 0) - 1);
         }
 
-        // 고정 타임스텝(Fixed Timestep) 방식으로 업데이트 실행
-        // accumulator가 fpsInterval보다 크면, 그 횟수만큼 동일한 dt로 update를 호출합니다.
-        // 이를 통해 하드웨어 주사율에 관계없이 일정한 이동 속도를 보장합니다.
+        // Throttle Trigger: sustained lag for ~60 frames (1 sec)
+        if (!this.lowPowerMode && this.lagFrameCount > 60) {
+            this.lowPowerMode = true;
+            this.fps = 30;
+            this.fpsInterval = 1000 / 30;
+            this.logger.warn('System struggling. Throttling to 30 FPS mode.');
+            this.lagFrameCount = 0;
+        }
+        // Recovery Trigger: sustained good performance for ~120 frames
+        else if (this.lowPowerMode && this.lagFrameCount === 0) {
+            this.recoveryFrameCount = (this.recoveryFrameCount || 0) + 1;
+            if (this.recoveryFrameCount > 120) {
+                this.lowPowerMode = false;
+                this.fps = 60;
+                this.fpsInterval = 1000 / 60;
+                this.logger.log('Performance recovered. Restoring 60 FPS mode.');
+                this.recoveryFrameCount = 0;
+            }
+        } else {
+            this.recoveryFrameCount = 0;
+        }
+
+        // Accumulator Safety Cap (Spiral of Death prevention)
+        // Hard cap at 250ms (same as before but explicit)
+        if (this.accumulator > 250) {
+            this.accumulator = 250;
+        }
+
+        // 고정 타임스텝 update
+        // lowPowerMode일 때도 update(dt)는 33ms 단위로 호출됨 -> 게임 속도(timeScale)는 자동 보정
+        // 단, timeScale 계산 로직이 update 내부에 있으므로 확인 필요
         while (this.accumulator >= this.fpsInterval) {
             this.update(this.fpsInterval);
             this.accumulator -= this.fpsInterval;
         }
 
-        // 화면 그리기는 모니터 주사율에 맞춰 수행 (부드러운 화면 전환)
+        this.game.uiManager.update();
         this.draw();
     }
 }

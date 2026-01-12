@@ -1,31 +1,40 @@
 import * as PIXI from 'pixi.js';
 import CONFIG from '../../config/Config.js';
-import ObjectPool from '../../utils/ObjectPool.js';
 import { BaseManager } from '../../core/BaseManager.js';
 
 /**
- * Pixi.js 기반 총알 관리 클래스 (최적화 버전)
+ * Pixi.js 기반 총알 관리 클래스 (DOD 최적화 버전)
  * WebGL 렌더링을 통해 수천 개의 총알을 60fps로 처리합니다.
  *
- * 최적화 포인트:
- * 1. Sprite 재사용 풀 (새 Sprite 생성 비용 제거)
- * 2. Batch 렌더링 최적화 (동일 텍스처 그룹화)
- * 3. Transform 업데이트 최소화
- * 4. Texture Atlas 사전 생성
- * 5. Container 계층 구조 최적화
+ * [Algorithmic Optimization] Data-Oriented Design (SOA) 적용
+ * - Array of Objects (AOS) -> Structure of Arrays (SOA)
+ * - Float32Array 사용으로 메모리 레이아웃 최적화 및 GC 제거
  */
 export default class PixiBulletManager extends BaseManager {
     constructor(pixiApp) {
         super('PixiBulletManager');
         this.app = pixiApp;
-        this.bullets = []; // 활성 총알 데이터 배열
 
-        // Main Container: 총알들을 그룹화
+        // [Optimization] SOA (Structure of Arrays)
+        this.MAX_BULLETS = 2000;
+        this.count = 0;
+
+        // Physics Data (TypedArrays for continuous memory)
+        this.x = new Float32Array(this.MAX_BULLETS);
+        this.y = new Float32Array(this.MAX_BULLETS);
+        this.dx = new Float32Array(this.MAX_BULLETS);
+        this.dy = new Float32Array(this.MAX_BULLETS);
+        this.radius = new Float32Array(this.MAX_BULLETS);
+
+        // Object Data (Sparse/References)
+        this.sprites = new Array(this.MAX_BULLETS);
+        this.colors = new Uint32Array(this.MAX_BULLETS); // Optional: if we need to track color
+
+        // Main Container
         this.container = new PIXI.Container();
         this.container.label = 'BulletsContainer';
-        this.container.sortableChildren = false; // 정렬 비활성화 (성능 향상)
+        this.container.sortableChildren = false;
 
-        // [Fix] GameLayer에 추가하여 카메라 변환(줌/흔들림)을 따르도록 설정
         const gameLayer = this.app.stage.getChildByLabel('GameLayer');
         if (gameLayer) {
             gameLayer.addChild(this.container);
@@ -33,284 +42,217 @@ export default class PixiBulletManager extends BaseManager {
             this.app.stage.addChild(this.container);
         }
 
-        // [최적화 1] Sprite Pool: Sprite 객체 재사용
+        // Sprite Pool
         this.spritePool = [];
-        this.SPRITE_POOL_SIZE = 500; // 사전 할당 크기
+        this.SPRITE_POOL_SIZE = 500;
 
-        // [최적화 2] Bullet Data Pool
-        this.pool = new ObjectPool(
-            () => ({
-                x: 0,
-                y: 0,
-                dx: 0,
-                dy: 0,
-                radius: 0,
-                color: '',
-                sprite: null
-            }),
-            (b, x, y, dx, dy, radius, color) => {
-                b.x = x;
-                b.y = y;
-                b.dx = dx;
-                b.dy = dy;
-                b.radius = radius;
-                b.color = color;
-            },
-            200
-        );
-
-        // [최적화 3] Texture Atlas: 모든 색상 텍스처 사전 생성
+        // Texture Management
         this.textures = new Map();
         this.BASE_RADIUS = 20;
+        this.colorMap = {};
 
         this._preloadTextures();
 
-        // [최적화 4] 성능 모니터링
-        this._bulletCount = 0;
         this._frameCount = 0;
-
-        this.logger.log('initialized');
+        this.logger.log('initialized (SOA Mode)');
     }
 
-    /**
-     * [최적화 3] 총알 텍스처 사전 생성
-     * 게임 시작 시 모든 색상의 텍스처를 미리 만들어 런타임 부하 제거
-     */
     _preloadTextures() {
-        // CONFIG에서 사용하는 총알 색상들
         const colors = [
-            0x00f2ff, // cyan (primary)
-            0xff0055, // pink (danger)
-            0xff9900, // orange (warning)
-            0xbf00ff // purple (homing)
+            0x00f2ff, // cyan
+            0xff0055, // pink
+            0xff9900, // orange
+            0xbf00ff // purple
         ];
-
-        colors.forEach((color) => {
-            this._createBulletTexture(color);
-        });
-
-        this.logger.log(`Preloaded ${colors.length} bullet textures`);
+        colors.forEach((color) => this._createBulletTexture(color));
     }
 
-    /**
-     * 총알 텍스처 생성 (색상별로 캐싱)
-     */
     _createBulletTexture(color) {
-        if (this.textures.has(color)) {
-            return this.textures.get(color);
-        }
+        if (this.textures.has(color)) return this.textures.get(color);
 
         const r = this.BASE_RADIUS;
         const size = r * 4;
-
-        // Graphics로 총알 그리기
         const graphics = new PIXI.Graphics();
 
-        // 1. Glow (투명한 큰 원)
         graphics.circle(size / 2, size / 2, r * 1.6);
         graphics.fill({ color: color, alpha: 0.3 });
 
-        // 2. Main Body
         graphics.circle(size / 2, size / 2, r);
         graphics.fill({ color: color });
 
-        // 3. White Core
         graphics.circle(size / 2, size / 2, r * 0.6);
         graphics.fill({ color: 0xffffff });
 
-        // [최적화] generateTexture 옵션 설정
         const texture = this.app.renderer.generateTexture({
             target: graphics,
-            resolution: 2, // 레티나 디스플레이 대응
+            resolution: 2,
             antialias: true
         });
 
         this.textures.set(color, texture);
         graphics.destroy();
-
         return texture;
     }
 
-    /**
-     * 모든 총알 제거
-     */
     reset() {
-        // [최적화 1] Sprite를 파괴하지 않고 풀로 반환
-        for (let i = 0; i < this.bullets.length; i++) {
-            const b = this.bullets[i];
-            if (b.sprite) {
-                b.sprite.visible = false; // 숨기기만 함
-                this.container.removeChild(b.sprite);
-                this.spritePool.push(b.sprite); // 재사용 풀에 반환
-                b.sprite = null;
+        // 모든 활성 스프라이트 반환
+        for (let i = 0; i < this.count; i++) {
+            const sprite = this.sprites[i];
+            if (sprite) {
+                sprite.visible = false;
+                this.container.removeChild(sprite);
+                this.spritePool.push(sprite);
+                this.sprites[i] = null;
             }
-            this.pool.release(b);
         }
-        this.bullets = [];
-        this._bulletCount = 0;
+        this.count = 0;
     }
 
-    /**
-     * [최적화 1] Sprite 풀에서 가져오거나 새로 생성
-     */
     _getSprite(texture) {
         let sprite;
-
         if (this.spritePool.length > 0) {
-            // 풀에서 재사용
             sprite = this.spritePool.pop();
             sprite.texture = texture;
             sprite.visible = true;
         } else {
-            // 새로 생성 (풀이 비었을 때만)
             sprite = new PIXI.Sprite(texture);
             sprite.anchor.set(0.5);
         }
-
         return sprite;
     }
 
-    /**
-     * 총알 생성
-     */
     spawn(x, y, dx, dy, radius, color) {
-        const bullet = this.pool.get(x, y, dx, dy, radius, color);
+        if (this.count >= this.MAX_BULLETS) {
+            // Pool overflow safety: ignore or expand (ignore is safer for perf)
+            return;
+        }
 
-        // 색상 변환 및 텍스처 가져오기
+        const i = this.count;
+        this.count++;
+
+        // 1. Data Write (Sequential Access)
+        this.x[i] = x;
+        this.y[i] = y;
+        this.dx[i] = dx;
+        this.dy[i] = dy;
+        this.radius[i] = radius;
+
+        // 2. Visual Setup
         const colorHex = this._colorStringToHex(color);
         const texture = this._createBulletTexture(colorHex);
+        const sprite = this._getSprite(texture);
 
-        // [최적화 1] Sprite 풀에서 가져오기
-        bullet.sprite = this._getSprite(texture);
-
-        // [최적화 5] 상태 한 번에 설정 (set 메서드 사용)
-        bullet.sprite.position.set(x, y);
-
+        sprite.position.set(x, y);
         const scale = radius / this.BASE_RADIUS;
-        bullet.sprite.scale.set(scale);
+        sprite.scale.set(scale);
 
-        this.container.addChild(bullet.sprite);
-        this.bullets.push(bullet);
-        this._bulletCount++;
+        this.container.addChild(sprite);
+        this.sprites[i] = sprite; // Store reference
     }
 
-    /**
-     * 총알 업데이트
-     */
     update(dt, player, onHit, timeScale = 1.0) {
         const playerRadius = CONFIG.playerSize / 2;
+        const canvasW = CONFIG.canvasWidth + 100;
+        const canvasH = CONFIG.canvasHeight + 100;
+        const bulletTestMode = CONFIG.bulletTestMode;
 
-        // [최적화] 역순 순회로 splice 비용 최소화 (기존 유지)
-        for (let i = this.bullets.length - 1; i >= 0; i--) {
-            const b = this.bullets[i];
+        // [Algorithmic Optimization] Data-Oriented Loop
+        // Iterate only active count. No "active" flag checks.
+        // Forward iteration is fine because we use Swap-Remove which handles indices carefully.
+        // NOTE: When removing, we swap with end, so we must decrement i to re-check the swapped element.
 
-            // 위치 업데이트
-            b.x += b.dx * timeScale;
-            b.y += b.dy * timeScale;
+        for (let i = 0; i < this.count; i++) {
+            // 1. Physics Update
+            this.x[i] += this.dx[i] * timeScale;
+            this.y[i] += this.dy[i] * timeScale;
 
-            // [최적화 5] Sprite 위치 업데이트 (position.set 사용)
-            if (b.sprite) {
-                b.sprite.position.set(b.x, b.y);
-            }
+            const bx = this.x[i];
+            const by = this.y[i];
 
-            // 충돌 체크 (기존과 동일)
-            // 🔫 Bullet Test 모드: 충돌 무시 (무적)
-            if (player && onHit && !CONFIG.bulletTestMode) {
-                const dx = player.x - b.x;
-                const dy = player.y - b.y;
-                const distSq = dx * dx + dy * dy;
-                const radiusSum = playerRadius + b.radius;
-                const radiusSumSq = radiusSum * radiusSum;
+            // 2. Sprite Sync
+            const sprite = this.sprites[i];
+            // Direct property access is faster than function call
+            sprite.x = bx;
+            sprite.y = by;
 
-                if (distSq < radiusSumSq) {
-                    if (!player.isInvincible) {
-                        this._removeBullet(i);
-                        onHit();
+            // 3. Collision Logic
+            if (player && onHit && !bulletTestMode) {
+                const pdx = player.x - bx;
+                const pdy = player.y - by;
+                // Pre-check basic bounding box (branch prediction optimization) before square root/mul
+                if (Math.abs(pdx) < 50 && Math.abs(pdy) < 50) {
+                    const distSq = pdx * pdx + pdy * pdy;
+                    const rSum = playerRadius + this.radius[i];
+                    if (distSq < rSum * rSum) {
+                        if (!player.isInvincible) {
+                            this._removeBullet(i);
+                            onHit();
+                            i--; // Re-check this index (it now holds the swapped bullet)
+                            continue;
+                        }
                     }
                 }
             }
 
-            // 경계 체크
-            if (
-                b.x < -100 ||
-                b.x > CONFIG.canvasWidth + 100 ||
-                b.y < -100 ||
-                b.y > CONFIG.canvasHeight + 100
-            ) {
+            // 4. Boundary Check
+            if (bx < -100 || bx > canvasW || by < -100 || by > canvasH) {
                 this._removeBullet(i);
+                i--; // Re-check
+                continue;
             }
         }
 
-        // [최적화 4] 성능 모니터링 (100프레임마다 로그)
-        this._frameCount++;
-        if (this._frameCount >= 600) {
-            // 10초마다
-            this._frameCount = 0;
-        }
+        // Logging (Sampled)
+        // this._frameCount++;
+        // if (this._frameCount >= 600) { this._frameCount = 0; }
     }
 
-    /**
-     * [최적화 1] 총알 제거 - Sprite를 풀로 반환
-     * [최적화 6] Swap & Pop 패턴으로 Array.splice 제거 (O(N) -> O(1))
-     */
     _removeBullet(index) {
-        const b = this.bullets[index];
-        if (b.sprite) {
-            b.sprite.visible = false;
-            this.container.removeChild(b.sprite);
+        const lastIndex = this.count - 1;
+        const spriteToRemove = this.sprites[index];
 
-            // [핵심] Sprite 파괴하지 않고 재사용 풀로 반환
-            this.spritePool.push(b.sprite);
-            b.sprite = null;
+        // 1. Cleanup Sprite
+        if (spriteToRemove) {
+            spriteToRemove.visible = false;
+            this.container.removeChild(spriteToRemove);
+            this.spritePool.push(spriteToRemove);
         }
-        this.pool.release(b);
 
-        // Swap with last element and pop
-        const lastIndex = this.bullets.length - 1;
+        // 2. Data Swap (Move last element to current hole)
         if (index < lastIndex) {
-            this.bullets[index] = this.bullets[lastIndex];
+            this.x[index] = this.x[lastIndex];
+            this.y[index] = this.y[lastIndex];
+            this.dx[index] = this.dx[lastIndex];
+            this.dy[index] = this.dy[lastIndex];
+            this.radius[index] = this.radius[lastIndex];
+            this.sprites[index] = this.sprites[lastIndex];
         }
-        this.bullets.pop();
 
-        this._bulletCount--;
+        // 3. Clear Last Slot (to avoid holding references)
+        this.sprites[lastIndex] = null;
+        this.count--;
     }
 
-    /**
-     * 색상 문자열 → Pixi Hex 변환
-     */
     _colorStringToHex(colorStr) {
         if (typeof colorStr === 'number') return colorStr;
-        if (colorStr.startsWith('#')) {
-            return parseInt(colorStr.slice(1), 16);
-        }
-        return 0x00f2ff; // 기본값
+        if (this.colorMap[colorStr] !== undefined) return this.colorMap[colorStr];
+        let hex = 0x00f2ff;
+        if (colorStr.startsWith('#')) hex = parseInt(colorStr.slice(1), 16);
+        this.colorMap[colorStr] = hex;
+        return hex;
     }
 
-    /**
-     * draw() 메서드는 Pixi.js에서 불필요 (호환성 유지)
-     */
-    draw(ctx) {
-        // Pixi.js Application이 자동 렌더링
-    }
+    draw(ctx) {} // Pixi handles rendering
 
-    /**
-     * 리소스 정리
-     */
     destroy() {
-        // Sprite 풀 정리
-        this.spritePool.forEach((sprite) => sprite.destroy());
+        this.spritePool.forEach((s) => s.destroy());
         this.spritePool = [];
-
-        // 활성 총알 정리
         this.reset();
-
-        // Container 제거
         this.container.destroy({ children: true });
-
-        // Texture 메모리 해제
-        for (const texture of this.textures.values()) {
-            texture.destroy(true);
-        }
+        for (const t of this.textures.values()) t.destroy(true);
         this.textures.clear();
+
+        // TypedArrays are GC'd automatically
+        this.x = null;
     }
 }

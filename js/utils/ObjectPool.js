@@ -34,54 +34,55 @@ export class ObjectPool {
 
     /**
      * 풀을 지정된 개수만큼 확장합니다.
-     * @param {number} count
+     * [Embedded Optimization] Hard Cap enforced.
      */
     expand(count) {
+        // [Safety] 힙 메모리 폭주 방지
+        const HARD_MAX = 5000;
+        if (this.pool.length + count > HARD_MAX) {
+            // console.warn('ObjectPool: Hard max reached. Refusing to expand.'); // Remove for prod speed? Keep for safety.
+            count = HARD_MAX - this.pool.length;
+        }
         if (count <= 0) return;
-        this.logger.log(`Expanding pool by ${count}. Total before: ${this.pool.length}`);
+
         for (let i = 0; i < count; i++) {
             this.pool.push(this.createFn());
         }
     }
 
     /**
-     * 풀에서 객체를 가져옵니다. 풀이 비어있으면 새로 생성합니다.
-     * @param  {...any} args - resetFn에 전달할 인자들
-     * @returns {any}
+     * 풀에서 객체를 가져옵니다.
+     * [Embedded Optimization] Removed logging for hot path.
      */
     get(...args) {
         let item = this.pool.pop();
         if (!item) {
-            this.logger.log('Pool empty, creating new instance.');
+            // 풀이 비었으면 생성 시도 (expand 호출 대신 직접 생성)
+            // 단, MaxSize를 넘으면 null을 리턴하거나 경고 후 생성
+            // 여기서는 성능을 위해 그냥 생성하되, 로그 제거
             item = this.createFn();
         }
 
         item._inPool = false;
-
-        if (typeof this.resetFn === 'function') {
-            this.resetFn(item, ...args);
-        }
+        if (this.resetFn) this.resetFn(item, ...args);
         return item;
     }
 
     /**
      * 사용이 끝난 객체를 풀로 반환합니다.
-     * @param {any} item
+     * [Embedded Optimization] Removed logging for hot path.
      */
     release(item) {
         if (!item) return;
 
-        if (item._inPool) {
-            this.logger.warn('Attempted to release an item already in the pool.');
-            return;
-        }
+        // Fast check without logging
+        if (item._inPool) return;
 
         if (this.pool.length < this.maxSize) {
             item._inPool = true;
             this.pool.push(item);
-        } else {
-            this.logger.log('Pool reached maxSize, discarding item.');
         }
+        // else: discard silently to save memory
     }
 }
 

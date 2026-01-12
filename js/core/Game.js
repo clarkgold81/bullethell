@@ -190,7 +190,7 @@ export default class Game {
      * 리사이즈 리스너 설정
      */
     setupResizeListener() {
-        window.addEventListener('resize', () => {
+        this.onResize = () => {
             // [플리커링 수정] 캔버스의 width/height를 직접 재설정하면 캔버스 내용이 즉시 지워지며 깜빡임이 발생합니다.
             // 현재 해상도는 CONFIG에서 고정되어 있으며 크기 조절은 main.js에서 CSS transform: scale()로 처리하므로
             // 여기서 width/height를 건드릴 필요가 없습니다.
@@ -200,7 +200,8 @@ export default class Game {
                 this.backgroundManager.resize(CONFIG.canvasWidth, CONFIG.canvasHeight);
             if (this.pixiNebula) this.pixiNebula.resize(CONFIG.canvasWidth, CONFIG.canvasHeight);
             if (this.uiController) this.uiController.recalcStartScreenPosition();
-        });
+        };
+        window.addEventListener('resize', this.onResize);
     }
 
     /**
@@ -585,8 +586,11 @@ export default class Game {
         // 3. 이벤트 리스너 제거
         document.removeEventListener('visibilitychange', this.onVisibilityChange);
 
-        // resize 리스너는 setupResizeListener에서 등록되었지만
-        // 익명 함수라 제거가 어려움 (향후 개선 과제)
+        // resize 리스너 제거
+        if (this.onResize) {
+            window.removeEventListener('resize', this.onResize);
+            this.onResize = null;
+        }
 
         if (this.backEventCleanup) {
             try {
