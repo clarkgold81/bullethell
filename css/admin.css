@@ -102,28 +102,6 @@ body {
     font-weight: normal;
 }
 
-/* Status Badges */
-.badge.green {
-    background: rgba(51, 255, 153, 0.1);
-    color: var(--success-color);
-    border: 1px solid rgba(51, 255, 153, 0.2);
-}
-.badge.orange {
-    background: rgba(255, 153, 0, 0.1);
-    color: #ff9900;
-    border: 1px solid rgba(255, 153, 0, 0.2);
-}
-.badge.blue {
-    background: rgba(0, 153, 255, 0.1);
-    color: #0099ff;
-    border: 1px solid rgba(0, 153, 255, 0.2);
-}
-.badge.gray {
-    background: rgba(255, 255, 255, 0.05);
-    color: #888;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
 .nav-links {
     list-style: none;
 }
@@ -190,9 +168,21 @@ body {
 /* Tab Content */
 .tab-content {
     display: none;
+    animation: fadeIn 0.3s ease;
 }
 .tab-content.active {
     display: block;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 header {
@@ -212,7 +202,12 @@ header h2 {
     color: var(--success-color);
     font-size: 0.8rem;
     font-family: var(--font-mono);
-    font-family: var(--font-mono);
+    animation: blink 2s infinite;
+}
+@keyframes blink {
+    50% {
+        opacity: 0.5;
+    }
 }
 
 /* Stats Grid */
@@ -390,57 +385,6 @@ tr:hover {
     border-color: var(--primary-color);
 }
 
-/* Toggle Switch */
-.toggle-container {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-right: 15px;
-}
-.toggle-label {
-    font-size: 0.8rem;
-    color: var(--text-muted);
-}
-.switch {
-    position: relative;
-    display: inline-block;
-    width: 34px;
-    height: 20px;
-}
-.switch input {
-    opacity: 0;
-    width: 0;
-    height: 0;
-}
-.slider {
-    position: absolute;
-    cursor: pointer;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-color: rgba(255, 255, 255, 0.1);
-    transition: 0.4s;
-    border-radius: 20px;
-}
-.slider:before {
-    position: absolute;
-    content: '';
-    height: 14px;
-    width: 14px;
-    left: 3px;
-    bottom: 3px;
-    background-color: white;
-    transition: 0.4s;
-    border-radius: 50%;
-}
-input:checked + .slider {
-    background-color: var(--primary-color);
-}
-input:checked + .slider:before {
-    transform: translateX(14px);
-}
-
 /* Badges */
 .env-badge {
     padding: 2px 6px;
@@ -596,6 +540,7 @@ code {
     align-items: center;
     opacity: 0;
     pointer-events: none;
+    transition: opacity 0.3s;
 }
 .modal-wrapper.active {
     opacity: 1;
@@ -636,6 +581,9 @@ code {
     border-radius: 4px;
     margin-bottom: 10px;
     box-shadow: 0 4px 12px rgba(0, 242, 255, 0.2);
+    animation:
+        toastIn 0.3s ease,
+        toastOut 0.3s ease 2.7s forwards;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -647,6 +595,27 @@ code {
 }
 .toast.error {
     border-color: var(--danger-color);
+}
+
+@keyframes toastIn {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+@keyframes toastOut {
+    from {
+        transform: translateX(0);
+        opacity: 1;
+    }
+    to {
+        transform: translateX(100%);
+        opacity: 0;
+    }
 }
 
 .tab-loading {

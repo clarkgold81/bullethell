@@ -5,6 +5,7 @@ import LeaderboardPopup from '../popups/LeaderboardPopup.js';
 import WebViewPopup from '../popups/WebViewPopup.js';
 import ConsentPopup from '../popups/ConsentPopup.js';
 import SystemPopup from '../popups/SystemPopup.js';
+import LoginSelectionPopup from '../popups/LoginSelectionPopup.js';
 import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
 import { validateUserName } from '../../utils/ValidationUtils.js';
 import { soundManager } from '../../services/SoundManager.js';
@@ -33,6 +34,7 @@ export default class PopupManager extends BaseManager {
         this.webViewPopup = new WebViewPopup(this);
         this.consentPopup = new ConsentPopup(this);
         this.systemPopup = new SystemPopup(this);
+        this.loginSelectionPopup = new LoginSelectionPopup(this);
         this.dailyRewardPopup = null;
         this.rankRewardPopup = null;
 
@@ -298,7 +300,7 @@ export default class PopupManager extends BaseManager {
                     const res = await authManager.updateName(trimmedName, currentName);
                     this.logger.log(`Update Result: ${JSON.stringify(res)}`);
 
-                    if (res.success) {
+                    if (typeof res === 'object' && res !== null && res.success) {
                         AnalyticsManager.logEvent(AnalyticsEvents.NAME_CHANGE_SUCCESS);
 
                         console.log('이름 변경 성공');
@@ -313,9 +315,13 @@ export default class PopupManager extends BaseManager {
 
                         return trimmedName;
                     } else {
-                        this.logger.error(`이름 변경 서버 오류: ${res.error}`);
+                        const errorMsg =
+                            typeof res === 'object' && res !== null
+                                ? res.error
+                                : '이름 변경 중 오류가 발생했습니다.';
+                        this.logger.error(`이름 변경 서버 오류: ${errorMsg}`);
                         await this.systemPopup.showAlert(
-                            res.error || '이름 변경 중 오류가 발생했습니다.'
+                            errorMsg || '이름 변경 중 오류가 발생했습니다.'
                         );
                     }
                 } catch (e) {

@@ -9,6 +9,8 @@ class PlatformManager {
     constructor() {
         this.bridge = window['AndroidAdMob'];
         this.platform = CONFIG.PLATFORM;
+        this.isLoading = false; // 로딩 상태 플래그
+        this.backCallback = null; // 백 버튼 콜백 저장
     }
 
     /**
@@ -40,6 +42,8 @@ class PlatformManager {
      * @param {Function} callback 백버튼 클릭 시 실행할 콜백
      */
     async configureBackInterception(enabled, callback) {
+        this.backCallback = callback;
+
         // 브릿지 주입 대기 (최대 2초)
         for (let i = 0; i < 20; i++) {
             this.bridge = window['AndroidAdMob'];
@@ -47,7 +51,17 @@ class PlatformManager {
                 if (this.bridge['setBackInterception']) {
                     console.log('[Platform] Native Back Interception Configured');
                     this.bridge['setBackInterception'](enabled);
-                    window['onNativeBackEvent'] = callback;
+
+                    // 로딩 상태를 고려한 콜백 래퍼
+                    window['onNativeBackEvent'] = () => {
+                        if (this.isLoading) {
+                            console.log('[Platform] Back button blocked - loading in progress');
+                            return;
+                        }
+                        if (callback) {
+                            callback();
+                        }
+                    };
                     return true;
                 }
             }
@@ -55,6 +69,15 @@ class PlatformManager {
         }
         console.log('[Platform] Native Bridge not found or incompatible.');
         return false;
+    }
+
+    /**
+     * 로딩 상태 설정 (백 버튼 비활성화 제어)
+     * @param {boolean} loading 로딩 중인지 여부
+     */
+    setLoadingState(loading) {
+        this.isLoading = loading;
+        console.log(`[Platform] Loading state: ${loading ? 'ON' : 'OFF'}`);
     }
 
     /**

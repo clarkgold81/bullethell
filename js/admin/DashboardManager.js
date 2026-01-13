@@ -1,47 +1,61 @@
 /**
- * DashboardManager.js
  * 대시보드 탭 관리자
- *
- * BaseManager를 상속받으며, 전략(Strategy) 및 팩토리(Factory) 패턴을 적용하여
- * 통계 데이터를 로드하고 차트를 렌더링합니다.
+ * KPI 통계 및 차트 렌더링을 담당합니다.
  */
-import { delay } from '../utils/AsyncUtils.js';
-import BaseManager from '../core/BaseManager.js';
-import { ChartFactory } from './ChartFactory.js';
-import { TrendStrategies } from './TrendStrategy.js';
-
-export class DashboardManager extends BaseManager {
-    /**
-     * @param {any} adminApp - AdminApp 메인 인스턴스
-     */
+export class DashboardManager {
     constructor(adminApp) {
-        super('DashboardManager');
         this.app = adminApp;
         this.client = adminApp.state.client;
         this.chartDau = null;
         this.chartScore = null;
         this.chartAction = null;
-
-        this.chartFactory = ChartFactory;
-        this.trendStrategies = new Map(Object.entries(TrendStrategies));
     }
 
-    /**
-     * 대시보드 전체 데이터 로드
-     */
     async loadDashboard() {
         const { start, end } = this.app.state.filters.dateRange;
         const startDate = new Date(start).toISOString();
         const endDate = new Date(end + 'T23:59:59.999Z').toISOString();
 
-        this.logger.log(`Loading from ${startDate} to ${endDate}`);
+        console.log(`[Dashboard] Loading from ${startDate} to ${endDate}`);
 
-        if (!(await this.waitForDependencies())) return;
+        // Chart.js 및 템플릿 요소 로딩 대기
+        let retries = 0;
+        const requiredIds = [
+            'stat-total-users',
+            'stat-new-users',
+            'stat-total-connections',
+            'stat-errors',
+            'chart-dau',
+            'chart-score',
+            'chart-action'
+        ];
+
+        while (retries < 20) {
+            // @ts-ignore
+            const hasChart = typeof Chart !== 'undefined';
+            const hasElements = requiredIds.every((id) => document.getElementById(id));
+
+            if (hasChart && hasElements) break;
+
+            await new Promise((r) => setTimeout(r, 200));
+            retries++;
+        }
+
+        // @ts-ignore
+        if (typeof Chart === 'undefined') {
+            console.error('[Dashboard] Chart.js 로드 실패');
+            return;
+        }
+
+        if (!document.getElementById('stat-total-users')) {
+            console.error('[Dashboard] 템플릿 요소 로드 실패 (Timeout)');
+            return;
+        }
 
         try {
             const gp = this.app.state.globalPlatform;
 
-            // 1. Fetch Dashboard Stats from RPC
+            // 1. Fetch Dashboard Stats from RPC (DB Level Optimization)
             const { data: stats, error } = await this.client.rpc('get_dashboard_stats', {
                 p_start_date: startDate,
                 p_end_date: endDate,
@@ -50,140 +64,376 @@ export class DashboardManager extends BaseManager {
 
             if (error) throw error;
 
-            // 2. Fetch New Users Count (Client Level)
-            const newUsersCount = await this.fetchTodayNewUsers(gp);
+            // 1.5 Fetch New Users Count (Client Level - Today Only)
+            const todayStart = new Date();
+            todayStart.setHours(0, 0, 0, 0);
+            const todayEnd = new Date();
+            todayEnd.setHours(23, 59, 59, 999);
 
-            this.logger.log('Stats loaded via RPC');
+            let newUsersQuery = this.client
+                .from('profiles')
+                .select('*', { count: 'exact', head: true })
+                .gte('created_at', todayStart.toISOString())
+                .lte('created_at', todayEnd.toISOString());
 
-            // 3. Update UI
-            this.updateAllStats(stats, newUsersCount);
+            if (gp && gp !== 'all') {
+                newUsersQuery = newUsersQuery.eq('platform', gp);
+            }
 
-            // 4. Render Charts
-            this.renderAllCharts(stats);
+            const { count: newUsersCount, error: newUsersError } = await newUsersQuery;
 
-            // 5. Interactions
+            if (newUsersError) {
+                console.error('[Dashboard] Failed to fetch new users count:', newUsersError);
+            }
+
+            console.log('[Dashboard] Stats loaded via RPC:', stats);
+
+            const {
+                total_users,
+                total_plays,
+                total_ads,
+                total_connections,
+                error_count,
+                dau_trend,
+                action_dist
+            } = stats;
+
+            // 2. Process DAU for Charts
+            const dates = dau_trend.map((i) => i.day);
+            const dauValues = dau_trend.map((i) => i.dau);
+            const todayStr = new Date().toISOString().split('T')[0];
+            const todayDau = dau_trend.find((i) => i.day === todayStr)?.dau || 0;
+
+            // 3. Derived Stats
+            const adsPerUser = todayDau > 0 ? (total_ads / todayDau).toFixed(2) : '0.00';
+
+            // 4. Update UI Safely
+            this.updateStat('stat-total-users', total_users.toLocaleString(), '누적 가입자');
+            this.updateStat(
+                'stat-new-users',
+                (newUsersCount || 0).toLocaleString(),
+                '오늘 기준 (Today)'
+            );
+            this.updateStat(
+                'stat-total-plays',
+                total_plays.toLocaleString(),
+                '기간 내 총 플레이 횟수'
+            );
+            this.updateStat('stat-revenue', total_ads.toLocaleString(), '기간 내 광고 노출 합계');
+            this.updateStat('stat-dau', todayDau.toLocaleString(), '오늘 기준 활성 사용자');
+            this.updateStat('stat-avg-ads', adsPerUser);
+            this.updateStat(
+                'stat-total-connections',
+                (total_connections || 0).toLocaleString(),
+                '기간 내 총 접속 횟수'
+            );
+            this.updateStat(
+                'stat-errors',
+                (error_count || 0).toLocaleString(),
+                '시스템/에러 로그 건수'
+            );
+
+            // 5. Score Distribution (Latest Snapshot - Keeping for now as it is limited)
+            const { data: scoreStats } = await this.client
+                .from('user_stats')
+                .select('score')
+                .gt('score', 0)
+                .limit(1000);
+
+            // 6. Render Charts
+            this.renderDauChart(dates, dauValues);
+            this.renderScoreChart(scoreStats || []);
+            this.renderActionChartFromDist(action_dist);
+
+            // 7. Interactions
             this.setupInteractions();
         } catch (e) {
-            this.logger.error('Dashboard Load Error:', e);
-        }
-    }
-
-    async waitForDependencies() {
-        let retries = 0;
-        const requiredIds = ['stat-total-users', 'chart-dau'];
-        while (retries < 20) {
-            // @ts-ignore
-            const hasChart = typeof Chart !== 'undefined';
-            const hasElements = requiredIds.every((id) => document.getElementById(id));
-            if (hasChart && hasElements) return true;
-            await delay(200);
-            retries++;
-        }
-        this.logger.error('Dependencies load failed (Chart.js or DOM)');
-        return false;
-    }
-
-    async fetchTodayNewUsers(gp) {
-        const todayStart = new Date();
-        todayStart.setHours(0, 0, 0, 0);
-        const todayEnd = new Date();
-        todayEnd.setHours(23, 59, 59, 999);
-
-        let query = this.client
-            .from('profiles')
-            .select('*', { count: 'exact', head: true })
-            .eq('is_test', false)
-            .gte('created_at', todayStart.toISOString())
-            .lte('created_at', todayEnd.toISOString());
-
-        if (gp && gp !== 'all') query = query.eq('platform', gp);
-        const { count } = await query;
-        return count || 0;
-    }
-
-    updateAllStats(stats, newUsersCount) {
-        const { total_users, total_plays, total_ads, total_connections, error_count, dau_trend } =
-            stats;
-
-        // 오늘 DAU 계산
-        const todayStr = new Date(new Date().getTime() + 9 * 3600000).toISOString().split('T')[0];
-        const todayStat = dau_trend.find((i) => i.day === todayStr) ||
-            dau_trend[dau_trend.length - 1] || { dau: 0 };
-        const todayDau = todayStat.dau;
-        const adsPerUser = todayDau > 0 ? (total_ads / todayDau).toFixed(2) : '0.00';
-
-        this.updateStat('stat-total-users', total_users.toLocaleString(), '누적 가입자');
-        this.updateStat('stat-new-users', newUsersCount.toLocaleString(), '오늘 기준 (Today)');
-        this.updateStat('stat-total-plays', total_plays.toLocaleString(), '기간 내 총 플레이 횟수');
-        this.updateStat('stat-revenue', total_ads.toLocaleString(), '기간 내 광고 노출 합계');
-        this.updateStat('stat-dau', todayDau.toLocaleString(), '오늘 기준 활성 사용자');
-        this.updateStat('stat-avg-ads', adsPerUser);
-        this.updateStat('stat-total-connections', (total_connections || 0).toLocaleString());
-        this.updateStat('stat-errors', (error_count || 0).toLocaleString());
-    }
-
-    renderAllCharts(stats) {
-        if (this.chartDau) this.chartDau.destroy();
-        if (this.chartAction) this.chartAction.destroy();
-
-        this.chartDau = this.chartFactory.createLineChart('chart-dau', {
-            labels: stats.dau_trend.map((i) => i.day),
-            data: stats.dau_trend.map((i) => i.dau),
-            label: 'Active Users',
-            color: '#00f2ff'
-        });
-
-        this.chartAction = this.chartFactory.createDoughnutChart('chart-action', stats.action_dist);
-
-        // Score Chart는 샘플 데이터 활용 (기존 로직 유지하되 팩토리화 가능)
-        // 생략: 기존 renderScoreChart 호출 가능
-    }
-
-    /**
-     * 전략 패턴을 이용한 트렌드 표시
-     */
-    async showTrend(type) {
-        const strategy = this.trendStrategies.get(type);
-        if (!strategy) return;
-
-        const titleEl = document.getElementById('dashboard-main-chart-title');
-        if (titleEl) titleEl.innerText = strategy.title;
-
-        try {
-            const { labels, values } = await strategy.load(this.client, this.app.state.filters);
-            if (this.chartDau) this.chartDau.destroy();
-            this.chartDau = this.chartFactory.createLineChart('chart-dau', {
-                labels,
-                data: values,
-                label: strategy.label,
-                color: strategy.color
-            });
-        } catch (e) {
-            this.logger.error(`Trend Load Error (${type}):`, e);
+            console.error('Dashboard Load Error:', e);
         }
     }
 
     setupInteractions() {
-        const bind = (id, type) => {
+        // Remove old listeners if any? (Ideally, weak refs or just overwriting)
+        // With simple addEventListener, duplication is possible if loadDashboard is called multiple times.
+        // But loadDashboard is usually called on tab switch.
+
+        const bind = (id, fn) => {
             const el = document.getElementById(id);
             if (el) {
+                // Clone to strip listeners
                 const newEl = el.cloneNode(true);
                 el.parentNode.replaceChild(newEl, el);
-                newEl.addEventListener('click', () => this.showTrend(type));
+                newEl.addEventListener('click', fn.bind(this));
             }
         };
-        bind('card-total-users', 'total-users');
-        bind('card-new-users', 'new-users');
-        bind('card-total-plays', 'plays');
+
+        bind('card-new-users', this.showNewUsersTrend);
+        bind('card-dau', this.showTodayHourlyTrend);
+        bind('card-total-plays', this.showPlaysTrend);
+        bind('card-access', this.showAccessTrend);
     }
 
+    updateChartTitle(title) {
+        const el = document.getElementById('dashboard-main-chart-title');
+        if (el) el.innerText = title;
+    }
+
+    async showNewUsersTrend() {
+        this.updateChartTitle('📅 일별 신규 가입 (Daily New Users)');
+        const { start, end } = this.app.state.filters.dateRange;
+        const { data } = await this.client
+            .from('profiles')
+            .select('created_at')
+            .gte('created_at', new Date(start).toISOString())
+            .lte('created_at', new Date(end + 'T23:59:59').toISOString());
+
+        if (!data) return;
+        const trend = this.aggregateByDay(data);
+        this.renderDauChart(Object.keys(trend), Object.values(trend), 'New Users', '#33ff99');
+    }
+
+    async showTodayHourlyTrend() {
+        this.updateChartTitle('⏰ 시간대별 활동 (Today Hourly Activity)');
+        const start = new Date();
+        start.setHours(0, 0, 0, 0);
+        const end = new Date();
+        end.setHours(23, 59, 59, 999);
+
+        // Use access logs for activity
+        const { data, error } = await this.client
+            .from('access_logs')
+            .select('visited_at')
+            .gte('visited_at', start.toISOString())
+            .lte('visited_at', end.toISOString());
+
+        if (error) {
+            console.error('[Dashboard] showTodayHourlyTrend Error:', error);
+            return;
+        }
+
+        if (!data) return;
+
+        const hours = new Array(24).fill(0);
+        data.forEach((d) => {
+            const h = new Date(d.visited_at).getHours();
+            hours[h]++;
+        });
+
+        this.renderDauChart(
+            hours.map((_, i) => `${i}시`),
+            hours,
+            'Hourly Connections',
+            '#ff00ff'
+        );
+    }
+
+    async showPlaysTrend() {
+        this.updateChartTitle('🎮 일별 플레이 횟수 (Daily Plays)');
+        const { start, end } = this.app.state.filters.dateRange;
+        const { data, error } = await this.client
+            .from('game_logs')
+            .select('created_at')
+            .eq('event_type', 'GAME_START')
+            .gte('created_at', new Date(start).toISOString())
+            .lte('created_at', new Date(end + 'T23:59:59').toISOString());
+
+        if (error) {
+            console.error('[Dashboard] showPlaysTrend Error:', error);
+            return;
+        }
+
+        if (!data) return;
+        const trend = this.aggregateByDay(data);
+        this.renderDauChart(Object.keys(trend), Object.values(trend), 'Plays', '#ffff00');
+    }
+
+    async showAccessTrend() {
+        this.updateChartTitle('📊 일별 접속 횟수 (Daily Access)');
+        const { start, end } = this.app.state.filters.dateRange;
+        const { data, error } = await this.client
+            .from('access_logs')
+            .select('visited_at')
+            .gte('visited_at', new Date(start).toISOString())
+            .lte('visited_at', new Date(end + 'T23:59:59').toISOString());
+
+        if (error) {
+            console.error('[Dashboard] showAccessTrend Error:', error);
+            return;
+        }
+
+        if (!data) return;
+        const trend = this.aggregateByDay(data);
+        this.renderDauChart(Object.keys(trend), Object.values(trend), 'Access', '#0099ff');
+    }
+
+    aggregateByDay(data) {
+        const trend = {};
+        // Initialize range? (Optional, skipping for brevity)
+        data.forEach((d) => {
+            const dateStr = d.created_at || d.visited_at;
+            if (!dateStr) return;
+            const day = dateStr.split('T')[0];
+            trend[day] = (trend[day] || 0) + 1;
+        });
+        // Sort keys
+        return Object.keys(trend)
+            .sort()
+            .reduce((obj, key) => {
+                obj[key] = trend[key];
+                return obj;
+            }, {});
+    }
+
+    renderActionChartFromDist(dist) {
+        // @ts-ignore
+        if (typeof Chart === 'undefined') return;
+        const ctx = document.getElementById('chart-action');
+        if (!ctx) return;
+
+        if (this.chartAction) this.chartAction.destroy();
+
+        // @ts-ignore
+        this.chartAction = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['게임 시작', '광고', '기타'],
+                datasets: [
+                    {
+                        data: [dist.starts, dist.ads, dist.others],
+                        backgroundColor: ['#00f2ff', '#ff00ff', '#444'],
+                        borderColor: 'transparent'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'right', labels: { color: '#ccc' } } }
+            }
+        });
+    }
+
+    renderDauChart(labels, data, label = 'Active Users', color = '#00f2ff') {
+        // @ts-ignore
+        if (typeof Chart === 'undefined') return;
+        const ctx = document.getElementById('chart-dau');
+        if (!ctx) return;
+
+        if (this.chartDau) this.chartDau.destroy();
+
+        // @ts-ignore
+        this.chartDau = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels.map((d) => (d.includes('-') ? d.slice(5) : d)), // MM-DD or keep as is
+                datasets: [
+                    {
+                        label: label,
+                        data: data,
+                        borderColor: color,
+                        backgroundColor: this.hexToRgba(color, 0.1),
+                        tension: 0.4,
+                        fill: true
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                interaction: {
+                    mode: 'index',
+                    intersect: false
+                },
+                scales: {
+                    x: { grid: { color: 'rgba(255,255,255,0.1)' }, ticks: { color: '#888' } },
+                    y: {
+                        grid: { color: 'rgba(255,255,255,0.1)' },
+                        ticks: { color: '#888', beginAtZero: true, precision: 0 }
+                    }
+                }
+            }
+        });
+    }
+
+    hexToRgba(hex, alpha) {
+        if (!hex) return `rgba(0, 242, 255, ${alpha})`;
+        let r = 0,
+            g = 0,
+            b = 0;
+        if (hex.length === 4) {
+            r = parseInt(hex[1] + hex[1], 16);
+            g = parseInt(hex[2] + hex[2], 16);
+            b = parseInt(hex[3] + hex[3], 16);
+        } else if (hex.length === 7) {
+            r = parseInt(hex[1] + hex[2], 16);
+            g = parseInt(hex[3] + hex[4], 16);
+            b = parseInt(hex[5] + hex[6], 16);
+        }
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    renderScoreChart(stats) {
+        // @ts-ignore
+        if (typeof Chart === 'undefined') return;
+        const ctx = document.getElementById('chart-score');
+        if (!ctx) return;
+
+        if (this.chartScore) this.chartScore.destroy();
+
+        const bins = ['0-100', '101-500', '501-1000', '1001-5000', '5000+'];
+        const counts = [0, 0, 0, 0, 0];
+        stats.forEach((s) => {
+            const sc = s.score;
+            if (sc <= 100) counts[0]++;
+            else if (sc <= 500) counts[1]++;
+            else if (sc <= 1000) counts[2]++;
+            else if (sc <= 5000) counts[3]++;
+            else counts[4]++;
+        });
+
+        // @ts-ignore
+        this.chartScore = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: bins,
+                datasets: [
+                    {
+                        data: counts,
+                        backgroundColor: [
+                            'rgba(255, 99, 132, 0.5)',
+                            'rgba(54, 162, 235, 0.5)',
+                            'rgba(255, 206, 86, 0.5)',
+                            'rgba(75, 192, 192, 0.5)',
+                            'rgba(153, 102, 255, 0.5)'
+                        ],
+                        borderWidth: 1
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { ticks: { color: '#aaa' } },
+                    y: { ticks: { color: '#aaa' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                }
+            }
+        });
+    }
+
+    /** UI 엘리먼트 존재 여부 확인 후 안전하게 값 업데이트 */
     updateStat(id, value, subtext = null) {
         const el = document.getElementById(id);
-        if (!el) return;
-        el.innerText = value;
-        if (subtext) {
-            const sub = document.querySelector(`#${id} + .sub-text`);
-            if (sub) sub.innerHTML = subtext;
+        if (el) {
+            el.innerText = value;
+            if (subtext) {
+                const sub = document.querySelector(`#${id} + .sub-text`);
+                if (sub) sub.innerHTML = subtext;
+            }
+        } else {
+            console.warn(`[Dashboard] Element not found: ${id}`);
         }
     }
 }

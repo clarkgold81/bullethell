@@ -42,7 +42,13 @@ export default class SettingsPopup extends BasePopup {
         this.btnEditName = null;
         this.btnCopyUid = null;
 
+        // 계정 연동 섹션
+        this.accountLinkSection = null;
+        this.btnLinkGoogle = null;
+        this.googleStatusDisplay = null;
+
         this.createUserInfoSection();
+        this.createAccountLinkSection();
 
         // 초기 마운트
         this.mount();
@@ -128,6 +134,107 @@ export default class SettingsPopup extends BasePopup {
                         });
                 }
             });
+        }
+    }
+
+    /**
+     * 계정 연동 섹션 생성 (TOSS 플랫폼 제외)
+     */
+    createAccountLinkSection() {
+        if (!this.element || CONFIG.PLATFORM === 'TOSS') return;
+
+        // 유저 정보 섹션 다음에 삽입
+        if (!this.userInfoSection) return;
+
+        this.accountLinkSection = document.createElement('div');
+        this.accountLinkSection.className = 'settings-section';
+
+        this.accountLinkSection.innerHTML = `
+            <h3 class="settings-section-title">계정 연동</h3>
+            <div class="settings-row account-link-row">
+                <span class="user-info-label">Google</span>
+                <span id="google-status-display">확인 중...</span>
+                <button id="btn-link-google" class="btn-action-right" style="display: none;">
+                    <span>연동하기</span>
+                </button>
+            </div>
+        `;
+
+        this.userInfoSection.after(this.accountLinkSection);
+
+        this.googleStatusDisplay = this.qs('#google-status-display');
+        this.btnLinkGoogle = this.qs('#btn-link-google');
+
+        if (this.btnLinkGoogle) {
+            this.addListener(this.btnLinkGoogle, 'click', async () => {
+                this.playClickSound();
+                await this.handleGoogleLinking();
+            });
+        }
+    }
+
+    /**
+     * Google 계정 연동 처리
+     */
+    async handleGoogleLinking() {
+        try {
+            const confirmed = await this.popupManager.systemPopup.showConfirm(
+                '계정을 Google에 연동하시겠습니까?\n연동 후에는 다른 기기에서도 로그인할 수 있습니다.',
+                '계정 연동'
+            );
+
+            if (!confirmed) return;
+
+            // 팝업으로 OAuth 플로우 실행
+            await this.authManager.linkGoogleAccount();
+
+            // 팝업이 닫히고 연동 완료되면 상태 업데이트
+            await this.updateAccountLinkStatus();
+
+            // 성공 메시지
+            await this.popupManager.systemPopup.showAlert(
+                'Google 계정 연동이 완료되었습니다!',
+                '연동 성공'
+            );
+        } catch (error) {
+            console.error('[Settings] Google linking failed:', error);
+            await this.popupManager.systemPopup.showAlert(
+                '계정 연동에 실패했습니다.\n' + (error.message || ''),
+                '오류'
+            );
+        }
+    }
+
+    /**
+     * 계정 연동 상태 업데이트
+     */
+    async updateAccountLinkStatus() {
+        if (!this.googleStatusDisplay || CONFIG.PLATFORM === 'TOSS') return;
+
+        try {
+            const provider = await this.authManager.getAuthProvider();
+
+            if (provider === 'google') {
+                // Google 로그인됨
+                if (this.googleStatusDisplay) {
+                    this.googleStatusDisplay.textContent = '연동됨';
+                    this.googleStatusDisplay.style.color = '#4caf50';
+                }
+                if (this.btnLinkGoogle) {
+                    this.btnLinkGoogle.style.display = 'none';
+                }
+            } else if (provider === 'anonymous') {
+                // 익명 상태
+                if (this.googleStatusDisplay) {
+                    this.googleStatusDisplay.textContent = '미연동';
+                    this.googleStatusDisplay.style.color = '#888';
+                }
+                if (this.btnLinkGoogle) {
+                    this.btnLinkGoogle.style.display = 'inline-block';
+                }
+            }
+        } catch (error) {
+            console.error('[Settings] Failed to get auth provider:', error);
         }
     }
 
@@ -301,6 +408,7 @@ export default class SettingsPopup extends BasePopup {
             this.versionInfo.textContent = `v${CONFIG.version}`;
         }
         this.loadUserInfo();
+        this.updateAccountLinkStatus(); // 계정 연동 상태 업데이트
 
         if (localization) {
             localization.apply();

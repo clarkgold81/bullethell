@@ -332,39 +332,89 @@ export default class Game {
             }
             this.logger.log('Boot completed. Transitioning to start screen sequence.');
 
-            await this.authManager.login(); // Wait for auto-login attempt
-
             const loadingScreen = document.getElementById('loading-screen');
+            const isTossPlatform = CONFIG.PLATFORM === 'TOSS';
+
             if (loadingScreen) {
                 // 토스 플랫폼은 약관 동의 없이 바로 시작
-                const isTossPlatform = CONFIG.PLATFORM === 'TOSS';
                 const alreadyConsented =
                     isTossPlatform || this.uiManager.popupManager.consentPopup.hasConsented();
 
                 if (alreadyConsented) {
+                    // 약관 동의 완료: 로그인 처리
+                    if (isTossPlatform) {
+                        // TOSS: 바로 로그인
+                        await this.authManager.login();
+                    } else {
+                        // 비TOSS: 세션 먼저 확인
+                        const hasSession = await this.authManager.hasSession();
+
+                        if (hasSession) {
+                            // 기존 세션 있음: 자동 로그인
+                            this.logger.log('Existing session found. Auto-login.');
+                            await this.authManager.login();
+                        } else {
+                            // 세션 없음: 로그인 선택 여부 확인
+                            const hasChosenLogin = localStorage.getItem('has_chosen_login');
+
+                            if (!hasChosenLogin) {
+                                // 최초 방문: 로그인 선택 팝업
+                                this.logger.log('First-time user. Showing login selection popup.');
+
+                                await new Promise((resolve) => {
+                                    this.uiManager.popupManager.loginSelectionPopup.show({
+                                        onComplete: (loginType) => {
+                                            this.logger.log(`Login completed: ${loginType}`);
+                                            localStorage.setItem('has_chosen_login', 'true');
+                                            resolve();
+                                        }
+                                    });
+                                });
+                            } else {
+                                // 기존 유저 (세션 만료): 자동 로그인
+                                this.logger.log('Returning user. Auto-login.');
+                                await this.authManager.login();
+                            }
+                        }
+                    }
+
                     loadingScreen.classList.remove('is-initial');
+                    loadingScreen.classList.add('hidden'); // 로딩창 즉시 숨기기
                     AnalyticsManager.logEvent(AnalyticsEvents.LOADING_COMPLETE);
 
-                    gsap.to(loadingScreen, {
-                        duration: 0.5,
-                        onComplete: () => {
-                            loadingScreen.classList.add('hidden');
-                            this.screens.start.show(false); // First show: No animation
-                            AnalyticsManager.logEvent(AnalyticsEvents.START_SCREEN_VIEW);
-                            this.soundManager.playBGM(SoundKeys.BGM_LOBBY);
-                        }
-                    });
+                    this.screens.start.show(false); // First show: No animation
+                    AnalyticsManager.logEvent(AnalyticsEvents.START_SCREEN_VIEW);
+                    this.soundManager.playBGM(SoundKeys.BGM_LOBBY);
                 } else {
+                    // 약관 미동의: 약관 팝업 표시
                     AnalyticsManager.logEvent(AnalyticsEvents.LOADING_COMPLETE);
                     loadingScreen.classList.add('awaiting-consent');
                     AnalyticsManager.logEvent(AnalyticsEvents.CONSENT_VIEW);
 
                     this.uiManager.popupManager.consentPopup.show(
-                        () => {
+                        async () => {
                             this.soundManager.playSFX('click');
                             loadingScreen.classList.remove('awaiting-consent');
                             loadingScreen.classList.remove('is-initial');
-                            loadingScreen.classList.add('hidden');
+                            loadingScreen.classList.add('hidden'); // 로딩창 먼저 숨기기
+
+                            // 약관 동의 후: 로그인 선택 팝업 표시 (비TOSS만)
+                            if (!isTossPlatform) {
+                                this.logger.log('Consent approved. Showing login selection popup.');
+
+                                await new Promise((resolve) => {
+                                    this.uiManager.popupManager.loginSelectionPopup.show({
+                                        onComplete: (loginType) => {
+                                            this.logger.log(`Login completed: ${loginType}`);
+                                            localStorage.setItem('has_chosen_login', 'true');
+                                            resolve();
+                                        }
+                                    });
+                                });
+                            } else {
+                                // TOSS: 바로 로그인
+                                await this.authManager.login();
+                            }
 
                             this.screens.start.show(false); // First show: No animation
                             AnalyticsManager.logEvent(AnalyticsEvents.START_SCREEN_VIEW);

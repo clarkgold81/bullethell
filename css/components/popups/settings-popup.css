@@ -214,7 +214,8 @@
 }
 
 #btn-edit-name-settings,
-#btn-copy-uid {
+#btn-copy-uid,
+#btn-link-google {
     display: none;
     padding: 4px 8px;
     font-size: 17px;
@@ -227,7 +228,9 @@
     transition: background 0.2s;
 }
 
-#btn-edit-name-settings:hover {
+#btn-edit-name-settings:hover,
+#btn-copy-uid:hover,
+#btn-link-google:hover {
     background: rgba(255, 255, 255, 0.2);
 }
 

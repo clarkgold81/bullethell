@@ -57,17 +57,15 @@ export class TossManager extends BaseSingleton {
         try {
             const ads = GoogleAdMob;
             if (type === 'show') {
-                return !!(
-                    (typeof ads.showAppsInTossAdMob?.isSupported === 'function' &&
-                        ads.showAppsInTossAdMob.isSupported()) ||
-                    ads.showAppsInTossAdMob?.isSupported === true
-                );
+                const showAd = ads.showAppsInTossAdMob;
+                return !!(typeof showAd?.isSupported === 'function'
+                    ? showAd.isSupported()
+                    : showAd?.isSupported);
             }
-            return !!(
-                (typeof ads.loadAppsInTossAdMob?.isSupported === 'function' &&
-                    ads.loadAppsInTossAdMob.isSupported()) ||
-                ads.loadAppsInTossAdMob?.isSupported === true
-            );
+            const loadAd = ads.loadAppsInTossAdMob;
+            return !!(typeof loadAd?.isSupported === 'function'
+                ? loadAd.isSupported()
+                : loadAd?.isSupported);
         } catch (e) {
             this.logger.error('SDK Support Check Error:', e);
             return false;

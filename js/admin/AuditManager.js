@@ -1,28 +1,13 @@
 /**
- * AuditManager.js
  * 감사 로그 탭 관리자
- *
- * BaseManager를 상속받아 표준화된 로깅과 공통 기능을 제공합니다.
  * 관리자 작업 내역 기록 및 조회 기능을 담당합니다.
  */
-import BaseManager from '../core/BaseManager.js';
-
-export class AuditManager extends BaseManager {
-    /**
-     * @param {any} adminApp - AdminApp 메인 인스턴스 (상호작용용)
-     */
+export class AuditManager {
     constructor(adminApp) {
-        super('AuditManager');
         this.app = adminApp;
         this.client = adminApp.state.client;
     }
 
-    /**
-     * 관리자 작업 로그 기록
-     * @param {string} actionType - 작업 유형
-     * @param {string} targetUserId - 대상 유저 ID
-     * @param {any} details - 상세 내역
-     */
     async logAdminAction(actionType, targetUserId, details = {}) {
         if (!this.app.state.currentUser) return;
         try {
@@ -32,16 +17,12 @@ export class AuditManager extends BaseManager {
                 target_user_id: targetUserId,
                 details: details
             });
-            this.logger.log(`${actionType} logged.`);
+            console.log(`[Audit] ${actionType} logged.`);
         } catch (e) {
-            this.logger.error('Audit Log Failed:', e);
+            console.error('Audit Log Failed:', e);
         }
     }
 
-    /**
-     * 감사 로그 로드
-     * @param {number|null} targetPage - 불러올 페이지 번호
-     */
     async loadAuditLogs(targetPage = null) {
         if (targetPage !== null) this.app.state.pagination.audit.page = targetPage;
 
@@ -54,12 +35,14 @@ export class AuditManager extends BaseManager {
         tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">로딩 중...</td></tr>';
 
         try {
-            let query = this.client.from('admin_audit_logs').select('*', { count: 'exact' });
+            let query = this.client
+                .from('admin_audit_logs')
+                .select('*, user_profiles(player_name, platform)', { count: 'exact' });
 
             // Global Platform Filter (DB 레벨 Join Filter)
             const gp = this.app.state.globalPlatform;
             if (gp && gp !== 'all') {
-                this.logger.warn('Platform filtering temporarily disabled due to schema change');
+                query = query.filter('user_profiles.platform', 'eq', gp);
             }
 
             const { data, error, count } = await query
@@ -71,15 +54,11 @@ export class AuditManager extends BaseManager {
             this.app.state.auditLogs = data || [];
             this.renderAuditLogs(count);
         } catch (e) {
-            this.logger.error('Failed to load audit logs:', e);
+            console.error('Failed to load audit logs:', e);
             tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:red;">로드 실패: ${e.message}</td></tr>`;
         }
     }
 
-    /**
-     * 감사 로그 렌더링
-     * @param {number} totalCount - 전체 데이터 개수
-     */
     renderAuditLogs(totalCount) {
         const tbody = document.getElementById('audit-table-body');
         if (!tbody) return;
@@ -97,12 +76,7 @@ export class AuditManager extends BaseManager {
                         if (JSON.stringify(log.details).length > 50) details += '...';
                     }
 
-                    let targetName = log.target_user_id || '-';
-                    // 만약 log.details에 player_name이 백업되어 있다면 그것을 사용 (향후 개선 사항)
-                    if (log.details && log.details.player_name_snapshot) {
-                        targetName = `${log.details.player_name_snapshot} (${targetName})`;
-                    }
-
+                    const targetName = log.user_profiles?.player_name || log.target_user_id || '-';
                     return `
                     <tr>
                         <td><span style="font-size:0.8rem; color:#888;">${time}</span></td>
@@ -118,12 +92,43 @@ export class AuditManager extends BaseManager {
 
         // Update Pagination UI
         const { page, limit } = this.app.state.pagination.audit;
-        // @ts-ignore
-        if (typeof window.updatePaginationUI === 'function') {
-            // @ts-ignore
-            window.updatePaginationUI('audit', page, limit, totalCount, (p) => {
-                this.loadAuditLogs(p);
-            });
+        const pageNumbersContainer = document.getElementById('page-numbers-audit');
+        const totalItemsSpan = document.getElementById('page-info-audit');
+
+        if (pageNumbersContainer) {
+            pageNumbersContainer.innerHTML = '';
+            const totalPages = Math.ceil((totalCount || 0) / limit) || 1;
+
+            let startPage = Math.max(1, page - 2);
+            let endPage = Math.min(totalPages, startPage + 4);
+            if (endPage - startPage < 4) startPage = Math.max(1, endPage - 4);
+
+            for (let i = startPage; i <= endPage; i++) {
+                const btn = document.createElement('button');
+                btn.innerText = i.toString();
+                if (i === page) btn.classList.add('active');
+                btn.onclick = () => this.loadAuditLogs(i);
+                pageNumbersContainer.appendChild(btn);
+            }
+
+            if (totalItemsSpan) {
+                totalItemsSpan.innerText = `Total: ${totalCount?.toLocaleString() || 0}`;
+            }
+        }
+
+        const prevBtn = /** @type {HTMLButtonElement} */ (
+            document.getElementById('btn-prev-audit')
+        );
+        const nextBtn = /** @type {HTMLButtonElement} */ (
+            document.getElementById('btn-next-audit')
+        );
+        if (prevBtn) {
+            prevBtn.disabled = page <= 1;
+            prevBtn.onclick = () => this.loadAuditLogs(page - 1);
+        }
+        if (nextBtn) {
+            nextBtn.disabled = page * limit >= (totalCount || 0);
+            nextBtn.onclick = () => this.loadAuditLogs(page + 1);
         }
     }
 }

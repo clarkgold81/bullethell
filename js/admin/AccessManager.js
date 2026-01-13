@@ -1,38 +1,24 @@
 /**
- * AccessManager.js
  * 접속 로그 관리자
- *
- * BaseManager를 상속받아 표준화된 로깅과 공통 기능을 제공합니다.
  * 유저의 게임 접속 기록(access_logs) 조회 및 필터링을 담당합니다.
  */
-import BaseManager from '../core/BaseManager.js';
-
-export class AccessManager extends BaseManager {
-    /**
-     * @param {any} adminApp - AdminApp 메인 인스턴스 (상호작용용)
-     */
+export class AccessManager {
     constructor(adminApp) {
-        super('AccessManager');
         this.app = adminApp;
         this.client = adminApp.state.client;
     }
 
-    /**
-     * 접속 로그 로드
-     * @param {number} page - 페이지 번호
-     */
     async loadAccessLogs(page = 1) {
         const { limit } = this.app.state.pagination.access;
         const { search, category } = this.app.state.filters.access;
         const from = (page - 1) * limit;
         const to = from + limit - 1;
 
-        this.logger.log(`Loading page ${page}, search: ${search}`);
+        console.log(`[Access] Loading page ${page}, search: ${search}`);
 
         let query = this.client
-            .from('access_logs') // access_logs에서 조회
-            .select('*, user_profiles!inner(player_name, platform, is_test)', { count: 'exact' })
-            .eq('user_profiles.is_test', false); // is_test=false 인 유저만 필터링
+            .from('access_logs')
+            .select('*, user_profiles(player_name, platform)', { count: 'exact' });
 
         if (search) {
             if (category === 'user_name') {
@@ -110,11 +96,6 @@ export class AccessManager extends BaseManager {
         }
     }
 
-    /**
-     * 메타데이터 포맷팅
-     * @param {any} metadata
-     * @returns {string}
-     */
     formatMetadata(metadata) {
         if (!metadata) return '-';
         const parts = [];
@@ -136,18 +117,10 @@ export class AccessManager extends BaseManager {
         return parts.join(' | ') || JSON.stringify(metadata);
     }
 
-    /**
-     * 기록 삭제
-     * @param {string} id
-     */
     async deleteAccess(id) {
         if (!confirm('기록을 삭제하시겠습니까?')) return;
         const { error } = await this.client.from('access_logs').delete().eq('id', id);
-        if (error) {
-            this.logger.error('삭제 실패: ', error.message);
-            alert('삭제 실패: ' + error.message);
-        } else {
-            this.loadAccessLogs(this.app.state.pagination.access.page);
-        }
+        if (error) alert('삭제 실패: ' + error.message);
+        else this.loadAccessLogs(this.app.state.pagination.access.page);
     }
 }

@@ -40,49 +40,6 @@ export class AuthManager {
                 }
             });
         }
-
-        // 기기 ID 미리 가져오기 시작
-        this.deviceId = null;
-        this.deviceIdPromise = this.fetchDeviceId();
-    }
-
-    /** 안드로이드 하이브리드 환경에서 기기 ID 가져오기 */
-    async fetchDeviceId() {
-        if (CONFIG.PLATFORM !== 'GOOGLE') return null;
-
-        // 개발 환경이면 스킵
-        const hostname = window.location.hostname;
-        if (hostname === 'localhost' || hostname === '127.0.0.1') return null;
-
-        if (this.deviceId) return this.deviceId;
-
-        for (let i = 0; i < 10; i++) {
-            const androidDevice = window['AndroidDevice'];
-            // @ts-ignore
-            if (androidDevice && typeof androidDevice.getDeviceId === 'function') {
-                // @ts-ignore
-                let id = androidDevice.getDeviceId();
-                // @ts-ignore
-                let legacyId = null;
-                if (typeof androidDevice.getLegacyDeviceId === 'function') {
-                    // @ts-ignore
-                    legacyId = androidDevice.getLegacyDeviceId();
-                }
-
-                if (id === '') id = null;
-                if (legacyId === '') legacyId = null;
-
-                if (id) {
-                    this.logger.log(`Device ID Detected: ${id}`);
-                    this.deviceId = id;
-                    this.legacyDeviceId = legacyId;
-                    return id;
-                }
-            }
-            await new Promise((r) => setTimeout(r, 200));
-        }
-        this.logger.warn('Android Device ID not detected');
-        return null;
     }
 
     /** 로그인 수행 (전략 패턴 위임) */
@@ -91,10 +48,7 @@ export class AuthManager {
 
         this.loginPromise = (async () => {
             try {
-                // 1. 기기 ID 대기
-                const deviceId = await this.deviceIdPromise;
-
-                // 2. 전략을 통한 로그인 수행
+                // 전략을 통한 로그인 수행
                 const result = await this.strategy.login();
 
                 if (!result.success || !result.userId) {
@@ -103,12 +57,8 @@ export class AuthManager {
 
                 this.logger.log(`Auth Strategy success. ID: ${result.userId}`);
 
-                // 3. Supabase 유저 초기화 및 동기화 (공통 로직)
-                await supabaseManager.ensureUserInitialized(
-                    result.userId,
-                    deviceId,
-                    this.legacyDeviceId
-                );
+                // Supabase 유저 초기화 (deviceId 없이)
+                await supabaseManager.ensureUserInitialized(result.userId);
 
                 // 4. 로컬 상태 업데이트
                 this.user = {
@@ -160,6 +110,77 @@ export class AuthManager {
         } catch (error) {
             this.logger.error('Delete Account Failed:', error);
             throw error;
+        }
+    }
+
+    /**
+     * Google 로그인 시작
+     */
+    async loginWithGoogle() {
+        try {
+            this.logger.log('Starting Google login via AuthManager');
+            const result = await this.strategy.loginWithGoogle();
+            return result;
+        } catch (error) {
+            this.logger.error('Google login failed:', error);
+            throw error;
+        }
+    }
+
+    /**
+     * 익명 계정에 Google 계정 연동
+     */
+    async linkGoogleAccount() {
+        if (!this.user) {
+            throw new Error('No active user session');
+        }
+        try {
+            this.logger.log('Linking Google account via AuthManager');
+            const result = await this.strategy.linkGoogleAccount();
+            return result;
+        } catch (error) {
+            this.logger.error('Failed to link Google account:', error);
+            throw error;
+        }
+    }
+
+    /**
+     * 현재 인증 제공자 확인
+     * @returns {Promise<'anonymous'|'google'|'toss'>}
+     */
+    async getAuthProvider() {
+        try {
+            // Toss 플랫폼은 항상 'toss' 반환
+            if (CONFIG.PLATFORM === 'TOSS') {
+                return 'toss';
+            }
+
+            // SupabaseAuthStrategy의 isAnonymous 메서드 사용
+            const isAnon = await this.strategy.isAnonymous();
+            return isAnon ? 'anonymous' : 'google';
+        } catch (error) {
+            this.logger.error('Failed to get auth provider:', error);
+            return 'anonymous'; // 에러 시 익명으로 간주
+        }
+    }
+
+    /**
+     * 현재 세션 존재 여부 확인
+     * @returns {Promise<boolean>}
+     */
+    async hasSession() {
+        try {
+            if (CONFIG.PLATFORM === 'TOSS') {
+                return !!this.user; // TOSS는 user 객체 존재 여부
+            }
+
+            // Supabase 세션 확인
+            const { supabaseManager } = await import('../integrations/supabase/SupabaseManager.js');
+            const { data } = await supabaseManager.supabase.auth.getSession();
+            return !!data?.session;
+        } catch (error) {
+            this.logger.error('Failed to check session:', error);
+            return false;
         }
     }
 }

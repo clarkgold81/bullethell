@@ -22,13 +22,13 @@ export class TossAuthStrategy extends AuthStrategy {
             try {
                 this.logger.log(`Toss login attempt ${attempt}/${this.MAX_RETRIES}`);
 
-                this.logger.log('Debug: window.TossGaming type:', typeof window.TossGaming);
+                this.logger.log('Debug: window.TossGaming type:', typeof window['TossGaming']);
                 this.logger.log(
                     'Debug: window.TossGaming.getUserKeyForGame type:',
-                    typeof window.TossGaming?.getUserKeyForGame
+                    typeof window['TossGaming']?.getUserKeyForGame
                 );
 
-                const userId = await window.TossGaming?.getUserKeyForGame();
+                const userId = await window['TossGaming']?.getUserKeyForGame();
                 this.logger.log('Debug: userId result:', userId);
 
                 if (userId) {
