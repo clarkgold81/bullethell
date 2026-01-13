@@ -25,7 +25,6 @@ vi.mock('@/services/SoundManager.js', () => ({
     }))
 }));
 
-
 // Mocks
 vi.mock('@/integrations/supabase/SupabaseManager.js', () => ({
     supabaseManager: {
@@ -33,10 +32,14 @@ vi.mock('@/integrations/supabase/SupabaseManager.js', () => ({
             auth: {
                 getSession: vi.fn(),
                 signInAnonymously: vi.fn(),
-                onAuthStateChange: vi.fn()
+                onAuthStateChange: vi.fn(),
+                signOut: vi.fn()
             }
         },
-        ensureUserInitialized: vi.fn().mockResolvedValue({})
+        ensureUserInitialized: vi.fn().mockResolvedValue({}),
+        deleteAccount: vi.fn().mockResolvedValue(true),
+        updateUserName: vi.fn().mockResolvedValue(true),
+        getNameChangeCount: vi.fn().mockResolvedValue(0)
     }
 }));
 
@@ -58,7 +61,6 @@ describe('AuthManager.login() - Branching & Retry Logic', () => {
         vi.clearAllMocks();
         // Reset Singleton
         AuthManager.instance = null;
-        authManager = new AuthManager();
 
         // Mock window.AndroidDevice
         vi.stubGlobal('window', {
@@ -79,22 +81,38 @@ describe('AuthManager.login() - Branching & Retry Logic', () => {
         beforeEach(() => {
             // Getter mock
             vi.spyOn(CONFIG, 'PLATFORM', 'get').mockReturnValue('TOSS');
+
+            // Mock window.TossGaming
+            if (!global.window.TossGaming) global.window.TossGaming = {};
+            global.window.TossGaming.getUserKeyForGame = vi.fn();
         });
 
         it('TOSS 플랫폼일 때 getUserKeyForGame을 호출해야 한다', async () => {
+            AuthManager.instance = null;
+            authManager = new AuthManager();
+
             const mockHash = 'toss-hash-123';
-            vi.mocked(getUserKeyForGame).mockResolvedValue({ type: 'HASH', hash: mockHash });
+            vi.mocked(window.TossGaming.getUserKeyForGame).mockResolvedValue(mockHash);
 
             await authManager.login();
 
-            expect(getUserKeyForGame).toHaveBeenCalled();
+            expect(window.TossGaming.getUserKeyForGame).toHaveBeenCalled();
             expect(authManager.user.uid).toBe(mockHash);
             // TOSS 플랫폼은 deviceId를 사용하지 않음 (fetchDeviceId가 null 반환)
-            expect(supabaseManager.ensureUserInitialized).toHaveBeenCalledWith(mockHash, null);
+            expect(supabaseManager.ensureUserInitialized).toHaveBeenCalledWith(
+                mockHash,
+                null,
+                undefined
+            );
         });
 
         it('getUserKeyForGame이 실패할 경우 최대 3회 재시도해야 한다', async () => {
-            vi.mocked(getUserKeyForGame).mockRejectedValue(new Error('Toss Error'));
+            AuthManager.instance = null;
+            authManager = new AuthManager();
+
+            vi.mocked(window.TossGaming.getUserKeyForGame).mockRejectedValue(
+                new Error('Toss Error')
+            );
 
             try {
                 await authManager.login();
@@ -102,42 +120,48 @@ describe('AuthManager.login() - Branching & Retry Logic', () => {
                 // Expected failure after retries
             }
 
-            expect(getUserKeyForGame).toHaveBeenCalledTimes(3);
+            expect(window.TossGaming.getUserKeyForGame).toHaveBeenCalledTimes(3);
         });
 
         it('재시도 중 성공하면 즉시 중단하고 로그인 처리해야 한다', async () => {
-            vi.mocked(getUserKeyForGame)
+            AuthManager.instance = null;
+            authManager = new AuthManager();
+
+            vi.mocked(window.TossGaming.getUserKeyForGame)
                 .mockRejectedValueOnce(new Error('Fail 1'))
-                .mockResolvedValueOnce({ type: 'HASH', hash: 'hash-after-retry' });
+                .mockResolvedValueOnce('hash-after-retry');
 
             await authManager.login();
 
-            expect(getUserKeyForGame).toHaveBeenCalledTimes(2);
+            expect(window.TossGaming.getUserKeyForGame).toHaveBeenCalledTimes(2);
             expect(authManager.user.uid).toBe('hash-after-retry');
         });
 
         it('getUserKeyForGame이 유효하지 않은 결과를 반환할 경우 로그인 실패 처리되어야 한다', async () => {
-            vi.mocked(getUserKeyForGame).mockResolvedValue(null);
+            AuthManager.instance = null;
+            authManager = new AuthManager();
 
-            await authManager.login();
+            vi.mocked(window.TossGaming.getUserKeyForGame).mockResolvedValue(null);
+
+            await expect(authManager.login()).rejects.toThrow();
 
             expect(authManager.isLoggedIn).toBe(false);
             expect(authManager.user).toBeNull();
         });
 
         it('동시에 여러 번 login()을 호출해도 한 번만 수행되어야 한다 (Promise 재사용)', async () => {
-            vi.mocked(getUserKeyForGame).mockImplementation(
-                () =>
-                    new Promise((resolve) =>
-                        setTimeout(() => resolve({ type: 'HASH', hash: 'single-id' }), 50)
-                    )
+            AuthManager.instance = null;
+            authManager = new AuthManager();
+
+            vi.mocked(window.TossGaming.getUserKeyForGame).mockImplementation(
+                () => new Promise((resolve) => setTimeout(() => resolve('single-id'), 50))
             );
 
             const p1 = authManager.login();
             const p2 = authManager.login();
             const [r1, r2] = await Promise.all([p1, p2]);
 
-            expect(getUserKeyForGame).toHaveBeenCalledTimes(1);
+            expect(window.TossGaming.getUserKeyForGame).toHaveBeenCalledTimes(1);
             expect(r1).toBe(r2);
         });
     });
@@ -148,6 +172,9 @@ describe('AuthManager.login() - Branching & Retry Logic', () => {
         });
 
         it('GOOGLE 플랫폼일 때 기존 세션이 있으면 복구해야 한다', async () => {
+            AuthManager.instance = null;
+            authManager = new AuthManager();
+
             const mockUser = { id: 'existing-google-user', uid: 'existing-google-user' };
             vi.mocked(supabaseManager.supabase.auth.getSession).mockResolvedValue(
                 {
@@ -164,6 +191,9 @@ describe('AuthManager.login() - Branching & Retry Logic', () => {
         });
 
         it('세션이 없으면 익명 로그인을 수행해야 한다 (WEB)', async () => {
+            AuthManager.instance = null;
+            authManager = new AuthManager();
+
             vi.spyOn(CONFIG, 'PLATFORM', 'get').mockReturnValue('WEB');
 
             vi.mocked(supabaseManager.supabase.auth.getSession).mockResolvedValue(
@@ -189,6 +219,9 @@ describe('AuthManager.login() - Branching & Retry Logic', () => {
         });
 
         it('세션 복구 실패 시 신규 익명 로그인을 수행해야 한다', async () => {
+            AuthManager.instance = null;
+            authManager = new AuthManager();
+
             vi.spyOn(CONFIG, 'PLATFORM', 'get').mockReturnValue('GOOGLE');
 
             // 세션 없음
@@ -212,6 +245,9 @@ describe('AuthManager.login() - Branching & Retry Logic', () => {
         });
 
         it('Supabase 익명 로그인 실패 시 에러를 던져야 한다', async () => {
+            AuthManager.instance = null;
+            authManager = new AuthManager();
+
             vi.spyOn(CONFIG, 'PLATFORM', 'get').mockReturnValue('WEB');
 
             vi.mocked(supabaseManager.supabase.auth.getSession).mockResolvedValue({
@@ -357,12 +393,12 @@ describe('AuthManager.login() - Branching & Retry Logic', () => {
         it('deleteAccount()는 로그아웃 후 localStorage를 지우고 리로드해야 한다', async () => {
             authManager.user = { id: 'test-user', uid: 'test-user' };
 
-            const signOutMock = vi.fn().mockResolvedValue({ error: null });
-            supabaseManager.supabase.auth.signOut = signOutMock;
+            const deleteAccountMock = vi.fn().mockResolvedValue(true);
+            supabaseManager.deleteAccount = deleteAccountMock;
 
             await authManager.deleteAccount();
 
-            expect(signOutMock).toHaveBeenCalled();
+            expect(deleteAccountMock).toHaveBeenCalled();
             expect(global.localStorage.clear).toHaveBeenCalled();
             expect(global.location.reload).toHaveBeenCalled();
         });
@@ -370,20 +406,20 @@ describe('AuthManager.login() - Branching & Retry Logic', () => {
         it('deleteAccount()는 로그인되지 않았으면 아무 작업도 하지 않아야 한다', async () => {
             authManager.user = null;
 
-            const signOutMock = vi.fn();
-            supabaseManager.supabase.auth.signOut = signOutMock;
+            const deleteAccountMock = vi.fn();
+            supabaseManager.deleteAccount = deleteAccountMock;
 
             await authManager.deleteAccount();
 
-            expect(signOutMock).not.toHaveBeenCalled();
+            expect(deleteAccountMock).not.toHaveBeenCalled();
             expect(global.localStorage.clear).not.toHaveBeenCalled();
         });
 
         it('deleteAccount() 실패 시 에러를 던져야 한다', async () => {
             authManager.user = { id: 'test-user', uid: 'test-user' };
 
-            const signOutMock = vi.fn().mockRejectedValue(new Error('Sign out failed'));
-            supabaseManager.supabase.auth.signOut = signOutMock;
+            const deleteAccountMock = vi.fn().mockRejectedValue(new Error('Sign out failed'));
+            supabaseManager.deleteAccount = deleteAccountMock;
 
             await expect(authManager.deleteAccount()).rejects.toThrow('Sign out failed');
         });
@@ -444,6 +480,7 @@ describe('AuthManager.login() - Branching & Retry Logic', () => {
         it('deviceId 획득 실패 시 null로 처리해야 한다', async () => {
             // AndroidDevice 없음, location은 있어야 함
             global.window = {
+                AndroidDevice: null,
                 location: {
                     hostname: 'test.com'
                 }
@@ -531,8 +568,8 @@ describe('AuthManager.login() - Branching & Retry Logic', () => {
                     )
             );
 
-            const signOutMock = vi.fn().mockResolvedValue({ error: null });
-            supabaseManager.supabase.auth.signOut = signOutMock;
+            const deleteAccountMock = vi.fn().mockResolvedValue(true);
+            supabaseManager.deleteAccount = deleteAccountMock;
 
             global.localStorage = { clear: vi.fn() };
             global.location = { reload: vi.fn() };
@@ -547,7 +584,7 @@ describe('AuthManager.login() - Branching & Retry Logic', () => {
             await loginPromise;
 
             // deleteAccount는 user가 없어서 실행 안 됨
-            expect(signOutMock).not.toHaveBeenCalled();
+            expect(deleteAccountMock).not.toHaveBeenCalled();
         });
     });
 
@@ -555,6 +592,7 @@ describe('AuthManager.login() - Branching & Retry Logic', () => {
         beforeEach(() => {
             vi.spyOn(CONFIG, 'PLATFORM', 'get').mockReturnValue('WEB');
             AuthManager.instance = null;
+            authManager = new AuthManager();
         });
 
         it('만료된 세션으로 재접속 시 신규 로그인', async () => {
@@ -594,6 +632,7 @@ describe('AuthManager.login() - Branching & Retry Logic', () => {
 
             supabaseManager.supabase.auth.onAuthStateChange = mockOnAuthStateChange;
 
+            AuthManager.instance = null;
             const authManager = new AuthManager();
 
             // 로그인 상태 설정
@@ -610,4 +649,3 @@ describe('AuthManager.login() - Branching & Retry Logic', () => {
         });
     });
 });
-

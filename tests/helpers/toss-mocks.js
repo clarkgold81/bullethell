@@ -13,6 +13,9 @@ export const mockTossEnvironment = () => {
     global.window = {
         ...global.window,
         getUserKeyForGame: vi.fn(),
+        TossGaming: {
+            getUserKeyForGame: vi.fn()
+        },
         graniteEvent: vi.fn(),
         location: {
             hostname: 'toss.im',
@@ -48,6 +51,8 @@ export const mockGetUserKeyForGame = (hash = 'test-hash-123') => {
 
     if (global.window) {
         global.window.getUserKeyForGame = mock;
+        if (!global.window.TossGaming) global.window.TossGaming = {};
+        global.window.TossGaming.getUserKeyForGame = mock;
     }
 
     return mock;
@@ -62,6 +67,8 @@ export const mockGetUserKeyForGameError = (error = new Error('Toss Error')) => {
 
     if (global.window) {
         global.window.getUserKeyForGame = mock;
+        if (!global.window.TossGaming) global.window.TossGaming = {};
+        global.window.TossGaming.getUserKeyForGame = mock;
     }
 
     return mock;
@@ -88,6 +95,8 @@ export const mockGetUserKeyForGameWithRetry = (failCount = 2, successHash = 'ret
 
     if (global.window) {
         global.window.getUserKeyForGame = mock;
+        if (!global.window.TossGaming) global.window.TossGaming = {};
+        global.window.TossGaming.getUserKeyForGame = mock;
     }
 
     return mock;
@@ -102,6 +111,8 @@ export const mockGetUserKeyForGameInvalid = (invalidResponse = {}) => {
 
     if (global.window) {
         global.window.getUserKeyForGame = mock;
+        if (!global.window.TossGaming) global.window.TossGaming = {};
+        global.window.TossGaming.getUserKeyForGame = mock;
     }
 
     return mock;

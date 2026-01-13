@@ -11,9 +11,20 @@ vi.mock('@apps-in-toss/web-framework', () => ({
     openGameCenterLeaderboard: vi.fn()
 }));
 
-vi.mock('../../config/Config.js', () => ({
-    default: { PLATFORM: 'TOSS' }
-}));
+// 환경 변수를 TOSS로 설정하여 Config.js의 PLATFORM getter가 TOSS를 반환하도록 유도
+import.meta.env.VITE_PLATFORM = 'TOSS';
+
+vi.mock('../../config/Config.js', async (importOriginal) => {
+    const original = await importOriginal();
+    return {
+        ...original,
+        default: {
+            ...original.default,
+            PLATFORM: 'TOSS'
+        },
+        PLATFORM: 'TOSS'
+    };
+});
 
 describe('TossManager Refactoring', () => {
     let tossManager;
@@ -33,7 +44,7 @@ describe('TossManager Refactoring', () => {
     });
 
     it('loadAd 호출 시 성공 여부를 반환해야 한다 (Final Mocking)', async () => {
-        // isAdSupported 모킹
+        // isAdSupported를 직접 spyOn하여 true 반환 강제
         vi.spyOn(tossManager, 'isAdSupported').mockReturnValue(true);
 
         // loadAppsInTossAdMob가 호출될 때 즉시 onEvent('loaded')를 호출하도록 설정

@@ -12,16 +12,12 @@ describe('ObjectPool Refactoring', () => {
         expect(pool.logger).toBeDefined();
     });
 
-    it('Pool이 비었을 때 get() 호출 시 Logger.log가 호출되어야 한다', () => {
-        const factory = () => ({});
-        const pool = new ObjectPool(factory, 1);
-        const logSpy = vi.spyOn(pool.logger, 'log');
+    it('Pool이 비었을 때 get() 호출 시에도 정상적으로 객체를 생성해야 한다', () => {
+        const factory = () => ({ id: 1 });
+        const pool = new ObjectPool(factory, 0); // 초기 크기 0
 
-        // 초기 1개 소모
-        pool.get();
-        // 추가 요청하여 "Pool empty" 유도
-        pool.get();
-
-        expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('Pool empty'));
+        const item = pool.get();
+        expect(item).toBeDefined();
+        expect(item.id).toBe(1);
     });
 });

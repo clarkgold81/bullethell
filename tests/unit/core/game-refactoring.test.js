@@ -26,13 +26,31 @@ vi.mock('../../../js/services/SoundManager.js', () => ({
 
 // BasePopup 모킹 (UI Manager 의존성)
 vi.mock('../../../js/ui/popups/BasePopup.js', () => ({
-    default: class MockBasePopup {}
+    default: class MockBasePopup {
+        show() {
+            return Promise.resolve(true);
+        }
+        hide() {}
+        destroy() {}
+    }
 }));
 vi.mock('../../../js/ui/popups/DailyRewardPopup.js', () => ({
-    default: class MockDailyRewardPopup {}
+    default: class MockDailyRewardPopup {
+        show() {
+            return Promise.resolve(true);
+        }
+        hide() {}
+        destroy() {}
+    }
 }));
 vi.mock('../../../js/ui/popups/RankRewardPopup.js', () => ({
-    default: class MockRankRewardPopup {}
+    default: class MockRankRewardPopup {
+        show() {
+            return Promise.resolve(true);
+        }
+        hide() {}
+        destroy() {}
+    }
 }));
 
 // 2. PIXI
@@ -85,8 +103,9 @@ describe('Core/Game.js Refactoring', () => {
     beforeEach(() => {
         // DOM 설정
         document.body.innerHTML = `
-            <canvas id="game-canvas"></canvas>
-            <div id="game-content"></div>
+            <div id="game-content">
+                <canvas id="game-canvas"></canvas>
+            </div>
             <div id="loading-screen"></div>
             <div id="btn-modal-confirm"></div>
             <div id="btn-modal-cancel"></div>
@@ -127,10 +146,11 @@ describe('Core/Game.js Refactoring', () => {
             setInteractionLocked: vi.fn(),
             popupManager: {
                 consentPopup: { hasConsented: vi.fn().mockReturnValue(true) },
-                dailyRewardPopup: null,
-                settingsPopup: { setCallbacks: vi.fn() },
-                systemPopup: null,
-                rankRewardPopup: null
+                dailyRewardPopup: { show: vi.fn().mockResolvedValue(true) },
+                settingsPopup: { setCallbacks: vi.fn(), loadUserInfo: vi.fn() },
+                systemPopup: { show: vi.fn() },
+                rankRewardPopup: { show: vi.fn(), onHide: null, destroy: vi.fn() },
+                webViewPopup: { show: vi.fn() }
             }
         };
         game.soundManager = {
@@ -141,14 +161,24 @@ describe('Core/Game.js Refactoring', () => {
             suspendContext: vi.fn()
         };
         game.localization = { apply: vi.fn(), get: vi.fn().mockReturnValue('text') };
-        game.authManager = { login: vi.fn().mockResolvedValue(), isLoggedIn: false };
+        game.authManager = {
+            login: vi.fn().mockResolvedValue(),
+            isLoggedIn: false,
+            getUserId: vi.fn().mockReturnValue('mock-user-id')
+        };
         game.adsManager = { showBanner: vi.fn() };
         game.loopController = { start: vi.fn(), stop: vi.fn() };
         game.backButtonHandler = { onBackPress: vi.fn() };
         game.logManager = { log: vi.fn() };
         game.camera = { resize: vi.fn() };
         game.backgroundManager = { resize: vi.fn() };
-        game.shieldManager = { updateUI: vi.fn(), loadFromStorage: vi.fn().mockResolvedValue() };
+        game.shieldManager = {
+            updateUI: vi.fn(),
+            loadFromStorage: vi.fn().mockResolvedValue(),
+            count: 0,
+            isActive: false,
+            isSelected: false
+        };
 
         // Screens Mock
         game.screens = {

@@ -16,26 +16,32 @@ export class SupabaseAuthStrategy extends AuthStrategy {
      */
     async login() {
         try {
-            this.logger.log('Attempting Supabase anonymous sign-in...');
-
-            const { data, error } = await supabaseManager.supabase.auth.signInAnonymously();
-
-            if (error) {
-                this.logger.error('Supabase sign-in failed', error);
-                return { success: false, userId: null };
+            // 1. 기존 세션 확인
+            const { data: sessionData } = await supabaseManager.supabase.auth.getSession();
+            if (sessionData?.session?.user) {
+                const user = sessionData.session.user;
+                this.logger.log(`Found existing session: ${user.id}`);
+                return { success: true, userId: user.id };
             }
 
-            const userId = data?.user?.id;
+            this.logger.log('Attempting Supabase anonymous sign-in...');
+            const response = await supabaseManager.supabase.auth.signInAnonymously();
+
+            if (response?.error) {
+                this.logger.error('Supabase sign-in failed', response.error);
+                throw response.error;
+            }
+
+            const userId = response?.data?.user?.id;
             if (!userId) {
-                this.logger.error('No user ID returned from Supabase');
-                return { success: false, userId: null };
+                throw new Error('No user ID returned from Supabase');
             }
 
             this.logger.log(`Supabase login successful: ${userId}`);
             return { success: true, userId };
         } catch (error) {
             this.logger.error('Supabase login error', error);
-            return { success: false, userId: null };
+            throw error;
         }
     }
 
@@ -48,7 +54,7 @@ export class SupabaseAuthStrategy extends AuthStrategy {
             return true;
         } catch (error) {
             this.logger.error('Failed to update user name', error);
-            return false;
+            throw error;
         }
     }
 
@@ -61,7 +67,7 @@ export class SupabaseAuthStrategy extends AuthStrategy {
             return true;
         } catch (error) {
             this.logger.error('Failed to delete account', error);
-            return false;
+            throw error;
         }
     }
 }

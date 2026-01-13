@@ -14,7 +14,12 @@ describe('GameLoopController Performance', () => {
     beforeEach(() => {
         mockUIManager = {
             update: vi.fn(),
-            draw: vi.fn()
+            draw: vi.fn(),
+            setInteractionLocked: vi.fn(),
+            reset: vi.fn(),
+            setGameUI: vi.fn(),
+            setDevMode: vi.fn(),
+            showStartMessage: vi.fn()
         };
         mockStateManager = {
             addState: vi.fn(),
@@ -32,11 +37,13 @@ describe('GameLoopController Performance', () => {
             shakeOffset: { x: 0, y: 0 },
             focus: { x: 0, y: 0 },
             scale: 1,
-            resize: vi.fn()
+            resize: vi.fn(),
+            reset: vi.fn()
         };
         mockEffectManager = {
             update: vi.fn(),
-            draw: vi.fn()
+            draw: vi.fn(),
+            reset: vi.fn()
         };
 
         mockGame = {
@@ -52,8 +59,37 @@ describe('GameLoopController Performance', () => {
                 restore: vi.fn()
             },
             canvas: { width: 800, height: 600 },
-            player: { x: 0, y: 0 },
-            pixiReady: false
+            player: {
+                x: 0,
+                y: 0,
+                reset: vi.fn(),
+                renderer: { setVisible: vi.fn() },
+                blinkAlpha: 1
+            },
+            pixiReady: false,
+            screens: {
+                gameover: { hide: vi.fn() },
+                start: {
+                    show: vi.fn(),
+                    hide: vi.fn(),
+                    updateShieldAnimation: vi.fn(),
+                    getShieldAnimLevel: vi.fn()
+                }
+            },
+            adsManager: {
+                showBanner: vi.fn(),
+                hideBanner: vi.fn(),
+                updateContextualPreload: vi.fn()
+            },
+            soundManager: { playBGM: vi.fn(), playSFX: vi.fn(), fadeOutBGM: vi.fn() },
+            gameFlowManager: { showGameOverScreen: vi.fn() },
+            shieldManager: { useIfSelected: vi.fn() },
+            bulletManager: { reset: vi.fn(), update: vi.fn() },
+            bulletSpawner: { reset: vi.fn() },
+            effectManager: mockEffectManager,
+            inputHandler: { resetPlayerAnchor: vi.fn() },
+            localization: { get: vi.fn() },
+            uiController: { recalcStartScreenPosition: vi.fn() }
         };
 
         // Initialize controller
@@ -62,7 +98,7 @@ describe('GameLoopController Performance', () => {
         gameLoopController.stateManager = mockStateManager;
     });
 
-    test.skip('should call uiManager.update() only ONCE per frame even with multiple physics steps', () => {
+    test('should call uiManager.update() only ONCE per frame even with multiple physics steps', () => {
         // Setup: Accumulate enough time for 2 physics updates
         // fps = 60, interval = 16.66ms
         const interval = 1000 / 60;

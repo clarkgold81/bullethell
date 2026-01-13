@@ -58,12 +58,14 @@ export class TossManager extends BaseSingleton {
             const ads = GoogleAdMob;
             if (type === 'show') {
                 return !!(
-                    ads.showAppsInTossAdMob?.isSupported?.() ||
+                    (typeof ads.showAppsInTossAdMob?.isSupported === 'function' &&
+                        ads.showAppsInTossAdMob.isSupported()) ||
                     ads.showAppsInTossAdMob?.isSupported === true
                 );
             }
             return !!(
-                ads.loadAppsInTossAdMob?.isSupported?.() ||
+                (typeof ads.loadAppsInTossAdMob?.isSupported === 'function' &&
+                    ads.loadAppsInTossAdMob.isSupported()) ||
                 ads.loadAppsInTossAdMob?.isSupported === true
             );
         } catch (e) {
@@ -77,27 +79,29 @@ export class TossManager extends BaseSingleton {
      * @param {string} adGroupId
      */
     loadAd(adGroupId) {
-        if (CONFIG.PLATFORM !== 'TOSS') return Promise.resolve(false);
+        const platform = CONFIG.PLATFORM || CONFIG.default?.PLATFORM;
+        if (platform !== 'TOSS') return Promise.resolve(false);
         if (!this.isAdSupported('load')) {
             this.logger.warn('Ad Load not supported');
             return Promise.resolve(false);
         }
 
         return new Promise((resolve) => {
+            let cleanup = null;
             try {
                 this.logger.log(`Loading Ad: ${adGroupId}`);
-                const cleanup = GoogleAdMob.loadAppsInTossAdMob({
+                cleanup = GoogleAdMob.loadAppsInTossAdMob({
                     options: { adGroupId: adGroupId },
                     onEvent: (event) => {
                         this.logger.log(`Ad Load Event - ${event.type}`);
                         if (event.type === 'loaded') {
-                            cleanup?.();
+                            if (cleanup) cleanup();
                             resolve(true);
                         }
                     },
                     onError: (error) => {
                         this.logger.error(`Ad Load Failed for ${adGroupId}:`, error);
-                        cleanup?.();
+                        if (cleanup) cleanup();
                         resolve(false);
                     }
                 });

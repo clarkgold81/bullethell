@@ -17,11 +17,19 @@ export class TossAuthStrategy extends AuthStrategy {
      * Toss getUserKeyForGame 로그인 (재시도 로직 포함)
      */
     async login() {
+        let lastError = null;
         for (let attempt = 1; attempt <= this.MAX_RETRIES; attempt++) {
             try {
                 this.logger.log(`Toss login attempt ${attempt}/${this.MAX_RETRIES}`);
 
+                this.logger.log('Debug: window.TossGaming type:', typeof window.TossGaming);
+                this.logger.log(
+                    'Debug: window.TossGaming.getUserKeyForGame type:',
+                    typeof window.TossGaming?.getUserKeyForGame
+                );
+
                 const userId = await window.TossGaming?.getUserKeyForGame();
+                this.logger.log('Debug: userId result:', userId);
 
                 if (userId) {
                     this.logger.log(`Toss login successful: ${userId}`);
@@ -29,8 +37,10 @@ export class TossAuthStrategy extends AuthStrategy {
                 }
 
                 this.logger.warn(`Toss login attempt ${attempt} failed: no userId`);
+                lastError = new Error(`Toss login attempt ${attempt} failed: no userId`);
             } catch (error) {
                 this.logger.error(`Toss login attempt ${attempt} failed`, error);
+                lastError = error;
             }
 
             if (attempt < this.MAX_RETRIES) {
@@ -38,8 +48,8 @@ export class TossAuthStrategy extends AuthStrategy {
             }
         }
 
-        this.logger.error('Toss login failed after all retries');
-        return { success: false, userId: null };
+        this.logger.error('Toss login failed after all retries', lastError);
+        throw lastError || new Error('Toss login failed after all retries');
     }
 
     /**
@@ -53,7 +63,7 @@ export class TossAuthStrategy extends AuthStrategy {
             return true;
         } catch (error) {
             this.logger.error('Failed to update user name', error);
-            return false;
+            throw error;
         }
     }
 
@@ -68,7 +78,7 @@ export class TossAuthStrategy extends AuthStrategy {
             return true;
         } catch (error) {
             this.logger.error('Failed to delete account', error);
-            return false;
+            throw error;
         }
     }
 }

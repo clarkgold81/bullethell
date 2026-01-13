@@ -675,6 +675,31 @@ class SupabaseManager {
     }
 
     /**
+     * 사용자 이름 업데이트 (하위 호환성 및 Strategy 대응용 별칭)
+     */
+    async updateUserName(userId, newName, oldName) {
+        return await this.updatePlayerName(userId, newName, oldName);
+    }
+
+    /**
+     * 계정 삭제
+     * user_profiles 테이블에서 유저 데이터를 삭제합니다.
+     */
+    async deleteAccount(userId) {
+        if (!this.client || !userId) return;
+        try {
+            const { error } = await this.client.from('user_profiles').delete().eq('id', userId);
+
+            if (error) throw error;
+
+            this.logger?.log('GAMEPLAY', 'USER_DELETED', { user_id: userId });
+        } catch (error) {
+            console.error('[Supabase] 계정 삭제 실패:', error);
+            throw error;
+        }
+    }
+
+    /**
      * 실드 개수 조회
      */
     async getShieldCount(userId) {

@@ -185,6 +185,7 @@ export class GameLoopController {
         // Accumulator Safety Cap (Spiral of Death prevention)
         // Hard cap at 250ms (same as before but explicit)
         if (this.accumulator > 250) {
+            this.logger.warn('Major Frame drop detected. Clamping accumulator.');
             this.accumulator = 250;
         }
 
