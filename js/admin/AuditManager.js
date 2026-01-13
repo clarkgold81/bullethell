@@ -35,15 +35,16 @@ export class AuditManager {
         tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">로딩 중...</td></tr>';
 
         try {
-            let query = this.client
-                .from('admin_audit_logs')
-                .select('*, user_profiles(player_name, platform)', { count: 'exact' });
+            // 관계 설정 오류로 인해 단순 조회로 변경 (Join 제거)
+            let query = this.client.from('admin_audit_logs').select('*', { count: 'exact' });
 
-            // Global Platform Filter (DB 레벨 Join Filter)
+            // Global Platform Filter는 user_profiles 관계가 없으므로 임시 비활성화
+            /*
             const gp = this.app.state.globalPlatform;
             if (gp && gp !== 'all') {
-                query = query.filter('user_profiles.platform', 'eq', gp);
+                // query = query.filter('user_profiles.platform', 'eq', gp);
             }
+            */
 
             const { data, error, count } = await query
                 .order('created_at', { ascending: false })
@@ -72,11 +73,18 @@ export class AuditManager {
                     const time = new Date(log.created_at).toLocaleString();
                     let details = '-';
                     if (log.details) {
-                        details = JSON.stringify(log.details).substring(0, 50);
-                        if (JSON.stringify(log.details).length > 50) details += '...';
+                        try {
+                            const detailStr = JSON.stringify(log.details);
+                            details = detailStr.substring(0, 50);
+                            if (detailStr.length > 50) details += '...';
+                        } catch (e) {
+                            details = '[Format Error]';
+                        }
                     }
 
-                    const targetName = log.user_profiles?.player_name || log.target_user_id || '-';
+                    // user_profiles 조인이 없으므로 target_user_id를 표시
+                    const targetName = log.target_user_id || '-';
+
                     return `
                     <tr>
                         <td><span style="font-size:0.8rem; color:#888;">${time}</span></td>
