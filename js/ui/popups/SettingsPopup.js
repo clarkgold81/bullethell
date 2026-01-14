@@ -141,7 +141,10 @@ export default class SettingsPopup extends BasePopup {
      * 계정 연동 섹션 생성 (TOSS 플랫폼 제외)
      */
     createAccountLinkSection() {
-        if (!this.element || CONFIG.PLATFORM === 'TOSS') return;
+        // [Modified] Google Login Removed - Do not render link section
+        return;
+
+        // if (!this.element || CONFIG.PLATFORM === 'TOSS') return;
 
         // 유저 정보 섹션 다음에 삽입
         if (!this.userInfoSection) return;
@@ -153,10 +156,8 @@ export default class SettingsPopup extends BasePopup {
             <h3 class="settings-section-title">계정 연동</h3>
             <div class="settings-row account-link-row">
                 <span class="user-info-label">Google</span>
-                <span id="google-status-display">확인 중...</span>
-                <button id="btn-link-google" class="btn-action-right" style="display: none;">
-                    <span>연동하기</span>
-                </button>
+                <span id="google-status-display" style="color: #888;">지원 안 함</span>
+                <!-- Google Login Button Removed -->
             </div>
         `;
 
@@ -176,33 +177,15 @@ export default class SettingsPopup extends BasePopup {
     /**
      * Google 계정 연동 처리
      */
+    /**
+     * Google 계정 연동 처리 (Removed)
+     */
     async handleGoogleLinking() {
-        try {
-            const confirmed = await this.popupManager.systemPopup.showConfirm(
-                '계정을 Google에 연동하시겠습니까?\n연동 후에는 다른 기기에서도 로그인할 수 있습니다.',
-                '계정 연동'
-            );
-
-            if (!confirmed) return;
-
-            // 팝업으로 OAuth 플로우 실행
-            await this.authManager.linkGoogleAccount();
-
-            // 팝업이 닫히고 연동 완료되면 상태 업데이트
-            await this.updateAccountLinkStatus();
-
-            // 성공 메시지
-            await this.popupManager.systemPopup.showAlert(
-                'Google 계정 연동이 완료되었습니다!',
-                '연동 성공'
-            );
-        } catch (error) {
-            console.error('[Settings] Google linking failed:', error);
-            await this.popupManager.systemPopup.showAlert(
-                '계정 연동에 실패했습니다.\n' + (error.message || ''),
-                '오류'
-            );
-        }
+        // Feature Removed
+        await this.popupManager.systemPopup.showAlert(
+            'Google 계정 연동 기능이 비활성화되었습니다.',
+            '알림'
+        );
     }
 
     /**
@@ -211,30 +194,15 @@ export default class SettingsPopup extends BasePopup {
     async updateAccountLinkStatus() {
         if (!this.googleStatusDisplay || CONFIG.PLATFORM === 'TOSS') return;
 
-        try {
-            const provider = await this.authManager.getAuthProvider();
-
-            if (provider === 'google') {
-                // Google 로그인됨
-                if (this.googleStatusDisplay) {
-                    this.googleStatusDisplay.textContent = '연동됨';
-                    this.googleStatusDisplay.style.color = '#4caf50';
-                }
-                if (this.btnLinkGoogle) {
-                    this.btnLinkGoogle.style.display = 'none';
-                }
-            } else if (provider === 'anonymous') {
-                // 익명 상태
-                if (this.googleStatusDisplay) {
-                    this.googleStatusDisplay.textContent = '미연동';
-                    this.googleStatusDisplay.style.color = '#888';
-                }
-                if (this.btnLinkGoogle) {
-                    this.btnLinkGoogle.style.display = 'inline-block';
-                }
-            }
-        } catch (error) {
-            console.error('[Settings] Failed to get auth provider:', error);
+        // [Removed] Google Login Integration
+        // 항상 연동되지 않은 상태로 유지하거나 아예 UI를 숨김을 권장.
+        // 여기서는 기존 로직을 무력화하여 아무 동작도 하지 않게 함.
+        if (this.googleStatusDisplay) {
+            this.googleStatusDisplay.textContent = '-';
+            this.googleStatusDisplay.style.color = '#888';
+        }
+        if (this.btnLinkGoogle) {
+            this.btnLinkGoogle.style.display = 'none';
         }
     }
 

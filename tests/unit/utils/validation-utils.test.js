@@ -23,4 +23,57 @@ describe('ValidationUtils Refactoring', () => {
             expect.any(Object)
         );
     });
+
+    describe('validateUserName', () => {
+        let utils;
+
+        beforeEach(() => {
+            utils = new ValidationUtils();
+        });
+
+        it('정상적인 이름은 valid: true를 반환해야 한다', () => {
+            const result = utils.validateUserName('Player1', 'OldName');
+            expect(result.valid).toBe(true);
+        });
+
+        it('현재 이름과 동일하면 실패해야 한다', () => {
+            const result = utils.validateUserName('SameName', 'SameName');
+            expect(result.valid).toBe(false);
+            expect(result.msg).toBe('현재 이름과 같습니다.');
+        });
+
+        it('이름이 너무 짧으면(2자 미만) 실패해야 한다', () => {
+            const result = utils.validateUserName('A', 'OldName');
+            expect(result.valid).toBe(false);
+            expect(result.msg).toBe('2~20글자여야 합니다.');
+        });
+
+        it('이름이 너무 길면(20자 초과) 실패해야 한다', () => {
+            const longName = 'A'.repeat(21);
+            const result = utils.validateUserName(longName, 'OldName');
+            expect(result.valid).toBe(false);
+            expect(result.msg).toBe('2~20글자여야 합니다.');
+        });
+
+        it('특수문자가 포함되면 실패해야 한다', () => {
+            const result = utils.validateUserName('User@123', 'OldName');
+            expect(result.valid).toBe(false);
+            expect(result.msg).toBe('특수문자는 사용할 수 없습니다.');
+        });
+
+        it('한글 이름도 허용되어야 한다', () => {
+            const result = utils.validateUserName('테스터123', 'OldName');
+            expect(result.valid).toBe(true);
+        });
+
+        it('공백이 포함된 이름도 허용되어야 한다', () => {
+            const result = utils.validateUserName('User Name', 'OldName');
+            expect(result.valid).toBe(true);
+        });
+
+        it('trim 처리가 되어야 한다', () => {
+            const result = utils.validateUserName('  Player1  ', 'OldName');
+            expect(result.valid).toBe(true);
+        });
+    });
 });

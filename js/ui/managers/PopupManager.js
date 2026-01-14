@@ -44,6 +44,7 @@ export default class PopupManager extends BaseManager {
         // Z-Index Management (Now uses CSS --z-modal-base)
         // this.baseZIndex = 31000; // Removed
         this.activePopups = [];
+        this.isProcessingNameChange = false;
     }
 
     setGame(game) {
@@ -204,140 +205,168 @@ export default class PopupManager extends BaseManager {
      * @returns {Promise<string|null>}
      */
     async handleNameChangeFlow(currentName, onSuccessCallback = null) {
-        this.logger.log('Name Change Flow Started');
-        AnalyticsManager.logEvent(AnalyticsEvents.NAME_CHANGE_CLICK);
-        const userId = authManager.getUserId();
-
-        if (!userId) {
-            await this.systemPopup.showAlert('로그인이 필요합니다.');
+        if (this.isProcessingNameChange) {
+            this.logger.warn('Name change flow is ALREADY in progress. Ignoring request.');
+            // Safety check: if lock is very old (not implemented here), we could force unlock.
+            // But relying on UI to be blocked is better.
             return null;
         }
 
-        // 0. 이름 변경 횟수 확인
-        const count = await authManager.getNameChangeCount();
-        this.logger.log(`Change Count: ${count}`);
+        this.isProcessingNameChange = true;
+        this.logger.log('Name Change Flow Started. Lock acquired.');
 
-        // 1. 메시지 표시 (최초 1회만) 및 광고 로직
-        const hasSeenGuide = localStorage.getItem(STORAGE_KEYS.HAS_SEEN_NAME_CHANGE_GUIDE);
-
-        if (count === 0) {
-            // 첫 변경 무료
-            if (!hasSeenGuide) {
-                // 알림창 띄우지 않음 (요청사항 반영)
-                localStorage.setItem(STORAGE_KEYS.HAS_SEEN_NAME_CHANGE_GUIDE, 'true');
+        // Safety Unlock Timer (60s) - prevents permanent lock
+        const safetyTimer = setTimeout(() => {
+            if (this.isProcessingNameChange) {
+                this.logger.error('Safety Timer triggered: Forcing Name Change Unlock.');
+                this.isProcessingNameChange = false;
+                if (this.uiManager) this.uiManager.setInteractionLocked(false);
             }
-        }
-        // 유료인 경우에도 시작 시점에는 아무것도 하지 않음 (광고는 마지막에)
+        }, 60000);
 
-        // 2. 입력창 및 확인 루프
-        let currentInput = currentName;
-        const validator = (name) => validateUserName(name, currentName, localization);
+        try {
+            AnalyticsManager.logEvent(AnalyticsEvents.NAME_CHANGE_CLICK);
+            const userId = authManager.getUserId();
 
-        while (true) {
-            this.logger.log('Showing Prompt...');
-            // 입력창 표시
-            const inputName = await this.systemPopup.showPrompt(
-                localization
-                    ? localization.get('name_change_desc')
-                    : '새로운 이름을 입력해주세요 (최대 20자)',
-                currentInput,
-                '이름 변경',
-                validator,
-                false, // keepOpen=false: 확인 누르면 일단 닫히고(혹은 교체되고) 다음 팝업 점유
-                20 // maxLength
-            );
-            this.logger.log(`Prompt Result: ${inputName}`);
-
-            if (inputName === null) return null; // 취소 (입력창에서 취소 누름)
-
-            // 팝업 전환을 위한 짧은 대기 (애니메이션 충돌 방지)
-            await new Promise((resolve) => setTimeout(resolve, 300));
-
-            const trimmedName = inputName.trim();
-            if (trimmedName === currentName) return null; // 동일 이름은 통과 안 되지만 안전장치
-
-            // 3. 확인 팝업 (문구 수정 반영)
-            let confirmMsg = localization
-                ? `${trimmedName}(으)로 이름을 변경하시겠습니까?`
-                : `${trimmedName} 로 이름을 변경하시겠습니까?`;
-
-            let useAdButton = false;
-
-            if (count > 0) {
-                // 유료 변경 안내 메시지 추가
-                const paidNotice =
-                    '<br><span style="color:#ffcc00; font-size:0.9em; display:block; margin-top:10px;">2회부터는 광고를 시청하고 닉네임을 수정할 수 있습니다.</span>';
-                confirmMsg += paidNotice;
-                useAdButton = true;
+            if (!userId) {
+                await this.systemPopup.showAlert('로그인이 필요합니다.');
+                return null;
             }
 
-            const isConfirmed = await this.systemPopup.showConfirm(confirmMsg, '확인', useAdButton);
-            this.logger.log(`Confirm Result: ${isConfirmed}`);
+            // 0. 이름 변경 횟수 확인
+            const count = await authManager.getNameChangeCount();
+            this.logger.log(`Change Count: ${count}`);
 
-            if (isConfirmed) {
-                // 3.5 광고 시청 (유료인 경우)
-                if (count > 0 && adsManager) {
-                    const success = await adsManager.showRewardedAd('name'); // 이름 변경용 광고
-                    if (!success) {
-                        await this.systemPopup.showAlert(
-                            localization
-                                ? localization.get('name_change_ad_failed')
-                                : '광고를 보지 않으면 이름을 변경할 수 없습니다.'
-                        );
-                        return null; // 광고 실패 시 저장하지 않고 종료
-                    }
+            // 1. 메시지 표시 (최초 1회만) 및 광고 로직
+            const hasSeenGuide = localStorage.getItem(STORAGE_KEYS.HAS_SEEN_NAME_CHANGE_GUIDE);
+
+            if (count === 0) {
+                // 첫 변경 무료
+                if (!hasSeenGuide) {
+                    // 알림창 띄우지 않음 (요청사항 반영)
+                    localStorage.setItem(STORAGE_KEYS.HAS_SEEN_NAME_CHANGE_GUIDE, 'true');
+                }
+            }
+            // 유료인 경우에도 시작 시점에는 아무것도 하지 않음 (광고는 마지막에)
+
+            // 2. 입력창 및 확인 루프
+            let currentInput = currentName;
+            const validator = (name) => validateUserName(name, currentName, localization);
+
+            while (true) {
+                this.logger.log('Showing Prompt...');
+                // 입력창 표시
+                const inputName = await this.systemPopup.showPrompt(
+                    localization
+                        ? localization.get('name_change_desc')
+                        : '새로운 이름을 입력해주세요 (최대 20자)',
+                    currentInput,
+                    '이름 변경',
+                    validator,
+                    false, // keepOpen=false: 확인 누르면 일단 닫히고(혹은 교체되고) 다음 팝업 점유
+                    20 // maxLength
+                );
+                this.logger.log(`Prompt Result: ${inputName}`);
+
+                if (inputName === null) return null; // 취소 (입력창에서 취소 누름)
+
+                // 팝업 전환을 위한 짧은 대기 (애니메이션 충돌 방지)
+                await new Promise((resolve) => setTimeout(resolve, 300));
+
+                const trimmedName = inputName.trim();
+                if (trimmedName === currentName) return null; // 동일 이름은 통과 안 되지만 안전장치
+
+                // 3. 확인 팝업 (문구 수정 반영)
+                let confirmMsg = localization
+                    ? `${trimmedName}(으)로 이름을 변경하시겠습니까?`
+                    : `${trimmedName} 로 이름을 변경하시겠습니까?`;
+
+                let useAdButton = false;
+
+                if (count > 0) {
+                    // 유료 변경 안내 메시지 추가
+                    const paidNotice =
+                        '<br><span style="color:#ffcc00; font-size:0.9em; display:block; margin-top:10px;">2회부터는 광고를 시청하고 닉네임을 수정할 수 있습니다.</span>';
+                    confirmMsg += paidNotice;
+                    useAdButton = true;
                 }
 
-                // 4. AuthManager를 통해 업데이트
-                if (this.uiManager) {
-                    this.logger.log('Locking interaction before name update');
-                    this.uiManager.setInteractionLocked(true);
-                }
+                const isConfirmed = await this.systemPopup.showConfirm(
+                    confirmMsg,
+                    '확인',
+                    useAdButton
+                );
+                this.logger.log(`Confirm Result: ${isConfirmed}`);
 
-                try {
-                    this.logger.log('이름 변경 시작', { userId, newName: trimmedName });
-
-                    const res = await authManager.updateName(trimmedName, currentName);
-                    this.logger.log(`Update Result: ${JSON.stringify(res)}`);
-
-                    if (typeof res === 'object' && res !== null && res.success) {
-                        AnalyticsManager.logEvent(AnalyticsEvents.NAME_CHANGE_SUCCESS);
-
-                        console.log('이름 변경 성공');
-                        await this.systemPopup.showAlert(
-                            localization
-                                ? localization.get('name_change_success')
-                                : '이름이 변경되었습니다!'
-                        );
-
-                        // 성공 콜백 (리더보드 새로고침 등)
-                        if (onSuccessCallback) onSuccessCallback(trimmedName);
-
-                        return trimmedName;
-                    } else {
-                        const errorMsg =
-                            typeof res === 'object' && res !== null
-                                ? res.error
-                                : '이름 변경 중 오류가 발생했습니다.';
-                        this.logger.error(`이름 변경 서버 오류: ${errorMsg}`);
-                        await this.systemPopup.showAlert(
-                            errorMsg || '이름 변경 중 오류가 발생했습니다.'
-                        );
+                if (isConfirmed) {
+                    // 3.5 광고 시청 (유료인 경우)
+                    if (count > 0 && adsManager) {
+                        const success = await adsManager.showRewardedAd('name'); // 이름 변경용 광고
+                        if (!success) {
+                            await this.systemPopup.showAlert(
+                                localization
+                                    ? localization.get('name_change_ad_failed')
+                                    : '광고를 보지 않으면 이름을 변경할 수 없습니다.'
+                            );
+                            return null; // 광고 실패 시 저장하지 않고 종료
+                        }
                     }
-                } catch (e) {
-                    this.logger.error('이름 변경 예외:', e);
-                    await this.systemPopup.showAlert('서버 통신 중 오류가 발생했습니다.');
-                } finally {
+
+                    // 4. AuthManager를 통해 업데이트
                     if (this.uiManager) {
-                        this.logger.log('Unlocking interaction after name update');
-                        this.uiManager.setInteractionLocked(false);
+                        this.logger.log('Locking interaction before name update');
+                        this.uiManager.setInteractionLocked(true);
                     }
+
+                    try {
+                        this.logger.log('이름 변경 시작', { userId, newName: trimmedName });
+
+                        const res = await authManager.updateName(trimmedName, currentName);
+                        this.logger.log(`Update Result: ${JSON.stringify(res)}`);
+
+                        if (typeof res === 'object' && res !== null && res.success) {
+                            AnalyticsManager.logEvent(AnalyticsEvents.NAME_CHANGE_SUCCESS);
+
+                            console.log('이름 변경 성공');
+                            await this.systemPopup.showAlert(
+                                localization
+                                    ? localization.get('name_change_success')
+                                    : '이름이 변경되었습니다!'
+                            );
+
+                            // 성공 콜백 (리더보드 새로고침 등)
+                            if (onSuccessCallback) onSuccessCallback(trimmedName);
+
+                            return trimmedName;
+                        } else {
+                            const errorMsg =
+                                typeof res === 'object' && res !== null
+                                    ? res.error
+                                    : '이름 변경 중 오류가 발생했습니다.';
+                            this.logger.error(`이름 변경 서버 오류: ${errorMsg}`);
+                            await this.systemPopup.showAlert(
+                                errorMsg || '이름 변경 중 오류가 발생했습니다.'
+                            );
+                        }
+                    } catch (e) {
+                        this.logger.error('이름 변경 예외:', e);
+                        await this.systemPopup.showAlert('서버 통신 중 오류가 발생했습니다.');
+                    } finally {
+                        if (this.uiManager) {
+                            this.logger.log('Unlocking interaction after name update');
+                            this.uiManager.setInteractionLocked(false);
+                        }
+                    }
+                } else {
+                    // 취소 누름 -> 루프 처음으로 돌아가서 다시 입력창 (입력했던 이름 유지)
+                    this.logger.log('User cancelled confirmation, loop back');
+                    currentInput = trimmedName;
                 }
-            } else {
-                // 취소 누름 -> 루프 처음으로 돌아가서 다시 입력창 (입력했던 이름 유지)
-                this.logger.log('User cancelled confirmation, loop back');
-                currentInput = trimmedName;
             }
+        } finally {
+            clearTimeout(safetyTimer);
+            this.isProcessingNameChange = false;
+            this.logger.log('Name Change Flow Ended. Lock released.');
         }
     }
 

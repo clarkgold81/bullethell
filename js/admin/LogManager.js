@@ -7,11 +7,12 @@ export class LogManager {
         this.app = adminApp;
         this.client = adminApp.state.client;
         this.currentErrors = [];
+        this.typesLoaded = false;
     }
 
     async loadLogs() {
         const { page, limit } = this.app.state.pagination.logs;
-        const { search, category, sort } = this.app.state.filters.logs;
+        const { search, category, sort, type } = this.app.state.filters.logs;
         const from = (page - 1) * limit;
         const to = from + limit - 1;
 
@@ -21,6 +22,12 @@ export class LogManager {
 
         // 에러 로그(ERROR 카테고리 또는 _fail 포함) 제외
         query = query.neq('event_category', 'ERROR').not('event_type', 'ilike', '%_fail%');
+
+        // [Type Filter]
+        if (type && type !== 'all') {
+            // 대소문자 무시 (DB 데이터 불일치 대비)
+            query = query.ilike('event_type', type);
+        }
 
         if (search) {
             if (category === 'user_name') {
@@ -38,6 +45,11 @@ export class LogManager {
         const { data, error, count } = await query
             .order(sort?.field || 'created_at', { ascending: sort?.direction === 'asc' })
             .range(from, to);
+
+        // [Dynamic Filter Population] - 최초 1회 실행
+        if (!this.typesLoaded) {
+            this.populateEventTypes();
+        }
 
         if (error) {
             const tbody = document.querySelector('#logs-table tbody');
@@ -125,6 +137,51 @@ export class LogManager {
         }
         html += '</div>';
         return html;
+    }
+
+    async populateEventTypes() {
+        try {
+            // 최근 500개 로그에서 이벤트 타입 추출
+            const { data, error } = await this.client
+                .from('game_logs')
+                .select('event_type')
+                .order('created_at', { ascending: false })
+                .limit(500);
+
+            if (error) throw error;
+            if (!data) return;
+
+            const types = new Set();
+            data.forEach((log) => {
+                if (log.event_type) types.add(log.event_type);
+            });
+
+            const sortedTypes = Array.from(types).sort();
+            const select = document.getElementById('log-type-filter');
+            if (select) {
+                // 기존 'all' 옵션 유지하고 나머지는 제거 혹은 재생성
+                // 하지만 사용자가 이미 선택했을 수 있으므로, 현재 선택값 저장
+                const currentVal = /** @type {HTMLSelectElement} */ (select).value;
+                select.innerHTML = '<option value="all">모든 타입</option>';
+
+                sortedTypes.forEach((type) => {
+                    const option = document.createElement('option');
+                    option.value = type;
+                    option.textContent = type;
+                    select.appendChild(option);
+                });
+
+                // 선택값 복구 (만약 리스트에 있다면)
+                if (currentVal && sortedTypes.includes(currentVal)) {
+                    /** @type {HTMLSelectElement} */ (select).value = currentVal;
+                }
+            }
+
+            this.typesLoaded = true;
+            console.log(`[LogManager] Distinct event types loaded: ${sortedTypes.length}`);
+        } catch (e) {
+            console.error('[LogManager] Failed to populate event types:', e);
+        }
     }
 
     async viewSessionLogs(sessionId) {

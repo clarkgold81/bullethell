@@ -97,6 +97,13 @@ export default defineConfig(({ mode }) => {
             setupFiles: ['./tests/vitest.setup.js'],
             exclude: ['**/node_modules/**', '**/dist/**', '**/e2e/**'],
             include: ['**/*.{test,spec}.{js,ts}']
+        },
+        server: {
+            host: true, // --host flag is redundant if this is set
+            hmr: {
+                overlay: false, // Disables error overlay
+                timeout: 30000 // Increases HMR connection timeout
+            }
         }
     };
 });

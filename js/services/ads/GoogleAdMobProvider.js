@@ -3,6 +3,8 @@ import { soundManager } from '../SoundManager.js';
 import CONFIG from '../../config/Config.js';
 import { AdPolicy } from '../../config/Constants.js';
 import { delay } from '../../utils/AsyncUtils.js';
+import UIHelper from '../../utils/UIHelper.js';
+import { localization } from '../../config/Localization.js';
 
 /**
  * Google AdMob 플랫폼 광고 제공자
@@ -214,6 +216,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
      * 보상형 광고 표시
      */
     async showRewardedAd(adUnitType = 'shield') {
+        await this._waitForBridge();
         const adUnitId = this.getRewardedId(adUnitType);
         const bridge = window[BRIDGE_NAME];
 
@@ -229,6 +232,11 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
             if (!loaded) {
                 if (isStrict) {
                     this._log(`Ad preload failed for strict type (${adUnitType}). Informing user.`);
+
+                    // [Fix] 광고 준비되지 않음 툴팁 표시
+                    if (UIHelper && localization) {
+                        UIHelper.showToast(localization.get('msg_ad_failed'));
+                    }
 
                     return false;
                 } else {
@@ -289,6 +297,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
      * 전면 광고 표시
      */
     async showInterstitialAd() {
+        await this._waitForBridge();
         const bridge = window[BRIDGE_NAME];
 
         if (!bridge) {

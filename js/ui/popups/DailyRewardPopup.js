@@ -332,10 +332,19 @@ export default class DailyRewardPopup extends BasePopup {
                 this.rewardEarnedThisSession = true;
                 this.render();
                 if (this.onClaimComplete) this.onClaimComplete(true);
+            } else {
+                // [Fix] 광고 준비되지 않음 등의 실패 시 툴팁은 TossAdsProvider나 AdsManager에서 띄우므로
+                // 여기서는 버튼만 복구해준다. (finally에서 처리되지만 명시적으로 success가 아닐 때의 흐름 확인)
             }
         } finally {
             this.isClaiming = false;
             if (this.btnClaim) this.btnClaim.classList.remove('disabled');
+
+            // [Fix] 광고 성공여부와 상관없이 보상을 아직 받지 못했다면 '나중에' 버튼 다시 표시
+            if (!this.rewardEarnedThisSession && this.btnLater) {
+                this.btnLater.style.display = 'block';
+            }
+
             if (this.popupManager && this.popupManager.uiManager) {
                 this.popupManager.uiManager.setInteractionLocked(false);
             }

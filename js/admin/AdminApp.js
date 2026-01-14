@@ -190,6 +190,13 @@ class AdminApp {
             this.state.filters.logs.category = /** @type {HTMLSelectElement} */ (e.target).value;
         });
 
+        // Log Type Filter
+        document.getElementById('log-type-filter')?.addEventListener('change', (e) => {
+            this.state.filters.logs.type = /** @type {HTMLSelectElement} */ (e.target).value;
+            this.state.pagination.logs.page = 1; // Reset to page 1
+            this.logs.loadLogs();
+        });
+
         // Logs Pagination
         document.getElementById('log-limit-select')?.addEventListener('change', (e) => {
             this.state.pagination.logs.limit = parseInt(

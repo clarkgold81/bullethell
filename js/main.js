@@ -143,7 +143,14 @@ document.addEventListener('DOMContentLoaded', () => {
     migrateStorage();
 
     // 네이티브 앱 전용 체크
-    const isLocalhost = ['localhost', '127.0.0.1', ''].includes(window.location.hostname);
+    // 네이티브 앱 전용 체크
+    // CONFIG.isDev utilizes the whitelist (localhost, 192.168.x.x, etc.)
+    // import.meta.env.DEV is true when running via 'vite' (npm run dev)
+    const isDevEnvironment =
+        import.meta.env.DEV ||
+        CONFIG.isDev ||
+        ['localhost', '127.0.0.1', ''].includes(window.location.hostname);
+
     const isTWA =
         window.location.search.includes('utm_source=twa') ||
         window.matchMedia('(display-mode: standalone)').matches;
@@ -152,7 +159,16 @@ document.addEventListener('DOMContentLoaded', () => {
         CONFIG.PLATFORM === 'TOSS' ||
         isTWA;
 
-    if (!isLocalhost && !isNativeApp) {
+    console.log('[Main] Access Check:', {
+        hostname: window.location.hostname,
+        isDev: CONFIG.isDev,
+        isDevEnvironment,
+        isNativeApp,
+        devAllowedHosts: CONFIG.devAllowedHosts
+    });
+
+    if (!isDevEnvironment && !isNativeApp) {
+        console.warn('[Main] Access blocked due to environment check failure.');
         window.location.replace('/blocked.html');
         return;
     }

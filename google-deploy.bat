@@ -40,7 +40,7 @@ if exist .env.backup (
 if %BUILD_STATUS% neq 0 goto :error_build
 
 echo [3/3] Deploying to Firebase Hosting (GOOGLE)...
-call firebase deploy --only hosting -P google
+call npx firebase deploy --only hosting -P google
 if errorlevel 1 goto :error_deploy
 
 echo ==========================================

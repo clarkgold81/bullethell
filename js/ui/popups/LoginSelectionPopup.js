@@ -124,11 +124,16 @@ export default class LoginSelectionPopup extends BasePopup {
     /**
      * 팝업 표시
      * @param {Object} options
-     * @param {Function} options.onComplete 로그인 완료 콜백
+     * @param {Function} [options.onComplete] 로그인 완료 콜백
      */
     show(options = {}) {
         this.onComplete = options.onComplete || null;
-        super.show(options);
+
+        // [Modified] Google Login Removed - Skip popup and login as guest immediately
+        console.log('[LoginSelection] Skipping popup, auto-login as guest (Google Login Removed)');
+        this.handleGuestLogin();
+
+        // super.show(options); // Do not show popup
     }
 
     hide() {

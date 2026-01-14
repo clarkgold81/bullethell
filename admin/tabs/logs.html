@@ -6,6 +6,16 @@
             <option value="session_id">세션 ID</option>
             <option value="message">메시지/타입</option>
         </select>
+        <select id="log-type-filter" class="glass-select" style="margin-right: 5px">
+            <option value="all">모든 타입</option>
+            <option value="game_start">GAME_START</option>
+            <option value="game_over">GAME_OVER</option>
+            <option value="app_open">APP_OPEN</option>
+            <option value="start_button_click">START_BTN</option>
+            <option value="name_change_success">NAME_CHANGE</option>
+            <option value="error_boundary">ERROR_BOUNDARY</option>
+            <option value="ad_complete">AD_COMPLETE</option>
+        </select>
         <input
             type="text"
             id="log-search-input"

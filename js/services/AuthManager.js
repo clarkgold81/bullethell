@@ -117,31 +117,16 @@ export class AuthManager {
      * Google 로그인 시작
      */
     async loginWithGoogle() {
-        try {
-            this.logger.log('Starting Google login via AuthManager');
-            const result = await this.strategy.loginWithGoogle();
-            return result;
-        } catch (error) {
-            this.logger.error('Google login failed:', error);
-            throw error;
-        }
+        this.logger.warn('Google Login is disabled.');
+        throw new Error('Google Login is disabled.');
     }
 
     /**
      * 익명 계정에 Google 계정 연동
      */
     async linkGoogleAccount() {
-        if (!this.user) {
-            throw new Error('No active user session');
-        }
-        try {
-            this.logger.log('Linking Google account via AuthManager');
-            const result = await this.strategy.linkGoogleAccount();
-            return result;
-        } catch (error) {
-            this.logger.error('Failed to link Google account:', error);
-            throw error;
-        }
+        this.logger.warn('Google Account Linking is disabled.');
+        throw new Error('Google Account Linking is disabled.');
     }
 
     /**

@@ -111,7 +111,23 @@ class PlatformManager {
             console.log('[Platform] Exiting App via Native Bridge');
             this.bridge['exitApp']();
         } else {
-            console.warn('[Platform] exitApp not supported or bridge missing');
+            console.warn('[Platform] Native exit not supported, trying fallback');
+            // Fallback for hybrid environments
+            // @ts-ignore
+            if (navigator.app && navigator.app.exitApp) {
+                // @ts-ignore
+                navigator.app.exitApp();
+                // @ts-ignore
+            } else if (navigator.device && navigator.device.exitApp) {
+                // @ts-ignore
+                navigator.device.exitApp();
+            } else {
+                // Web fallback: close window if allowed
+                // window.close() often fails or reloads in some contexts if not opened by script.
+                // Instead of risking reload, just inform user.
+                console.warn('Window close failed or not supported.');
+                alert('앱을 종료하려면 기기의 홈 버튼이나 뒤로가기 버튼을 사용해주세요.');
+            }
         }
     }
 }

@@ -5,6 +5,8 @@ import { SoundKeys, AdPolicy } from '../../config/Constants.js';
 import CONFIG from '../../config/Config.js';
 import { adsManager } from '../AdsManager.js';
 import { delay } from '../../utils/AsyncUtils.js';
+import UIHelper from '../../utils/UIHelper.js';
+import { localization } from '../../config/Localization.js';
 
 /**
  * Toss 플랫폼 광고 제공자
@@ -64,6 +66,16 @@ export class TossAdsProvider extends BaseAdsProvider {
 
         const loadPromise = new Promise((resolve) => {
             let supported = false;
+            let resolved = false;
+
+            // 로드 타임아웃 (15초)
+            const timeoutId = setTimeout(() => {
+                if (!resolved) {
+                    this._log(`Load Timeout for ${key}`);
+                    resolved = true;
+                    resolve(false);
+                }
+            }, 15000);
             try {
                 // SDK 객체 및 메서드 존재 여부 안전 확인
                 if (
@@ -98,14 +110,22 @@ export class TossAdsProvider extends BaseAdsProvider {
                         if (event.type === 'loaded') {
                             this._preloadTimestamps.set(key, Date.now()); // 로드 시점 기록
                             if (typeof cleanup === 'function') cleanup();
-                            resolve(true);
+                            if (!resolved) {
+                                resolved = true;
+                                clearTimeout(timeoutId);
+                                resolve(true);
+                            }
                         }
                     },
                     onError: (error) => {
                         this._error(`Load Failed for ${key}`, error);
                         this._lastFailTimes.set(key, Date.now());
                         if (typeof cleanup === 'function') cleanup();
-                        resolve(false);
+                        if (!resolved) {
+                            resolved = true;
+                            clearTimeout(timeoutId);
+                            resolve(false);
+                        }
                     }
                 });
             } catch (e) {
@@ -136,6 +156,16 @@ export class TossAdsProvider extends BaseAdsProvider {
 
             // 부활/실드는 광고 실패 시 보상을 주지 않는 엄격한 정책 적용
             const isStrict = type === 'rewarded' && AdPolicy.STRICT_TYPES.includes(adUnitType);
+
+            // 실행 타임아웃 (30초)
+            const timeoutId = setTimeout(() => {
+                if (!resolved) {
+                    this._log(`${type} Show Timeout`);
+                    resolved = true;
+                    soundManager.unmute();
+                    resolve(!isStrict);
+                }
+            }, 30000);
 
             soundManager.mute();
 
@@ -181,12 +211,6 @@ export class TossAdsProvider extends BaseAdsProvider {
                                         this._log(
                                             `광고 보여주기 실패 (${adUnitType}) -> 보상 지급 (Free Pass)`
                                         );
-                                        // 팝업 삭제됨
-                                        if (adsManager) {
-                                            adsManager.showToast(
-                                                '광고 로드 실패로 보상이 즉시 지급됩니다.'
-                                            );
-                                        }
                                     }
                                 }
 
@@ -195,6 +219,7 @@ export class TossAdsProvider extends BaseAdsProvider {
 
                                 if (!resolved) {
                                     resolved = true;
+                                    clearTimeout(timeoutId);
                                     // 실패 시 엄격 정책이면 false, 아니면 true(Free Pass)
                                     if (isFailure) {
                                         resolve(!isStrict);
@@ -212,14 +237,12 @@ export class TossAdsProvider extends BaseAdsProvider {
                             }`,
                             error
                         );
-                        if (!isStrict && adsManager) {
-                            adsManager.showToast('광고 오류로 보상이 즉시 지급됩니다.');
-                        }
                         if (typeof cleanup === 'function') cleanup();
                         soundManager.unmute();
                         if (!resolved) {
                             resolved = true;
-                            resolve(!isStrict); // 엄격 정책이면 에러 시에도 보상 미지급
+                            clearTimeout(timeoutId);
+                            resolve(!isStrict);
                         }
                     }
                 });
@@ -230,12 +253,10 @@ export class TossAdsProvider extends BaseAdsProvider {
                     }`,
                     e.message
                 );
-                if (!isStrict && adsManager) {
-                    adsManager.showToast('광고 오류로 보상이 즉시 지급됩니다.');
-                }
                 soundManager.unmute();
                 if (!resolved) {
                     resolved = true;
+                    clearTimeout(timeoutId);
                     resolve(!isStrict);
                 }
             }
@@ -267,6 +288,12 @@ export class TossAdsProvider extends BaseAdsProvider {
 
             if (isStrict) {
                 this._log(`Ad preload failed for strict type (${adUnitType}). Informing user.`);
+
+                // [Fix] 광고 준비되지 않음 툴팁 표시
+                if (UIHelper && localization) {
+                    UIHelper.showToast(localization.get('msg_ad_failed'));
+                }
+
                 result = false;
             } else {
                 result = await this.showMockAd(`보상형 광고(${adUnitType})`);
@@ -321,3 +348,5 @@ export class TossAdsProvider extends BaseAdsProvider {
         this._log('Banner ads not supported on Toss platform');
     }
 }
+
+export default TossAdsProvider;

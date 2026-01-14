@@ -1,13 +1,26 @@
 ﻿const CONFIG = {
-    version: '0.0.99',
+    version: '0.0.91',
 
-    /** 개발 모드 여부 반환 - localhost에서만 true */
+    /** 개발 모드 여부 반환 - localhost 또는 허용된 호스트에서 true */
     get isDev() {
         const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
         const isLocalhost =
             hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1';
-        return isLocalhost;
+
+        if (isLocalhost) return true;
+
+        // 허용된 호스트(Whitelist) 체크
+        return this.devAllowedHosts.some((h) => hostname === h || hostname.startsWith(h));
     },
+
+    /** 개발 및 테스트를 위한 허용 호스트(Whitelist) */
+    devAllowedHosts: [
+        'localhost',
+        '127.0.0.1',
+        '192.168.', // LAN 테스트 허용
+        '10.', // 사설 IP 허용
+        '172.' // 사설 IP 허용
+    ],
     set isDev(v) {
         // Runtime override 지원 (선택 사항)
         if (typeof window !== 'undefined') window['_isRuntimeDev'] = v;

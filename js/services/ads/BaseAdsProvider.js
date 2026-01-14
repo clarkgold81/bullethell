@@ -100,14 +100,15 @@ export class BaseAdsProvider {
         });
 
         const text = document.createElement('div');
-        text.textContent = '광고 로딩 중...'; // label은 생략하거나 간단히 표현
-        text.style.cssText = 'font-size: 16px; color: #fff;';
+        text.textContent = '광고 로딩 중... (테스트/Mock 3초)';
+        text.style.cssText = 'font-size: 16px; color: #fff; margin-top: 10px;';
 
         overlay.appendChild(spinner);
         overlay.appendChild(text);
         document.body.appendChild(overlay);
 
-        await delay(500);
+        // 3초 대기 (테스트용)
+        await delay(3000);
 
         // GSAP 애니메이션 정리
         gsap.killTweensOf(spinner);
