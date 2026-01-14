@@ -16,9 +16,11 @@ describe('Sidebar Refactoring', () => {
 
         // DOM 요소 모킹
         document.body.innerHTML = `
-            <button class="nav-btn" data-tab="dashboard"></button>
-            <div id="admin-email"></div>
-            <button id="btn-logout"></button>
+            <div id="admin-sidebar">
+                <button class="nav-btn" data-tab="dashboard"></button>
+                <div id="admin-email"></div>
+                <button id="btn-logout"></button>
+            </div>
         `;
 
         sidebar = new Sidebar(mockAdminApp);

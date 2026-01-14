@@ -164,7 +164,8 @@ describe('Core/Game.js Refactoring', () => {
         game.authManager = {
             login: vi.fn().mockResolvedValue(),
             isLoggedIn: false,
-            getUserId: vi.fn().mockReturnValue('mock-user-id')
+            getUserId: vi.fn().mockReturnValue('mock-user-id'),
+            hasSession: vi.fn().mockResolvedValue(true)
         };
         game.adsManager = { showBanner: vi.fn() };
         game.loopController = { start: vi.fn(), stop: vi.fn() };

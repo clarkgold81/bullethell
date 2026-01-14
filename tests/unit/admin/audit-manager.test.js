@@ -26,6 +26,8 @@ describe('AuditManager Refactoring', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
+        // @ts-ignore
+        AuditManager.instance = null;
         auditManager = new AuditManager(mockAdminApp);
     });
 

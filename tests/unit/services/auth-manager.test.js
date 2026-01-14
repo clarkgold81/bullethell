@@ -99,11 +99,7 @@ describe('AuthManager.login() - Branching & Retry Logic', () => {
             expect(window.TossGaming.getUserKeyForGame).toHaveBeenCalled();
             expect(authManager.user.uid).toBe(mockHash);
             // TOSS 플랫폼은 deviceId를 사용하지 않음 (fetchDeviceId가 null 반환)
-            expect(supabaseManager.ensureUserInitialized).toHaveBeenCalledWith(
-                mockHash,
-                null,
-                undefined
-            );
+            expect(supabaseManager.ensureUserInitialized).toHaveBeenCalledWith(mockHash, null);
         });
 
         it('getUserKeyForGame이 실패할 경우 최대 3회 재시도해야 한다', async () => {

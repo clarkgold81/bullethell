@@ -1,9 +1,12 @@
-﻿/**
+﻿import BaseManager from '../core/BaseManager.js';
+
+/**
  * 시스템 로그 관리자
  * 게임 실행 로그 조회, 페이로드 포맷팅, 세션 로그 상세 조회를 담당합니다.
  */
-export class LogManager {
+export class LogManager extends BaseManager {
     constructor(adminApp) {
+        super('LogManager');
         this.app = adminApp;
         this.client = adminApp.state.client;
         this.currentErrors = [];
@@ -15,6 +18,8 @@ export class LogManager {
         const { search, category, sort, type } = this.app.state.filters.logs;
         const from = (page - 1) * limit;
         const to = from + limit - 1;
+
+        this.logger.log(`[LogManager] Loading Logs Page ${page}, search: ${search}`);
 
         let query = this.client
             .from('game_logs')
@@ -178,14 +183,14 @@ export class LogManager {
             }
 
             this.typesLoaded = true;
-            console.log(`[LogManager] Distinct event types loaded: ${sortedTypes.length}`);
+            this.logger.log(`[LogManager] Distinct event types loaded: ${sortedTypes.length}`);
         } catch (e) {
-            console.error('[LogManager] Failed to populate event types:', e);
+            this.logger.error('[LogManager] Failed to populate event types:', e);
         }
     }
 
     async viewSessionLogs(sessionId) {
-        console.log('[Admin] Viewing Session:', sessionId);
+        this.logger.log('[Admin] Viewing Session:', sessionId);
 
         const modal = document.getElementById('user-detail-modal');
         const content = modal.querySelector('.modal-content');
@@ -262,7 +267,7 @@ export class LogManager {
                 modal.classList.remove('active');
             });
         } catch (err) {
-            console.error('Session Log Error:', err);
+            this.logger.error('Session Log Error:', err);
             content.innerHTML = `<div style="padding:20px; color:#ff4444;">오류 발생: ${err.message}</div>`;
             setTimeout(() => modal.classList.remove('active'), 2000);
         }
@@ -273,6 +278,8 @@ export class LogManager {
         const { search, sort } = this.app.state.filters.errors;
         const from = (page - 1) * limit;
         const to = from + limit - 1;
+
+        this.logger.log(`[LogManager] Loading Errors Page ${page}, search: ${search}`);
 
         // ERROR 카테고리이거나 event_type에 '_fail'이 포함된 로그 필터링
         let query = this.client
@@ -376,7 +383,7 @@ export class LogManager {
                 return;
             }
 
-            console.log(`[Admin] Log deleted: ${logId} (Count: ${count})`);
+            this.logger.log(`[Admin] Log deleted: ${logId} (Count: ${count})`);
 
             // 현재 활성 탭에 따라 데이터 새로고침
             if (this.app.state.currentTab === 'logs') this.loadLogs();
@@ -385,7 +392,7 @@ export class LogManager {
             // 성공 알림
             this.app.showToast('로그가 삭제되었습니다.', 'success');
         } catch (err) {
-            console.error('[Admin] Delete Error:', err);
+            this.logger.error('[Admin] Delete Error:', err);
             alert('로그 삭제 실패: ' + err.message);
         }
     }

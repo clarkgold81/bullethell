@@ -9,6 +9,10 @@ const mockAdminApp = {
             from: vi.fn().mockReturnThis(),
             select: vi.fn().mockReturnThis(),
             eq: vi.fn().mockReturnThis(),
+            neq: vi.fn().mockReturnThis(),
+            not: vi.fn().mockReturnThis(),
+            ilike: vi.fn().mockReturnThis(),
+            filter: vi.fn().mockReturnThis(),
             or: vi.fn().mockReturnThis(),
             order: vi.fn().mockReturnThis(),
             range: vi.fn().mockResolvedValue({ data: [], error: null, count: 0 })
@@ -35,6 +39,8 @@ describe('LogManager Refactoring', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
+        // @ts-ignore
+        LogManager.instance = null;
         logManager = new LogManager(mockAdminApp);
     });
 
@@ -56,7 +62,7 @@ describe('LogManager Refactoring', () => {
         const logSpy = vi.spyOn(logManager.logger, 'log');
 
         // DOM 요소 모킹
-        document.body.innerHTML = '<table id="errors-table"><tbody></tbody></table>';
+        document.body.innerHTML = '<table><tbody id="errors-table-body"></tbody></table>';
 
         await logManager.loadErrors();
         expect(logSpy).toHaveBeenCalled();

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { SupabaseAuthStrategy } from '@/services/auth/SupabaseAuthStrategy.js';
 import { supabaseManager } from '@/integrations/supabase/SupabaseManager.js';
 
@@ -25,9 +25,11 @@ vi.mock('@/integrations/supabase/SupabaseManager.js', () => ({
 describe('SupabaseAuthStrategy - Google Auth', () => {
     let strategy;
     let mockLogger;
+    let mockPopup;
 
     beforeEach(() => {
         vi.clearAllMocks();
+        vi.useFakeTimers();
 
         // Mock Logger
         mockLogger = {
@@ -36,7 +38,17 @@ describe('SupabaseAuthStrategy - Google Auth', () => {
             warn: vi.fn()
         };
 
+        // Mock window.open
+        mockPopup = { closed: false, close: vi.fn() };
+        vi.stubGlobal('open', vi.fn().mockReturnValue(mockPopup));
+        vi.stubGlobal('location', { origin: 'http://localhost' });
+
         strategy = new SupabaseAuthStrategy(mockLogger);
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
     });
 
     describe('loginWithGoogle', () => {
@@ -47,19 +59,34 @@ describe('SupabaseAuthStrategy - Google Auth', () => {
                 error: null
             });
 
-            // When: Google 로그인 시도
-            const result = await strategy.loginWithGoogle();
+            // Session success mock
+            vi.mocked(supabaseManager.supabase.auth.getSession).mockResolvedValue({
+                data: { session: { user: { id: 'google-user-id' } } },
+                error: null
+            });
+
+            // When: Google 로그인 시도 (Promise 시작)
+            const loginPromise = strategy.loginWithGoogle();
+
+            // Simulate popup closing and interval checking
+            await vi.advanceTimersByTimeAsync(500);
+            mockPopup.closed = true; // 팝업 닫힘 시뮬레이션
+            await vi.advanceTimersByTimeAsync(500); // Interval 트리거
+
+            const result = await loginPromise;
 
             // Then: OAuth 호출 확인
             expect(supabaseManager.supabase.auth.signInWithOAuth).toHaveBeenCalledWith({
                 provider: 'google',
                 options: {
-                    redirectTo: expect.any(String)
+                    redirectTo: expect.any(String),
+                    skipBrowserRedirect: true
                 }
             });
 
             expect(result.success).toBe(true);
-            expect(mockLogger.log).toHaveBeenCalledWith('Starting Google OAuth login...');
+            expect(result.userId).toBe('google-user-id');
+            expect(mockLogger.log).toHaveBeenCalledWith('Starting Google OAuth login in popup...');
         });
 
         it('Google OAuth 실패 시 에러를 던져야 한다', async () => {
@@ -79,13 +106,22 @@ describe('SupabaseAuthStrategy - Google Auth', () => {
     describe('linkGoogleAccount', () => {
         it('익명 계정에 Google 계정을 연동해야 한다', async () => {
             // Given: 현재 익명 세션 존재
-            vi.mocked(supabaseManager.supabase.auth.getSession).mockResolvedValue({
-                data: {
-                    session: {
-                        user: { id: 'anon-user-123', is_anonymous: true }
+            vi.mocked(supabaseManager.supabase.auth.getSession)
+                .mockResolvedValueOnce({
+                    data: {
+                        session: {
+                            user: { id: 'anon-user-123', is_anonymous: true }
+                        }
                     }
-                }
-            });
+                })
+                .mockResolvedValueOnce({
+                    // link success check
+                    data: {
+                        session: {
+                            user: { id: 'anon-user-123', is_anonymous: false } // Linked (anon false)
+                        }
+                    }
+                });
 
             // Google OAuth 리다이렉트 URL 반환
             vi.mocked(supabaseManager.supabase.auth.signInWithOAuth).mockResolvedValue({
@@ -94,7 +130,14 @@ describe('SupabaseAuthStrategy - Google Auth', () => {
             });
 
             // When: Google 계정 연동 시도
-            const result = await strategy.linkGoogleAccount();
+            const linkPromise = strategy.linkGoogleAccount();
+
+            // Simulate popup closing
+            await vi.advanceTimersByTimeAsync(500);
+            mockPopup.closed = true;
+            await vi.advanceTimersByTimeAsync(500);
+
+            const result = await linkPromise;
 
             // Then: 연동 시도 확인
             expect(result.success).toBe(true);

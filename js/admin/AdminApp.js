@@ -7,12 +7,23 @@ import { UserManager } from './UserManager.js';
 import { LogManager } from './LogManager.js';
 import { AccessManager } from './AccessManager.js';
 import { AuditManager } from './AuditManager.js';
+import BaseSingleton from '../core/BaseSingleton.js';
+import { LoggerFactory } from '../utils/LoggerFactory.js';
+import AdminContext from './AdminContext.js';
 
 // --- CONFIG ---
 
 // --- CORE APP ---
-class AdminApp {
+export class AdminApp extends BaseSingleton {
     constructor() {
+        const instance = super();
+        if (AdminApp.instance && AdminApp.instance !== this) {
+            return AdminApp.instance;
+        }
+
+        if (this.booted) return this;
+
+        this.logger = LoggerFactory.create('AdminApp');
         // App State
         this.state = {
             client: null,
@@ -50,7 +61,9 @@ class AdminApp {
     }
 
     async init() {
-        console.log('> Admin System Booting...');
+        if (this.booted) return;
+        this.booted = true;
+        this.logger.log('Admin System Booting...');
 
         // 1. Supabase Init
         this.initClient();
@@ -105,7 +118,7 @@ class AdminApp {
                     section.innerHTML = html;
                 }
             } catch (err) {
-                console.error(`Template loading error (${tab}):`, err);
+                this.logger.error(`Template loading error (${tab}):`, err);
             }
         });
         await Promise.all(promises);
@@ -348,9 +361,7 @@ class AdminApp {
 
     refreshCurrentTab() {
         const activeTab = document.querySelector('.nav-btn.active')?.getAttribute('data-tab');
-        console.log(
-            `[Admin] Refreshing tab: ${activeTab} with platform: ${this.state.globalPlatform}`
-        );
+        this.logger.log(`Refreshing tab: ${activeTab} with platform: ${this.state.globalPlatform}`);
 
         switch (activeTab) {
             case 'dashboard':
@@ -437,7 +448,7 @@ class AdminApp {
 
     onLoginSuccess(user) {
         if (this.state.currentUser && this.state.currentUser.id === user.id) return;
-        console.log(`[Auth] Login Success: ${user.email}`);
+        this.logger.log(`Login Success: ${user.email}`);
 
         this.state.currentUser = user;
         document.getElementById('auth-container').classList.add('hidden');

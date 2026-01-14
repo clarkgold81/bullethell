@@ -1,9 +1,12 @@
+import BaseManager from '../core/BaseManager.js';
+
 /**
  * 감사 로그 탭 관리자
  * 관리자 작업 내역 기록 및 조회 기능을 담당합니다.
  */
-export class AuditManager {
+export class AuditManager extends BaseManager {
     constructor(adminApp) {
+        super('AuditManager');
         this.app = adminApp;
         this.client = adminApp.state.client;
     }
@@ -17,9 +20,9 @@ export class AuditManager {
                 target_user_id: targetUserId,
                 details: details
             });
-            console.log(`[Audit] ${actionType} logged.`);
+            this.logger.log(`[Audit] ${actionType} logged.`);
         } catch (e) {
-            console.error('Audit Log Failed:', e);
+            this.logger.error('Audit Log Failed:', e);
         }
     }
 
@@ -55,7 +58,7 @@ export class AuditManager {
             this.app.state.auditLogs = data || [];
             this.renderAuditLogs(count);
         } catch (e) {
-            console.error('Failed to load audit logs:', e);
+            this.logger.error('Failed to load audit logs:', e);
             tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:red;">로드 실패: ${e.message}</td></tr>`;
         }
     }

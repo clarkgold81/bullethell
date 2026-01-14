@@ -28,6 +28,8 @@ describe('DashboardManager Pattern Refactoring', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
+        // @ts-ignore
+        DashboardManager.instance = null;
         dashboardManager = new DashboardManager(mockAdminApp);
 
         // DOM 요소 모킹 (Canvas, Stats 등)

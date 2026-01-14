@@ -17,11 +17,27 @@ describe('AdminApp Refactoring', () => {
             <table id="users-table"><tbody></tbody></table>
             <div id="modal-overlay" class="hidden"><div class="modal"></div></div>
             <div id="loading-overlay" class="hidden"></div>
+            <div id="platform-selector"></div>
+            <div id="tab-dashboard"></div>
+            <div id="tab-users"></div>
+            <div id="tab-logs"></div>
+            <div id="tab-access"></div>
+            <div id="tab-errors"></div>
+            <div id="tab-audit"></div>
+            <div id="toast-container"></div>
+            <div id="auth-container" class="hidden"></div>
+            <div id="admin-container" class="hidden"></div>
         `;
 
-        // Supabase Client 모킹 (전역 window나 context에서 가져온다고 가정)
-        // AdminApp 생성 전 필요한 설정들을 모킹합니다.
+        // fetch 모킹 (템플릿 로딩 방지)
+        global.fetch = vi.fn().mockResolvedValue({
+            ok: true,
+            text: () => Promise.resolve('<div>Mock Template</div>')
+        });
 
+        // 싱글톤 초기화
+        // @ts-ignore
+        AdminApp.instance = null;
         adminApp = new AdminApp();
     });
 

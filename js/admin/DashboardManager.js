@@ -1,14 +1,23 @@
+import BaseManager from '../core/BaseManager.js';
+import { TrendStrategies } from './TrendStrategy.js';
+import { ChartFactory } from './ChartFactory.js';
+
 /**
  * 대시보드 탭 관리자
  * KPI 통계 및 차트 렌더링을 담당합니다.
  */
-export class DashboardManager {
+export class DashboardManager extends BaseManager {
     constructor(adminApp) {
+        super('DashboardManager');
         this.app = adminApp;
         this.client = adminApp.state.client;
         this.chartDau = null;
         this.chartScore = null;
         this.chartAction = null;
+
+        // Pattern Refactoring
+        this.trendStrategies = new Map(Object.entries(TrendStrategies));
+        this.chartFactory = ChartFactory;
     }
 
     async loadDashboard() {
@@ -16,7 +25,7 @@ export class DashboardManager {
         const startDate = new Date(start).toISOString();
         const endDate = new Date(end + 'T23:59:59.999Z').toISOString();
 
-        console.log(`[Dashboard] Loading from ${startDate} to ${endDate}`);
+        this.logger.log(`[Dashboard] Loading from ${startDate} to ${endDate}`);
 
         // Chart.js 및 템플릿 요소 로딩 대기
         let retries = 0;
@@ -43,12 +52,12 @@ export class DashboardManager {
 
         // @ts-ignore
         if (typeof Chart === 'undefined') {
-            console.error('[Dashboard] Chart.js 로드 실패');
+            this.logger.error('[Dashboard] Chart.js 로드 실패');
             return;
         }
 
         if (!document.getElementById('stat-total-users')) {
-            console.error('[Dashboard] 템플릿 요소 로드 실패 (Timeout)');
+            this.logger.error('[Dashboard] 템플릿 요소 로드 실패 (Timeout)');
             return;
         }
 
@@ -83,10 +92,10 @@ export class DashboardManager {
             const { count: newUsersCount, error: newUsersError } = await newUsersQuery;
 
             if (newUsersError) {
-                console.error('[Dashboard] Failed to fetch new users count:', newUsersError);
+                this.logger.error('[Dashboard] Failed to fetch new users count:', newUsersError);
             }
 
-            console.log('[Dashboard] Stats loaded via RPC:', stats);
+            this.logger.log('[Dashboard] Stats loaded via RPC:', stats);
 
             const {
                 total_users,
@@ -141,14 +150,19 @@ export class DashboardManager {
                 .limit(1000);
 
             // 6. Render Charts
-            this.renderDauChart(dates, dauValues);
+            this.chartDau = this.chartFactory.createLineChart('chart-dau', {
+                labels: dates,
+                data: dauValues,
+                label: 'Active Users',
+                color: '#00f2ff'
+            });
             this.renderScoreChart(scoreStats || []);
-            this.renderActionChartFromDist(action_dist);
+            this.chartAction = this.chartFactory.createDoughnutChart('chart-action', action_dist);
 
             // 7. Interactions
             this.setupInteractions();
         } catch (e) {
-            console.error('Dashboard Load Error:', e);
+            this.logger.error('Dashboard Load Error:', e);
         }
     }
 
@@ -178,28 +192,34 @@ export class DashboardManager {
         if (el) el.innerText = title;
     }
 
-    async showNewUsersTrend() {
-        this.updateChartTitle('📅 일별 신규 가입 (Daily New Users)');
-        const { start, end } = this.app.state.filters.dateRange;
-        const { data } = await this.client
-            .from('profiles')
-            .select('created_at')
-            .gte('created_at', new Date(start).toISOString())
-            .lte('created_at', new Date(end + 'T23:59:59').toISOString());
+    async showTrend(strategyKey) {
+        const strategy = this.trendStrategies.get(strategyKey);
+        if (!strategy) return;
 
-        if (!data) return;
-        const trend = this.aggregateByDay(data);
-        this.renderDauChart(Object.keys(trend), Object.values(trend), 'New Users', '#33ff99');
+        this.updateChartTitle(strategy.title);
+        const { labels, values } = await strategy.load(this.client, this.app.state.filters);
+
+        if (this.chartDau) this.chartDau.destroy();
+        this.chartDau = this.chartFactory.createLineChart('chart-dau', {
+            labels,
+            data: values,
+            label: strategy.label,
+            color: strategy.color
+        });
+    }
+
+    async showNewUsersTrend() {
+        await this.showTrend('new-users');
     }
 
     async showTodayHourlyTrend() {
+        // Hourly trend is a bit special, for now keep original or add separate strategy
         this.updateChartTitle('⏰ 시간대별 활동 (Today Hourly Activity)');
         const start = new Date();
         start.setHours(0, 0, 0, 0);
         const end = new Date();
         end.setHours(23, 59, 59, 999);
 
-        // Use access logs for activity
         const { data, error } = await this.client
             .from('access_logs')
             .select('visited_at')
@@ -207,63 +227,32 @@ export class DashboardManager {
             .lte('visited_at', end.toISOString());
 
         if (error) {
-            console.error('[Dashboard] showTodayHourlyTrend Error:', error);
+            this.logger.error('[Dashboard] showTodayHourlyTrend Error:', error);
             return;
         }
 
-        if (!data) return;
-
         const hours = new Array(24).fill(0);
-        data.forEach((d) => {
+        data?.forEach((d) => {
             const h = new Date(d.visited_at).getHours();
             hours[h]++;
         });
 
-        this.renderDauChart(
-            hours.map((_, i) => `${i}시`),
-            hours,
-            'Hourly Connections',
-            '#ff00ff'
-        );
+        if (this.chartDau) this.chartDau.destroy();
+        this.chartDau = this.chartFactory.createLineChart('chart-dau', {
+            labels: hours.map((_, i) => `${i}시`),
+            data: hours,
+            label: 'Hourly Connections',
+            color: '#ff00ff'
+        });
     }
 
     async showPlaysTrend() {
-        this.updateChartTitle('🎮 일별 플레이 횟수 (Daily Plays)');
-        const { start, end } = this.app.state.filters.dateRange;
-        const { data, error } = await this.client
-            .from('game_logs')
-            .select('created_at')
-            .eq('event_type', 'GAME_START')
-            .gte('created_at', new Date(start).toISOString())
-            .lte('created_at', new Date(end + 'T23:59:59').toISOString());
-
-        if (error) {
-            console.error('[Dashboard] showPlaysTrend Error:', error);
-            return;
-        }
-
-        if (!data) return;
-        const trend = this.aggregateByDay(data);
-        this.renderDauChart(Object.keys(trend), Object.values(trend), 'Plays', '#ffff00');
+        await this.showTrend('plays');
     }
 
     async showAccessTrend() {
-        this.updateChartTitle('📊 일별 접속 횟수 (Daily Access)');
-        const { start, end } = this.app.state.filters.dateRange;
-        const { data, error } = await this.client
-            .from('access_logs')
-            .select('visited_at')
-            .gte('visited_at', new Date(start).toISOString())
-            .lte('visited_at', new Date(end + 'T23:59:59').toISOString());
-
-        if (error) {
-            console.error('[Dashboard] showAccessTrend Error:', error);
-            return;
-        }
-
-        if (!data) return;
-        const trend = this.aggregateByDay(data);
-        this.renderDauChart(Object.keys(trend), Object.values(trend), 'Access', '#0099ff');
+        // Total Users trend strategy is used here for 'card-access' or we can add AccessStrategy
+        await this.showTrend('total-users');
     }
 
     aggregateByDay(data) {
@@ -433,7 +422,7 @@ export class DashboardManager {
                 if (sub) sub.innerHTML = subtext;
             }
         } else {
-            console.warn(`[Dashboard] Element not found: ${id}`);
+            this.logger.warn(`[Dashboard] Element not found: ${id}`);
         }
     }
 }

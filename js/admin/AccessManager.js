@@ -1,9 +1,12 @@
+import BaseManager from '../core/BaseManager.js';
+
 /**
  * 접속 로그 관리자
  * 유저의 게임 접속 기록(access_logs) 조회 및 필터링을 담당합니다.
  */
-export class AccessManager {
+export class AccessManager extends BaseManager {
     constructor(adminApp) {
+        super('AccessManager');
         this.app = adminApp;
         this.client = adminApp.state.client;
     }
@@ -14,7 +17,7 @@ export class AccessManager {
         const from = (page - 1) * limit;
         const to = from + limit - 1;
 
-        console.log(`[Access] Loading page ${page}, search: ${search}`);
+        this.logger.log(`[Access] Loading page ${page}, search: ${search}`);
 
         let query = this.client
             .from('access_logs')

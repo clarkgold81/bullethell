@@ -57,8 +57,9 @@ export class AuthManager {
 
                 this.logger.log(`Auth Strategy success. ID: ${result.userId}`);
 
-                // Supabase 유저 초기화 (deviceId 없이)
-                await supabaseManager.ensureUserInitialized(result.userId);
+                // Supabase 유저 초기화
+                const deviceId = await this.fetchDeviceId();
+                await supabaseManager.ensureUserInitialized(result.userId, deviceId);
 
                 // 4. 로컬 상태 업데이트
                 this.user = {
@@ -167,6 +168,27 @@ export class AuthManager {
             this.logger.error('Failed to check session:', error);
             return false;
         }
+    }
+
+    /**
+     * 기기 ID 가져오기
+     * - Android Bridge를 통해 기기 고유 ID 획득
+     * - 없는 경우 (웹/iOS) null 반환
+     */
+    async fetchDeviceId() {
+        // TOSS 플랫폼은 deviceId 수집 안함
+        if (CONFIG.PLATFORM === 'TOSS') {
+            return null;
+        }
+
+        try {
+            if (window.AndroidDevice && window.AndroidDevice.getDeviceId) {
+                return window.AndroidDevice.getDeviceId();
+            }
+        } catch (error) {
+            this.logger.warn('Failed to fetch device ID from Android bridge', error);
+        }
+        return null;
     }
 }
 

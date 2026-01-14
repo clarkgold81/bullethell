@@ -52,7 +52,8 @@ export default defineConfig({
     resolve: {
         alias: {
             '@': path.resolve(__dirname, './js'),
-            '@tests': path.resolve(__dirname, './tests')
+            '@tests': path.resolve(__dirname, './tests'),
+            'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm': '@supabase/supabase-js'
         }
     }
 });
