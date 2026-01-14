@@ -10,8 +10,13 @@ class BaseTrendStrategy {
         this.color = color;
     }
 
+    /**
+     * @param {any} client
+     * @param {any} filters
+     * @returns {Promise<{labels: string[], values: any[]}>}
+     */
     async load(client, filters) {
-        throw new Error('load() must be implemented');
+        return { labels: [], values: [] };
     }
 
     aggregateByDay(data) {
@@ -101,8 +106,28 @@ class PlaysTrendStrategy extends BaseTrendStrategy {
     }
 }
 
+class AdsTrendStrategy extends BaseTrendStrategy {
+    constructor() {
+        super('📺 일별 광고 노출 추이', 'Ad Impressions', '#ff00ff');
+    }
+    async load(client, filters) {
+        const { start } = filters.dateRange;
+        const { data } = await client
+            .from('game_logs')
+            .select('created_at, user_profiles!inner(is_test)')
+            .eq('user_profiles.is_test', false)
+            .eq('event_category', 'ECONOMY')
+            .ilike('event_type', '%AD%')
+            .gte('created_at', new Date(start).toISOString())
+            .lte('created_at', new Date().toISOString());
+        const trend = this.aggregateByDay(data || []);
+        return { labels: Object.keys(trend), values: Object.values(trend) };
+    }
+}
+
 export const TrendStrategies = {
     'total-users': new TotalUsersStrategy(),
     'new-users': new NewUsersStrategy(),
-    plays: new PlaysTrendStrategy()
+    plays: new PlaysTrendStrategy(),
+    ads: new AdsTrendStrategy()
 };

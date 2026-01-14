@@ -42,6 +42,7 @@ describe('DashboardManager Pattern Refactoring', () => {
             <div id="stat-avg-ads"></div>
             <div id="stat-total-connections"></div>
             <div id="stat-errors"></div>
+            <div id="card-ads"></div>
             <h3 id="dashboard-main-chart-title"></h3>
             <canvas id="chart-dau"></canvas>
             <canvas id="chart-score"></canvas>
@@ -88,5 +89,17 @@ describe('DashboardManager Pattern Refactoring', () => {
         const logSpy = vi.spyOn(dashboardManager.logger, 'log');
         await dashboardManager.loadDashboard();
         expect(logSpy).toHaveBeenCalled();
+    });
+
+    it('광고 트렌드 전략(AdsTrendStrategy)이 등록되어 있어야 한다', () => {
+        expect(dashboardManager.trendStrategies.get('ads')).toBeDefined();
+    });
+
+    it('카드 클릭 시 showAdsTrend가 호출되어야 한다', async () => {
+        const adsSpy = vi.spyOn(dashboardManager, 'showAdsTrend');
+        dashboardManager.setupInteractions();
+        const card = document.getElementById('card-ads');
+        card.click();
+        expect(adsSpy).toHaveBeenCalled();
     });
 });

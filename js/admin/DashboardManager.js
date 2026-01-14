@@ -185,6 +185,7 @@ export class DashboardManager extends BaseManager {
         bind('card-dau', this.showTodayHourlyTrend);
         bind('card-total-plays', this.showPlaysTrend);
         bind('card-access', this.showAccessTrend);
+        bind('card-ads', this.showAdsTrend);
     }
 
     updateChartTitle(title) {
@@ -248,6 +249,10 @@ export class DashboardManager extends BaseManager {
 
     async showPlaysTrend() {
         await this.showTrend('plays');
+    }
+
+    async showAdsTrend() {
+        await this.showTrend('ads');
     }
 
     async showAccessTrend() {
