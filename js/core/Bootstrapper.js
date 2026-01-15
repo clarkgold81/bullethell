@@ -5,7 +5,11 @@ import { delay } from '../utils/AsyncUtils.js';
 import TestManager from '../utils/dev/TestManager.js';
 import { LoggerFactory } from '../utils/LoggerFactory.js';
 
-// 배포 식별자(_deploymentId) 또는 앱 버전(CONFIG.version) 변경 시 이전 서비스워커/캐시 제거 후 새로고침
+// [Modified] IIFE Removed (Service Worker Conflict Fix)
+// The manual version check and aggressive Service Worker unregistration here conflicts with
+// the standard PWA update logic in main.js (vite-plugin-pwa).
+// This race condition caused the app to freeze on loading screens.
+/*
 (async () => {
     try {
         const params = new URLSearchParams(window.location.search);
@@ -41,6 +45,7 @@ import { LoggerFactory } from '../utils/LoggerFactory.js';
         console.warn('startup cache/version check failed', e);
     }
 })();
+*/
 /**
  * 부트스트래퍼
  * 게임 실행 전 초기화 및 에셋 로딩을 담당합니다.
@@ -73,7 +78,14 @@ class Bootstrapper {
             const minLoadTime = delay(CONFIG.isDev ? 0 : 2500);
 
             // 모든 Task 병렬 실행
-            await Promise.all([soundsTask, loginTask, document.fonts.ready, minLoadTime]);
+            // [Fix] 폰트 로딩 타임아웃 (3초) 추가 (무한 로딩 방지)
+            const fontLoadTask = Promise.race([
+                document.fonts.ready,
+                delay(3000).then(() => this.logger.warn('Font loading timed out, proceeding.'))
+            ]);
+
+            // 모든 Task 병렬 실행
+            await Promise.all([soundsTask, loginTask, fontLoadTask, minLoadTime]);
 
             this.isInitialized = true;
             this.logger.log('Boot completed successfully');
