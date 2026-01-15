@@ -252,9 +252,23 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
         let userEarnedReward = false;
 
         const result = await new Promise((resolve) => {
+            let resolved = false;
+
+            // 실행 타임아웃 (30초)
+            const timeoutId = setTimeout(() => {
+                if (!resolved) {
+                    this._log('Rewarded Show Timeout');
+                    resolved = true;
+                    soundManager.unmute();
+                    UIHelper.hideLoadingOverlay();
+                    this._globalEventHandler = null;
+                    resolve(false);
+                }
+            }, 30000);
+
             this._globalEventHandler = (event, adType) => {
                 // 현재 보여주고 있는 광고 타입인지 확인 (여기서는 타입이 'rewarded'인지 확인)
-                if (adType !== 'rewarded') return;
+                if (adType !== 'rewarded' || resolved) return;
 
                 this._log(`Rewarded Event: ${event}`);
 
@@ -265,10 +279,14 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
                 } else if (event === NATIVE_EVENTS.EARNED_REWARD) {
                     userEarnedReward = true;
                 } else if (event === NATIVE_EVENTS.DISMISSED) {
+                    resolved = true;
+                    clearTimeout(timeoutId);
                     soundManager.unmute();
                     this._globalEventHandler = null; // 핸들러 해제
                     resolve(userEarnedReward);
                 } else if (event === NATIVE_EVENTS.FAILED_TO_SHOW) {
+                    resolved = true;
+                    clearTimeout(timeoutId);
                     soundManager.unmute();
                     UIHelper.hideLoadingOverlay();
                     this._globalEventHandler = null; // 핸들러 해제
@@ -323,8 +341,22 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
         soundManager.mute();
 
         const result = await new Promise((resolve) => {
+            let resolved = false;
+
+            // 실행 타임아웃 (30초)
+            const timeoutId = setTimeout(() => {
+                if (!resolved) {
+                    this._log('Interstitial Show Timeout');
+                    resolved = true;
+                    soundManager.unmute();
+                    UIHelper.hideLoadingOverlay();
+                    this._globalEventHandler = null;
+                    resolve(false);
+                }
+            }, 30000);
+
             this._globalEventHandler = (event, adType) => {
-                if (adType !== 'interstitial') return;
+                if (adType !== 'interstitial' || resolved) return;
 
                 this._log(`Interstitial Event: ${event}`);
 
@@ -333,10 +365,14 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
                     UIHelper.hideLoadingOverlay();
                     this.invalidateAd('interstitial');
                 } else if (event === NATIVE_EVENTS.DISMISSED) {
+                    resolved = true;
+                    clearTimeout(timeoutId);
                     soundManager.unmute();
                     this._globalEventHandler = null;
                     resolve(true);
                 } else if (event === NATIVE_EVENTS.FAILED_TO_SHOW) {
+                    resolved = true;
+                    clearTimeout(timeoutId);
                     soundManager.unmute();
                     UIHelper.hideLoadingOverlay();
 

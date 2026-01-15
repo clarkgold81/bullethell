@@ -88,18 +88,21 @@ export function createGameOverCallbacks(game) {
             game.soundManager.playSFX(SoundKeys.TRANSITION, 0.8);
 
             game.soundManager.fadeOutBGM(0.5);
-            // 홈으로 돌아올 때 전면 광고 조건부 노출 (예: 3게임당 1회)
-            const shouldShowAd = game.playCount % CONFIG.ads.interstitialInterval === 0;
-            if (shouldShowAd) {
-                await game.adsManager.showInterstitial();
-            }
 
+            // [Fix] 광고보다 화면 전환을 먼저 처리하여 사용자 경험 개선
             game.screens.gameover.hide();
             game.screens.start.show();
 
             game.uiManager.initSafeArea();
             game.uiManager.setGameUI(false);
             game.stateManager.changeState(GameState.START);
+
+            // 홈으로 돌아올 때 전면 광고 조건부 노출 (예: 3게임당 1회)
+            const shouldShowAd = game.playCount % CONFIG.ads.interstitialInterval === 0;
+            if (shouldShowAd) {
+                // 비동기로 실행하여 UI 전환을 방해하지 않음
+                game.adsManager.showInterstitial();
+            }
 
             // [수정] 카메라 및 플레이어 상태 리셋
             game.camera.reset();

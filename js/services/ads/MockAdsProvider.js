@@ -1,4 +1,5 @@
 import { BaseAdsProvider } from './BaseAdsProvider.js';
+import UIHelper from '../../utils/UIHelper.js';
 
 /**
  * MockAdsProvider.js
@@ -29,6 +30,9 @@ export class MockAdsProvider extends BaseAdsProvider {
         console.log(`[MockAdsProvider] Showing ${adType} ad (mock)...`);
         await new Promise((resolve) => setTimeout(resolve, this.mockDelay));
         console.log(`[MockAdsProvider] ${adType} ad completed (mock)`);
+
+        // 전역 로딩 오버레이가 있다면 제거
+        UIHelper.hideLoadingOverlay();
 
         // Mock 광고는 항상 성공
         return {
