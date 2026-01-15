@@ -181,6 +181,7 @@ export class DashboardManager extends BaseManager {
             }
         };
 
+        bind('card-total-users', this.showTotalUsersTrend);
         bind('card-new-users', this.showNewUsersTrend);
         bind('card-dau', this.showTodayHourlyTrend);
         bind('card-total-plays', this.showPlaysTrend);
@@ -208,6 +209,10 @@ export class DashboardManager extends BaseManager {
             label: strategy.label,
             color: strategy.color
         });
+    }
+
+    async showTotalUsersTrend() {
+        await this.showTrend('total-users');
     }
 
     async showNewUsersTrend() {

@@ -147,9 +147,11 @@ export default class PopupManager extends BaseManager {
                 this.activePopups.splice(index, 1);
             }
 
-            // [Safety Fix] 모든 팝업이 닫혔다면, 만약 남아있을지 모르는 인터랙션 락을 해제한다.
-            if (this.activePopups.length === 0 && this.uiManager) {
-                this.logger.log('All popups closed. Force unlocking interaction.');
+            // [Safety Fix] 모든 팝업이 닫혔더라도, 이름 변경 흐름 진행 중이면 잠금을 해제하지 않는다.
+            if (this.activePopups.length === 0 && this.uiManager && !this.isProcessingNameChange) {
+                this.logger.log(
+                    'All popups closed and no active flow. Force unlocking interaction.'
+                );
                 this.uiManager.setInteractionLocked(false);
             }
 
@@ -219,14 +221,14 @@ export default class PopupManager extends BaseManager {
         this.isProcessingNameChange = true;
         this.logger.log('Name Change Flow Started. Lock acquired.');
 
-        // Safety Unlock Timer (60s) - prevents permanent lock
+        // Safety Unlock Timer (300s) - prevents permanent lock (Increased for ad watching time)
         const safetyTimer = setTimeout(() => {
             if (this.isProcessingNameChange) {
                 this.logger.error('Safety Timer triggered: Forcing Name Change Unlock.');
                 this.isProcessingNameChange = false;
                 if (this.uiManager) this.uiManager.setInteractionLocked(false);
             }
-        }, 60000);
+        }, 300000); // 5분으로 증가
 
         try {
             AnalyticsManager.logEvent(AnalyticsEvents.NAME_CHANGE_CLICK);

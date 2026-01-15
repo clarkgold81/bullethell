@@ -12,6 +12,7 @@ export const TEXTS = {
             "<span class='revive-inner'><img src='/assets/ui/icon_play.png' class='icon-inline' alt='▶️'> 부활하기</span>",
         btn_home: '처음 화면으로',
         btn_ad_charge: '광고 보고 충전!',
+        btn_welcome_gift: '🎁 환영 선물 받기', // [New]
         game_over_title: '앗, 내 우주선!',
         game_over_title_no_revive: '열심히 싸웠다. 수고했어!',
 

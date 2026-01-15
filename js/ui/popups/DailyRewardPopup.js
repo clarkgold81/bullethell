@@ -278,6 +278,18 @@ export default class DailyRewardPopup extends BasePopup {
                 if (this.claimGroup) this.claimGroup.style.display = 'flex';
                 if (this.btnLater) this.btnLater.style.display = 'block';
                 if (this.btnConfirm) this.btnConfirm.style.display = 'none';
+
+                // [New] 1일차(신규 유저) 특별 대우: "환영 선물 받기" (광고 아이콘 제거)
+                if (currentDay === 1 && this.btnClaim) {
+                    this.btnClaim.innerHTML = `<span data-i18n="btn_welcome_gift">🎁 환영 선물 받기</span>`;
+                    // 스타일 강조 (선택 사항 - 필요시 CSS 클래스 추가)
+                    this.btnClaim.classList.add('theme-success'); // 초록색 등으로 변경하여 긍정적 느낌
+                    // 1일차는 거절할 수 없는 제안!
+                    if (this.btnLater) this.btnLater.style.display = 'none';
+                } else if (this.btnClaim) {
+                    this.btnClaim.innerHTML = `<img src="assets/ui/icon_play.png" class="icon-inline" alt="▶️"/><span data-i18n="btn_claim_reward">보상 받기</span>`;
+                    this.btnClaim.classList.remove('theme-success');
+                }
             }
         }
     }
@@ -296,7 +308,15 @@ export default class DailyRewardPopup extends BasePopup {
 
         try {
             const currentDay = this.calculateDayUI();
-            const success = await adsManager.showRewardedAd('daily');
+            let success = false;
+
+            // [New] 1일차는 광고 없이 즉시 지급
+            if (currentDay === 1) {
+                console.log('[DailyReward] Day 1: Skipping ad for welcome gift.');
+                success = true;
+            } else {
+                success = await adsManager.showRewardedAd('daily');
+            }
 
             if (success) {
                 const userId = authManager.getUserId();
