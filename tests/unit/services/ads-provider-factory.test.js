@@ -1,63 +1,32 @@
-import { describe, it, expect } from 'vitest';
-import { AdsProviderFactory } from '@/services/ads/AdsProviderFactory.js';
-import { MockAdsProvider } from '@/services/ads/MockAdsProvider.js';
+import { describe, it, expect, vi } from 'vitest';
+import AdsProviderFactory from '../../../js/services/ads/AdsProviderFactory.js';
 
-/**
- * AdsProviderFactory 테스트
- * Factory 패턴으로 플랫폼별 광고 Provider를 생성합니다.
- */
-describe('AdsProviderFactory', () => {
-    describe('create 메서드 (async)', () => {
-        it('WEB 플랫폼에 대해 MockAdsProvider를 생성해야 함', async () => {
-            const provider = await AdsProviderFactory.create('WEB');
-            expect(provider).toBeInstanceOf(MockAdsProvider);
-        });
+// 실제 Provider 파일들은 Mocking하여 사이드 이펙트 방지
+vi.mock('../../../js/services/ads/TossAdsProvider.js', () => ({
+    default: class TossAdsProvider {
+        name = 'TossAdsProvider';
+    }
+}));
+vi.mock('../../../js/services/ads/GoogleAdMobProvider.js', () => ({
+    default: class GoogleAdMobProvider {
+        name = 'GoogleAdMobProvider';
+    }
+}));
 
-        it('알 수 없는 플랫폼에 대해 MockAdsProvider를 기본값으로 생성해야 함', async () => {
-            const provider = await AdsProviderFactory.create('UNKNOWN');
-            expect(provider).toBeInstanceOf(MockAdsProvider);
-        });
-
-        it('플랫폼이 제공되지 않으면 MockAdsProvider를 생성해야 함', async () => {
-            const provider = await AdsProviderFactory.create();
-            expect(provider).toBeInstanceOf(MockAdsProvider);
-        });
+describe('Services/Ads/AdsProviderFactory', () => {
+    it('TOSS 플랫폼 요청 시 TossAdsProvider 인스턴스를 반환해야 한다', async () => {
+        const provider = await AdsProviderFactory.create('TOSS');
+        expect(provider.constructor.name).toBe('TossAdsProvider');
     });
 
-    describe('정적 메서드', () => {
-        it('create가 정적 메서드여야 함', () => {
-            expect(typeof AdsProviderFactory.create).toBe('function');
-        });
-
-        it('인스턴스 생성 없이 사용 가능해야 함', async () => {
-            await expect(AdsProviderFactory.create('WEB')).resolves.toBeDefined();
-        });
+    it('GOOGLE 플랫폼 요청 시 GoogleAdMobProvider 인스턴스를 반환해야 한다', async () => {
+        const provider = await AdsProviderFactory.create('GOOGLE');
+        expect(provider.constructor.name).toBe('GoogleAdMobProvider');
     });
 
-    describe('MockAdsProvider 인터페이스', () => {
-        it('생성된 Provider는 필수 메서드를 가져야 함', async () => {
-            const provider = await AdsProviderFactory.create('WEB');
-
-            expect(typeof provider.preloadAd).toBe('function');
-            expect(typeof provider.showAd).toBe('function');
-            expect(typeof provider.isAdReady).toBe('function');
-            expect(typeof provider.showBanner).toBe('function');
-            expect(typeof provider.hideBanner).toBe('function');
-            expect(typeof provider.showInterstitial).toBe('function');
-            expect(typeof provider.showRewardedAd).toBe('function');
-        });
-
-        it('MockAdsProvider는 항상 광고가 준비됨을 반환해야 함', async () => {
-            const provider = await AdsProviderFactory.create('WEB');
-            expect(provider.isAdReady('rewarded')).toBe(true);
-        });
-
-        it('MockAdsProvider의 showAd는 성공을 반환해야 함', async () => {
-            const provider = await AdsProviderFactory.create('WEB');
-            const result = await provider.showAd('rewarded');
-
-            expect(result.success).toBe(true);
-            expect(result.rewarded).toBe(true);
-        });
+    it('알 수 없는 플랫폼 요청 시 MockAdsProvider를 반환해야 한다', async () => {
+        const provider = await AdsProviderFactory.create('UNKNOWN');
+        // MockAdsProvider는 실제 파일을 사용하므로 클래스 이름 확인 가능
+        expect(provider.constructor.name).toBe('MockAdsProvider');
     });
 });

@@ -91,8 +91,15 @@ export default class GameOverPopup extends BasePopup {
 
     onReviveFailed() {
         const btnHome = this.qs('#btn-home');
+        const btnRevive = this.qs('#btn-revive');
+
         if (btnHome) {
             btnHome.classList.remove('visually-hidden');
+        }
+
+        if (btnRevive) {
+            btnRevive.style.opacity = '';
+            btnRevive.style.pointerEvents = 'auto';
         }
     }
 

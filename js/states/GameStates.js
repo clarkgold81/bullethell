@@ -76,6 +76,7 @@ export class IntroState extends BaseState {
         });
 
         this.game.playCount++;
+        this.game.interstitialCounter++;
 
         // 사운드 페이드아웃 및 시작음
         this.game.soundManager.playSFX(SoundKeys.START, 1.0, 1.8);

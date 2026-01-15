@@ -3,7 +3,6 @@ import { GoogleAdMob } from '@apps-in-toss/web-framework';
 import { soundManager } from '../SoundManager.js';
 import { SoundKeys, AdPolicy } from '../../config/Constants.js';
 import CONFIG from '../../config/Config.js';
-import { adsManager } from '../AdsManager.js';
 import { delay } from '../../utils/AsyncUtils.js';
 import UIHelper from '../../utils/UIHelper.js';
 import { localization } from '../../config/Localization.js';
@@ -154,8 +153,10 @@ export class TossAdsProvider extends BaseAdsProvider {
             let resolved = false;
             let rewardEarned = false; // 보상 획득 여부 추적용
 
-            // 부활/실드는 광고 실패 시 보상을 주지 않는 엄격한 정책 적용
-            const isStrict = type === 'rewarded' && AdPolicy.STRICT_TYPES.includes(adUnitType);
+            // 부활/실드는 광고 실패 시 보상을 주지 않는 엄격한 정책 적용. 전면 광고도 노출 실패 시 카운터 유지를 위해 strict 처리.
+            const isStrict =
+                type === 'interstitial' ||
+                (type === 'rewarded' && AdPolicy.STRICT_TYPES.includes(adUnitType));
 
             // 실행 타임아웃 (30초)
             const timeoutId = setTimeout(() => {
@@ -331,7 +332,10 @@ export class TossAdsProvider extends BaseAdsProvider {
             result = await this._executeShowAd(this.interstitialId, 'interstitial');
         } else {
             UIHelper.hideLoadingOverlay();
-            result = await this.showMockAd('전면 광고');
+            // SDK는 있지만 로드에 실패한 경우 (진짜 광고 없음) -> false 반환하여 나중에 재시도
+            // (SDK가 아예 없는 환경은 BaseAdsProvider 등에서 처리되거나,
+            // TossAdsProvider는 UA 체크를 하므로 여기서는 loaded=false면 진짜 광고가 없는 상황임)
+            result = false;
         }
 
         // 사용 완료 후 캐시 삭제 및 새로 프리로드

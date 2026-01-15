@@ -1,5 +1,3 @@
-import TossAdsProvider from './TossAdsProvider.js';
-import GoogleAdMobProvider from './GoogleAdMobProvider.js';
 import MockAdsProvider from './MockAdsProvider.js';
 import { BaseAdsProvider } from './BaseAdsProvider.js';
 
@@ -23,14 +21,15 @@ export class AdsProviderFactory {
     static async create(platform) {
         switch (platform) {
             case 'TOSS':
+                const { default: TossAdsProvider } = await import('./TossAdsProvider.js');
                 return new TossAdsProvider();
 
             case 'GOOGLE':
+                const { default: GoogleAdMobProvider } = await import('./GoogleAdMobProvider.js');
                 return new GoogleAdMobProvider();
 
             case 'WEB':
             default:
-                // WEB 또는 알 수 없는 플랫폼은 Mock Provider 사용
                 return new MockAdsProvider();
         }
     }

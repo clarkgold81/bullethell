@@ -61,15 +61,16 @@ export class AdsManager extends BaseManager {
      * @returns {Promise<boolean>} 표시 성공 여부
      */
     async showInterstitial() {
-        if (!CONFIG.ADS_ENABLED || !this.isInitialized) return true; // 광고 비활성 시 성공 간주
+        if (!CONFIG.ADS_ENABLED || !this.isInitialized) return true;
 
         try {
             UIHelper.showLoadingOverlay();
-
             return await this.provider.showInterstitial();
         } catch (e) {
             this.logger.error('Show Interstitial failed:', e);
             return false;
+        } finally {
+            UIHelper.hideLoadingOverlay();
         }
     }
 
@@ -89,11 +90,12 @@ export class AdsManager extends BaseManager {
         }
         try {
             UIHelper.showLoadingOverlay();
-
             return await this.provider.showRewardedAd(placement);
         } catch (e) {
             this.logger.error(`Show Rewarded Ad (${placement}) failed:`, e);
             return false;
+        } finally {
+            UIHelper.hideLoadingOverlay();
         }
     }
 

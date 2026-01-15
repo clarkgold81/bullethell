@@ -49,4 +49,20 @@ describe('Core/Registry Refactoring', () => {
         // 선택사항: throw 전에 로그를 남기는지? (현재는 안남김 -> 남기도록 수정할 것인가?
         // -> 보통 Get 실패는 크리티컬하므로 throw가 맞음. 로그는 선택)
     });
+
+    it('registerFactory를 통해 등록된 서비스는 get 호출 시점에 생성되어야 한다 (Lazy Loading)', () => {
+        const factory = vi.fn(() => ({ id: 'lazy-service' }));
+        registry.registerFactory('lazy', factory);
+
+        expect(factory).not.toHaveBeenCalled();
+
+        const service = registry.get('lazy');
+        expect(factory).toHaveBeenCalledOnce();
+        expect(service.id).toBe('lazy-service');
+
+        // 두 번째 호출 시에는 기존 인스턴스를 반환해야 함
+        const service2 = registry.get('lazy');
+        expect(factory).toHaveBeenCalledOnce();
+        expect(service2).toBe(service);
+    });
 });

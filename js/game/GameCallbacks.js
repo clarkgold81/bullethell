@@ -98,10 +98,14 @@ export function createGameOverCallbacks(game) {
             game.stateManager.changeState(GameState.START);
 
             // 홈으로 돌아올 때 전면 광고 조건부 노출 (예: 3게임당 1회)
-            const shouldShowAd = game.playCount % CONFIG.ads.interstitialInterval === 0;
+            const shouldShowAd = game.interstitialCounter >= CONFIG.ads.interstitialInterval;
             if (shouldShowAd) {
                 // 비동기로 실행하여 UI 전환을 방해하지 않음
-                game.adsManager.showInterstitial();
+                game.adsManager.showInterstitial().then((success) => {
+                    if (success) {
+                        game.interstitialCounter = 0;
+                    }
+                });
             }
 
             // [수정] 카메라 및 플레이어 상태 리셋

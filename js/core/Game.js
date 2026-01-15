@@ -93,6 +93,7 @@ export default class Game {
         this.introStartTime = 0;
         this.pauseStartTime = 0;
         this.playCount = 0;
+        this.interstitialCounter = 0;
         this.consecutiveRestartCount = 0;
         this.hasRevived = false;
         this.deathTime = 0;
