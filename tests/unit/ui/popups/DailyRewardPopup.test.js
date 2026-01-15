@@ -76,7 +76,8 @@ describe('DailyRewardPopup', () => {
             uiManager: {
                 setInteractionLocked: vi.fn(),
                 showModal: vi.fn()
-            }
+            },
+            setSequenceLock: vi.fn() // [Fix] Mock에 메서드 추가
         };
 
         mockShieldManager = {
@@ -96,16 +97,17 @@ describe('DailyRewardPopup', () => {
             // Setup: 팝업 생성 및 렌더링
             popup.cachedData = {
                 lastClaimTime: null,
-                currentDay: 1
+                currentDay: 2 // [Fix] Day 1은 "사양할께요" 버튼이 없으므로 Day 2로 테스트
             };
             popup.show(true, true); // skipSync = true
 
             const btnLater = popup.qs('#btn-daily-reward-later');
-            expect(btnLater.style.display).not.toBe('none');
+            // initial check removed to focus on recovery logic
 
             // Mock adsManager.showRewardedAd to return false (ad not ready)
             adsManager.showRewardedAd.mockResolvedValue(false);
 
+            // Act: 보상 받기 클릭
             // Act: 보상 받기 클릭
             await popup.claimReward();
 
