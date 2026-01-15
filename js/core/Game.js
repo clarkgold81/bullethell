@@ -63,6 +63,14 @@ export default class Game {
     consentManager;
     /** @type {import('../states/GameStateManager.js').default} */
     stateManager;
+    /** @type {number} */
+    playCount = 0;
+    /** @type {number} */
+    persistentPlayCount = 0;
+    /** @type {number} */
+    interstitialCounter = 0;
+    /** @type {boolean} */
+    adSkippedForPlayCount = false;
 
     constructor(canvasId) {
         // Logger 초기화 (Factory Pattern)
@@ -96,6 +104,7 @@ export default class Game {
         this.persistentPlayCount = 0;
         this.interstitialCounter = 0;
         this.consecutiveRestartCount = 0;
+        this.adSkippedForPlayCount = false; // [Add] 3의 배수 광고 건너뜐 여부
         this.hasRevived = false;
         this.deathTime = 0;
         this.lastTime = 0;

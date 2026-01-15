@@ -136,16 +136,22 @@ export function createGameOverCallbacks(game) {
             // [Fix] 광고보다 화면 전환을 먼저 처리하여 사용자 경험 개선
             // StartScreen 애니메이션이 끝난 후(Transition completion) 시점에 광고를 노출하거나 위치를 잡습니다.
             game.screens.gameover.hide();
-            game.screens.start.show(true, () => {
+            game.screens.start.show(true, async () => {
                 if (shouldShowAd) {
                     // [Fix] 화면 전환 애니메이션이 완전히 끝난 후(콜백 시점) 전면 광고 노출
-                    game.adsManager.showInterstitial().finally(() => {
-                        // 로컬 카운터 리셋 (광고 시도 성공/실패 무관하게 카운트 소비)
-                        game.interstitialCounter = 0;
-                        // 광고 창이 닫힌 후 웹뷰 레이아웃 재계산 및 플레이어 배치 (200ms 여유)
-                        triggerLanding(200);
-                    });
+                    // [Fix] 광고 시청 여부를 체크하여 다음 판 카운트 증가 여부 결정에 활용
+                    const adResult = await game.adsManager.showInterstitial();
+
+                    // 광고를 보지 않았거나 실패했을 경우 다음 게임 시작 시 카운트 증가 방지
+                    game.adSkippedForPlayCount = !adResult;
+
+                    // 로컬 카운터 리셋 (광고 시도 성공/실패 무관하게 카운트 소비)
+                    game.interstitialCounter = 0;
+                    // 광고 창이 닫힌 후 웹뷰 레이아웃 재계산 및 플레이어 배치 (200ms 여유)
+                    triggerLanding(200);
                 } else {
+                    // 이번 판이 3의 배수가 아니었던 경우 플래그 초기화
+                    game.adSkippedForPlayCount = false;
                     // 광고가 없는 경우 즉시 위치 갱신
                     triggerLanding(0);
                 }

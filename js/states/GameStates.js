@@ -77,27 +77,35 @@ export class IntroState extends BaseState {
             is_shield_active: this.game.isShieldActive
         });
 
-        this.game.playCount++;
-        this.game.interstitialCounter++;
-
-        // [New] Persist Play Count to Server & Sync for Ad Logic
-        const userId = authManager.getUserId();
-        if (userId) {
-            // Increment on server and update local state with the returned total
-            supabaseManager
-                .incrementPlayCount(userId)
-                .then((newCount) => {
-                    if (newCount) {
-                        this.game.persistentPlayCount = newCount;
-                    }
-                })
-                .catch((err) => {
-                    // Fallback: use local session count logic if offline
-                    this.game.persistentPlayCount = (this.game.persistentPlayCount || 0) + 1;
-                });
+        // [Fix] 3의 배수에서 광고를 건너뛰었다면(홈 버튼 클릭 시) 이번 판에서는 카운트를 올리지 않음
+        if (this.game.adSkippedForPlayCount) {
+            this.logger.warn(
+                '[IntroState] Play count increment skipped (Mandatory ad was not watched)'
+            );
+            this.game.adSkippedForPlayCount = false; // 플래그 초기화
         } else {
-            // Anonymous / Offline: Just increment local tracker
-            this.game.persistentPlayCount = (this.game.persistentPlayCount || 0) + 1;
+            this.game.playCount++;
+            this.game.interstitialCounter++;
+
+            // [New] Persist Play Count to Server & Sync for Ad Logic
+            const userId = authManager.getUserId();
+            if (userId) {
+                // Increment on server and update local state with the returned total
+                supabaseManager
+                    .incrementPlayCount(userId)
+                    .then((newCount) => {
+                        if (newCount) {
+                            this.game.persistentPlayCount = newCount;
+                        }
+                    })
+                    .catch((err) => {
+                        // Fallback: use local session count logic if offline
+                        this.game.persistentPlayCount = (this.game.persistentPlayCount || 0) + 1;
+                    });
+            } else {
+                // Anonymous / Offline: Just increment local tracker
+                this.game.persistentPlayCount = (this.game.persistentPlayCount || 0) + 1;
+            }
         }
 
         // 사운드 페이드아웃 및 시작음
