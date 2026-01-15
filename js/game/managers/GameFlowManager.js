@@ -114,6 +114,18 @@ export default class GameFlowManager extends BaseManager {
             this.game.uiManager.popupManager.setSequenceLock(true);
         }
 
+        // Safety Unlock Timer (20s) - prevents permanent lock if ad hangs
+        const safetyTimer = setTimeout(() => {
+            if (this._reviveInProgress) {
+                this.logger.error('Revive Safety Timer triggered: Forcing Sequence Unlock.');
+                this._reviveInProgress = false;
+                if (this.game.uiManager && this.game.uiManager.popupManager) {
+                    this.game.uiManager.popupManager.setSequenceLock(false);
+                }
+                this.game.screens.gameover.onReviveFailed();
+            }
+        }, 20000);
+
         try {
             // 부활 버튼 클릭 시 잔여 SFX(폭발음 등) 즉시 중단
             this.game.soundManager.stopAllSFX();
@@ -165,6 +177,7 @@ export default class GameFlowManager extends BaseManager {
                 this.game.screens.gameover.onReviveFailed();
             }
         } finally {
+            clearTimeout(safetyTimer);
             this._reviveInProgress = false;
             if (this.game.uiManager && this.game.uiManager.popupManager) {
                 this.game.uiManager.popupManager.setSequenceLock(false);

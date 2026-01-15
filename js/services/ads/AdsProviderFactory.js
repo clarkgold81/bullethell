@@ -20,14 +20,14 @@ export class AdsProviderFactory {
      */
     static async create(platform) {
         switch (platform) {
-            case 'TOSS':
+            case 'TOSS': {
                 const { default: TossAdsProvider } = await import('./TossAdsProvider.js');
                 return new TossAdsProvider();
-
-            case 'GOOGLE':
+            }
+            case 'GOOGLE': {
                 const { default: GoogleAdMobProvider } = await import('./GoogleAdMobProvider.js');
                 return new GoogleAdMobProvider();
-
+            }
             case 'WEB':
             default:
                 return new MockAdsProvider();
