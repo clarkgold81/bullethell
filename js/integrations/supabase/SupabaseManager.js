@@ -320,10 +320,7 @@ class SupabaseManager {
 
             const isDailyNewRecord = safeScore > effectivePrevDaily;
 
-            // 기록 경신 시에만 등위 반환 (사용자 인터페이스 요구사항)
-            const finalRank = isNewRecord ? rank || 0 : 0;
-            const finalDailyRank = isDailyNewRecord ? dailyRank || 0 : 0;
-
+            // [Refactor] 신기록 여부와 상관없이 모든 등수 정보를 반환하도록 변경 (사용자 요청: 뱃지 노출 빈도 상향)
             if (this.profile) {
                 if (isNewRecord) this.profile.score = safeScore;
                 if (isDailyNewRecord) {
@@ -336,15 +333,17 @@ class SupabaseManager {
                 score: safeScore,
                 is_new_record: isNewRecord,
                 is_daily_new_record: isDailyNewRecord,
-                rank: finalRank,
-                daily_rank: finalDailyRank,
+                rank: rank || 0,
+                daily_rank: dailyRank || 0,
                 ...metadata
             });
 
             return {
                 success: true,
-                rank: finalRank,
-                dailyRank: finalDailyRank
+                rank: rank || 0,
+                dailyRank: dailyRank || 0,
+                isNewRecord: isNewRecord,
+                isDailyNewRecord: isDailyNewRecord
             };
         } catch (error) {
             console.error('[Supabase] 점수 제출 실패:', error);

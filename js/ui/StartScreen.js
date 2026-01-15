@@ -211,9 +211,9 @@ export default class StartScreen extends BaseComponent {
             btnShield.classList.toggle('empty-shield', isEmpty);
 
             // Empty Shield Animation (Pink Glow & Wiggle)
-            if (isEmpty && !wasEmpty) {
+            if (isEmpty) {
                 this._startEmptyShieldAnimation(btnShield);
-            } else if (!isEmpty && wasEmpty) {
+            } else {
                 this._stopEmptyShieldAnimation(btnShield);
             }
         }
@@ -259,9 +259,9 @@ export default class StartScreen extends BaseComponent {
             btnShield.classList.toggle('active', isActive);
 
             // Active Glow Animation (Pulse)
-            if (isActive && !wasActive) {
+            if (isActive) {
                 this._startActiveGlowAnimation(btnShield);
-            } else if (!isActive && wasActive) {
+            } else {
                 this._stopActiveGlowAnimation(btnShield);
             }
         }
@@ -321,19 +321,12 @@ export default class StartScreen extends BaseComponent {
                 });
             }
 
-            this.render();
-
-            // [추가] persistent 애니메이션 및 티커 재시작
-            const btnShield = this.qs('#btn-shield-toggle');
-            if (btnShield) {
-                if (this._isShieldCooldown) {
-                    this._startCooldownTicker();
-                } else if (this._shieldCount === 0) {
-                    this._startEmptyShieldAnimation(btnShield);
-                } else if (this.isShieldActive) {
-                    this._startActiveGlowAnimation(btnShield);
-                }
-            }
+            // [Refactor] UI 상태 통합 동기화 호출
+            this.updateShieldCount({
+                count: this._shieldCount,
+                isCooldown: this._isShieldCooldown
+            });
+            this.setShieldActive(this.isShieldActive);
         }
         this.animState = 'idle';
     }

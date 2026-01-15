@@ -300,44 +300,48 @@ export default class GameOverPopup extends BasePopup {
         }
     }
 
-    showNewRecordBadge(rank, dailyRank) {
+    showNewRecordBadge(result) {
         const badge = this.qs('#new-best-badge');
-        if (!badge) return;
+        if (!badge || !result) return;
 
-        const rankNum = rank !== undefined && rank !== null ? parseInt(rank) : 0;
-        const dailyRankNum =
-            dailyRank !== undefined && dailyRank !== null ? parseInt(dailyRank) : 0;
-
-        // 둘 다 갱신되지 않았으면 숨김
-        if (rankNum <= 0 && dailyRankNum <= 0) {
-            badge.classList.add('hidden');
-            return;
-        }
+        const { rank, dailyRank, isNewRecord, isDailyNewRecord } = result;
+        const rankNum = parseInt(rank) || 0;
+        const dailyRankNum = parseInt(dailyRank) || 0;
 
         let badgeText = '';
         let isTodayStyle = false;
 
-        // 1. 전체 랭킹 갱신 (우선순위 높음)
-        if (rankNum > 0) {
-            if (rankNum <= 10) {
+        // 1. 전체 랭킹 (신기록이거나 상위 100위 이내)
+        if (rankNum > 0 && (isNewRecord || rankNum <= 100)) {
+            if (isNewRecord && rankNum > 10) {
+                // 11위 이하 신기록인 경우
+                badgeText = this.localization.get('label_new_best') || 'NEW BEST!';
+            } else {
+                // 10위 이내 진입했거나, 신기록은 아니지만 100위 이내인 경우
                 badgeText = (
                     this.localization.get('label_all_time_rank') || 'Rank #{rank}'
                 ).replace('{rank}', rankNum.toString());
-            } else {
-                badgeText = this.localization.get('label_new_best') || 'NEW BEST!';
             }
             isTodayStyle = false; // Gold Theme
         }
-        // 2. 일일 랭킹 갱신 (전체 랭킹 갱신이 없을 때만 표시)
-        else if (dailyRankNum > 0) {
-            if (dailyRankNum <= 10) {
+        // 2. 일일 랭킹 (전체 랭킹 조건에 해당하지 않을 때만, 일일 신기록이거나 일일 상위 50위 이내)
+        else if (dailyRankNum > 0 && (isDailyNewRecord || dailyRankNum <= 50)) {
+            if (isDailyNewRecord && dailyRankNum > 10) {
+                // 11위 이하 일일 신기록인 경우
+                badgeText = this.localization.get('label_daily_best') || 'DAILY BEST!';
+            } else {
+                // 10위 이내 진입했거나, 신기록은 아니지만 50위 이내인 경우
                 badgeText = (
                     this.localization.get('label_daily_rank') || 'Today Rank #{rank}'
                 ).replace('{rank}', dailyRankNum.toString());
-            } else {
-                badgeText = this.localization.get('label_daily_best') || 'DAILY BEST!';
             }
             isTodayStyle = true; // Blue Theme
+        }
+
+        // 조건에 맞지 않으면 숨김
+        if (!badgeText) {
+            badge.classList.add('hidden');
+            return;
         }
 
         if (badgeText) {
@@ -363,7 +367,9 @@ export default class GameOverPopup extends BasePopup {
             // Continuous Pulse
             gsap.to(badge, {
                 scale: 1.1,
-                boxShadow: '0 0 30px rgba(255, 215, 0, 1)',
+                boxShadow: isTodayStyle
+                    ? '0 0 30px rgba(0, 191, 255, 1)' // Today (Blue)
+                    : '0 0 30px rgba(255, 215, 0, 1)', // Gold
                 duration: 0.8,
                 repeat: -1,
                 yoyo: true,

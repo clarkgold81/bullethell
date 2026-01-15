@@ -442,6 +442,10 @@ export default class Game {
                 (CONFIG.PLATFORM === 'TOSS' ||
                     this.uiManager.popupManager.consentPopup.hasConsented());
 
+            // [Refactor] Game Loop Start Moved Here
+            // 리워드/온보딩 팝업 표시 전 루프를 시작하여 배경 렌더링 유지
+            this.loopController.start();
+
             if (rewardsCheckConsented) {
                 this.logger.log('Consent checked, triggering first-time onboarding and rewards');
 
@@ -464,9 +468,6 @@ export default class Game {
             if (this.authManager.isLoggedIn) {
                 await this.shieldManager.loadFromStorage();
             }
-
-            // [Refactor] Use LoopController to start game loop
-            this.loopController.start();
 
             document.addEventListener('visibilitychange', this.onVisibilityChange);
 

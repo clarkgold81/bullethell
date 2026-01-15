@@ -74,11 +74,8 @@ export default class GameFlowManager extends BaseManager {
                     this.game.uiManager.popupManager.leaderboardPopup.invalidateCache();
 
                     if (result) {
-                        // 1. 신기록 뱃지 표시
-                        this.game.screens.gameover.showNewRecordBadge(
-                            result.rank,
-                            result.dailyRank
-                        );
+                        // 1. 뱃지 표시 (신기록 또는 상위권)
+                        this.game.screens.gameover.showNewRecordBadge(result);
 
                         // 2. Rank 업데이트 (Analytics 전용)
                         if (result.rank !== undefined && result.rank !== null) {
