@@ -163,9 +163,6 @@ export default class DailyRewardPopup extends BasePopup {
 
         if (userId) {
             console.log('[DailyReward] Supabase 데이터 요청 중... (userId: ' + userId + ')');
-            if (this.popupManager) {
-                this.popupManager.setSequenceLock(true);
-            }
             try {
                 // [Test Mode] 신규 유저 테스트 시 항상 보상 미수령 상태로 간주
                 if (CONFIG.testNewUserMode) {
@@ -194,9 +191,7 @@ export default class DailyRewardPopup extends BasePopup {
                     );
                 }
             } finally {
-                if (this.popupManager) {
-                    this.popupManager.setSequenceLock(false);
-                }
+                // redundant lock removed
             }
         } else {
             console.warn('[DailyReward] 로그인된 유저가 없어 서버 동기화를 건너뜁니다.');
@@ -404,9 +399,8 @@ export default class DailyRewardPopup extends BasePopup {
             return false;
         }
 
-        if (this.popupManager) {
-            this.popupManager.setSequenceLock(true);
-        }
+        // [Removed] redundant and leaked sequence lock
+        // this.popupManager.setSequenceLock(true);
 
         this.hadShieldsAtOpen = this.shieldManager.count > 0;
         this.rewardEarnedThisSession = false;

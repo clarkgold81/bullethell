@@ -191,6 +191,16 @@ export default class Game {
      */
     setupResizeListener() {
         this.onResize = () => {
+            // [Toss Fix] 토스 플랫폼에서는 키보드 팝업 등으로 인한 리사이즈를 무시함
+            // main.js의 전역 resizeCount를 활용하거나 독자적으로 체크
+            if (
+                CONFIG.PLATFORM === 'TOSS' &&
+                typeof window['game'] !== 'undefined' &&
+                window['game'].initialized
+            ) {
+                return;
+            }
+
             // [플리커링 수정] 캔버스의 width/height를 직접 재설정하면 캔버스 내용이 즉시 지워지며 깜빡임이 발생합니다.
             // 현재 해상도는 CONFIG에서 고정되어 있으며 크기 조절은 main.js에서 CSS transform: scale()로 처리하므로
             // 여기서 width/height를 건드릴 필요가 없습니다.
@@ -663,7 +673,8 @@ export default class Game {
      */
     async _handleFirstTimeOnboarding() {
         this.logger.log('[_handleFirstTimeOnboarding] Entering onboarding flow...');
-        if (this.uiManager) this.uiManager.setInteractionLocked(true);
+        // [Removed] redundant lock (already locked by caller in init or consent flow)
+        // if (this.uiManager) this.uiManager.setInteractionLocked(true);
         try {
             // 신규 유저 판별: name_change_count로만 확인 (localStorage 사용 안 함)
             const nameChangeCount = await this.authManager.getNameChangeCount();

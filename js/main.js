@@ -190,6 +190,13 @@ document.addEventListener('DOMContentLoaded', () => {
     let resizeTimer;
     let isResizing = false;
     window.addEventListener('resize', () => {
+        // [Toss Fix] 토스 플랫폼의 경우 키보드가 팝업될 때 window height가 변하는데,
+        // 이를 리사이즈로 처리하면 화면이 위로 밀리거나 크기가 변함.
+        // 초기 로드 시 1회만 허용하고 이후에는 무시함.
+        if (CONFIG.PLATFORM === 'TOSS' && resizeCount >= 1) {
+            return;
+        }
+
         if (isResizing) return;
         if (resizeTimer) resizeTimer.kill();
 

@@ -12,8 +12,8 @@ export class TossAuthStrategy extends AuthStrategy {
         super();
         this.logger = logger;
         this.logManager = null;
-        this.MAX_RETRIES = 5; // [Modified] 3 -> 5회로 증가
-        this.RETRY_DELAY = 1500; // [Modified] 1.0 -> 1.5초로 증가
+        this.MAX_RETRIES = 3; // [Modified] 3 -> 5회로 증가
+        this.RETRY_DELAY = 1000; // [Modified] 1.0 -> 1.5초로 증가
     }
 
     /** LogManager 주입 (원격 로깅용) */
