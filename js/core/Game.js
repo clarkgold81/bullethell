@@ -420,10 +420,13 @@ export default class Game {
                             AnalyticsManager.logEvent(AnalyticsEvents.START_SCREEN_VIEW);
                             this.soundManager.playBGM(SoundKeys.BGM_LOBBY);
 
-                            // 신규 유저도 약관 동의 후에는 오늘의 선물을 확인해야 함
-                            this.logger.log('New user consented. Checking for daily reward.');
+                            // [NEW] 신규 유저 최초 이름 설정
+                            await this._handleFirstTimeOnboarding();
+
+                            // 신규 유저도 약관 동의 후에는 보상을 확인해야 함
+                            this.logger.log('New user consented. Checking for rewards.');
                             this.uiManager.setInteractionLocked(true);
-                            this._handleDailyRewardAutoShow(800);
+                            this._handleRewardsAutoShow(800);
                         },
                         (url, title) => {
                             this.uiManager.popupManager.webViewPopup.show(url, title);
@@ -459,7 +462,11 @@ export default class Game {
                 this.uiManager.popupManager.consentPopup.hasConsented();
 
             if (alreadyConsented) {
-                this.logger.log('Consent checked, triggering reward auto-show');
+                this.logger.log('Consent checked, triggering first-time onboarding and rewards');
+
+                // [NEW] 기존 유저 최초 이름 설정 (Toss/Google 기존 유저용)
+                await this._handleFirstTimeOnboarding();
+
                 // DailyReward와 RankReward를 독립적으로 체크
                 this._handleRewardsAutoShow(500);
             }
@@ -657,6 +664,44 @@ export default class Game {
                 this.uiManager.popupManager.rankRewardPopup.destroy();
             }
             this.uiManager.setInteractionLocked(false);
+        }
+    }
+
+    /**
+     * 신규 유저 최초 온보딩 (이름 설정)
+     * 기존 유저에게는 영향 없음: name_change_count > 0인 경우 건너뜀
+     */
+    async _handleFirstTimeOnboarding() {
+        try {
+            // 신규 유저 판별: name_change_count로만 확인 (localStorage 사용 안 함)
+            const nameChangeCount = await this.authManager.getNameChangeCount();
+            if (nameChangeCount > 0) {
+                this.logger.log(
+                    `User has changed name ${nameChangeCount} times. Skipping onboarding.`
+                );
+                return;
+            }
+
+            // 신규 유저: 이름 설정 필수 (취소 버튼 없음)
+            this.logger.log('New user detected. Showing mandatory first-time name setup.');
+
+            const currentName = supabaseManager.profile?.player_name || 'Player';
+            const newName = await this.uiManager.popupManager.handleNameChangeFlow(
+                currentName,
+                null,
+                true // isFirstTime = true (취소 버튼 숨김, 광고 없음)
+            );
+
+            if (newName) {
+                this.logger.log(`First name set: ${newName}`);
+                AnalyticsManager.logEvent(AnalyticsEvents.FIRST_NAME_SET, { name: newName });
+            } else {
+                // isFirstTime일 때는 취소 버튼이 없으므로 이 경우는 발생하지 않아야 함
+                this.logger.warn('First-time name setup returned null (unexpected)');
+            }
+        } catch (e) {
+            this.logger.error('First-time onboarding failed:', e);
+            // 에러 발생 시에도 계속 진행 (게임 플레이에 치명적이지 않음)
         }
     }
 

@@ -107,7 +107,11 @@ export default class SystemPopup extends BasePopup {
                         })();
                     }
                 }
-                if (this.btnCancel) this.btnCancel.style.display = 'inline-block';
+                if (this.btnCancel) {
+                    this.btnCancel.style.display = options.hideCancelButton
+                        ? 'none'
+                        : 'inline-block';
+                }
             } else if (options.type === 'confirm') {
                 if (this.btnCancel) this.btnCancel.style.display = 'inline-block';
             }
@@ -169,7 +173,8 @@ export default class SystemPopup extends BasePopup {
         title = '입력',
         validator = undefined,
         keepOpen = false,
-        maxLength = undefined
+        maxLength = undefined,
+        hideCancelButton = false
     ) {
         return new Promise((resolve) => {
             this.show({
@@ -180,6 +185,7 @@ export default class SystemPopup extends BasePopup {
                 validator: validator,
                 keepOpen: keepOpen,
                 maxLength: maxLength,
+                hideCancelButton: hideCancelButton,
                 onConfirm: (val) => resolve(val),
                 onCancel: () => resolve(null)
             });

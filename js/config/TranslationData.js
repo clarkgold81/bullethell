@@ -110,6 +110,7 @@ export const TEXTS = {
         // Name Change
         name_change_title: '이름 변경',
         name_change_desc: '새로운 이름을 입력해주세요 (최대 20자)',
+        first_name_setup_desc: '게임에 사용할 이름을 입력해주세요 (최대 20자)',
         name_change_confirm: '이름을 변경하시겠습니까?',
         name_change_success: '이름이 변경되었습니다!',
         name_change_error: '이름 변경에 실패했습니다. 다시 시도해주세요.',
@@ -268,6 +269,7 @@ export const TEXTS = {
         // Name Change
         name_change_title: 'Change Name',
         name_change_desc: 'Please enter a new name (max 20 chars)',
+        first_name_setup_desc: 'Please enter a name for the game (max 20 chars)',
         name_change_confirm: 'Do you want to change your name?',
         name_change_success: 'Name changed successfully!',
         name_change_error: 'Failed to change name. Please try again.',

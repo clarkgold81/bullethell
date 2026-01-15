@@ -73,6 +73,7 @@ export const AnalyticsEvents = {
     SETTINGS_CLOSE: 'settings_close',
     NAME_CHANGE_CLICK: 'name_change_click',
     NAME_CHANGE_SUCCESS: 'name_change_success',
+    FIRST_NAME_SET: 'first_name_set',
 
     // Leaderboard
     LEADERBOARD_OPEN: 'leaderboard_open',

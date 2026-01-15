@@ -202,9 +202,10 @@ export default class PopupManager extends BaseManager {
      * 이름 변경 전체 로직 (LeaderboardPopup에서 분리)
      * @param {string} currentName 현재 이름
      * @param {Function} [onSuccessCallback] 성공 시 실행할 콜백 (예: 리더보드 새로고침)
+     * @param {boolean} [isFirstTime] 신규 유저 최초 설정 여부 (광고 없이 무료)
      * @returns {Promise<string|null>}
      */
-    async handleNameChangeFlow(currentName, onSuccessCallback = null) {
+    async handleNameChangeFlow(currentName, onSuccessCallback = null, isFirstTime = false) {
         if (this.isProcessingNameChange) {
             this.logger.warn('Name change flow is ALREADY in progress. Ignoring request.');
             // Safety check: if lock is very old (not implemented here), we could force unlock.
@@ -256,19 +257,26 @@ export default class PopupManager extends BaseManager {
             while (true) {
                 this.logger.log('Showing Prompt...');
                 // 입력창 표시
+                const promptMessage = isFirstTime
+                    ? localization
+                        ? localization.get('first_name_setup_desc')
+                        : '게임에 사용할 이름을 입력해주세요 (최대 20자)'
+                    : localization
+                      ? localization.get('name_change_desc')
+                      : '새로운 이름을 입력해주세요 (최대 20자)';
+
                 const inputName = await this.systemPopup.showPrompt(
-                    localization
-                        ? localization.get('name_change_desc')
-                        : '새로운 이름을 입력해주세요 (최대 20자)',
+                    promptMessage,
                     currentInput,
-                    '이름 변경',
+                    isFirstTime ? '이름 설정' : '이름 변경',
                     validator,
                     false, // keepOpen=false: 확인 누르면 일단 닫히고(혹은 교체되고) 다음 팝업 점유
-                    20 // maxLength
+                    20, // maxLength
+                    isFirstTime // hideCancelButton: 신규 유저는 취소 버튼 숨김
                 );
                 this.logger.log(`Prompt Result: ${inputName}`);
 
-                if (inputName === null) return null; // 취소 (입력창에서 취소 누름)
+                if (inputName === null) return null; // 취소 (입력창에서 취소 누름 = 건너뛰기)
 
                 // 팝업 전환을 위한 짧은 대기 (애니메이션 충돌 방지)
                 await new Promise((resolve) => setTimeout(resolve, 300));
@@ -277,13 +285,21 @@ export default class PopupManager extends BaseManager {
                 if (trimmedName === currentName) return null; // 동일 이름은 통과 안 되지만 안전장치
 
                 // 3. 확인 팝업 (문구 수정 반영)
-                let confirmMsg = localization
-                    ? `${trimmedName}(으)로 이름을 변경하시겠습니까?`
-                    : `${trimmedName} 로 이름을 변경하시겠습니까?`;
+                let confirmMsg;
+                if (isFirstTime) {
+                    confirmMsg = localization
+                        ? `${trimmedName}을(를) 게임 이름으로 사용하시겠습니까?`
+                        : `${trimmedName} 을(를) 게임 이름으로 사용하시겠습니까?`;
+                } else {
+                    confirmMsg = localization
+                        ? `${trimmedName}(으)로 이름을 변경하시겠습니까?`
+                        : `${trimmedName} 로 이름을 변경하시겠습니까?`;
+                }
 
                 let useAdButton = false;
 
-                if (count > 0) {
+                // 신규 유저(isFirstTime)는 광고 없음, 기존 유저 중 count > 0이면 광고 필요
+                if (!isFirstTime && count > 0) {
                     // 유료 변경 안내 메시지 추가
                     const paidNotice =
                         '<br><span style="color:#ffcc00; font-size:0.9em; display:block; margin-top:10px;">2회부터는 광고를 시청하고 닉네임을 수정할 수 있습니다.</span>';
