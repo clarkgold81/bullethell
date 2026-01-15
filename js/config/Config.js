@@ -1,5 +1,5 @@
 ﻿const CONFIG = {
-    version: '1.0.02',
+    version: '1.0.04',
 
     /** 광고 활성화 여부 (기본값: true) */
     ADS_ENABLED: import.meta.env.VITE_ADS_ENABLED !== 'false',

@@ -119,23 +119,34 @@ export function createGameOverCallbacks(game) {
                     game.player.x = finalX;
                     game.player.targetX = finalX;
 
-                    if (game.player.y <= 10) {
+                    if (game.player.y <= 10 || !pos) {
                         game.player.y = CONFIG.canvasHeight - CONFIG.gameplay.playerStartYOffset;
                         game.player.targetY = game.player.y;
+                    } else if (pos && pos.y !== undefined) {
+                        game.player.y = pos.y;
+                        game.player.targetY = pos.y;
                     }
 
                     game.updateStartScreenPlayerPosition();
-                    // 플레이어 랜딩 애니메이션 (위에서 떨어지는 효과)
-                    game.player.animateLanding(600);
+                    // [사용자 요청] 위에서 떨어지는 애니메이션 제거하고 즉시 배치
+                    game.player.isLanding = false;
                 });
             };
 
             // [Fix] 광고보다 화면 전환을 먼저 처리하여 사용자 경험 개선
-            // StartScreen 애니메이션이 끝난 후 플레이어 랜딩을 실행하기 위해 콜백 사용
+            // StartScreen 애니메이션이 끝난 후(Transition completion) 시점에 광고를 노출하거나 위치를 잡습니다.
             game.screens.gameover.hide();
             game.screens.start.show(true, () => {
-                // 광고가 나오지 않는 경우에만 애니메이션 직후 즉시 랜딩 시도
-                if (!shouldShowAd) {
+                if (shouldShowAd) {
+                    // [Fix] 화면 전환 애니메이션이 완전히 끝난 후(콜백 시점) 전면 광고 노출
+                    game.adsManager.showInterstitial().finally(() => {
+                        // 로컬 카운터 리셋 (광고 시도 성공/실패 무관하게 카운트 소비)
+                        game.interstitialCounter = 0;
+                        // 광고 창이 닫힌 후 웹뷰 레이아웃 재계산 및 플레이어 배치 (200ms 여유)
+                        triggerLanding(200);
+                    });
+                } else {
+                    // 광고가 없는 경우 즉시 위치 갱신
                     triggerLanding(0);
                 }
             });
@@ -143,18 +154,6 @@ export function createGameOverCallbacks(game) {
             game.uiManager.initSafeArea();
             game.uiManager.setGameUI(false);
             game.stateManager.changeState(GameState.START);
-
-            if (shouldShowAd) {
-                // [Fix] 전면 광고가 표시될 예정이면, 화면 전환 안정화 후 광고 노출 -> 종료 후 랜딩
-                delay(300).then(() => {
-                    game.adsManager.showInterstitial().finally(() => {
-                        // 로컬 카운터 리셋 (광고 시도 성공/실패 무관하게 카운트 소비)
-                        game.interstitialCounter = 0;
-                        // 광고 창이 닫힌 후 웹뷰 레이아웃 재계산 및 랜딩 시작
-                        triggerLanding(200);
-                    });
-                });
-            }
 
             // 홈으로 돌아올 때 배너 다시 표시
             game.adsManager.showBanner();
