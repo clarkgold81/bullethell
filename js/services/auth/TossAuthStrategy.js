@@ -1,5 +1,6 @@
 import { AuthStrategy } from './AuthStrategy.js';
 import { delay } from '../../utils/AsyncUtils.js';
+import CONFIG from '../../config/Config.js';
 
 /**
  * TossAuthStrategy.js
@@ -37,9 +38,27 @@ export class TossAuthStrategy extends AuthStrategy {
                 }
 
                 this.logger.warn(`Toss login attempt ${attempt} failed: no userId`);
+
+                // [Modified] 개발 모드 Fallback (userId가 없는 경우에도)
+                if (CONFIG.isDev) {
+                    this.logger.warn(
+                        `[Dev] Toss login returned no userId but isDev is true. Using Mock User ID.`
+                    );
+                    return { success: true, userId: 'test-toss-user-1234' };
+                }
+
                 lastError = new Error(`Toss login attempt ${attempt} failed: no userId`);
             } catch (error) {
                 this.logger.error(`Toss login attempt ${attempt} failed`, error);
+
+                // [Modified] 개발 모드 Fallback
+                if (CONFIG.isDev) {
+                    this.logger.warn(
+                        `[Dev] Toss login failed but isDev is true. Using Mock User ID.`
+                    );
+                    return { success: true, userId: 'test-toss-user-1234' };
+                }
+
                 lastError = error;
             }
 
