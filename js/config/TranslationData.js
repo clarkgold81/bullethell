@@ -39,6 +39,7 @@ export const TEXTS = {
         // Modal
         modal_shield_title: '실드 획득',
         modal_shield_message: '광고를 시청하고 실드 아이템을 1개 획득하시겠습니까?',
+        shield_cooldown_msg: '방패 충전은 0, 6, 12, 18시에 가능합니다.\n다음 초기화까지: {time}',
         btn_confirm: '확인',
         btn_cancel: '취소',
 
@@ -197,7 +198,8 @@ export const TEXTS = {
 
         // Modal
         modal_shield_title: 'Get Shield',
-        modal_shield_message: 'Would you like to watch an ad and get 1 shield item?',
+        modal_shield_message: 'Would you like to watch an ad and get 1 Shield item?',
+        shield_cooldown_msg: 'Charge resets at 0, 6, 12, 18.\nNext reset in: {time}',
         btn_confirm: 'Confirm',
         btn_cancel: 'Cancel',
 

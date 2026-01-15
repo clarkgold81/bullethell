@@ -36,19 +36,19 @@ export default class ShieldManager extends BaseManager {
         // 로그인 상태면 DB에서 로드 (Supabase 우선)
         if (authManager.isLoggedIn && authManager.user) {
             try {
-                const serverCount = await supabaseManager.getShieldCount(authManager.user.id);
-                if (serverCount !== null) {
-                    this.count = serverCount;
+                const profile = await supabaseManager.getUserProfile(authManager.user.id);
+                if (profile) {
+                    this.count = profile.shield_count || 0;
+                    this.lastAdShieldTime = profile.last_ad_shield_time
+                        ? new Date(profile.last_ad_shield_time)
+                        : null;
 
                     // [Fix] 로컬 값이 서버 값보다 작다면, 소모 내역이 아직 서버에 반영되지 않은 것으로 판단하고
                     // 로컬 값을 신뢰하여 서버에 강제 동기화 (새로고침 시 실드 복구 방지)
-                    if (localCountStr !== null && localCount < serverCount) {
+                    if (localCountStr !== null && localCount < this.count) {
                         this.logger.log(
-                            `Local shield count (${localCount}) < Server (${serverCount}). Consumption might be pending.`
+                            `Local shield count (${localCount}) < Server (${this.count}). Consumption might be pending.`
                         );
-                        // 여기서 직접 saveToStorage를 부르면 규칙 에러가 나므로,
-                        // 실제로는 서버에서 소모 처리를 다시 부르거나 무시해야 함.
-                        // 일단은 서버 값을 따르되 로깅만 남김 (서버가 진실의 원천이 됨)
                     }
 
                     // localStorage도 동기화
@@ -73,10 +73,36 @@ export default class ShieldManager extends BaseManager {
     }
 
     /**
-     * 실드 개수 저장 (localStorage 전용)
-     * 이제 실질적인 원격 저장은 각 액션(useShield, grantShield) 시 서버 함수에서 수행함
+     * 다음 충전 가능 시간까지 남은 시간을 포맷팅하여 반환 (0, 6, 12, 18시 기준)
      */
-    async saveToLocalOnly() {
+    getCooldownRemainingText() {
+        const now = new Date();
+        // KST 기준 시간 계산
+        const kstNow = new Date(now.getTime() + 9 * 60 * 60 * 1000);
+        const currentHour = kstNow.getUTCHours();
+
+        // 다음 윈도우 시간 (0, 6, 12, 18)
+        const nextResetHour = (Math.floor(currentHour / 6) + 1) * 6;
+
+        const nextReset = new Date(kstNow);
+        nextReset.setUTCHours(nextResetHour, 0, 0, 0);
+
+        const diffMs = nextReset.getTime() - kstNow.getTime();
+        const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+        const diffMins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+        const diffSecs = Math.floor((diffMs % (1000 * 60)) / 1000);
+
+        const h = diffHours.toString().padStart(2, '0');
+        const m = diffMins.toString().padStart(2, '0');
+        const s = diffSecs.toString().padStart(2, '0');
+
+        return `${h}:${m}:${s}`;
+    }
+
+    /**
+     * 실드 개수 저장 (localStorage 전용)
+     */
+    saveToLocalOnly() {
         localStorage.setItem(STORAGE_KEYS.SHIELD_COUNT, this.count.toString());
     }
 
@@ -93,13 +119,10 @@ export default class ShieldManager extends BaseManager {
      * 실드 UI(개수 표시)를 갱신합니다.
      */
     updateUI() {
-        // [Refactor] 직접적인 UI 호출 대신 이벤트 발행
         eventBus.emit(EVENTS.ASSETS.SHIELD_COUNT_CHANGED, {
             count: this.count,
             isSelected: this.isSelected
         });
-
-        // [Analytics] 실드 개수 변경 시마다 유저 속성 업데이트
         AnalyticsManager.setTotalShields(this.count);
     }
 
@@ -131,21 +154,67 @@ export default class ShieldManager extends BaseManager {
         }
 
         try {
+            // 1. 서버에 먼저 쿨타임 확인 (claim_ad_shield RPC는 쿨타임 체크도 수행함)
+            // 하지만 사용자 경험을 위해 광고 시청 "전"에 체크하는 것이 좋음.
+            // (다만 네트워크 상황에 따라 광고 시청 후 최종 검증이 중요)
+            const userId = authManager.getUserId();
+            if (userId) {
+                // 광고 시청 전 간단한 로컬 체크 (서버에도 이미 로드되어 있음)
+                if (this.lastAdShieldTime) {
+                    const now = new Date();
+                    const kstNow = new Date(now.getTime() + 9 * 60 * 60 * 1000);
+                    const kstLast = new Date(this.lastAdShieldTime.getTime() + 9 * 60 * 60 * 1000);
+
+                    const nowWindow = Math.floor(kstNow.getUTCHours() / 6);
+                    const lastWindow = Math.floor(kstLast.getUTCHours() / 6);
+                    const isSameDay =
+                        kstNow.getUTCFullYear() === kstLast.getUTCFullYear() &&
+                        kstNow.getUTCMonth() === kstLast.getUTCMonth() &&
+                        kstNow.getUTCDate() === kstLast.getUTCDate();
+
+                    if (isSameDay && nowWindow === lastWindow) {
+                        const timeText = this.getCooldownRemainingText();
+                        const msg = this.game.localization
+                            .get('shield_cooldown_msg')
+                            .replace('{time}', timeText);
+
+                        this.game.uiManager.popupManager.systemPopup.showAlert(
+                            msg,
+                            this.game.localization.get('modal_shield_title')
+                        );
+                        return;
+                    }
+                }
+            }
+
             this.game.soundManager.playSFX(SoundKeys.CLICK);
             const earned = await this.game.adsManager.showRewardedAd('shield'); // 실드 획득용 광고
             if (earned) {
                 // 광고 시청 전 실드 상태 저장
                 const hadShieldsBefore = this.count > 0;
 
-                // 1. 서버에 실드 획득 요청
-                const userId = authManager.getUserId();
+                // 2. 서버에 실드 획득 요청 (RPC 호출)
                 if (userId) {
-                    const res = await supabaseManager.grantShield(userId);
-                    if (res.success && res.shieldCount !== undefined) {
-                        this.syncFromCount(res.shieldCount);
+                    const res = await supabaseManager.claimAdShield(userId);
+                    if (res.success) {
+                        if (res.shieldCount !== undefined) {
+                            this.syncFromCount(res.shieldCount);
+                        }
+                        if (res.lastUpdateTime) {
+                            this.lastAdShieldTime = new Date(res.lastUpdateTime);
+                        }
+                    } else if (res.error === 'COOLDOWN_ACTIVE') {
+                        // 광고는 봤는데 간발의 차로 쿨타임인 경우 (드문 케이스)
+                        this.game.uiManager.popupManager.systemPopup.showAlert(
+                            this.game.localization
+                                .get('shield_cooldown_msg')
+                                .replace('{time}', '00:00:00'),
+                            this.game.localization.get('modal_shield_title')
+                        );
+                        return;
                     }
                 } else {
-                    // 비로그인 상태: 로컬에서만 증가 (게스트 정책 유지)
+                    // 비로그인 상태: 로컬에서만 증가 (게스트 정책 유지 - 게스트는 쿨타임 없음 혹은 로컬 체크 가능하나 생략)
                     this.count++;
                     this.saveToLocalOnly();
                     this.updateUI();
@@ -164,6 +233,8 @@ export default class ShieldManager extends BaseManager {
                     }
                 }
             }
+        } catch (e) {
+            this.logger.error('Shield ad reward handling failed:', e);
         } finally {
             // 인터랙션 잠금 해제
             if (this.game.uiManager) {

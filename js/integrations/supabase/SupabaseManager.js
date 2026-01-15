@@ -771,6 +771,26 @@ class SupabaseManager {
     }
 
     /**
+     * 광고 시청 후 실드 수령 (6시간 윈도우 기반)
+     */
+    async claimAdShield(userId) {
+        if (!this.client || !userId) return { success: false };
+        try {
+            const { data, error } = await this.client.rpc('claim_ad_shield', {
+                p_user_id: userId
+            });
+
+            if (error) throw error;
+
+            return data; // { success, shieldCount, lastUpdateTime } OR { success, error, next_reset }
+        } catch (error) {
+            console.error('[Supabase] 광고 실드 수령 실패:', error);
+            this.logger?.logError('AD_SHIELD_CLAIM_FAIL', error);
+            return { success: false, error: 'SERVER_ERROR' };
+        }
+    }
+
+    /**
      * 순위 보상 수령 상태 조회
      */
     async getRankRewardStatus(userId) {
