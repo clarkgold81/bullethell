@@ -306,12 +306,27 @@ class SupabaseManager {
             });
 
             if (error) throw error;
+            // console.log('[Supabase] submit_score RPC raw data:', data); // 디버깅 완료로 주석 처리
 
-            console.log('[Supabase] submit_score RPC 결과:', data);
+            let isNewRecord = data?.isNewRecord === true;
+            let rank = data?.rank || 0;
+            let dailyRank = data?.dailyRank || 0;
 
-            const isNewRecord = data?.isNewRecord === true;
-            let rank = data?.rank;
-            let dailyRank = data?.dailyRank;
+            // [Fallback] RPC 결과에 등수가 누락된 경우 (0인 경우 포함) 직접 조회 시도
+            if (rank === 0 || dailyRank === 0) {
+                console.log('[Supabase] 등수 정보 누락으로 폴백 조회 시도...');
+                try {
+                    const [overallEntry, dailyEntry] = await Promise.all([
+                        this.getUserEntry(userId, 'all'),
+                        this.getUserEntry(userId, 'daily')
+                    ]);
+                    if (overallEntry) rank = overallEntry.rank;
+                    if (dailyEntry) dailyRank = dailyEntry.rank;
+                    console.log('[Supabase] 폴백 조회 결과:', { rank, dailyRank });
+                } catch (e) {
+                    console.warn('[Supabase] 등수 폴백 조회 실패:', e);
+                }
+            }
 
             const effectivePrevDaily =
                 this.profile && this.isTodayKST(this.profile.daily_updated_at)

@@ -308,11 +308,33 @@ export default class GameOverPopup extends BasePopup {
         const rankNum = parseInt(rank) || 0;
         const dailyRankNum = parseInt(dailyRank) || 0;
 
+        const rankEl = this.qs('#final-rank');
+        if (rankEl && dailyRankNum > 0) {
+            rankEl.style.display = 'block';
+            const dailyRankText = (
+                this.localization.get('label_daily_rank_simple') || '오늘 {rank}위'
+            ).replace('{rank}', dailyRankNum.toString());
+            rankEl.textContent = dailyRankText;
+
+            // 기존 점수 카운팅 애니메이션과 자연스럽게 연결되도록 지연 노출
+            gsap.fromTo(
+                rankEl,
+                { opacity: 0, y: 10 },
+                {
+                    opacity: 1,
+                    y: 0,
+                    duration: 0.5,
+                    delay: 0.7, // 점수 애니메이션 이후
+                    ease: 'power2.out'
+                }
+            );
+        }
+
         let badgeText = '';
         let isTodayStyle = false;
 
-        // 1. 전체 랭킹 (신기록이거나 상위 100위 이내)
-        if (rankNum > 0 && (isNewRecord || rankNum <= 100)) {
+        // 1. 전체 랭킹 (신기록이거나 상위 10위 이내)
+        if (rankNum > 0 && (isNewRecord || rankNum <= 10)) {
             if (isNewRecord && rankNum > 10) {
                 // 11위 이하 신기록인 경우
                 badgeText = this.localization.get('label_new_best') || 'NEW BEST!';
@@ -324,13 +346,13 @@ export default class GameOverPopup extends BasePopup {
             }
             isTodayStyle = false; // Gold Theme
         }
-        // 2. 일일 랭킹 (전체 랭킹 조건에 해당하지 않을 때만, 일일 신기록이거나 일일 상위 50위 이내)
-        else if (dailyRankNum > 0 && (isDailyNewRecord || dailyRankNum <= 50)) {
+        // 2. 일일 랭킹 (전체 랭킹 조건에 해당하지 않을 때만, 일일 신기록이거나 일일 상위 10위 이내)
+        else if (dailyRankNum > 0 && (isDailyNewRecord || dailyRankNum <= 10)) {
             if (isDailyNewRecord && dailyRankNum > 10) {
                 // 11위 이하 일일 신기록인 경우
                 badgeText = this.localization.get('label_daily_best') || 'DAILY BEST!';
             } else {
-                // 10위 이내 진입했거나, 신기록은 아니지만 50위 이내인 경우
+                // 10위 이내 진입했거나, 신기록은 아니지만 상위권인 경우
                 badgeText = (
                     this.localization.get('label_daily_rank') || 'Today Rank #{rank}'
                 ).replace('{rank}', dailyRankNum.toString());
@@ -338,7 +360,7 @@ export default class GameOverPopup extends BasePopup {
             isTodayStyle = true; // Blue Theme
         }
 
-        // 조건에 맞지 않으면 숨김
+        // 조건에 맞지 않으면 뱃지 숨김
         if (!badgeText) {
             badge.classList.add('hidden');
             return;
