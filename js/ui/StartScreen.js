@@ -118,7 +118,7 @@ export default class StartScreen extends BaseComponent {
                 if (this._shieldCount === 0 && !this._isShieldCooldown) {
                     this.showTooltip('shield-slot', this.localization.get('shield_empty_guide'));
                 } else if (this.callbacks.onShieldToggle) {
-                    this.hideAllTooltips();
+                    this.hideAllTooltips('shield-slot');
                     this.callbacks.onShieldToggle();
 
                     // Let's assume the callback handles state, so we log the intent.)
