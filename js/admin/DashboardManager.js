@@ -257,8 +257,7 @@ export class DashboardManager extends BaseManager {
     }
 
     async showAccessTrend() {
-        // Total Users trend strategy is used here for 'card-access' or we can add AccessStrategy
-        await this.showTrend('total-users');
+        await this.showTrend('access');
     }
 
     aggregateByDay(data) {

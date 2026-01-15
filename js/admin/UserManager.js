@@ -161,8 +161,9 @@ export class UserManager extends BaseManager {
             const logs = logsRes.data || [];
 
             const modalContent = `
-                <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+                <div class="user-detail-grid">
                     <div>
+
                         <h4 style="color:#888; margin-bottom:5px;">프로필</h4>
                         <p><b>이름:</b> ${user.player_name}</p>
                         <p><b>ID:</b> <code style="font-size:0.8rem">${user.id}</code></p>

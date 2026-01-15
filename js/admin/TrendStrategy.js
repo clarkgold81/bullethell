@@ -125,9 +125,26 @@ class AdsTrendStrategy extends BaseTrendStrategy {
     }
 }
 
+class AccessTrendStrategy extends BaseTrendStrategy {
+    constructor() {
+        super('🚀 일별 접속 횟수', 'Daily Connections', '#ff9f40');
+    }
+    async load(client, filters) {
+        const { start } = filters.dateRange;
+        const { data } = await client
+            .from('access_logs')
+            .select('visited_at')
+            .gte('visited_at', new Date(start).toISOString())
+            .lte('visited_at', new Date().toISOString());
+        const trend = this.aggregateByDay(data || []);
+        return { labels: Object.keys(trend), values: Object.values(trend) };
+    }
+}
+
 export const TrendStrategies = {
     'total-users': new TotalUsersStrategy(),
     'new-users': new NewUsersStrategy(),
     plays: new PlaysTrendStrategy(),
-    ads: new AdsTrendStrategy()
+    ads: new AdsTrendStrategy(),
+    access: new AccessTrendStrategy()
 };
