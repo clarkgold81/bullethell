@@ -129,8 +129,14 @@ export function createGameOverCallbacks(game) {
             // [수정] 카메라 및 플레이어 상태 리셋
             game.camera.reset();
             game.player.reset();
-            game.recalcStartScreenPosition();
-            game.updateStartScreenPlayerPosition();
+
+            // [Fix] StartScreen DOM이 완전히 렌더링된 후 플레이어 위치 재계산
+            delay(100).then(() => {
+                game.recalcStartScreenPosition();
+                game.updateStartScreenPlayerPosition();
+                // 플레이어 랜딩 애니메이션 (위에서 떨어지는 효과)
+                game.player.animateLanding(600);
+            });
 
             // 홈으로 돌아올 때 배너 다시 표시
             game.adsManager.showBanner();

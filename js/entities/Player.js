@@ -33,6 +33,39 @@ export default class Player {
         }
     }
 
+    /**
+     * 플레이어가 위에서 떨어지면서 랜딩하는 애니메이션
+     * @param {number} duration - 애니메이션 지속 시간 (ms)
+     */
+    animateLanding(duration = 600) {
+        const startY = -100; // 화면 위에서 시작
+        const endY = this.targetY;
+        const startTime = performance.now();
+
+        const animate = () => {
+            const elapsed = performance.now() - startTime;
+            const progress = Math.min(elapsed / duration, 1);
+
+            // Ease-out-back 효과 (살짝 튕기는 느낌)
+            const easeOutBack = (t) => {
+                const c1 = 1.70158;
+                const c3 = c1 + 1;
+                return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+            };
+
+            const easedProgress = easeOutBack(progress);
+            this.y = startY + (endY - startY) * easedProgress;
+
+            if (progress < 1) {
+                requestAnimationFrame(animate);
+            } else {
+                this.y = endY;
+            }
+        };
+
+        animate();
+    }
+
     setInvincible(value, duration = 0) {
         this.isInvincible = value;
         if (value && duration > 0) {
