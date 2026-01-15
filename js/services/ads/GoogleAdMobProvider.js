@@ -51,12 +51,24 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
         // 브릿지 연결 대기 후 로드
         await this._waitForBridge(3000);
 
-        // 전면 광고 프리로드
-        this.preloadAd('interstitial');
+        try {
+            // [Fix] MediaCodec 리소스 부족(Decoder init failed) 방지를 위해 순차 로딩 적용
+            // 1. 가장 빈번한 '실드' 광고 우선 로드
+            this._log('Sequentially preloading ads... (1/3: Shield)');
+            await this.preloadAd('rewarded', 'shield');
+            await delay(1000); // 리소스 안정화 대기
 
-        // 자주, 급하게 쓰이는 보상형 광고 프리로드 (부활, 실드)
-        this.preloadAd('rewarded', 'revive');
-        this.preloadAd('rewarded', 'shield');
+            // 2. 부활 광고 로드
+            this._log('Sequentially preloading ads... (2/3: Revive)');
+            await this.preloadAd('rewarded', 'revive');
+            await delay(1000);
+
+            // 3. 전면 광고 로드 (가장 덜 급함 - 게임 오버 시점)
+            this._log('Sequentially preloading ads... (3/3: Interstitial)');
+            await this.preloadAd('interstitial');
+        } catch (e) {
+            this._error('Initial preload sequence failed', e);
+        }
     }
 
     get isAndroid() {
