@@ -186,6 +186,7 @@ export class DashboardManager extends BaseManager {
         bind('card-total-plays', this.showPlaysTrend);
         bind('card-access', this.showAccessTrend);
         bind('card-ads', this.showAdsTrend);
+        bind('btn-grant-top3-shields', this.handleGrantTop3Shields);
     }
 
     updateChartTitle(title) {
@@ -428,6 +429,38 @@ export class DashboardManager extends BaseManager {
             }
         } else {
             this.logger.warn(`[Dashboard] Element not found: ${id}`);
+        }
+    }
+
+    /**
+     * 어제 랭킹 톱 3 유저에게 방패 지급 처리 (1등:3, 2등:2, 3등:1)
+     */
+    async handleGrantTop3Shields() {
+        const confirmMsg = `어제(KST 기준) 일일 랭킹 유저들에게 보상을 지급하시겠습니까?\n\n- 1등: 방패 3개\n- 2등: 방패 2개\n- 3등: 방패 1개`;
+        if (!confirm(confirmMsg)) return;
+
+        try {
+            const { data, error } = await this.client.rpc('admin_grant_yesterday_top3_shields');
+
+            if (error) throw error;
+
+            if (!data || data.length === 0) {
+                alert('지급 대상(어제 플레이 기록이 있는 유저)이 없습니다.');
+                return;
+            }
+
+            let resultMsg = '🎉 순위별 보상 지급 완료:\n\n';
+            data.forEach((res) => {
+                resultMsg += `[${res.rank}위] ${res.player_name}: (+${res.granted_amount}) ${res.prev_shield_count} -> ${res.new_shield_count}개\n`;
+            });
+
+            alert(resultMsg);
+            this.app.audit.logAdminAction('GRANT_TOP3_SHIELDS', 'SYSTEM', {
+                recipients: data
+            });
+        } catch (e) {
+            this.logger.error('Grant Top 3 Shields Error:', e);
+            alert(`지급 실패: ${e.message}`);
         }
     }
 }
