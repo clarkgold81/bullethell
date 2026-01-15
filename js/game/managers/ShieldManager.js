@@ -175,8 +175,8 @@ export default class ShieldManager extends BaseManager {
         if (this.isProcessingReward) return;
         this.isProcessingReward = true;
 
-        if (this.game.uiManager) {
-            this.game.uiManager.setInteractionLocked(true);
+        if (this.game.uiManager && this.game.uiManager.popupManager) {
+            this.game.uiManager.popupManager.setSequenceLock(true);
         }
 
         try {
@@ -263,8 +263,8 @@ export default class ShieldManager extends BaseManager {
             this.logger.error('Shield ad reward handling failed:', e);
         } finally {
             // 인터랙션 잠금 해제
-            if (this.game.uiManager) {
-                this.game.uiManager.setInteractionLocked(false);
+            if (this.game.uiManager && this.game.uiManager.popupManager) {
+                this.game.uiManager.popupManager.setSequenceLock(false);
             }
             this.isProcessingReward = false;
         }
@@ -276,6 +276,12 @@ export default class ShieldManager extends BaseManager {
      * @returns {Promise<{success: boolean, shieldCount?: number, error?: any}>}
      */
     async claimDailyReward(forceLocal = false) {
+        console.log(
+            '[ShieldManager] claimDailyReward called. testNewUserMode:',
+            CONFIG.testNewUserMode,
+            'forceLocal:',
+            forceLocal
+        );
         if (CONFIG.testNewUserMode) {
             console.log(
                 '[ShieldManager] Test mode: Skipping daily reward server logic, adding shield locally.'

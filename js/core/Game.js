@@ -371,6 +371,9 @@ export default class Game {
                     this.uiManager.popupManager.consentPopup.show(
                         async () => {
                             try {
+                                // [Sequence Lock] 약관 동의 후 초기화 흐름 락 시작
+                                this.uiManager.popupManager.setSequenceLock(true);
+
                                 this.logger.log('Consent sequence: Step 1 (SFX/Loading Class)');
                                 this.soundManager.playSFX('click');
                                 loadingScreen.classList.remove('awaiting-consent');
@@ -394,14 +397,15 @@ export default class Game {
 
                                 // 신규 유저도 약관 동의 후에는 보상을 확인해야 함
                                 this.logger.log('New user consented. Checking for rewards.');
-                                this.uiManager.setInteractionLocked(true);
-                                this._handleRewardsAutoShow(800);
+                                await this._handleRewardsAutoShow(800);
                             } catch (err) {
                                 this.logger.error(
                                     'CRITICAL: Error in consent callback sequence!',
                                     err
                                 );
-                                if (this.uiManager) this.uiManager.setInteractionLocked(false);
+                            } finally {
+                                // [Safety] 시퀀스 종료 (항상 호출)
+                                this.uiManager.popupManager.setSequenceLock(false);
                             }
                         },
                         (url, title) => {
@@ -441,11 +445,19 @@ export default class Game {
             if (rewardsCheckConsented) {
                 this.logger.log('Consent checked, triggering first-time onboarding and rewards');
 
-                // [NEW] 기존 유저 최초 이름 설정 (Toss/Google 기존 유저용)
-                await this._handleFirstTimeOnboarding();
+                // [Sequence Lock] 자동 로그인 흐름 시퀀스 락 시작
+                this.uiManager.popupManager.setSequenceLock(true);
 
-                // DailyReward와 RankReward를 독립적으로 체크
-                this._handleRewardsAutoShow(500);
+                try {
+                    // [NEW] 기존 유저 최초 이름 설정 (Toss/Google 기존 유저용)
+                    await this._handleFirstTimeOnboarding();
+
+                    // DailyReward와 RankReward를 독립적으로 체크
+                    await this._handleRewardsAutoShow(500);
+                } finally {
+                    // [Sequence Lock] 자동 로그인 흐름 시퀀스 락 종료
+                    this.uiManager.popupManager.setSequenceLock(false);
+                }
             }
 
             // 로그인 완료 후 실드 개수 동기화
@@ -504,7 +516,8 @@ export default class Game {
         await delay(delayTime);
 
         this.logger.log('Checking both Daily and Rank rewards independently...');
-        this.uiManager.setInteractionLocked(true);
+        // [Sequence Lock] 보상 체크 시퀀스 락
+        this.uiManager.popupManager.setSequenceLock(true);
 
         try {
             // DailyReward와 RankReward를 병렬로 체크
@@ -517,9 +530,8 @@ export default class Game {
         } catch (e) {
             this.logger.error('Reward auto-show failed', e);
         } finally {
-            // 두 팝업 중 하나라도 표시되지 않았으면 UI 락 해제
-            // 팝업이 표시된 경우는 각 팝업의 onHide에서 처리
-            this.uiManager.setInteractionLocked(false);
+            // [Sequence Lock] 보상 체크 시퀀스 락 해제
+            this.uiManager.popupManager.setSequenceLock(false);
         }
     }
 

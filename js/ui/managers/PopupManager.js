@@ -44,7 +44,7 @@ export default class PopupManager extends BaseManager {
         // Z-Index Management (Now uses CSS --z-modal-base)
         // this.baseZIndex = 31000; // Removed
         this.activePopups = [];
-        this.isProcessingNameChange = false;
+        this.sequenceLockCount = 0; // [Safety] 팝업 시퀀스 처리를 위한 락 카운터 (0보다 크면 인터랙션 잠금 유지)
     }
 
     setGame(game) {
@@ -147,10 +147,10 @@ export default class PopupManager extends BaseManager {
                 this.activePopups.splice(index, 1);
             }
 
-            // [Safety Fix] 모든 팝업이 닫혔더라도, 이름 변경 흐름 진행 중이면 잠금을 해제하지 않는다.
-            if (this.activePopups.length === 0 && this.uiManager && !this.isProcessingNameChange) {
+            // [Safety Fix] 모든 팝업이 닫혔더라도, 시퀀스 락이 걸려있다면 잠금을 해제하지 않는다.
+            if (this.activePopups.length === 0 && this.uiManager && this.sequenceLockCount <= 0) {
                 this.logger.log(
-                    'All popups closed and no active flow. Force unlocking interaction.'
+                    'All popups closed and no active sequence. Force unlocking interaction.'
                 );
                 this.uiManager.setInteractionLocked(false);
             }
@@ -201,6 +201,24 @@ export default class PopupManager extends BaseManager {
     }
 
     /**
+     * 시퀀스 락 설정 (팝업 흐름이 연속될 때 인터랙션 해제를 방지)
+     * @param {boolean} locked
+     */
+    setSequenceLock(locked) {
+        if (locked) {
+            this.sequenceLockCount++;
+            if (this.uiManager) this.uiManager.setInteractionLocked(true);
+            this.logger.log(`Sequence Lock Acquired. Count: ${this.sequenceLockCount}`);
+        } else {
+            this.sequenceLockCount = Math.max(0, this.sequenceLockCount - 1);
+            this.logger.log(`Sequence Lock Released. Count: ${this.sequenceLockCount}`);
+            if (this.sequenceLockCount === 0 && this.activePopups.length === 0 && this.uiManager) {
+                this.uiManager.setInteractionLocked(false);
+            }
+        }
+    }
+
+    /**
      * 이름 변경 전체 로직 (LeaderboardPopup에서 분리)
      * @param {string} currentName 현재 이름
      * @param {Function} [onSuccessCallback] 성공 시 실행할 콜백 (예: 리더보드 새로고침)
@@ -211,24 +229,18 @@ export default class PopupManager extends BaseManager {
         this.logger.log(
             `[handleNameChangeFlow] Called with: currentName=${currentName}, isFirstTime=${isFirstTime}`
         );
-        if (this.isProcessingNameChange) {
-            this.logger.warn('Name change flow is ALREADY in progress. Ignoring request.');
-            // Safety check: if lock is very old (not implemented here), we could force unlock.
-            // But relying on UI to be blocked is better.
-            return null;
-        }
 
-        this.isProcessingNameChange = true;
-        this.logger.log('Name Change Flow Started. Lock acquired.');
+        // 시퀀스 락 시작
+        this.setSequenceLock(true);
 
-        // Safety Unlock Timer (300s) - prevents permanent lock (Increased for ad watching time)
+        // Safety Unlock Timer (300s) - prevents permanent lock
         const safetyTimer = setTimeout(() => {
-            if (this.isProcessingNameChange) {
-                this.logger.error('Safety Timer triggered: Forcing Name Change Unlock.');
-                this.isProcessingNameChange = false;
+            if (this.sequenceLockCount > 0) {
+                this.logger.error('Safety Timer triggered: Forcing Sequence Unlock.');
+                this.sequenceLockCount = 0; // Force Reset
                 if (this.uiManager) this.uiManager.setInteractionLocked(false);
             }
-        }, 300000); // 5분으로 증가
+        }, 300000);
 
         try {
             AnalyticsManager.logEvent(AnalyticsEvents.NAME_CHANGE_CLICK);
@@ -253,7 +265,6 @@ export default class PopupManager extends BaseManager {
                     localStorage.setItem(STORAGE_KEYS.HAS_SEEN_NAME_CHANGE_GUIDE, 'true');
                 }
             }
-            // 유료인 경우에도 시작 시점에는 아무것도 하지 않음 (광고는 마지막에)
 
             // 2. 입력창 및 확인 루프
             let currentInput = currentName;
@@ -261,7 +272,6 @@ export default class PopupManager extends BaseManager {
 
             while (true) {
                 this.logger.log('Showing Prompt...');
-                // 입력창 표시
                 const promptMessage = isFirstTime
                     ? localization
                         ? localization.get('first_name_setup_desc')
@@ -275,24 +285,21 @@ export default class PopupManager extends BaseManager {
                     currentInput,
                     isFirstTime ? '이름 설정' : '이름 변경',
                     validator,
-                    false, // keepOpen=false: 확인 누르면 일단 닫히고(혹은 교체되고) 다음 팝업 점유
-                    20, // maxLength
-                    isFirstTime // hideCancelButton: 신규 유저는 취소 버튼 숨김
+                    false,
+                    20,
+                    isFirstTime
                 );
                 this.logger.log(`Prompt Result: ${inputName}`);
 
                 if (inputName === null) {
-                    // [Fix] 신규 유저는 취소 버튼이 숨겨져 있지만, 만약 어떤 방식으로든 null이 반환된다면 루프 유지
                     if (isFirstTime) continue;
-                    return null; // 일반 유저는 취소 가능
+                    return null;
                 }
 
-                // 팝업 전환을 위한 짧은 대기 (애니메이션 충돌 방지)
                 await new Promise((resolve) => setTimeout(resolve, 300));
 
                 const trimmedName = inputName.trim();
                 if (trimmedName === currentName) {
-                    // [Fix] 신규 유저는 반드시 이름을 입력해야 함 (현재 이름인 'Guest' 등과 같으면 안 됨)
                     if (isFirstTime) {
                         currentInput = trimmedName;
                         continue;
@@ -300,7 +307,7 @@ export default class PopupManager extends BaseManager {
                     return null;
                 }
 
-                // 3. 확인 팝업 (문구 수정 반영)
+                // 3. 확인 팝업
                 let confirmMsg;
                 if (isFirstTime) {
                     confirmMsg = localization
@@ -313,10 +320,7 @@ export default class PopupManager extends BaseManager {
                 }
 
                 let useAdButton = false;
-
-                // 신규 유저(isFirstTime)는 광고 없음, 기존 유저 중 count > 0이면 광고 필요
                 if (!isFirstTime && count > 0) {
-                    // 유료 변경 안내 메시지 추가
                     const paidNotice =
                         '<br><span style="color:#ffcc00; font-size:0.9em; display:block; margin-top:10px;">2회부터는 광고를 시청하고 닉네임을 수정할 수 있습니다.</span>';
                     confirmMsg += paidNotice;
@@ -331,23 +335,17 @@ export default class PopupManager extends BaseManager {
                 this.logger.log(`Confirm Result: ${isConfirmed}`);
 
                 if (isConfirmed) {
-                    // 3.5 광고 시청 (유료인 경우)
+                    // 3.5 광고 시청
                     if (count > 0 && adsManager && !isFirstTime) {
-                        const success = await adsManager.showRewardedAd('name'); // 이름 변경용 광고
+                        const success = await adsManager.showRewardedAd('name');
                         if (!success) {
                             await this.systemPopup.showAlert(
                                 localization
                                     ? localization.get('name_change_ad_failed')
                                     : '광고를 보지 않으면 이름을 변경할 수 없습니다.'
                             );
-                            return null; // 광고 실패 시 저장하지 않고 종료
+                            return null;
                         }
-                    }
-
-                    // 4. AuthManager를 통해 업데이트
-                    if (this.uiManager) {
-                        this.logger.log('Locking interaction before name update');
-                        this.uiManager.setInteractionLocked(true);
                     }
 
                     try {
@@ -360,7 +358,6 @@ export default class PopupManager extends BaseManager {
                         } else {
                             res = await authManager.updateName(trimmedName, currentName);
                         }
-                        this.logger.log(`Update Result: ${JSON.stringify(res)}`);
 
                         if (
                             res === true ||
@@ -369,17 +366,14 @@ export default class PopupManager extends BaseManager {
                             AnalyticsManager.logEvent(AnalyticsEvents.NAME_CHANGE_SUCCESS);
 
                             console.log('이름 변경 성공');
-                            // 팝업 전환 대기 (서버 응답 후 이전 팝업이 닫히는 애니메이션 고려)
                             await new Promise((resolve) => setTimeout(resolve, 300));
 
-                            // 성공 알림 (사용자가 확인을 누를 때까지 대기)
                             await this.systemPopup.showAlert(
                                 localization
                                     ? localization.get('name_change_success')
                                     : '이름이 변경되었습니다!'
                             );
 
-                            // 성공 콜백 (리더보드 새로고침 등)
                             if (onSuccessCallback) onSuccessCallback(trimmedName);
 
                             return trimmedName;
@@ -396,28 +390,19 @@ export default class PopupManager extends BaseManager {
                     } catch (e) {
                         this.logger.error('이름 변경 예외:', e);
                         await this.systemPopup.showAlert('서버 통신 중 오류가 발생했습니다.');
-                    } finally {
-                        if (this.uiManager) {
-                            this.logger.log('Unlocking interaction after name update');
-                            this.uiManager.setInteractionLocked(false);
-                        }
                     }
+                    // finally block removed here as lock is managed by safeTimer/finally at method level
                 } else {
-                    // 취소 누름 -> 루프 처음으로 돌아가서 다시 입력창 (입력했던 이름 유지)
                     this.logger.log('User cancelled confirmation, loop back');
                     currentInput = trimmedName;
-
-                    // 팝업 전환을 위한 짧은 대기 (애니메이션 충돌 방지)
                     await new Promise((resolve) => setTimeout(resolve, 300));
-
-                    // 신규 유저는 취소 시 입력창으로 계속 유도
                     continue;
                 }
             }
         } finally {
             clearTimeout(safetyTimer);
-            this.isProcessingNameChange = false;
-            this.logger.log('Name Change Flow Ended. Lock released.');
+            this.setSequenceLock(false); // 시퀀스 종료 및 락 해제 시도
+            this.logger.log('Name Change Flow Ended.');
         }
     }
 

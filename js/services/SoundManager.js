@@ -81,15 +81,15 @@ export class SoundManager extends BaseManager {
 
     resumeContext() {
         if (this.context.state === 'suspended') {
-            this.logger.log('Resuming suspended context...');
-            this.context
-                .resume()
-                .then(() => {
-                    this.logger.log(`Context resumed successfully. State: ${this.context.state}`);
-                })
-                .catch((err) => {
-                    this.logger.error('Failed to resume context:', err);
-                });
+            // [Fix] 브라우저 정책(Autoplay Policy) 준수를 위해 유저 인터랙션 확인
+            // 활성화되지 않은 상태에서 호출 시 발생하는 콘솔 경고를 방지함
+            if (navigator.userActivation && !navigator.userActivation.hasBeenActive) {
+                return;
+            }
+
+            this.context.resume().catch(() => {
+                // Silent fail: 아직 인터랙션이 없어 실패하는 경우 무시
+            });
         }
     }
 

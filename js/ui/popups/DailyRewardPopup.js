@@ -163,8 +163,8 @@ export default class DailyRewardPopup extends BasePopup {
 
         if (userId) {
             console.log('[DailyReward] Supabase 데이터 요청 중... (userId: ' + userId + ')');
-            if (this.popupManager && this.popupManager.uiManager) {
-                this.popupManager.uiManager.setInteractionLocked(true);
+            if (this.popupManager) {
+                this.popupManager.setSequenceLock(true);
             }
             try {
                 // [Test Mode] 신규 유저 테스트 시 항상 보상 미수령 상태로 간주
@@ -194,8 +194,8 @@ export default class DailyRewardPopup extends BasePopup {
                     );
                 }
             } finally {
-                if (this.popupManager && this.popupManager.uiManager) {
-                    this.popupManager.uiManager.setInteractionLocked(false);
+                if (this.popupManager) {
+                    this.popupManager.setSequenceLock(false);
                 }
             }
         } else {
@@ -302,8 +302,8 @@ export default class DailyRewardPopup extends BasePopup {
         if (this.btnClaim) this.btnClaim.classList.add('disabled');
         if (this.btnLater) this.btnLater.style.display = 'none';
 
-        if (this.popupManager && this.popupManager.uiManager) {
-            this.popupManager.uiManager.setInteractionLocked(true);
+        if (this.popupManager) {
+            this.popupManager.setSequenceLock(true);
         }
 
         try {
@@ -377,8 +377,8 @@ export default class DailyRewardPopup extends BasePopup {
                 this.btnLater.style.display = 'block';
             }
 
-            if (this.popupManager && this.popupManager.uiManager) {
-                this.popupManager.uiManager.setInteractionLocked(false);
+            if (this.popupManager) {
+                this.popupManager.setSequenceLock(false);
             }
         }
     }
@@ -396,8 +396,8 @@ export default class DailyRewardPopup extends BasePopup {
             return false;
         }
 
-        if (this.popupManager && this.popupManager.uiManager) {
-            this.popupManager.uiManager.setInteractionLocked(true);
+        if (this.popupManager) {
+            this.popupManager.setSequenceLock(true);
         }
 
         this.hadShieldsAtOpen = this.shieldManager.count > 0;

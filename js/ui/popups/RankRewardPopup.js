@@ -420,8 +420,8 @@ export default class RankRewardPopup extends BasePopup {
         const userId = authManager.getUserId();
         if (!userId) return;
 
-        if (this.popupManager && this.popupManager.uiManager) {
-            this.popupManager.uiManager.setInteractionLocked(true);
+        if (this.popupManager) {
+            this.popupManager.setSequenceLock(true);
         }
 
         try {
@@ -445,8 +445,8 @@ export default class RankRewardPopup extends BasePopup {
                 this.hide();
             }
         } finally {
-            if (this.popupManager && this.popupManager.uiManager) {
-                this.popupManager.uiManager.setInteractionLocked(false);
+            if (this.popupManager) {
+                this.popupManager.setSequenceLock(false);
             }
         }
     }

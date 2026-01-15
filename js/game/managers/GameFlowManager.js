@@ -113,8 +113,8 @@ export default class GameFlowManager extends BaseManager {
         if (this._reviveInProgress) return;
         this._reviveInProgress = true;
 
-        if (this.game.uiManager) {
-            this.game.uiManager.setInteractionLocked(true);
+        if (this.game.uiManager && this.game.uiManager.popupManager) {
+            this.game.uiManager.popupManager.setSequenceLock(true);
         }
 
         try {
@@ -160,8 +160,8 @@ export default class GameFlowManager extends BaseManager {
             }
         } finally {
             this._reviveInProgress = false;
-            if (this.game.uiManager) {
-                this.game.uiManager.setInteractionLocked(false);
+            if (this.game.uiManager && this.game.uiManager.popupManager) {
+                this.game.uiManager.popupManager.setSequenceLock(false);
             }
         }
     }
