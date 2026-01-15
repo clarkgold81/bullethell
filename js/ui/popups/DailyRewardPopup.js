@@ -211,6 +211,8 @@ export default class DailyRewardPopup extends BasePopup {
 
     isTodayKST(date) {
         if (!date) return false;
+        if (typeof date === 'string') date = new Date(date);
+
         const now = new Date();
         const kstLast = new Date(date.getTime() + 9 * 60 * 60 * 1000);
         const kstNow = new Date(now.getTime() + 9 * 60 * 60 * 1000);
@@ -279,8 +281,11 @@ export default class DailyRewardPopup extends BasePopup {
                 if (this.btnLater) this.btnLater.style.display = 'block';
                 if (this.btnConfirm) this.btnConfirm.style.display = 'none';
 
-                // [New] 1일차(신규 유저) 특별 대우: "환영 선물 받기" (광고 아이콘 제거)
-                if (currentDay === 1 && this.btnClaim) {
+                // [New] 진짜 신규 유저(1일차 && 이전에 받은 적 없음)만 "환영 선물" 대우
+                const isTrulyFirstTime =
+                    currentDay === 1 && (!this.cachedData || !this.cachedData.lastClaimTime);
+
+                if (isTrulyFirstTime && this.btnClaim) {
                     this.btnClaim.innerHTML = `<span data-i18n="btn_welcome_gift">🎁 환영 선물 받기</span>`;
                     // 스타일 강조 (선택 사항 - 필요시 CSS 클래스 추가)
                     this.btnClaim.classList.add('theme-success'); // 초록색 등으로 변경하여 긍정적 느낌
@@ -308,11 +313,14 @@ export default class DailyRewardPopup extends BasePopup {
 
         try {
             const currentDay = this.calculateDayUI();
+            const isTrulyFirstTime =
+                currentDay === 1 && (!this.cachedData || !this.cachedData.lastClaimTime);
+
             let success = false;
 
-            // [New] 1일차는 광고 없이 즉시 지급
-            if (currentDay === 1) {
-                console.log('[DailyReward] Day 1: Skipping ad for welcome gift.');
+            // [New] 진짜 신규 유저는 광고 없이 즉시 지급
+            if (isTrulyFirstTime) {
+                console.log('[DailyReward] Day 1 (First Time): Skipping ad for welcome gift.');
                 success = true;
             } else {
                 success = await adsManager.showRewardedAd('daily');

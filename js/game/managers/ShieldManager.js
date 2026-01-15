@@ -276,12 +276,6 @@ export default class ShieldManager extends BaseManager {
      * @returns {Promise<{success: boolean, shieldCount?: number, error?: any}>}
      */
     async claimDailyReward(forceLocal = false) {
-        console.log(
-            '[ShieldManager] claimDailyReward called. testNewUserMode:',
-            CONFIG.testNewUserMode,
-            'forceLocal:',
-            forceLocal
-        );
         if (CONFIG.testNewUserMode) {
             console.log(
                 '[ShieldManager] Test mode: Skipping daily reward server logic, adding shield locally.'
