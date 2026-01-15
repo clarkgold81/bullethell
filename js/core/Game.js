@@ -345,6 +345,7 @@ export default class Game {
                     if (isTossPlatform) {
                         // TOSS: 바로 로그인
                         await this.authManager.login();
+                        await this.shieldManager.loadFromStorage();
                     } else {
                         // 비TOSS: 세션 먼저 확인
                         const hasSession = await this.authManager.hasSession();
@@ -353,6 +354,7 @@ export default class Game {
                             // 기존 세션 있음: 자동 로그인
                             this.logger.log('Existing session found. Auto-login.');
                             await this.authManager.login();
+                            await this.shieldManager.loadFromStorage();
                         } else {
                             // 세션 없음: 로그인 선택 여부 확인
                             const hasChosenLogin = localStorage.getItem('has_chosen_login');
@@ -370,10 +372,12 @@ export default class Game {
                                         }
                                     });
                                 });
+                                await this.shieldManager.loadFromStorage();
                             } else {
                                 // 기존 유저 (세션 만료): 자동 로그인
                                 this.logger.log('Returning user. Auto-login.');
                                 await this.authManager.login();
+                                await this.shieldManager.loadFromStorage();
                             }
                         }
                     }
@@ -411,9 +415,11 @@ export default class Game {
                                         }
                                     });
                                 });
+                                await this.shieldManager.loadFromStorage();
                             } else {
                                 // TOSS: 바로 로그인
                                 await this.authManager.login();
+                                await this.shieldManager.loadFromStorage();
                             }
 
                             this.screens.start.show(false); // First show: No animation

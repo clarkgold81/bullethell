@@ -56,6 +56,7 @@ export const TEXTS = {
         // Tooltip
         shield_empty_guide:
             "<img src='/assets/ui/icon_play.png' class='icon-inline' alt='▶️'> 광고 보고 아이템 획득!",
+        shield_charge_limit_guide: '방패는 6시간마다 획득 가능합니다.',
         item_coming_soon: 'Coming Soon',
 
         // Log/Leaderboard
@@ -216,6 +217,7 @@ export const TEXTS = {
         // Tooltip
         shield_empty_guide:
             "<img src='/assets/ui/icon_play.png' class='icon-inline' alt='▶️'> Watch ad to get item!",
+        shield_charge_limit_guide: 'Shields can be claimed every 6 hours.',
         item_coming_soon: 'Coming Soon',
 
         // Log/Leaderboard

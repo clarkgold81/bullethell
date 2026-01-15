@@ -69,6 +69,9 @@ export function createStartScreenCallbacks(game) {
             if (game.uiManager && game.uiManager.popupManager) {
                 await game.uiManager.popupManager.leaderboardPopup.show(game);
             }
+        },
+        onGetCooldownText: () => {
+            return game.shieldManager ? game.shieldManager.getCooldownRemainingText() : '00:00:00';
         }
     };
 }
@@ -88,7 +91,7 @@ export function createGameOverCallbacks(game) {
             // 홈으로 돌아올 때 전면 광고 조건부 노출 (예: 3게임당 1회)
             const shouldShowAd = game.playCount % CONFIG.ads.interstitialInterval === 0;
             if (shouldShowAd) {
-                await game.adsManager.showInterstitialAd();
+                await game.adsManager.showInterstitial();
             }
 
             game.screens.gameover.hide();

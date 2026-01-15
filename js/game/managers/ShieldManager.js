@@ -56,6 +56,8 @@ export default class ShieldManager extends BaseManager {
 
                     // [Analytics] 초기 로드 시 실드 보유량 설정
                     AnalyticsManager.setTotalShields(this.count);
+
+                    this.updateUI();
                     return;
                 }
             } catch (error) {
@@ -70,6 +72,8 @@ export default class ShieldManager extends BaseManager {
 
         // [Analytics] 로컬 로드 시에도 설정
         AnalyticsManager.setTotalShields(this.count);
+
+        this.updateUI();
     }
 
     /**
@@ -121,9 +125,31 @@ export default class ShieldManager extends BaseManager {
     updateUI() {
         eventBus.emit(EVENTS.ASSETS.SHIELD_COUNT_CHANGED, {
             count: this.count,
-            isSelected: this.isSelected
+            isSelected: this.isSelected,
+            isCooldown: this.isCooldownActive(),
+            cooldownRemaining: this.getCooldownRemainingText()
         });
         AnalyticsManager.setTotalShields(this.count);
+    }
+
+    /**
+     * 현재 광고 실드 쿨타임이 활성 상태인지 확인
+     */
+    isCooldownActive() {
+        if (!this.lastAdShieldTime) return false;
+
+        const now = new Date();
+        const kstNow = new Date(now.getTime() + 9 * 60 * 60 * 1000);
+        const kstLast = new Date(this.lastAdShieldTime.getTime() + 9 * 60 * 60 * 1000);
+
+        const nowWindow = Math.floor(kstNow.getUTCHours() / 6);
+        const lastWindow = Math.floor(kstLast.getUTCHours() / 6);
+        const isSameDay =
+            kstNow.getUTCFullYear() === kstLast.getUTCFullYear() &&
+            kstNow.getUTCMonth() === kstLast.getUTCMonth() &&
+            kstNow.getUTCDate() === kstLast.getUTCDate();
+
+        return isSameDay && nowWindow === lastWindow;
     }
 
     /**

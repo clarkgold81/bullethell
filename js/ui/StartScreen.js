@@ -26,6 +26,11 @@ export default class StartScreen extends BaseComponent {
         this.shieldTargetValue = 0.0;
         this.lastFrameTime = performance.now();
 
+        // 쿨타임 상태
+        this._isShieldCooldown = false;
+        this._cooldownTicker = null;
+        this._shieldCount = 0;
+
         // 제거됨: virtualCanvas, virtualCtx, playerRenderer - Pixi.js 마이그레이션
 
         this.animState = 'idle'; // 'idle' | 'exiting'
@@ -52,7 +57,7 @@ export default class StartScreen extends BaseComponent {
     initEventListeners() {
         // 실드 개수 변경 구독
         this.subscribeEvent(EVENTS.ASSETS.SHIELD_COUNT_CHANGED, (data) => {
-            this.updateShieldCount(data.count);
+            this.updateShieldCount(data);
             this.setShieldActive(data.isSelected);
         });
 
@@ -100,23 +105,23 @@ export default class StartScreen extends BaseComponent {
                 e.stopPropagation();
                 if (this.callbacks.onClick) this.callbacks.onClick();
 
-                const shieldCountLabel = this.qs('#shield-count-label');
-                const countMatch = shieldCountLabel
-                    ? shieldCountLabel.textContent.match(/\d+/)
-                    : null;
-                const count = countMatch ? parseInt(countMatch[0]) : 0;
+                // 쿨타임 중이면 안내 툴팁 표시
+                if (this._isShieldCooldown) {
+                    this.showTooltip(
+                        'shield-slot',
+                        this.localization.get('shield_charge_limit_guide')
+                    );
+                    // 실드가 0개이면 더 이상 진행하지 않음 (토글 불가)
+                    if (this._shieldCount <= 0) return;
+                }
 
-                if (count === 0) {
+                if (this._shieldCount === 0 && !this._isShieldCooldown) {
                     this.showTooltip('shield-slot', this.localization.get('shield_empty_guide'));
                 } else if (this.callbacks.onShieldToggle) {
                     this.hideAllTooltips();
                     this.callbacks.onShieldToggle();
 
                     // Let's assume the callback handles state, so we log the intent.)
-                    // Actually, we can check the 'active' class *after* toggle, but here we are *triggering* it.
-                    // Ideally ShieldManager logs the state change, but UI click is also meaningful.
-                    // Let's rely on ShieldManager's event for state, but here we log the User Action.
-                    // For now, let's log the click with current state derived or just 'toggle'.
                     const willTurnOn = !btnShieldToggle.classList.contains('active');
                     AnalyticsManager.logEvent(AnalyticsEvents.SHIELD_TOGGLE, {
                         state: willTurnOn ? 'on' : 'off'
@@ -172,19 +177,36 @@ export default class StartScreen extends BaseComponent {
         });
     }
 
-    updateShieldCount(count) {
+    updateShieldCount(data) {
+        // data가 숫자일 수도 있고 객체({count, isCooldown})일 수도 있음
+        const count = typeof data === 'object' ? data.count : data;
+        const isCooldown = typeof data === 'object' ? !!data.isCooldown : false;
+        this._isShieldCooldown = isCooldown;
+        this._shieldCount = count;
+
         const countSpan = this.qs('#shield-count-label');
         const btnShield = this.qs('#btn-shield-toggle');
 
         if (countSpan) {
-            const suffix = this.localization.get('item_count_suffix') || '';
-            countSpan.textContent = `${count}${suffix}`;
+            if (isCooldown) {
+                // 쿨타임 중이면 시간 표시
+                countSpan.textContent = data.cooldownRemaining || '00:00:00';
+                countSpan.style.fontSize = '1.2em'; // 가독성을 위해 더욱 확대
+                countSpan.style.background = 'rgba(0, 0, 0, 0.7)'; // 글자가 잘 보이도록 배경을 더 어둡게
+                this._startCooldownTicker();
+            } else {
+                const suffix = this.localization.get('item_count_suffix') || '';
+                countSpan.textContent = `${count}${suffix}`;
+                countSpan.style.fontSize = ''; // 원복
+                countSpan.style.background = ''; // 원복
+                this._stopCooldownTicker();
+            }
             countSpan.style.display = 'block';
         }
 
         if (btnShield) {
             const wasEmpty = btnShield.classList.contains('empty-shield');
-            const isEmpty = count === 0;
+            const isEmpty = count === 0 && !isCooldown; // 쿨타임 중이면 비어있는 연출 안 함 (시간이 보이므로)
 
             btnShield.classList.toggle('empty-shield', isEmpty);
 
@@ -194,6 +216,36 @@ export default class StartScreen extends BaseComponent {
             } else if (!isEmpty && wasEmpty) {
                 this._stopEmptyShieldAnimation(btnShield);
             }
+        }
+    }
+
+    /**
+     * 쿨타임 실시간 갱신 티커
+     */
+    _startCooldownTicker() {
+        if (this._cooldownTicker) return;
+
+        this._cooldownTicker = setInterval(() => {
+            if (!this._isShieldCooldown || !this.qs('#btn-shield-toggle')) {
+                this._stopCooldownTicker();
+                return;
+            }
+
+            // ShieldManager에서 최신 시간을 가져와야 함.
+            // 여기서는 간단히 이벤트를 다시 요청하거나 Manager 접근이 필요.
+            // StartScreen.js 전반적으로 callbacks를 통해 Manager와 통신함.
+            if (this.callbacks.onGetCooldownText) {
+                const timeText = this.callbacks.onGetCooldownText();
+                const countSpan = this.qs('#shield-count-label');
+                if (countSpan) countSpan.textContent = timeText;
+            }
+        }, 1000);
+    }
+
+    _stopCooldownTicker() {
+        if (this._cooldownTicker) {
+            clearInterval(this._cooldownTicker);
+            this._cooldownTicker = null;
         }
     }
 
@@ -271,15 +323,12 @@ export default class StartScreen extends BaseComponent {
 
             this.render();
 
-            // [추가] persistent 애니메이션 재시작
-            // gsap.killTweensOf(this.qsa('*')) 이후에 호출되어야 함
+            // [추가] persistent 애니메이션 및 티커 재시작
             const btnShield = this.qs('#btn-shield-toggle');
             if (btnShield) {
-                const countLabel = this.qs('#shield-count-label');
-                const countMatch = countLabel ? countLabel.textContent.match(/\d+/) : null;
-                const count = countMatch ? parseInt(countMatch[0]) : 0;
-
-                if (count === 0) {
+                if (this._isShieldCooldown) {
+                    this._startCooldownTicker();
+                } else if (this._shieldCount === 0) {
                     this._startEmptyShieldAnimation(btnShield);
                 } else if (this.isShieldActive) {
                     this._startActiveGlowAnimation(btnShield);
@@ -358,6 +407,7 @@ export default class StartScreen extends BaseComponent {
 
         // StartScreen이 완전히 숨겨질 때 모든 애니메이션 중단
         gsap.killTweensOf(this.qsa('*'));
+        this._stopCooldownTicker();
 
         // 페이드 아웃 배경 처리 (기존 로직 유지하되 GSAP로 제어 가능)
         // 여기서는 간단히 클래스 기반 페이드아웃이나 즉시 숨김을 처리합니다.
