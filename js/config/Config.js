@@ -1,5 +1,8 @@
 ﻿const CONFIG = {
-    version: '1.0.1',
+    version: '1.0.2',
+
+    /** 광고 활성화 여부 (기본값: true) */
+    ADS_ENABLED: import.meta.env.VITE_ADS_ENABLED !== 'false',
 
     /** 개발 모드 여부 반환 - localhost 또는 허용된 호스트에서 true */
     get isDev() {

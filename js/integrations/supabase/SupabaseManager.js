@@ -298,6 +298,7 @@ class SupabaseManager {
         }
 
         const safeScore = Math.max(0, Math.floor(score));
+        let performFallback = false;
 
         try {
             const { data, error } = await this.client.rpc('submit_score', {
@@ -306,22 +307,51 @@ class SupabaseManager {
             });
 
             if (error) throw error;
-            // console.log('[Supabase] submit_score RPC raw data:', data); // 디버깅 완료로 주석 처리
 
             let isNewRecord = data?.isNewRecord === true;
             let rank = data?.rank || 0;
             let dailyRank = data?.dailyRank || 0;
 
+            // [Refactor] The response rank is based on the updated MAX score.
+            // If the user wants the rank of the CURRENT score (safeScore), we need to query explicitly
+            // IF it wasn't a new record (if it was, the updated rank IS the current rank).
+            let currentScoreRank = rank;
+            let currentScoreDailyRank = dailyRank;
+
+            if (!isNewRecord) {
+                // Not a new record, so 'rank' describes the user's BEST score.
+                // We must query to find where 'safeScore' stands.
+                try {
+                    const [sr, sdr] = await Promise.all([
+                        this.getScoreRank(safeScore, 'all'),
+                        this.getScoreRank(safeScore, 'daily')
+                    ]);
+                    currentScoreRank = sr;
+                    currentScoreDailyRank = sdr;
+                } catch (e) {
+                    console.warn('[Supabase] Failed to fetch current score rank:', e);
+                }
+            } else if (rank === 0 || dailyRank === 0) {
+                performFallback = true;
+            }
+
             // [Fallback] RPC 결과에 등수가 누락된 경우 (0인 경우 포함) 직접 조회 시도
-            if (rank === 0 || dailyRank === 0) {
+            if (performFallback) {
                 console.log('[Supabase] 등수 정보 누락으로 폴백 조회 시도...');
                 try {
                     const [overallEntry, dailyEntry] = await Promise.all([
                         this.getUserEntry(userId, 'all'),
                         this.getUserEntry(userId, 'daily')
                     ]);
-                    if (overallEntry) rank = overallEntry.rank;
-                    if (dailyEntry) dailyRank = dailyEntry.rank;
+                    if (overallEntry) {
+                        rank = overallEntry.rank;
+                        // If it was a new record (or we are falling back), assume current score matches profile
+                        currentScoreRank = overallEntry.rank;
+                    }
+                    if (dailyEntry) {
+                        dailyRank = dailyEntry.rank;
+                        currentScoreDailyRank = dailyEntry.rank;
+                    }
                     console.log('[Supabase] 폴백 조회 결과:', { rank, dailyRank });
                 } catch (e) {
                     console.warn('[Supabase] 등수 폴백 조회 실패:', e);
@@ -357,6 +387,8 @@ class SupabaseManager {
                 success: true,
                 rank: rank || 0,
                 dailyRank: dailyRank || 0,
+                currentScoreRank: currentScoreRank || 0,
+                currentScoreDailyRank: currentScoreDailyRank || 0,
                 isNewRecord: isNewRecord,
                 isDailyNewRecord: isDailyNewRecord
             };
@@ -364,7 +396,14 @@ class SupabaseManager {
             console.error('[Supabase] 점수 제출 실패:', error);
             this.logger?.logError('SCORE_SUBMIT_FAIL', error, { score: safeScore });
             this._savePendingScore(userId, safeScore, metadata);
-            return { success: false, rank: 0, dailyRank: 0, offline: true };
+            return {
+                success: false,
+                rank: 0,
+                dailyRank: 0,
+                currentScoreRank: 0,
+                currentScoreDailyRank: 0,
+                offline: true
+            };
         }
     }
 
@@ -545,6 +584,33 @@ class SupabaseManager {
         } catch (error) {
             console.error('[Supabase] 자신의 순위 조회 실패:', error);
             return null;
+        }
+    }
+
+    /**
+     * 특정 점수의 순위 계산 (current score ranking)
+     */
+    async getScoreRank(score, mode = 'daily') {
+        if (!this.client) return 0;
+        try {
+            const scoreField = mode === 'daily' ? 'daily_score' : 'score';
+            let countQuery = this.client
+                .from('profiles')
+                .select('*', { count: 'exact', head: true })
+                .gt(scoreField, score);
+
+            if (mode === 'daily') {
+                const today = new Date().toISOString().split('T')[0];
+                countQuery = countQuery.filter('daily_updated_at', 'gte', `${today}T00:00:00Z`);
+            }
+
+            const { count, error } = await countQuery;
+            if (error) throw error;
+
+            return (count || 0) + 1;
+        } catch (error) {
+            console.error('[Supabase] 점수 순위 계산 실패:', error);
+            return 0;
         }
     }
 

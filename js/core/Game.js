@@ -655,24 +655,14 @@ export default class Game {
                 );
                 this.uiManager.popupManager.rankRewardPopup.show(status.rank, status.rewardCount);
                 await this.shieldManager.loadFromStorage();
+                return true;
             } else {
-                this.logger.log(
-                    'No Rank Reward to show. Destroying popup and unlocking interaction.'
-                );
-                if (this.uiManager.popupManager.rankRewardPopup) {
-                    this.uiManager.popupManager.rankRewardPopup.destroy();
-                }
-                this.uiManager.setInteractionLocked(false);
+                this.logger.log('No Rank Reward to show.');
+                return false;
             }
         } catch (e) {
-            this.logger.error('Failed to check reward', e);
-            this.logger.log(
-                'Rank reward check failed, destroying popup and unlocking interaction.'
-            );
-            if (this.uiManager.popupManager.rankRewardPopup) {
-                this.uiManager.popupManager.rankRewardPopup.destroy();
-            }
-            this.uiManager.setInteractionLocked(false);
+            this.logger.error('Failed to check rank reward', e);
+            return false;
         }
     }
 

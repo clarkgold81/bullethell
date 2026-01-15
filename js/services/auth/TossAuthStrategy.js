@@ -34,6 +34,10 @@ export class TossAuthStrategy extends AuthStrategy {
      */
     async login() {
         let lastError = null;
+
+        // [Added] 첫 시도 전 브리지 인젝션을 위한 초기 대기
+        await delay(500);
+
         for (let attempt = 1; attempt <= this.MAX_RETRIES; attempt++) {
             try {
                 this.logger.log(`Toss login attempt ${attempt}/${this.MAX_RETRIES}`);
@@ -41,7 +45,11 @@ export class TossAuthStrategy extends AuthStrategy {
                 // [Enhanced Logging] SDK 상태 상세 기록
                 const sdkState = {
                     hasTossGaming: typeof window['TossGaming'] !== 'undefined',
-                    hasGetUserKey: typeof window['TossGaming']?.getUserKeyForGame === 'function',
+                    hasToss: typeof window['toss'] !== 'undefined',
+                    hasTossUpper: typeof window['Toss'] !== 'undefined',
+                    hasGetUserKey:
+                        typeof (window['TossGaming'] || window['toss'] || window['Toss'])
+                            ?.getUserKeyForGame === 'function',
                     userAgent: navigator.userAgent,
                     attempt
                 };

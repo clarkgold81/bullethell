@@ -35,6 +35,7 @@ export default class DailyRewardPopup extends BasePopup {
         this.rewardEarnedThisSession = false;
         this.isClaiming = false;
         this.isTestBypass = false;
+        this.wasWelcomeGift = false;
 
         this.cachedData = null;
         this.animations = [];
@@ -316,7 +317,9 @@ export default class DailyRewardPopup extends BasePopup {
             // [New] 진짜 신규 유저는 광고 없이 즉시 지급
             if (isTrulyFirstTime) {
                 console.log('[DailyReward] Day 1 (First Time): Skipping ad for welcome gift.');
+                console.log('[DailyReward] Day 1 (First Time): Skipping ad for welcome gift.');
                 success = true;
+                this.wasWelcomeGift = true;
             } else {
                 success = await adsManager.showRewardedAd('daily');
             }
@@ -478,6 +481,16 @@ export default class DailyRewardPopup extends BasePopup {
                     if (soundManager) soundManager.playSFX(SoundKeys.REVIVE, 1.0, 1.0, 1.3);
                 }
             }
+
+            // [Safety Fix] 신규 유저 환영 선물 수령 후 인터랙션 락이 해제되지 않는 현상 방지
+            if (this.wasWelcomeGift && this.popupManager && this.popupManager.uiManager) {
+                console.log('[DailyReward] Welcome gift closed. Ensuring interaction unlock.');
+                if (this.popupManager.sequenceLockCount > 0) {
+                    this.popupManager.sequenceLockCount = 0;
+                }
+                this.popupManager.uiManager.setInteractionLocked(false);
+            }
+
             this.destroy();
         });
     }

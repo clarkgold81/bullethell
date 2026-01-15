@@ -304,16 +304,18 @@ export default class GameOverPopup extends BasePopup {
         const badge = this.qs('#new-best-badge');
         if (!badge || !result) return;
 
-        const { rank, dailyRank, isNewRecord, isDailyNewRecord } = result;
-        const rankNum = parseInt(rank) || 0;
-        const dailyRankNum = parseInt(dailyRank) || 0;
+        // [Update] Use ranks of the CURRENT score, not just the best score
+        const { isNewRecord, isDailyNewRecord } = result;
+        const currentRank = parseInt(result.currentScoreRank || result.rank) || 0;
+        const currentDailyRank = parseInt(result.currentScoreDailyRank || result.dailyRank) || 0;
 
         const rankEl = this.qs('#final-rank');
-        if (rankEl && dailyRankNum > 0) {
+        if (rankEl && currentDailyRank > 0) {
             rankEl.style.display = 'block';
+            // "오늘 {rank}위" (Based on THIS score)
             const dailyRankText = (
                 this.localization.get('label_daily_rank_simple') || '오늘 {rank}위'
-            ).replace('{rank}', dailyRankNum.toString());
+            ).replace('{rank}', currentDailyRank.toString());
             rankEl.textContent = dailyRankText;
 
             // 기존 점수 카운팅 애니메이션과 자연스럽게 연결되도록 지연 노출
@@ -333,29 +335,28 @@ export default class GameOverPopup extends BasePopup {
         let badgeText = '';
         let isTodayStyle = false;
 
-        // 1. 전체 랭킹 (신기록이거나 상위 10위 이내)
-        if (rankNum > 0 && (isNewRecord || rankNum <= 10)) {
-            if (isNewRecord && rankNum > 10) {
-                // 11위 이하 신기록인 경우
+        // 뱃지 노출 조건 완화 (사용자 요청: 현재 점수 기준 랭킹 표시)
+        // 1. 전체 랭킹 (신기록 또는 상위 100위 이내)
+        if (currentRank > 0 && (isNewRecord || currentRank <= 100)) {
+            if (isNewRecord && currentRank > 100) {
+                // 100위 밖이지만 신기록임
                 badgeText = this.localization.get('label_new_best') || 'NEW BEST!';
             } else {
-                // 10위 이내 진입했거나, 신기록은 아니지만 100위 이내인 경우
+                // 100위 이내 (신기록 여부 무관하게 현재 점수가 훌륭함)
                 badgeText = (
                     this.localization.get('label_all_time_rank') || 'Rank #{rank}'
-                ).replace('{rank}', rankNum.toString());
+                ).replace('{rank}', currentRank.toString());
             }
             isTodayStyle = false; // Gold Theme
         }
-        // 2. 일일 랭킹 (전체 랭킹 조건에 해당하지 않을 때만, 일일 신기록이거나 일일 상위 10위 이내)
-        else if (dailyRankNum > 0 && (isDailyNewRecord || dailyRankNum <= 10)) {
-            if (isDailyNewRecord && dailyRankNum > 10) {
-                // 11위 이하 일일 신기록인 경우
+        // 2. 일일 랭킹 (전체 랭킹 조건 미달 시, 일일 신기록 또는 일일 상위 100위 이내)
+        else if (currentDailyRank > 0 && (isDailyNewRecord || currentDailyRank <= 100)) {
+            if (isDailyNewRecord && currentDailyRank > 100) {
                 badgeText = this.localization.get('label_daily_best') || 'DAILY BEST!';
             } else {
-                // 10위 이내 진입했거나, 신기록은 아니지만 상위권인 경우
                 badgeText = (
                     this.localization.get('label_daily_rank') || 'Today Rank #{rank}'
-                ).replace('{rank}', dailyRankNum.toString());
+                ).replace('{rank}', currentDailyRank.toString());
             }
             isTodayStyle = true; // Blue Theme
         }
