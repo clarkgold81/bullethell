@@ -30,7 +30,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
 
         // Concurrent Event Handling
         this._handlers = new Map(); // adType -> callback function
-        this._isLoading = new Map(); // adKey -> boolean
+        this._loadingPromises = new Map(); // adKey -> Promise<boolean>
 
         // Constants
         this.PRELOAD_TIMEOUT_MS = 15000; // 15초 타임아웃
@@ -117,10 +117,9 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
 
         const adKey = this._getAdKey(type, adUnitType);
 
-        // 이미 로딩 중이면 건너뜀
-        if (this._isLoading.get(adKey)) {
-            this._log(`Preload already in progress: ${adKey}`);
-            return false;
+        if (this._loadingPromises.has(adKey)) {
+            this._log(`Preload already in progress: ${adKey}. Waiting for existing promise...`);
+            return this._loadingPromises.get(adKey);
         }
 
         this._log(`Starting preload: ${type} (${adUnitType})`);
@@ -128,7 +127,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
         // 브릿지가 준비될 때까지 최대 2초 대기
         await this._waitForBridge();
 
-        return new Promise((resolve) => {
+        const loadPromise = new Promise((resolve) => {
             const adUnitId =
                 type === 'rewarded' ? this.getRewardedId(adUnitType) : this.interstitialId;
             const bridge = window[BRIDGE_NAME];
@@ -141,7 +140,6 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
                 return;
             }
 
-            this._isLoading.set(adKey, true);
             let isResolved = false;
 
             // [Rate Limiting] 과도한 요청 방지 (5초 쿨다운)
@@ -153,7 +151,6 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
                 this._log(
                     `Rate limit prevented request for ${adKey}. Wait ${COOLDOWN_MS / 1000}s.`
                 );
-                this._isLoading.set(adKey, false);
                 resolve(false);
                 return;
             }
@@ -163,7 +160,6 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
             if (now - lastFail < this.RETRY_DELAY_MS) {
                 const waitSec = Math.ceil((this.RETRY_DELAY_MS - (now - lastFail)) / 1000);
                 this._log(`Load failed recently for ${adKey}. Retrying in ${waitSec}s.`);
-                this._isLoading.set(adKey, false);
                 resolve(false);
                 return;
             }
@@ -177,7 +173,6 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
                 if (!isResolved) {
                     this._error(`Preload TIMEOUT for ${type} (${adUnitType})`);
                     this._handlers.delete(type); // 핸들러 제거
-                    this._isLoading.set(adKey, false);
                     resolve(false);
                     isResolved = true;
                 }
@@ -201,7 +196,6 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
 
             const cleanup = (result) => {
                 isResolved = true;
-                this._isLoading.set(adKey, false);
                 this._handlers.delete(type);
                 resolve(result);
             };
@@ -210,6 +204,14 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
             if (type === 'rewarded') bridge.loadRewarded(adUnitId);
             else bridge.loadInterstitial(adUnitId);
         });
+
+        this._loadingPromises.set(adKey, loadPromise);
+
+        try {
+            return await loadPromise;
+        } finally {
+            this._loadingPromises.delete(adKey);
+        }
     }
 
     async _waitForBridge(timeout = 2000) {
