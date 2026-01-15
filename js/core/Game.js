@@ -442,23 +442,26 @@ export default class Game {
                 this.uiManager.popupManager
             );
 
-            // 팝업 닫힘 콜백 설정
+            // 팝업 닫힘 콜백 설정 (독립적으로 동작)
             this.uiManager.popupManager.dailyRewardPopup.onHide = () => {
-                this._handleRankRewardAutoShow();
+                this.logger.log('DailyRewardPopup hidden.');
+                // DailyReward와 RankReward는 독립적으로 동작하므로 더 이상 RankReward를 여기서 호출하지 않음
             };
 
             this.uiManager.popupManager.rankRewardPopup.onHide = () => {
-                this.logger.log('RankRewardPopup hidden. Unlocking interaction.');
-                this.uiManager.setInteractionLocked(false);
+                this.logger.log('RankRewardPopup hidden.');
             };
 
-            // 일일 보상 팝업 자동 표시 시도
-            // (최초 로드 시 이미 동의한 유저만 체크하여 신규 유저와의 충돌 방지)
-            const alreadyConsented = this.uiManager.popupManager.consentPopup.hasConsented();
+            // 보상 팝업 자동 표시 (독립적으로 체크)
+            // Toss 플랫폼 또는 이미 동의한 유저만 체크
+            const alreadyConsented =
+                CONFIG.PLATFORM === 'TOSS' ||
+                this.uiManager.popupManager.consentPopup.hasConsented();
+
             if (alreadyConsented) {
-                this.logger.log('Consent checked, triggering daily reward auto-show');
-                this.uiManager.setInteractionLocked(true);
-                this._handleDailyRewardAutoShow(500);
+                this.logger.log('Consent checked, triggering reward auto-show');
+                // DailyReward와 RankReward를 독립적으로 체크
+                this._handleRewardsAutoShow(500);
             }
 
             // 로그인 완료 후 실드 개수 동기화
@@ -510,7 +513,87 @@ export default class Game {
     }
 
     /**
-     * 일일 보상 팝업 자동 표시 처리
+     * 보상 팝업 자동 표시 처리 (DailyReward와 RankReward 독립적으로 체크)
+     * @param {number} delayTime - 지연 시간 (밀리초)
+     */
+    async _handleRewardsAutoShow(delayTime = 0) {
+        await delay(delayTime);
+
+        this.logger.log('Checking both Daily and Rank rewards independently...');
+        this.uiManager.setInteractionLocked(true);
+
+        try {
+            // DailyReward와 RankReward를 병렬로 체크
+            const [dailyShown, rankChecked] = await Promise.all([
+                this._checkAndShowDailyReward(),
+                this._checkAndShowRankReward()
+            ]);
+
+            this.logger.log(`Daily shown: ${dailyShown}, Rank checked: ${rankChecked}`);
+        } catch (e) {
+            this.logger.error('Reward auto-show failed', e);
+        } finally {
+            // 두 팝업 중 하나라도 표시되지 않았으면 UI 락 해제
+            // 팝업이 표시된 경우는 각 팝업의 onHide에서 처리
+            this.uiManager.setInteractionLocked(false);
+        }
+    }
+
+    /**
+     * DailyReward 체크 및 표시
+     */
+    async _checkAndShowDailyReward() {
+        if (!this.uiManager.popupManager.dailyRewardPopup) {
+            return false;
+        }
+
+        try {
+            const shown = await this.uiManager.popupManager.dailyRewardPopup.show();
+            return shown;
+        } catch (e) {
+            this.logger.error('Daily reward check failed', e);
+            return false;
+        }
+    }
+
+    /**
+     * RankReward 체크 및 표시
+     */
+    async _checkAndShowRankReward() {
+        const userId = this.authManager.getUserId();
+        if (!userId) {
+            this.logger.log('No user ID for rank reward check');
+            return false;
+        }
+
+        try {
+            const status = await supabaseManager.getRankRewardStatus(userId);
+
+            if (
+                status &&
+                !status.alreadyClaimed &&
+                status.rewardCount > 0 &&
+                this.uiManager.popupManager.rankRewardPopup
+            ) {
+                this.logger.log(
+                    `Rank Reward found: rank ${status.rank}, count ${status.rewardCount}. Showing popup.`
+                );
+                this.uiManager.popupManager.rankRewardPopup.show(status.rank, status.rewardCount);
+                await this.shieldManager.loadFromStorage();
+                return true;
+            } else {
+                this.logger.log('No Rank Reward to show.');
+                return false;
+            }
+        } catch (e) {
+            this.logger.error('Rank reward check failed', e);
+            return false;
+        }
+    }
+
+    /**
+     * 일일 보상 팝업 자동 표시 처리 (하위 호환성을 위해 유지)
+     * @deprecated Use _handleRewardsAutoShow instead
      */
     async _handleDailyRewardAutoShow(delayTime = 0) {
         if (this.uiManager.popupManager.dailyRewardPopup) {
