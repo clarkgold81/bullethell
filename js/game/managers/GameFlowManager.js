@@ -206,6 +206,24 @@ export default class GameFlowManager extends BaseManager {
     }
 
     resumeGameAfterRevive() {
+        // Adjust Start Time to account for pause first
+        // (Before changing state to PLAYING to avoid double-adjustment by visibility handler)
+        const now = performance.now();
+        const survivalTimeMs = this.game.deathTime - this.game.startTime;
+        const oldStartTime = this.game.startTime;
+
+        // New startTime should be (now - what we already survived)
+        this.game.startTime = now - survivalTimeMs;
+
+        this.logger.log(
+            `[Revive] DeathTime: ${this.game.deathTime.toFixed(0)}, Now: ${now.toFixed(0)}`
+        );
+        this.logger.log(`[Revive] SurvivalTime: ${survivalTimeMs.toFixed(0)}ms`);
+        this.logger.log(
+            `[Revive] StartTime Adjusted: ${oldStartTime.toFixed(0)} -> ${this.game.startTime.toFixed(0)}`
+        );
+
+        // UI & State
         this.game.uiManager.setGameUI(true);
 
         // [Pixi.js] 부활 시 플레이어 다시 표시
@@ -216,41 +234,25 @@ export default class GameFlowManager extends BaseManager {
         this.game.player.targetY = this.game.player.y;
         this.game.player.setInvincible(true, CONFIG.physics.playerInvincibleDuration);
 
+        // Finally change state to PLAYING
         this.game.stateManager.changeState(GameState.PLAYING);
         this.game.soundManager.playBGM();
 
-        // Adjust Start Time to account for pause
-        const now = performance.now();
-        let pauseDuration = now - this.game.deathTime;
-
-        console.log(`[Revive Debug] DeathTime: ${this.game.deathTime}, Now: ${now}`);
-        console.log(`[Revive Debug] Raw Pause Duration: ${pauseDuration}`);
-
-        // 안전장치: 일시 정지 시간이 음수이거나 비정상적이면 보정
-        if (pauseDuration < 0) {
-            console.warn(`[Revive Debug] Negative pause duration detected! Resetting to 0.`);
-            pauseDuration = 0;
-        }
-
-        const oldStartTime = this.game.startTime;
-        this.game.startTime += pauseDuration;
-        console.log(`[Revive Debug] Valid PauseDuration: ${pauseDuration}`);
-        console.log(`[Revive Debug] StartTime Adjusted: ${oldStartTime} -> ${this.game.startTime}`);
+        // BulletSpawner의 시간도 동기화 (패턴이 갑자기 건너뛰지 않도록)
 
         // BulletSpawner의 시간도 동기화 (패턴이 갑자기 건너뛰지 않도록)
         if (this.game.bulletSpawner) {
-            // Older implementations tracked `lastSpawnTime`. Newer `BulletSpawner` uses `timer` and
-            // `totalElapsed`. Only adjust `lastSpawnTime` if it exists and is numeric. Otherwise
-            // reset `timer` to avoid an immediate spawn burst and update `totalElapsed` (seconds).
+            const pauseDuration = now - this.game.deathTime;
+
             if (typeof this.game.bulletSpawner.lastSpawnTime === 'number') {
                 const oldSpawnTime = this.game.bulletSpawner.lastSpawnTime;
                 this.game.bulletSpawner.lastSpawnTime += pauseDuration;
-                console.log(
-                    `[Revive Debug] BulletSpawner logic adjusted: ${oldSpawnTime} -> ${this.game.bulletSpawner.lastSpawnTime}`
+                this.logger.log(
+                    `[Revive] BulletSpawner logic adjusted: ${oldSpawnTime.toFixed(0)} -> ${this.game.bulletSpawner.lastSpawnTime.toFixed(0)}`
                 );
             } else {
-                console.log(
-                    '[Revive Debug] BulletSpawner.lastSpawnTime not present - resetting timer and adjusting totalElapsed.'
+                this.logger.log(
+                    '[Revive] BulletSpawner.lastSpawnTime not present - resetting timer and adjusting totalElapsed.'
                 );
                 if (typeof this.game.bulletSpawner.timer === 'number') {
                     this.game.bulletSpawner.timer = 0;

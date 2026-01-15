@@ -87,56 +87,74 @@ export function createGameOverCallbacks(game) {
         onHome: async () => {
             game.soundManager.playSFX(SoundKeys.CLICK);
             game.soundManager.playSFX(SoundKeys.TRANSITION, 0.8);
-
             game.soundManager.fadeOutBGM(0.5);
 
-            // [Fix] 광고보다 화면 전환을 먼저 처리하여 사용자 경험 개선
-            game.screens.gameover.hide();
-            game.screens.start.show();
+            // 홈으로 돌아올 때 전면 광고 조건부 노출
+            console.log(`[GameCallbacks] Home Clicked - PlayCount: ${game.persistentPlayCount}`);
 
-            game.uiManager.initSafeArea();
-            game.uiManager.setGameUI(false);
-            game.stateManager.changeState(GameState.START);
-
-            // 홈으로 돌아올 때 전면 광고 조건부 노출 (예: 3게임당 1회)
-            // [Updated] Use persistent play count tailored from server Sync
-            console.log(
-                `[GameCallbacks] Home Clicked - Persistent Play Count: ${game.persistentPlayCount}, Local Count: ${game.interstitialCounter}`
-            );
             let shouldShowAd = false;
             if (game.persistentPlayCount && game.persistentPlayCount > 0) {
-                // 서버 카운트가 있으면 모듈러 연산 사용 (누적 카운트 기준)
                 shouldShowAd = game.persistentPlayCount % CONFIG.ads.interstitialInterval === 0;
             } else {
-                // Fallback (Offline/Anon/First-load): Use local interval logic
                 shouldShowAd = game.interstitialCounter >= CONFIG.ads.interstitialInterval;
-            }
-
-            if (shouldShowAd) {
-                // [Fix] UI 렌더링(StartScreen 표시 및 레이아웃 재계산)과 네이티브 광고 호출이 동시에 일어나면
-                // STATUS_BREAKPOINT(GPU 프로세스 크래시)가 발생할 수 있습니다.
-                // 따라서 화면 전환이 완전히 안정화된 후(약 300ms) 광고를 호출합니다.
-                delay(300).then(() => {
-                    game.adsManager.showInterstitial().then((success) => {
-                        if (success) {
-                            // 로컬 카운터는 리셋 (서버 카운트는 유지)
-                            game.interstitialCounter = 0;
-                        }
-                    });
-                });
             }
 
             // [수정] 카메라 및 플레이어 상태 리셋
             game.camera.reset();
             game.player.reset();
 
-            // [Fix] StartScreen DOM이 완전히 렌더링된 후 플레이어 위치 재계산
-            delay(100).then(() => {
-                game.recalcStartScreenPosition();
-                game.updateStartScreenPlayerPosition();
-                // 플레이어 랜딩 애니메이션 (위에서 떨어지는 효과)
-                game.player.animateLanding(600);
+            // [Fix] 플레이어 랜딩 로직을 함수화하여 광고 유무에 따라 호출 시점 조절
+            const triggerLanding = (delayMs = 100) => {
+                delay(delayMs).then(() => {
+                    /** @type {any} */
+                    const pos = game.uiController.recalcStartScreenPosition();
+
+                    // X 위치 결정: 계산된 결과가 없으면 화면 중앙으로 강제 설정
+                    let finalX = pos && pos.x !== undefined ? pos.x : game.cachedStartPlayerX;
+
+                    if (finalX === undefined || finalX <= 10) {
+                        finalX = CONFIG.canvasWidth / 2;
+                    }
+
+                    game.player.x = finalX;
+                    game.player.targetX = finalX;
+
+                    if (game.player.y <= 10) {
+                        game.player.y = CONFIG.canvasHeight - CONFIG.gameplay.playerStartYOffset;
+                        game.player.targetY = game.player.y;
+                    }
+
+                    game.updateStartScreenPlayerPosition();
+                    // 플레이어 랜딩 애니메이션 (위에서 떨어지는 효과)
+                    game.player.animateLanding(600);
+                });
+            };
+
+            // [Fix] 광고보다 화면 전환을 먼저 처리하여 사용자 경험 개선
+            // StartScreen 애니메이션이 끝난 후 플레이어 랜딩을 실행하기 위해 콜백 사용
+            game.screens.gameover.hide();
+            game.screens.start.show(true, () => {
+                // 광고가 나오지 않는 경우에만 애니메이션 직후 즉시 랜딩 시도
+                if (!shouldShowAd) {
+                    triggerLanding(0);
+                }
             });
+
+            game.uiManager.initSafeArea();
+            game.uiManager.setGameUI(false);
+            game.stateManager.changeState(GameState.START);
+
+            if (shouldShowAd) {
+                // [Fix] 전면 광고가 표시될 예정이면, 화면 전환 안정화 후 광고 노출 -> 종료 후 랜딩
+                delay(300).then(() => {
+                    game.adsManager.showInterstitial().finally(() => {
+                        // 로컬 카운터 리셋 (광고 시도 성공/실패 무관하게 카운트 소비)
+                        game.interstitialCounter = 0;
+                        // 광고 창이 닫힌 후 웹뷰 레이아웃 재계산 및 랜딩 시작
+                        triggerLanding(200);
+                    });
+                });
+            }
 
             // 홈으로 돌아올 때 배너 다시 표시
             game.adsManager.showBanner();
@@ -150,7 +168,7 @@ export function createGameOverCallbacks(game) {
                 game.screens.start.updateButtonStatus(game.localization);
             }
 
-            // 다음 게임을 위한 '실드' 광고 혹은 '일일보상' 광고를 미리 준비합니다.
+            // 다음 게임을 위한 광고 미리 준비
             game.adsManager.updateContextualPreload('home');
         },
 

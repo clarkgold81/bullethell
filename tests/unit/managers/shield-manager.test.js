@@ -2,6 +2,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import ShieldManager from '@/game/managers/ShieldManager.js';
 import { eventBus } from '@/core/EventEmitter.js';
+import { supabaseManager } from '@/integrations/supabase/SupabaseManager.js';
+import { authManager } from '@/services/AuthManager.js';
 
 vi.mock('@/services/SoundManager.js', () => ({
     soundManager: {
@@ -22,24 +24,23 @@ vi.mock('@/services/SoundManager.js', () => ({
     }))
 }));
 
-
 // Mock dependencies
 vi.mock('@/utils/StorageKeys.js', () => ({
     default: { SHIELD_COUNT: 'shield_count' }
 }));
 vi.mock('@/services/AuthManager.js', () => ({
-    authManager: { 
-        isLoggedIn: false, 
-        getUserId: () => null 
+    authManager: {
+        isLoggedIn: false,
+        getUserId: vi.fn().mockReturnValue(null)
     },
-    default: { 
-        isLoggedIn: false, 
-        getUserId: () => null 
+    default: {
+        isLoggedIn: false,
+        getUserId: vi.fn().mockReturnValue(null)
     },
     AuthManager: {
         instance: {
             isLoggedIn: false,
-            getUserId: () => null
+            getUserId: vi.fn().mockReturnValue(null)
         }
     }
 }));
@@ -83,7 +84,8 @@ describe('ShieldManager', () => {
             uiManager: { showModal: vi.fn(), setInteractionLocked: vi.fn() },
             soundManager: { playSFX: vi.fn() },
             localization: { get: vi.fn() },
-            player: { isShieldActive: false }
+            player: { isShieldActive: false },
+            adsManager: { showRewardedAd: vi.fn() }
         };
         manager = new ShieldManager(game);
         vi.clearAllMocks();
@@ -104,7 +106,7 @@ describe('ShieldManager', () => {
         manager.count = 5;
         manager.addShields(-10);
 
-        expect(manager.count).toBe(5); 
+        expect(manager.count).toBe(5);
     });
 
     it('쉴드 사용 시 개수가 감소하고 0개가 되면 선택 해제되어야 한다', () => {
@@ -131,5 +133,53 @@ describe('ShieldManager', () => {
                 count: 3
             })
         );
+    });
+
+    describe('handleAdReward', () => {
+        it('로그인 유저: 광고 성공 시 서버에 방패 지급 요청을 해야 한다', async () => {
+            // Given
+            authManager.getUserId.mockReturnValue('test-user-id');
+            game.adsManager.showRewardedAd.mockResolvedValue(true);
+            supabaseManager.claimAdShield.mockResolvedValue({ success: true, shieldCount: 5 });
+            manager.count = 0;
+
+            // When
+            await manager.handleAdReward();
+
+            // Then
+            expect(game.adsManager.showRewardedAd).toHaveBeenCalledWith('shield');
+            expect(supabaseManager.claimAdShield).toHaveBeenCalledWith('test-user-id');
+            expect(manager.count).toBe(5);
+        });
+
+        it('게스트 유저: 광고 성공 시 로컬에서만 방패가 지급되어야 한다', async () => {
+            // Given
+            authManager.getUserId.mockReturnValue(null);
+            game.adsManager.showRewardedAd.mockResolvedValue(true);
+            manager.count = 0;
+
+            // When
+            await manager.handleAdReward();
+
+            // Then
+            expect(game.adsManager.showRewardedAd).toHaveBeenCalledWith('shield');
+            expect(supabaseManager.claimAdShield).not.toHaveBeenCalled();
+            expect(manager.count).toBe(1); // 0 -> 1
+        });
+
+        it('광고 시청 실패 시 방패가 지급되지 않아야 한다', async () => {
+            // Given
+            authManager.getUserId.mockReturnValue('test-user-id');
+            game.adsManager.showRewardedAd.mockResolvedValue(false);
+            manager.count = 0;
+
+            // When
+            await manager.handleAdReward();
+
+            // Then
+            expect(game.adsManager.showRewardedAd).toHaveBeenCalled();
+            expect(supabaseManager.claimAdShield).not.toHaveBeenCalled();
+            expect(manager.count).toBe(0);
+        });
     });
 });

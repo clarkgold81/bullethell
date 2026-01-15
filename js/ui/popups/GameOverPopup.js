@@ -108,6 +108,15 @@ export default class GameOverPopup extends BasePopup {
         this.hasRevived = hasRevived;
 
         if (this.element) {
+            // [Fix] 부활 후 재생성 시 가시성 강제 복구 (이전 트윈이나 상태가 남아있을 수 있음)
+            gsap.killTweensOf(this.element);
+            gsap.set(this.element, {
+                opacity: 1,
+                visibility: 'visible',
+                display: 'flex',
+                clearProps: 'transform' // 트랜스폼 초기화
+            });
+
             // 초기화
             const badge = this.qs('#new-best-badge');
             if (badge) badge.classList.add('hidden');

@@ -45,6 +45,24 @@ class SupabaseManager {
     }
 
     /**
+     * KST(한국 표준시) 기준으로 가장 최근 00:00의 UTC ISO 문자열 반환
+     */
+    _getKSTDailyResetTime() {
+        const now = new Date();
+        const kstOffset = 9 * 60; // minutes
+        // UTC 시간에서 9시간을 더해 KST 기준 날짜를 계산
+        const kstTime = new Date(now.getTime() + kstOffset * 60 * 1000);
+        const y = kstTime.getUTCFullYear();
+        const m = kstTime.getUTCMonth();
+        const d = kstTime.getUTCDate();
+
+        // KST 기준 오늘의 00:00:00 (UTC 타임스탬프로 생성 후 9시간 차감)
+        const kstMidnight = new Date(Date.UTC(y, m, d, 0, 0, 0));
+        const resetTime = new Date(kstMidnight.getTime() - kstOffset * 60 * 1000);
+        return resetTime.toISOString();
+    }
+
+    /**
      * 브라우저 언어 설정을 기반으로 국가 코드 추정
      * @returns {string} 'KR', 'US', 'JP' 등
      */
@@ -518,9 +536,9 @@ class SupabaseManager {
                 .select('id, player_name, score, daily_score, daily_updated_at');
 
             if (mode === 'daily') {
-                const today = new Date().toISOString().split('T')[0];
+                const resetTime = this._getKSTDailyResetTime();
                 query = query
-                    .filter('daily_updated_at', 'gte', `${today}T00:00:00Z`)
+                    .filter('daily_updated_at', 'gte', resetTime)
                     .gt('daily_score', 0)
                     .order('daily_score', { ascending: false });
             } else {
@@ -564,8 +582,8 @@ class SupabaseManager {
                 .gt(scoreField, myScore);
 
             if (mode === 'daily') {
-                const today = new Date().toISOString().split('T')[0];
-                countQuery = countQuery.filter('daily_updated_at', 'gte', `${today}T00:00:00Z`);
+                const resetTime = this._getKSTDailyResetTime();
+                countQuery = countQuery.filter('daily_updated_at', 'gte', resetTime);
             }
 
             const { count, error } = await countQuery;
@@ -600,8 +618,8 @@ class SupabaseManager {
                 .gt(scoreField, score);
 
             if (mode === 'daily') {
-                const today = new Date().toISOString().split('T')[0];
-                countQuery = countQuery.filter('daily_updated_at', 'gte', `${today}T00:00:00Z`);
+                const resetTime = this._getKSTDailyResetTime();
+                countQuery = countQuery.filter('daily_updated_at', 'gte', resetTime);
             }
 
             const { count, error } = await countQuery;

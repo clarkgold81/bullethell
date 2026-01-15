@@ -58,19 +58,16 @@ export class GameUIController {
             let targetX = (rect.left - canvasRect.left + rect.width / 2) * scaleX;
             let targetY = (rect.top - canvasRect.top + rect.height / 2) * scaleY;
 
-            // [Modified] 좌표 보정 로직 개선
-            // 음수 좌표(-360 등)는 StartScreen 애니메이션 진입 시 (left: -100%) 발생하는 현상입니다.
-            // 애니메이션 중일 때는 캐싱하지 않고 실시간 값을 반환하여 플레이어가 UI를 따라오게 합니다.
-            // 화면 안으로 들어왔을 때만 캐싱하여 성능을 최적화합니다.
-
-            if (isNaN(targetX)) targetX = this.game.canvas.width / 2;
-            if (isNaN(targetY)) targetY = this.game.canvas.height / 2;
-
-            // 화면 내에 진입했을 때만 캐싱 (안전 여유분 -50px)
-            if (targetX >= -50) {
-                this.game.cachedStartPlayerX = targetX;
-                this.game.cachedStartPlayerY = targetY;
+            // [Fix] 좌표 보정 로직 강화
+            // rect.left가 0 이하이거나 targetX가 비정상적으로 작으면 UI가 아직 배치되지 않은 상태입니다.
+            if (isNaN(targetX) || isNaN(targetY) || rect.left <= 0 || targetX <= 10) {
+                // 위치를 잡을 수 없는 상태면 캐싱하지 않고 null 반환
+                return null;
             }
+
+            // 정상 범위일 때만 캐싱
+            this.game.cachedStartPlayerX = targetX;
+            this.game.cachedStartPlayerY = targetY;
 
             return { x: targetX, y: targetY };
         }
@@ -82,6 +79,7 @@ export class GameUIController {
      */
     updateStartScreenPlayerPosition() {
         if (this.game.state !== GameState.START) return;
+        if (this.game.player.isLanding) return; // [추가] 랜딩 애니메이션 중에는 위치 업데이트 안 함
 
         let targetX = this.game.cachedStartPlayerX;
         let targetY = this.game.cachedStartPlayerY;

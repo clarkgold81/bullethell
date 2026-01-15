@@ -273,7 +273,7 @@ export default class StartScreen extends BaseComponent {
         this.updateButtonStatus(this.localization);
     }
 
-    show(animate = true) {
+    show(animate = true, onComplete = null) {
         if (this.element) {
             const el = this.element;
             el.classList.remove('hidden');
@@ -283,7 +283,6 @@ export default class StartScreen extends BaseComponent {
             el.classList.remove('fade-out-bg');
 
             // GSAP Entry Animation
-            // Slide in from left for main content elements
             const slideElements = this.qsa(
                 '.start-main-content, .studio-brand-group, .top-controls, .hint-banner'
             );
@@ -301,11 +300,15 @@ export default class StartScreen extends BaseComponent {
                         duration: 0.8,
                         ease: 'power3.out',
                         stagger: 0.1,
-                        clearProps: 'transform,opacity' // Cleanup after animation
+                        clearProps: 'transform,opacity',
+                        onComplete: () => {
+                            if (onComplete) onComplete();
+                        }
                     }
                 );
             } else {
                 gsap.set(slideElements, { x: '0%', opacity: 1, clearProps: 'transform,opacity' });
+                if (onComplete) onComplete();
             }
 
             // Floating Icon Animation (Loop)

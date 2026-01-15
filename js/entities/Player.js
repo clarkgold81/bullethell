@@ -10,6 +10,7 @@ export default class Player {
     constructor() {
         this.logger = LoggerFactory.create('Player');
         this.renderer = new PlayerRenderer();
+        this.isLanding = false; // [추가] 랜딩 애니메이션 진행 여부
         this.reset();
     }
 
@@ -26,6 +27,7 @@ export default class Player {
         this.isShieldActive = false;
         this.vx = 0;
         this.vy = 0;
+        this.isLanding = false; // 리셋 시 플래그 초기화
 
         // 렌더러 가시성 초기화
         if (this.renderer && typeof this.renderer.setVisible === 'function') {
@@ -38,11 +40,15 @@ export default class Player {
      * @param {number} duration - 애니메이션 지속 시간 (ms)
      */
     animateLanding(duration = 600) {
+        this.isLanding = true; // 애니메이션 시작
         const startY = -100; // 화면 위에서 시작
         const endY = this.targetY;
         const startTime = performance.now();
 
         const animate = () => {
+            // 이미 다른 상태로 전환되었거나 리셋되었다면 중단
+            if (!this.isLanding) return;
+
             const elapsed = performance.now() - startTime;
             const progress = Math.min(elapsed / duration, 1);
 
@@ -60,6 +66,7 @@ export default class Player {
                 requestAnimationFrame(animate);
             } else {
                 this.y = endY;
+                this.isLanding = false; // 애니메이션 완료
             }
         };
 
