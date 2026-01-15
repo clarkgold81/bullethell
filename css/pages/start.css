@@ -174,12 +174,34 @@ h1 {
     font-style: italic;
     font-size: 18px;
     letter-spacing: 0.3em;
-    color: var(--color-white);
-    opacity: 0.3;
+    color: rgba(255, 255, 255, 0.3); /* 기본 불투명도 */
     user-select: none;
     pointer-events: none;
     text-transform: uppercase;
     transition: opacity 0.3s ease;
+
+    /* Shine effect */
+    background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(0, 242, 255, 0) 20%,
+        rgba(0, 242, 255, 0.8) 50%,
+        rgba(0, 242, 255, 0) 80%,
+        rgba(255, 255, 255, 0) 100%
+    );
+    background-size: 200% auto;
+    background-clip: text;
+    -webkit-background-clip: text;
+    animation: shine-sweep 4s linear infinite;
+}
+
+@keyframes shine-sweep {
+    0% {
+        background-position: 200% center;
+    }
+    100% {
+        background-position: -200% center;
+    }
 }
 
 #start-screen .privacy-link {

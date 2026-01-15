@@ -131,7 +131,7 @@ export default class Game {
                         this.state === GameState.PLAYING ||
                         this.state === GameState.GAME_OVER
                     ) {
-                        this.soundManager.playBGM('bgm', 0.1);
+                        this.soundManager.playBGM('bgm', 0.05);
                     }
                 } else {
                     this.soundManager.stopBGM();
@@ -191,6 +191,15 @@ export default class Game {
      */
     setupResizeListener() {
         this.onResize = () => {
+            // 입력 기능 활성화 중 리사이즈(키보드 등) 무시
+            if (
+                document.activeElement &&
+                (document.activeElement.tagName === 'INPUT' ||
+                    document.activeElement.tagName === 'TEXTAREA')
+            ) {
+                return;
+            }
+
             // [Toss Fix] 토스 플랫폼에서는 키보드 팝업 등으로 인한 리사이즈를 무시함
             // main.js의 전역 resizeCount를 활용하거나 독자적으로 체크
             if (

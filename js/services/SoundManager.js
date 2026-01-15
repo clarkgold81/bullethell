@@ -31,8 +31,8 @@ export class SoundManager extends BaseManager {
 
         // Master Volume Gain Nodes
         this.bgmGainNode = this.context.createGain();
-        this.bgmGainNode.gain.value = 0.1; // Default BGM volume
-        this.bgmVolume = 0.1; // Store default volume
+        this.bgmGainNode.gain.value = 0.05; // Default BGM volume
+        this.bgmVolume = 0.05; // Store default volume
 
         this.sfxGainNode = this.context.createGain();
         this.sfxGainNode.gain.value = 0.3; // Default SFX volume
