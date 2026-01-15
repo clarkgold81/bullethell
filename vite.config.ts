@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { viteStaticCopy } from 'vite-plugin-static-copy';
 import pkg from './package.json';
 
 export default defineConfig(({ mode }) => {
@@ -10,43 +11,62 @@ export default defineConfig(({ mode }) => {
     const isDebug = env.VITE_DEBUG === 'true';
     const shouldDropConsole = mode === 'production' && !isDebug;
 
+    // [Toss Cache Fix] 플랫폼 감지 및 빌드 해시 생성
+    const isTossBuild = env.VITE_PLATFORM === 'TOSS';
+    const buildHash = Date.now().toString(36) + Math.random().toString(36).substring(2, 9);
+    const buildTime = new Date().toISOString();
+
     const base = './';
 
     return {
         base: base,
         plugins: [
-            VitePWA({
-                registerType: 'prompt', // [Modified] autoUpdate -> prompt
-                injectRegister: 'auto',
-                devOptions: {
-                    enabled: mode === 'production'
-                },
-                workbox: {
-                    globPatterns: ['**/*.{js,css,html,ico,png,svg,ogg,mp3,wav,json}'],
-                    cleanupOutdatedCaches: true,
-                    skipWaiting: false, // [Modified] true -> false (Wait for user confirmation)
-                    clientsClaim: true,
-                    sourcemap: true
-                },
-                includeAssets: ['icon512.png'],
-                manifest: {
-                    name: 'Bullet Hell: Neon Reflex',
-                    short_name: 'Neon Reflex',
-                    description:
-                        'Test your reflexes! Dodge the endless storm of bullets and survive the chaos!',
-                    theme_color: '#00f2ff',
-                    background_color: '#000000',
-                    display: 'standalone',
-                    start_url: './index.html',
-                    icons: [
-                        {
-                            src: 'icon512.png',
-                            sizes: '512x512',
-                            type: 'image/png'
-                        }
-                    ]
-                }
-            })
+            // [Admin Templates] admin 폴더를 dist에 복사
+            viteStaticCopy({
+                targets: [
+                    {
+                        src: 'admin',
+                        dest: ''
+                    }
+                ]
+            }),
+            // [Toss Cache Fix] Service Worker는 Toss가 아닐 때만 활성화
+            ...(isTossBuild
+                ? []
+                : [
+                      VitePWA({
+                          registerType: 'prompt', // [Modified] autoUpdate -> prompt
+                          injectRegister: 'auto',
+                          devOptions: {
+                              enabled: mode === 'production'
+                          },
+                          workbox: {
+                              globPatterns: ['**/*.{js,css,html,ico,png,svg,ogg,mp3,wav,json}'],
+                              cleanupOutdatedCaches: true,
+                              skipWaiting: false, // [Modified] true -> false (Wait for user confirmation)
+                              clientsClaim: true,
+                              sourcemap: true
+                          },
+                          includeAssets: ['icon512.png'],
+                          manifest: {
+                              name: 'Bullet Hell: Neon Reflex',
+                              short_name: 'Neon Reflex',
+                              description:
+                                  'Test your reflexes! Dodge the endless storm of bullets and survive the chaos!',
+                              theme_color: '#00f2ff',
+                              background_color: '#000000',
+                              display: 'standalone',
+                              start_url: './index.html',
+                              icons: [
+                                  {
+                                      src: 'icon512.png',
+                                      sizes: '512x512',
+                                      type: 'image/png'
+                                  }
+                              ]
+                          }
+                      })
+                  ])
         ],
         build: {
             outDir: 'dist',
@@ -89,7 +109,9 @@ export default defineConfig(({ mode }) => {
             drop: shouldDropConsole ? ['console', 'debugger'] : []
         },
         define: {
-            'import.meta.env.VITE_DEBUG': JSON.stringify(process.env.VITE_DEBUG || 'false')
+            'import.meta.env.VITE_DEBUG': JSON.stringify(process.env.VITE_DEBUG || 'false'),
+            'import.meta.env.VITE_BUILD_TIME': JSON.stringify(buildTime),
+            'import.meta.env.VITE_BUILD_HASH': JSON.stringify(buildHash)
         },
         test: {
             globals: true,

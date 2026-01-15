@@ -119,10 +119,14 @@ export default class GameFlowManager extends BaseManager {
             this.game.soundManager.stopAllSFX();
             // AnalyticsManager.logReviveClick(); // Moved to UI layer (GameOverPopup)
 
+            this.logger.log('[handleRevive] 광고 표시 시작...');
             const success = await this.game.adsManager.showRewardedAd('revive'); // 부활용 광고
+            this.logger.log(`[handleRevive] 광고 결과: ${success}`);
+
             if (success) {
                 // Ensure only applied once
                 if (!this.game.hasRevived) {
+                    this.logger.log('[handleRevive] 부활 처리 시작...');
                     this.game.hasRevived = true;
 
                     // Camera & UI
@@ -150,9 +154,14 @@ export default class GameFlowManager extends BaseManager {
 
                     this.game.soundManager.playSFX(SoundKeys.IMPLOSION);
                     AnalyticsManager.logEvent(AnalyticsEvents.GAME_REVIVE_SUCCESS); // [Analytics] Revive Success
+                    this.logger.log('[handleRevive] resumeGameAfterRevive 호출...');
                     this.resumeGameAfterRevive();
+                    this.logger.log('[handleRevive] 부활 완료!');
+                } else {
+                    this.logger.warn('[handleRevive] 이미 부활했으므로 무시');
                 }
             } else {
+                this.logger.log('[handleRevive] 광고 실패 - onReviveFailed 호출');
                 this.game.screens.gameover.onReviveFailed();
             }
         } finally {

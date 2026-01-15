@@ -73,50 +73,73 @@ export class BaseAdsProvider {
      * Mock UI 대신 0.5초 로딩 스피너만 표시하고 자동으로 보상을 지급합니다.
      */
     async showMockAd(label) {
-        const overlay = document.createElement('div');
-        overlay.style.cssText = `
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: #000000; z-index: 99999;
-            display: flex; flex-direction: column; justify-content: center; align-items: center;
-            color: white; font-family: Arial, sans-serif;
-        `;
+        return new Promise((resolve) => {
+            const overlay = document.createElement('div');
+            overlay.id = 'mock-ad-overlay';
+            overlay.style.cssText = `
+                position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+                background: #000000; z-index: 99999;
+                display: flex; flex-direction: column; justify-content: center; align-items: center;
+                color: white; font-family: 'Inter', system-ui, sans-serif;
+            `;
 
-        // GSAP 스피너
-        const spinner = document.createElement('div');
-        spinner.style.cssText = `
-            width: 40px; height: 40px;
-            border: 4px solid rgba(255, 255, 255, 0.3);
-            border-radius: 50%;
-            border-top: 4px solid #fff;
-            margin-bottom: 20px;
-        `;
+            // 상단 레이블
+            const labelEl = document.createElement('div');
+            labelEl.textContent = `${label} (Mock)`;
+            labelEl.style.cssText =
+                'position: absolute; top: 40px; left: 20px; font-size: 14px; opacity: 0.6;';
+            overlay.appendChild(labelEl);
 
-        // GSAP 애니메이션: 무한 회전
-        gsap.to(spinner, {
-            rotation: 360,
-            duration: 1,
-            repeat: -1,
-            ease: 'none'
+            // GSAP 스피너
+            const spinner = document.createElement('div');
+            spinner.style.cssText = `
+                width: 60px; height: 60px;
+                border: 5px solid rgba(0, 242, 255, 0.2);
+                border-radius: 50%;
+                border-top: 5px solid #00f2ff;
+                margin-bottom: 30px;
+            `;
+            overlay.appendChild(spinner);
+
+            gsap.to(spinner, {
+                rotation: 360,
+                duration: 1,
+                repeat: -1,
+                ease: 'none'
+            });
+
+            const text = document.createElement('div');
+            text.style.cssText =
+                'font-size: 20px; font-weight: bold; color: #fff; text-align: center;';
+            overlay.appendChild(text);
+
+            const subText = document.createElement('div');
+            subText.textContent = '잠시만 기다려 주세요...';
+            subText.style.cssText = 'font-size: 14px; color: #aaa; margin-top: 10px;';
+            overlay.appendChild(subText);
+
+            document.body.appendChild(overlay);
+
+            let timeLeft = 3;
+            const updateText = () => {
+                text.innerHTML = `광고 시청 중... <span style="color: #00f2ff">${timeLeft}s</span>`;
+            };
+            updateText();
+
+            const timerId = setInterval(() => {
+                timeLeft--;
+                if (timeLeft > 0) {
+                    updateText();
+                } else {
+                    clearInterval(timerId);
+                    gsap.killTweensOf(spinner);
+                    if (document.body.contains(overlay)) {
+                        document.body.removeChild(overlay);
+                    }
+                    resolve(true);
+                }
+            }, 1000);
         });
-
-        const text = document.createElement('div');
-        text.textContent = '광고 로딩 중... (테스트/Mock 3초)';
-        text.style.cssText = 'font-size: 16px; color: #fff; margin-top: 10px;';
-
-        overlay.appendChild(spinner);
-        overlay.appendChild(text);
-        document.body.appendChild(overlay);
-
-        // 3초 대기 (테스트용)
-        await delay(3000);
-
-        // GSAP 애니메이션 정리
-        gsap.killTweensOf(spinner);
-
-        if (document.body.contains(overlay)) {
-            document.body.removeChild(overlay);
-        }
-        return true;
     }
 
     _log(msg) {
@@ -146,5 +169,33 @@ export class BaseAdsProvider {
         // 500ms 안전 지연 (SDK 안정성)
         await delay(500);
         return Promise.resolve(false);
+    }
+
+    /**
+     * 배너 광고 표시 (필요 시 서브클래스에서 구현)
+     */
+    async showBanner() {
+        return Promise.resolve();
+    }
+
+    /**
+     * 배너 광고 숨김 (필요 시 서브클래스에서 구현)
+     */
+    async hideBanner() {
+        return Promise.resolve();
+    }
+
+    /**
+     * 전면 광고 표시 (필요 시 서브클래스에서 구현)
+     */
+    async showInterstitial() {
+        return Promise.resolve(true);
+    }
+
+    /**
+     * 보상형 광고 표시 (필요 시 서브클래스에서 구현)
+     */
+    async showRewardedAd(adUnitType) {
+        return Promise.resolve(true);
     }
 }

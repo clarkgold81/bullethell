@@ -45,6 +45,38 @@ export class MockAdsProvider extends BaseAdsProvider {
         // Mock 광고는 항상 준비됨
         return true;
     }
+
+    /**
+     * Mock 배너 광고 표시
+     */
+    async showBanner() {
+        console.log('[MockAdsProvider] Showing banner ad (mock)');
+        return Promise.resolve();
+    }
+
+    /**
+     * Mock 배너 광고 숨김
+     */
+    async hideBanner() {
+        console.log('[MockAdsProvider] Hiding banner ad (mock)');
+        return Promise.resolve();
+    }
+
+    /**
+     * Mock 전면 광고 표시
+     */
+    async showInterstitial() {
+        const result = await this.showAd('interstitial');
+        return result.success;
+    }
+
+    /**
+     * Mock 보상형 광고 표시
+     */
+    async showRewardedAd(adUnitType) {
+        const result = await this.showAd('rewarded');
+        return result.success;
+    }
 }
 
 export default MockAdsProvider;

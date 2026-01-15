@@ -1,11 +1,14 @@
+import TossAdsProvider from './TossAdsProvider.js';
+import GoogleAdMobProvider from './GoogleAdMobProvider.js';
+import MockAdsProvider from './MockAdsProvider.js';
+import { BaseAdsProvider } from './BaseAdsProvider.js';
+
 /**
  * AdsProviderFactory.js
  * 광고 Provider Factory
  *
  * Factory 패턴을 사용하여 플랫폼에 맞는 광고 Provider를 생성합니다.
  * if-else 분기를 제거하고 확장 가능한 구조를 제공합니다.
- *
- * Lazy loading을 사용하여 필요한 Provider만 로드합니다.
  *
  * @example
  * const provider = AdsProviderFactory.create('TOSS');
@@ -19,22 +22,16 @@ export class AdsProviderFactory {
      */
     static async create(platform) {
         switch (platform) {
-            case 'TOSS': {
-                const { TossAdsProvider } = await import('./TossAdsProvider.js');
+            case 'TOSS':
                 return new TossAdsProvider();
-            }
 
-            case 'GOOGLE': {
-                const { GoogleAdMobProvider } = await import('./GoogleAdMobProvider.js');
+            case 'GOOGLE':
                 return new GoogleAdMobProvider();
-            }
 
             case 'WEB':
-            default: {
+            default:
                 // WEB 또는 알 수 없는 플랫폼은 Mock Provider 사용
-                const { MockAdsProvider } = await import('./MockAdsProvider.js');
                 return new MockAdsProvider();
-            }
         }
     }
 
@@ -45,12 +42,10 @@ export class AdsProviderFactory {
     static createSync(platform) {
         if (platform === 'TOSS' || platform === 'GOOGLE') {
             throw new Error(
-                'TOSS and GOOGLE providers require async loading. Use create() instead.'
+                'TOSS and GOOGLE providers might have dependencies that are better handled via create().'
             );
         }
 
-        // Lazy import는 비동기이므로 동기 버전에서는 직접 임포트
-        const { MockAdsProvider } = require('./MockAdsProvider.js');
         return new MockAdsProvider();
     }
 }

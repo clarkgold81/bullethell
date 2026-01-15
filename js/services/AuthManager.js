@@ -161,7 +161,6 @@ export class AuthManager {
             }
 
             // Supabase 세션 확인
-            const { supabaseManager } = await import('../integrations/supabase/SupabaseManager.js');
             const { data } = await supabaseManager.supabase.auth.getSession();
             return !!data?.session;
         } catch (error) {

@@ -39,6 +39,10 @@ if exist .env.backup (
 
 if %BUILD_STATUS% neq 0 goto :error_build
 
+echo [2.5/3] Post-processing admin.html (remove PWA manifest)...
+powershell -NoProfile -Command "$ErrorActionPreference = 'Stop'; (Get-Content '%DIST_WEB%\admin.html') -replace '\s*<link rel=\"manifest\" href=\"./manifest.webmanifest\">', '' | Set-Content '%DIST_WEB%\admin.html' -Encoding UTF8"
+if errorlevel 1 echo [WARNING] Failed to remove manifest from admin.html
+
 echo [3/3] Deploying to Firebase Hosting (GOOGLE)...
 call npx firebase deploy --only hosting -P google
 if errorlevel 1 goto :error_deploy

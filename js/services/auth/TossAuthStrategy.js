@@ -2,6 +2,8 @@ import { getUserKeyForGame } from '@apps-in-toss/web-framework';
 import { AuthStrategy } from './AuthStrategy.js';
 import { delay } from '../../utils/AsyncUtils.js';
 import CONFIG from '../../config/Config.js';
+import STORAGE_KEYS from '../../utils/StorageKeys.js';
+import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
 
 /**
  * TossAuthStrategy.js
@@ -82,8 +84,6 @@ export class TossAuthStrategy extends AuthStrategy {
 
                     // [Added] 성공 시 로컬 스토리지에 백업
                     try {
-                        const { default: STORAGE_KEYS } =
-                            await import('../../utils/StorageKeys.js');
                         localStorage.setItem(STORAGE_KEYS.USER_ID, finalUserId);
                     } catch (e) {
                         // ignore storage error
@@ -116,8 +116,6 @@ export class TossAuthStrategy extends AuthStrategy {
         this.logger.warn('All SDK login attempts failed. Trying local recovery...');
 
         try {
-            const { default: STORAGE_KEYS } = await import('../../utils/StorageKeys.js');
-
             // 1. 명시적으로 저장된 USER_ID 확인
             const localUserId = localStorage.getItem(STORAGE_KEYS.USER_ID);
             if (localUserId) {
@@ -173,8 +171,6 @@ export class TossAuthStrategy extends AuthStrategy {
      */
     async updateUserName(userId, newName) {
         try {
-            const { supabaseManager } =
-                await import('../../integrations/supabase/SupabaseManager.js');
             await supabaseManager.updateUserName(userId, newName);
             return true;
         } catch (error) {
@@ -188,8 +184,6 @@ export class TossAuthStrategy extends AuthStrategy {
      */
     async deleteAccount(userId) {
         try {
-            const { supabaseManager } =
-                await import('../../integrations/supabase/SupabaseManager.js');
             await supabaseManager.deleteAccount(userId);
             return true;
         } catch (error) {

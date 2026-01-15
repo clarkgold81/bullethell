@@ -41,6 +41,10 @@ describe('AdsProviderFactory', () => {
             expect(typeof provider.preloadAd).toBe('function');
             expect(typeof provider.showAd).toBe('function');
             expect(typeof provider.isAdReady).toBe('function');
+            expect(typeof provider.showBanner).toBe('function');
+            expect(typeof provider.hideBanner).toBe('function');
+            expect(typeof provider.showInterstitial).toBe('function');
+            expect(typeof provider.showRewardedAd).toBe('function');
         });
 
         it('MockAdsProvider는 항상 광고가 준비됨을 반환해야 함', async () => {

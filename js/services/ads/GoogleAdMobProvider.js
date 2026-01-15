@@ -221,6 +221,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
         const bridge = window[BRIDGE_NAME];
 
         if (!bridge) {
+            UIHelper.hideLoadingOverlay();
             return this.showMockAd('보상형 광고');
         }
 
@@ -238,8 +239,10 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
                         UIHelper.showToast(localization.get('msg_ad_failed'));
                     }
 
+                    UIHelper.hideLoadingOverlay();
                     return false;
                 } else {
+                    UIHelper.hideLoadingOverlay();
                     return this.showMockAd(`보상형 광고(${adUnitType})`);
                 }
             }
@@ -257,6 +260,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
 
                 if (event === NATIVE_EVENTS.SHOWED) {
                     // 광고 실제 표시됨 -> 캐시 무효화
+                    UIHelper.hideLoadingOverlay();
                     this.invalidateAd('rewarded', adUnitType);
                 } else if (event === NATIVE_EVENTS.EARNED_REWARD) {
                     userEarnedReward = true;
@@ -266,7 +270,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
                     resolve(userEarnedReward);
                 } else if (event === NATIVE_EVENTS.FAILED_TO_SHOW) {
                     soundManager.unmute();
-
+                    UIHelper.hideLoadingOverlay();
                     this._globalEventHandler = null; // 핸들러 해제
                     resolve(false);
                 }
@@ -278,6 +282,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
             } catch (e) {
                 this._error('Native Bridge Error', e);
                 soundManager.unmute();
+                UIHelper.hideLoadingOverlay();
 
                 this._globalEventHandler = null;
                 resolve(false);
@@ -296,11 +301,12 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
     /**
      * 전면 광고 표시
      */
-    async showInterstitialAd() {
+    async showInterstitial() {
         await this._waitForBridge();
         const bridge = window[BRIDGE_NAME];
 
         if (!bridge) {
+            UIHelper.hideLoadingOverlay();
             return this.showMockAd('전면 광고');
         }
 
@@ -309,6 +315,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
             this._log('Interstitial ad expired or not loaded. Preloading first...');
             const loaded = await this.preloadAd('interstitial');
             if (!loaded) {
+                UIHelper.hideLoadingOverlay();
                 return false;
             }
         }
@@ -323,6 +330,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
 
                 if (event === NATIVE_EVENTS.SHOWED) {
                     // 광고 표시됨 -> 캐시 무효화
+                    UIHelper.hideLoadingOverlay();
                     this.invalidateAd('interstitial');
                 } else if (event === NATIVE_EVENTS.DISMISSED) {
                     soundManager.unmute();
@@ -330,6 +338,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
                     resolve(true);
                 } else if (event === NATIVE_EVENTS.FAILED_TO_SHOW) {
                     soundManager.unmute();
+                    UIHelper.hideLoadingOverlay();
 
                     this._globalEventHandler = null;
                     resolve(false);
@@ -396,3 +405,5 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
         }
     }
 }
+
+export default GoogleAdMobProvider;

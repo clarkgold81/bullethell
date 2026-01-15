@@ -1,6 +1,7 @@
 import CONFIG from '../config/Config.js';
 import { BaseManager } from '../core/BaseManager.js';
 import AdsProviderFactory from './ads/AdsProviderFactory.js';
+import UIHelper from '../utils/UIHelper.js';
 
 /**
  * AdsManager.js
@@ -61,7 +62,10 @@ export class AdsManager extends BaseManager {
      */
     async showInterstitial() {
         if (!CONFIG.ADS_ENABLED || !this.isInitialized) return true; // 광고 비활성 시 성공 간주
+
         try {
+            UIHelper.showLoadingOverlay();
+
             return await this.provider.showInterstitial();
         } catch (e) {
             this.logger.error('Show Interstitial failed:', e);
@@ -76,10 +80,16 @@ export class AdsManager extends BaseManager {
      */
     async showRewardedAd(placement) {
         if (!CONFIG.ADS_ENABLED || !this.isInitialized) {
+            if (CONFIG.isDev && this.provider) {
+                this.logger.log(`Ads disabled but in dev mode. Showing mock ad for ${placement}.`);
+                return await this.provider.showMockAd(placement);
+            }
             this.logger.log('Ads disabled, granting reward immediately.');
             return true;
         }
         try {
+            UIHelper.showLoadingOverlay();
+
             return await this.provider.showRewardedAd(placement);
         } catch (e) {
             this.logger.error(`Show Rewarded Ad (${placement}) failed:`, e);

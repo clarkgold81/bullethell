@@ -10,6 +10,12 @@ import { AnalyticsEvents } from './config/Constants.js';
 import { gsap } from 'gsap';
 import ErrorBoundary from './core/ErrorBoundary.js';
 import { soundManager } from './services/SoundManager.js';
+import { VersionChecker } from './utils/VersionChecker.js';
+import SystemPopup from './ui/popups/SystemPopup.js';
+import { localization } from './config/Localization.js';
+
+// [Toss Cache Fix] 빌드 버전 체크 및 캐시 무효화 (최우선 실행)
+VersionChecker.check();
 
 // [Dev] 개발 모드에서는 Service Worker 자동 해제 (캐싱 문제 방지)
 if (import.meta.env.DEV && 'serviceWorker' in navigator) {
@@ -26,8 +32,6 @@ if (import.meta.env.DEV && 'serviceWorker' in navigator) {
         async onNeedRefresh() {
             console.log('[PWA] New content available, asking for update...');
             // ask user to reload
-            const SystemPopup = (await import('./ui/popups/SystemPopup.js')).default;
-            const { localization } = await import('./config/Localization.js');
 
             // Mock Manager for popup (Since main.js runs before managers might be ready)
             const mockManager = {

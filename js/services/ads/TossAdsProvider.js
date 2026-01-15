@@ -163,6 +163,7 @@ export class TossAdsProvider extends BaseAdsProvider {
                     this._log(`${type} Show Timeout`);
                     resolved = true;
                     soundManager.unmute();
+                    UIHelper.hideLoadingOverlay();
                     resolve(!isStrict);
                 }
             }, 30000);
@@ -190,6 +191,7 @@ export class TossAdsProvider extends BaseAdsProvider {
                             case 'show':
                                 this._log('광고 컨텐츠 보여졌음 -> 캐시 무효화');
                                 this.invalidateAd(type, adUnitType);
+                                UIHelper.hideLoadingOverlay();
                                 break;
                             case 'userEarnedReward':
                                 this._log(`광고 보상 조건 충족: ${event.data?.unitType}`);
@@ -216,13 +218,14 @@ export class TossAdsProvider extends BaseAdsProvider {
 
                                 if (typeof cleanup === 'function') cleanup();
                                 soundManager.unmute();
+                                UIHelper.hideLoadingOverlay();
 
                                 if (!resolved) {
                                     resolved = true;
                                     clearTimeout(timeoutId);
                                     // 실패 시 엄격 정책이면 false, 아니면 true(Free Pass)
                                     if (isFailure) {
-                                        resolve(!isStrict);
+                                        resolve(!isStrict || CONFIG.isDev);
                                     } else {
                                         resolve(rewardEarned);
                                     }
@@ -239,10 +242,11 @@ export class TossAdsProvider extends BaseAdsProvider {
                         );
                         if (typeof cleanup === 'function') cleanup();
                         soundManager.unmute();
+                        UIHelper.hideLoadingOverlay();
                         if (!resolved) {
                             resolved = true;
                             clearTimeout(timeoutId);
-                            resolve(!isStrict);
+                            resolve(!isStrict || CONFIG.isDev);
                         }
                     }
                 });
@@ -254,10 +258,11 @@ export class TossAdsProvider extends BaseAdsProvider {
                     e.message
                 );
                 soundManager.unmute();
+                UIHelper.hideLoadingOverlay();
                 if (!resolved) {
                     resolved = true;
                     clearTimeout(timeoutId);
-                    resolve(!isStrict);
+                    resolve(!isStrict || CONFIG.isDev);
                 }
             }
         });
@@ -285,8 +290,7 @@ export class TossAdsProvider extends BaseAdsProvider {
         } else {
             // 프리로드 자체가 실패한 경우에도 엄격 정책 체크
             const isStrict = AdPolicy.STRICT_TYPES.includes(adUnitType);
-
-            if (isStrict) {
+            if (isStrict && !CONFIG.isDev) {
                 this._log(`Ad preload failed for strict type (${adUnitType}). Informing user.`);
 
                 // [Fix] 광고 준비되지 않음 툴팁 표시
@@ -294,8 +298,10 @@ export class TossAdsProvider extends BaseAdsProvider {
                     UIHelper.showToast(localization.get('msg_ad_failed'));
                 }
 
+                UIHelper.hideLoadingOverlay();
                 result = false;
             } else {
+                UIHelper.hideLoadingOverlay();
                 result = await this.showMockAd(`보상형 광고(${adUnitType})`);
             }
         }
@@ -308,7 +314,7 @@ export class TossAdsProvider extends BaseAdsProvider {
         return result;
     }
 
-    async showInterstitialAd() {
+    async showInterstitial() {
         const key = this._getAdKey('interstitial');
 
         // 광고가 만료되었으면 새로 로드
@@ -324,6 +330,7 @@ export class TossAdsProvider extends BaseAdsProvider {
         if (loaded) {
             result = await this._executeShowAd(this.interstitialId, 'interstitial');
         } else {
+            UIHelper.hideLoadingOverlay();
             result = await this.showMockAd('전면 광고');
         }
 
@@ -337,14 +344,14 @@ export class TossAdsProvider extends BaseAdsProvider {
     /**
      * 배너 광고 (Toss는 지원하지 않음)
      */
-    showBanner() {
+    async showBanner() {
         this._log('Banner ads not supported on Toss platform');
     }
 
     /**
      * 배너 광고 숨기기 (Toss는 지원하지 않음)
      */
-    hideBanner() {
+    async hideBanner() {
         this._log('Banner ads not supported on Toss platform');
     }
 }

@@ -105,14 +105,13 @@ export default class StartScreen extends BaseComponent {
                 e.stopPropagation();
                 if (this.callbacks.onClick) this.callbacks.onClick();
 
-                // 쿨타임 중이면 안내 툴팁 표시
-                if (this._isShieldCooldown) {
+                // [Fix] 쿨타임 중이고 실드가 0개일 때만 안내 툴팁 표시
+                if (this._isShieldCooldown && this._shieldCount === 0) {
                     this.showTooltip(
                         'shield-slot',
                         this.localization.get('shield_charge_limit_guide')
                     );
-                    // 실드가 0개이면 더 이상 진행하지 않음 (토글 불가)
-                    if (this._shieldCount <= 0) return;
+                    return; // 0개이면 토글 불가
                 }
 
                 if (this._shieldCount === 0 && !this._isShieldCooldown) {
@@ -188,8 +187,9 @@ export default class StartScreen extends BaseComponent {
         const btnShield = this.qs('#btn-shield-toggle');
 
         if (countSpan) {
-            if (isCooldown) {
-                // 쿨타임 중이면 시간 표시
+            // [Fix] 실드가 1개 이상 있다면 쿨타임 여부와 관계없이 개수를 우선 표시
+            if (isCooldown && count === 0) {
+                // 쿨타임 중이고 실드가 0개일 때만 시간 표시
                 countSpan.textContent = data.cooldownRemaining || '00:00:00';
                 countSpan.style.fontSize = '1.2em'; // 가독성을 위해 더욱 확대
                 countSpan.style.background = 'rgba(0, 0, 0, 0.7)'; // 글자가 잘 보이도록 배경을 더 어둡게

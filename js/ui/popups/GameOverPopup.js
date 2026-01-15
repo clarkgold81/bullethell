@@ -50,6 +50,20 @@ export default class GameOverPopup extends BasePopup {
         if (btnRevive) {
             this.bindFastClick(btnRevive, () => {
                 this.logAnalyticsEvent(AnalyticsEvents.GAMEOVER_REVIVE_CLICK); // [Analytics] Revive Click
+
+                // 부활 버튼 클릭 시 카운트다운 타이머 멈춤 및 UI 피드백
+                if (this.reviveCountdownTimer) {
+                    clearInterval(this.reviveCountdownTimer);
+                    this.reviveCountdownTimer = null;
+                }
+
+                // 타이머 텍스트 즉시 제거 및 버튼 불투명도 조절 (처리 중임을 표시)
+                if (this.timerElement) {
+                    this.timerElement.innerHTML = '';
+                }
+                btnRevive.style.opacity = '0.5';
+                btnRevive.style.pointerEvents = 'none';
+
                 if (this.homeTimer) {
                     // clearTimeout(this.homeTimer); // Replaced by delay().then()
                     this.homeTimer = null;
@@ -335,23 +349,23 @@ export default class GameOverPopup extends BasePopup {
         let badgeText = '';
         let isTodayStyle = false;
 
-        // 뱃지 노출 조건 완화 (사용자 요청: 현재 점수 기준 랭킹 표시)
-        // 1. 전체 랭킹 (신기록 또는 상위 100위 이내)
-        if (currentRank > 0 && (isNewRecord || currentRank <= 100)) {
-            if (isNewRecord && currentRank > 100) {
-                // 100위 밖이지만 신기록임
+        // 뱃지 노출 조건 (전체 10위 이내만 표시)
+        // 1. 전체 랭킹 (신기록 또는 상위 10위 이내)
+        if (currentRank > 0 && (isNewRecord || currentRank <= 10)) {
+            if (isNewRecord && currentRank > 10) {
+                // 10위 밖이지만 신기록임
                 badgeText = this.localization.get('label_new_best') || 'NEW BEST!';
             } else {
-                // 100위 이내 (신기록 여부 무관하게 현재 점수가 훌륭함)
+                // 10위 이내 (신기록 여부 무관하게 현재 점수가 훌륭함)
                 badgeText = (
                     this.localization.get('label_all_time_rank') || 'Rank #{rank}'
                 ).replace('{rank}', currentRank.toString());
             }
             isTodayStyle = false; // Gold Theme
         }
-        // 2. 일일 랭킹 (전체 랭킹 조건 미달 시, 일일 신기록 또는 일일 상위 100위 이내)
-        else if (currentDailyRank > 0 && (isDailyNewRecord || currentDailyRank <= 100)) {
-            if (isDailyNewRecord && currentDailyRank > 100) {
+        // 2. 일일 랭킹 (전체 랭킹 조건 미달 시, 일일 신기록 또는 일일 상위 10위 이내)
+        else if (currentDailyRank > 0 && (isDailyNewRecord || currentDailyRank <= 10)) {
+            if (isDailyNewRecord && currentDailyRank > 10) {
                 badgeText = this.localization.get('label_daily_best') || 'DAILY BEST!';
             } else {
                 badgeText = (
