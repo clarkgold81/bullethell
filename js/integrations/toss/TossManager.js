@@ -1,8 +1,4 @@
-import {
-    GoogleAdMob,
-    submitGameCenterLeaderBoardScore,
-    openGameCenterLeaderboard
-} from '@apps-in-toss/web-framework';
+import { GoogleAdMob, openGameCenterLeaderboard } from '@apps-in-toss/web-framework';
 import CONFIG from '../../config/Config.js';
 import { Logger } from '../../utils/Logger.js';
 import BaseSingleton from '../../core/BaseSingleton.js';

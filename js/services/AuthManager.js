@@ -170,6 +170,14 @@ export class AuthManager {
         }
     }
 
+    /** 로거 주입 및 전략에 전달 */
+    setLogManager(logManager) {
+        this.logManager = logManager;
+        if (this.strategy && typeof this.strategy.setLogManager === 'function') {
+            this.strategy.setLogManager(logManager);
+        }
+    }
+
     /**
      * 기기 ID 가져오기
      * - Android Bridge를 통해 기기 고유 ID 획득

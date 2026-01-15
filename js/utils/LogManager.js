@@ -65,8 +65,15 @@ export default class LogManager extends BaseSingleton {
         }
 
         try {
-            const user = this.game.authManager?.user;
-            if (!user) return;
+            const user = /** @type {any} */ (this.game.authManager?.user);
+            const authenticatedId = user?.uid;
+
+            // 유효한 유저 ID가 아니면 DB 외래키 제약조건 위반이 발생하므로 null 처리
+            // 대신 payload에 익명 식별자를 포함하여 추적 가능하게 함
+            const logUserId = authenticatedId || null;
+            const anonymousId = !authenticatedId
+                ? 'anonymous-toss-' + this.sessionId.substring(0, 8)
+                : null;
 
             let expiresAt = null;
             const expireDate = new Date();
@@ -88,27 +95,27 @@ export default class LogManager extends BaseSingleton {
             await supabaseManager.supabase
                 .from('game_logs')
                 .insert({
-                    user_id: user.uid,
+                    user_id: logUserId,
                     event_category: category,
                     event_type: type,
-                    payload: Object.assign({ session_id: this.sessionId }, payload),
+                    payload: Object.assign(
+                        {
+                            session_id: this.sessionId,
+                            anonymous_id: anonymousId
+                        },
+                        payload
+                    ),
                     client_version: CONFIG.version,
                     expires_at: expiresAt
                 })
                 .then(({ error }) => {
                     if (error) {
-                        this.logger.error('Insert failed:', {
-                            code: error.code,
-                            message: error.message,
-                            details: error.details,
-                            category,
-                            type
-                        });
-                        throw error;
+                        // 로그 전송 실패가 게임 흐름을 방해하지 않도록 에러만 기록
+                        this.logger.error('Insert failed:', error.message);
                     }
                 });
         } catch (e) {
-            this.logger.warn('Failed to send log:', e);
+            this.logger.warn('Failed to send log gracefully:', e);
         }
     }
 

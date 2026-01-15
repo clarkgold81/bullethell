@@ -1,3 +1,4 @@
+import { getUserKeyForGame } from '@apps-in-toss/web-framework';
 import { AuthStrategy } from './AuthStrategy.js';
 import { delay } from '../../utils/AsyncUtils.js';
 import CONFIG from '../../config/Config.js';
@@ -10,8 +11,22 @@ export class TossAuthStrategy extends AuthStrategy {
     constructor(logger) {
         super();
         this.logger = logger;
-        this.MAX_RETRIES = 3;
-        this.RETRY_DELAY = 1000;
+        this.logManager = null;
+        this.MAX_RETRIES = 5; // [Modified] 3 -> 5회로 증가
+        this.RETRY_DELAY = 1500; // [Modified] 1.0 -> 1.5초로 증가
+    }
+
+    /** LogManager 주입 (원격 로깅용) */
+    setLogManager(logManager) {
+        this.logManager = logManager;
+    }
+
+    /** ID 유효성 검사 (오염된 데이터 필터링) */
+    _isValidId(id) {
+        if (!id) return false;
+        const s = String(id);
+        if (s === '[object Object]' || s === 'undefined' || s === 'null' || s === '') return false;
+        return true;
     }
 
     /**
@@ -23,51 +38,125 @@ export class TossAuthStrategy extends AuthStrategy {
             try {
                 this.logger.log(`Toss login attempt ${attempt}/${this.MAX_RETRIES}`);
 
-                this.logger.log('Debug: window.TossGaming type:', typeof window['TossGaming']);
-                this.logger.log(
-                    'Debug: window.TossGaming.getUserKeyForGame type:',
-                    typeof window['TossGaming']?.getUserKeyForGame
+                // [Enhanced Logging] SDK 상태 상세 기록
+                const sdkState = {
+                    hasTossGaming: typeof window['TossGaming'] !== 'undefined',
+                    hasGetUserKey: typeof window['TossGaming']?.getUserKeyForGame === 'function',
+                    userAgent: navigator.userAgent,
+                    attempt
+                };
+
+                this.logManager?.log('AUTH_DEBUG', 'SDK_CHECK', sdkState);
+
+                // 1. SDK를 통한 ID 조회 시도
+                const response = await getUserKeyForGame();
+                let userId = null;
+
+                if (typeof response === 'string') {
+                    if (response !== 'ERROR' && response !== 'INVALID_CATEGORY') {
+                        userId = response;
+                    }
+                } else if (response && typeof response === 'object') {
+                    // [Improved] 린트 에러 방지를 위해 any 캐스팅 후 필드 추출 시도
+                    // hash 필드(Toss SDK 표준 중 하나)를 최우선으로 체크
+                    const res = /** @type {any} */ (response);
+                    userId = res.hash || res.userKey || res.userId || res.id || res.user_id;
+                }
+
+                // [Added] 정밀 유효성 검증
+                if (userId && this._isValidId(userId)) {
+                    const finalUserId = String(userId);
+                    this.logger.log(`Toss login successful: ${finalUserId}`);
+                    this.logManager?.log('AUTH_DEBUG', 'LOGIN_SUCCESS', {
+                        userId: finalUserId,
+                        attempt
+                    });
+
+                    // [Added] 성공 시 로컬 스토리지에 백업
+                    try {
+                        const { default: STORAGE_KEYS } =
+                            await import('../../utils/StorageKeys.js');
+                        localStorage.setItem(STORAGE_KEYS.USER_ID, finalUserId);
+                    } catch (e) {
+                        // ignore storage error
+                    }
+                    return { success: true, userId: finalUserId };
+                }
+
+                this.logger.warn(
+                    `Toss login attempt ${attempt} failed: invalid or filtered response`,
+                    response
                 );
+                this.logManager?.log('AUTH_DEBUG', 'LOGIN_EMPTY', { attempt, response });
 
-                const userId = await window['TossGaming']?.getUserKeyForGame();
-                this.logger.log('Debug: userId result:', userId);
-
-                if (userId) {
-                    this.logger.log(`Toss login successful: ${userId}`);
-                    return { success: true, userId };
-                }
-
-                this.logger.warn(`Toss login attempt ${attempt} failed: no userId`);
-
-                // [Modified] 개발 모드 Fallback (userId가 없는 경우에도)
-                if (CONFIG.isDev) {
-                    this.logger.warn(
-                        `[Dev] Toss login returned no userId but isDev is true. Using Mock User ID.`
-                    );
-                    return { success: true, userId: 'test-toss-user-1234' };
-                }
-
+                // [Removed] mock ID fallback per user request
                 lastError = new Error(`Toss login attempt ${attempt} failed: no userId`);
             } catch (error) {
-                this.logger.error(`Toss login attempt ${attempt} failed`, error);
-
-                // [Modified] 개발 모드 Fallback
-                if (CONFIG.isDev) {
-                    this.logger.warn(
-                        `[Dev] Toss login failed but isDev is true. Using Mock User ID.`
-                    );
-                    return { success: true, userId: 'test-toss-user-1234' };
-                }
+                this.logger.error(`Toss login attempt ${attempt} failed with error`, error);
+                this.logManager?.logError('LOGIN_FAIL_SDK', error, { attempt });
 
                 lastError = error;
             }
 
+            // 재시도 대기
             if (attempt < this.MAX_RETRIES) {
                 await delay(this.RETRY_DELAY);
             }
         }
 
-        this.logger.error('Toss login failed after all retries', lastError);
+        // [Crucial Fallback] 모든 재시도 실패 시, 로컬 스토리지에서 복구 시도
+        this.logger.warn('All SDK login attempts failed. Trying local recovery...');
+
+        try {
+            const { default: STORAGE_KEYS } = await import('../../utils/StorageKeys.js');
+
+            // 1. 명시적으로 저장된 USER_ID 확인
+            const localUserId = localStorage.getItem(STORAGE_KEYS.USER_ID);
+            if (localUserId) {
+                if (this._isValidId(localUserId)) {
+                    this.logger.log(`Recovered userId from localStorage: ${localUserId}`);
+                    return { success: true, userId: localUserId, isRecovered: true };
+                } else {
+                    // [Added] 오염된 데이터 발견 시 자동 삭제
+                    this.logger.warn(`Deleting invalid userId from localStorage: ${localUserId}`);
+                    localStorage.removeItem(STORAGE_KEYS.USER_ID);
+                }
+            }
+
+            // 2. Supabase 세션에서 복구 시도 (sb-<project-id>-auth-token)
+            const sessionKeyPrefix = 'sb-';
+            const sessionKeySuffix = '-auth-token';
+            let recoveredIdFromSession = null;
+
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (key && key.startsWith(sessionKeyPrefix) && key.endsWith(sessionKeySuffix)) {
+                    try {
+                        const sessionData = JSON.parse(localStorage.getItem(key));
+                        const sessionId = sessionData?.user?.id;
+                        if (sessionId && this._isValidId(sessionId)) {
+                            recoveredIdFromSession = sessionId;
+                            this.logger.log(
+                                `Recovered userId from Supabase session: ${recoveredIdFromSession}`
+                            );
+                            break;
+                        }
+                    } catch (e) {
+                        // ignore parsing error
+                    }
+                }
+            }
+
+            if (recoveredIdFromSession) {
+                // 복구된 ID를 다시 USER_ID 키에 저장해둠
+                localStorage.setItem(STORAGE_KEYS.USER_ID, recoveredIdFromSession);
+                return { success: true, userId: recoveredIdFromSession, isRecovered: true };
+            }
+        } catch (recoveryError) {
+            this.logger.error('Local recovery failed', recoveryError);
+        }
+
+        this.logger.error('Toss login finally failed after retries and recovery', lastError);
         throw lastError || new Error('Toss login failed after all retries');
     }
 

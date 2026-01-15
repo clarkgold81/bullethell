@@ -45,7 +45,7 @@ set DEPLOY_STATUS=%errorlevel%
 if %DEPLOY_STATUS% neq 0 goto :error_deploy
 
 echo ==========================================
-echo  TOSS Build & Deploy Success!
+echo  TOSS Build and Deploy Success!
 echo ==========================================
 exit /b 0
 

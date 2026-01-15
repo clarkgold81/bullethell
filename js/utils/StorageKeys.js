@@ -15,6 +15,7 @@
 const STORAGE_KEYS = {
     // 사용자 정보 (UX 캐시)
     USER_NAME: 'user_name',
+    USER_ID: 'flash_dodge_user_id',
 
     // 게임 데이터 (UX 캐시)
     BEST_SCORE: 'flash_dodge_best_score',

@@ -65,8 +65,9 @@ export class ServiceInitializer {
         const hintManager = registry.register('hint', new HintManager(localization));
         const uiManager = registry.register('ui', new UIManager());
 
-        // Supabase 로거 설정
+        // Supabase 및 Auth 로거 설정
         supabaseManager.setLogger(logManager);
+        authManager.setLogManager(logManager);
 
         // 의존성 수동 연결 (기존 구조 호환)
         uiManager.setGame(game);

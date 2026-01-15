@@ -1,5 +1,5 @@
 ﻿const CONFIG = {
-    version: '0.0.91',
+    version: '1.0.1',
 
     /** 개발 모드 여부 반환 - localhost 또는 허용된 호스트에서 true */
     get isDev() {
