@@ -5,6 +5,9 @@ import { AdPolicy } from '../../config/Constants.js';
 import { delay } from '../../utils/AsyncUtils.js';
 import UIHelper from '../../utils/UIHelper.js';
 import { localization } from '../../config/Localization.js';
+import AnalyticsManager from '../../services/AnalyticsManager.js';
+import { AnalyticsEvents } from '../../config/Constants.js';
+import { debugLogger } from '../../utils/DebugLogger.js';
 
 /**
  * Google AdMob 플랫폼 광고 제공자
@@ -27,6 +30,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
         super();
         this.bannerId = CONFIG.ads.google.bannerId;
         this.interstitialId = CONFIG.ads.google.interstitialId;
+        this.rewardedId = CONFIG.ads.google.rewardedId;
 
         // Concurrent Event Handling
         this._handlers = new Map(); // adType -> callback function
@@ -52,20 +56,17 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
         await this._waitForBridge(3000);
 
         try {
-            // [Fix] MediaCodec 리소스 부족(Decoder init failed) 방지를 위해 순차 로딩 적용
-            // 1. 가장 빈번한 '실드' 광고 우선 로드
-            this._log('Sequentially preloading ads... (1/3: Shield)');
-            await this.preloadAd('rewarded', 'shield');
+            // [Fix] MediaCodec 리소스 절약을 위해 최소한의 필수 광고만 프리로드
+            // 1. 가장 급하고 중요한 '부활(revive)' 광고 우선 로드
+            this._log('Sequentially preloading ads... (1/2: Revive)');
+            await this.preloadAd('rewarded', 'revive');
             await delay(1000); // 리소스 안정화 대기
 
-            // 2. 부활 광고 로드
-            this._log('Sequentially preloading ads... (2/3: Revive)');
-            await this.preloadAd('rewarded', 'revive');
-            await delay(1000);
-
-            // 3. 전면 광고 로드 (가장 덜 급함 - 게임 오버 시점)
-            this._log('Sequentially preloading ads... (3/3: Interstitial)');
+            // 2. 전면 광고 로드 (게임 오버 시점)
+            this._log('Sequentially preloading ads... (2/2: Interstitial)');
             await this.preloadAd('interstitial');
+
+            // Note: 'shield' 광고 등은 버튼 클릭 시 로드 (JIT)
         } catch (e) {
             this._error('Initial preload sequence failed', e);
         }
@@ -106,19 +107,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
      * 용도별 보상형 광고 ID 반환
      */
     getRewardedId(adUnitType = 'shield') {
-        const googleAds = CONFIG.ads.google;
-        switch (adUnitType) {
-            case 'daily':
-                return googleAds.rewardedDailyId;
-            case 'name':
-                return googleAds.rewardedNameId;
-            case 'revive':
-                return googleAds.rewardedReviveId;
-            case 'shield':
-                return googleAds.rewardedShieldId;
-            default:
-                return googleAds.rewardedShieldId;
-        }
+        return this.rewardedId;
     }
 
     /**
@@ -247,13 +236,14 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
     /**
      * 보상형 광고 표시
      */
-    async showRewardedAd(adUnitType = 'shield') {
+    async showRewardedAd(adUnitType = 'shield', onShow) {
         await this._waitForBridge();
         const adUnitId = this.getRewardedId(adUnitType);
         const bridge = window[BRIDGE_NAME];
 
         if (!bridge) {
             UIHelper.hideLoadingOverlay();
+            if (onShow) onShow(); // Mock에서도 표시된 것으로 간주 ? or after delay?
             return this.showMockAd('보상형 광고');
         }
 
@@ -281,6 +271,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
                     } else {
                         this._log(`[Google] JIT failed but non-strict. Showing Mock.`);
                         UIHelper.hideLoadingOverlay();
+                        if (onShow) onShow();
                         return this.showMockAd(`보상형 광고(${adUnitType})`);
                     }
                 } else {
@@ -295,42 +286,65 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
         const result = await new Promise((resolve) => {
             let resolved = false;
 
-            // 실행 타임아웃 (30초)
-            const timeoutId = setTimeout(() => {
-                if (!resolved) {
-                    this._log('Rewarded Show Timeout');
-                    resolved = true;
-                    soundManager.unmute();
-                    UIHelper.hideLoadingOverlay();
-                    this._globalEventHandler = null;
-                    resolve(false);
-                }
-            }, 30000);
-
             this._globalEventHandler = (event, adType) => {
                 // 현재 보여주고 있는 광고 타입인지 확인 (여기서는 타입이 'rewarded'인지 확인)
                 if (adType !== 'rewarded' || resolved) return;
 
                 this._log(`Rewarded Event: ${event} (Current Earned State: ${userEarnedReward})`);
+                debugLogger.log(
+                    `[GoogleAdMob] Rewarded Event: ${event} | Earned: ${userEarnedReward}`,
+                    'info'
+                );
 
                 if (event === NATIVE_EVENTS.SHOWED) {
                     // 광고 실제 표시됨 -> 캐시 무효화
+                    debugLogger.log('[GoogleAdMob] Ad SHOWED event received', 'success');
                     UIHelper.hideLoadingOverlay();
                     this.invalidateAd('rewarded', adUnitType);
+                    if (onShow) onShow(); // [추가] 광고 표시 시작 콜백
                 } else if (event === NATIVE_EVENTS.EARNED_REWARD) {
                     this._log(`[Reward Success] User earned reward for ${adUnitType}`);
+                    debugLogger.log(
+                        `[GoogleAdMob] EARNED_REWARD event received for ${adUnitType}`,
+                        'success'
+                    );
+                    AnalyticsManager.logEvent(AnalyticsEvents.AD_COMPLETE, {
+                        ad_type: 'rewarded',
+                        placement: adUnitType,
+                        result: 'earned'
+                    });
                     userEarnedReward = true;
+
+                    // [FIX] WebView 파괴 문제 방지: EARNED_REWARD 즉시 resolve
+                    // DISMISSED 이벤트를 기다리지 않고 바로 성공 처리
+                    if (!resolved) {
+                        debugLogger.log(
+                            '[GoogleAdMob] Resolving immediately after EARNED_REWARD',
+                            'success'
+                        );
+                        resolved = true;
+                        soundManager.unmute();
+                        this._globalEventHandler = null;
+                        resolve(true);
+                    }
                 } else if (event === NATIVE_EVENTS.DISMISSED) {
                     this._log(`[Ad Dismissed] Reward status before resolve: ${userEarnedReward}`);
-                    resolved = true;
-                    clearTimeout(timeoutId);
-                    soundManager.unmute();
-                    this._globalEventHandler = null; // 핸들러 해제
-                    resolve(userEarnedReward);
+                    debugLogger.log(
+                        `[GoogleAdMob] Ad DISMISSED | Final earned status: ${userEarnedReward}`,
+                        userEarnedReward ? 'success' : 'warn'
+                    );
+
+                    // 이미 EARNED_REWARD로 resolve되었으면 무시
+                    if (!resolved) {
+                        resolved = true;
+                        soundManager.unmute();
+                        this._globalEventHandler = null;
+                        resolve(userEarnedReward);
+                    }
                 } else if (event === NATIVE_EVENTS.FAILED_TO_SHOW) {
                     this._error(`[Ad FailedToShow] Ad failed to show for ${adUnitType}`);
+                    debugLogger.log(`[GoogleAdMob] Ad FAILED_TO_SHOW for ${adUnitType}`, 'error');
                     resolved = true;
-                    clearTimeout(timeoutId);
                     soundManager.unmute();
                     UIHelper.hideLoadingOverlay();
                     this._globalEventHandler = null; // 핸들러 해제
@@ -340,6 +354,10 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
 
             try {
                 this._log(`Showing rewarded ad: ${adUnitType} (${adUnitId})`);
+                AnalyticsManager.logEvent(AnalyticsEvents.AD_REQUEST, {
+                    ad_type: 'rewarded',
+                    placement: adUnitType
+                });
                 bridge.showRewarded(adUnitId);
             } catch (e) {
                 this._error('Native Bridge Error', e);
@@ -352,7 +370,6 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
         });
 
         // 다음 광고 프리로드 (지연 실행)
-        // Webview/MediaCodec 리소스 해제를 위해 약간의 지연 시간을 둠
         delay(this.PRELOAD_DELAY_MS).then(() => {
             this.preloadAd('rewarded', adUnitType);
         });
@@ -408,6 +425,10 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
                     // 광고 표시됨 -> 캐시 무효화
                     UIHelper.hideLoadingOverlay();
                     this.invalidateAd('interstitial');
+                    AnalyticsManager.logEvent(AnalyticsEvents.AD_COMPLETE, {
+                        ad_type: 'interstitial',
+                        placement: 'game_over'
+                    });
                 } else if (event === NATIVE_EVENTS.DISMISSED) {
                     resolved = true;
                     clearTimeout(timeoutId);
@@ -426,6 +447,10 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
             };
 
             try {
+                AnalyticsManager.logEvent(AnalyticsEvents.AD_REQUEST, {
+                    ad_type: 'interstitial',
+                    placement: 'game_over'
+                });
                 bridge.showInterstitial();
             } catch (e) {
                 this._error('Native Bridge Error', e);

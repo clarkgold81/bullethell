@@ -13,6 +13,7 @@ import { eventBus } from '../../core/EventEmitter.js';
 import { EVENTS } from '../../config/Events.js';
 import { delay } from '../../utils/AsyncUtils.js';
 import { BaseManager } from '../../core/BaseManager.js';
+import { debugLogger } from '../../utils/DebugLogger.js';
 
 export default class ShieldManager extends BaseManager {
     constructor(game) {
@@ -214,14 +215,31 @@ export default class ShieldManager extends BaseManager {
             }
 
             this.game.soundManager.playSFX(SoundKeys.CLICK);
+            this.logger.log('[ShieldManager] Requesting shield ad...');
+            debugLogger.log('[ShieldManager] Requesting shield ad...');
             const earned = await this.game.adsManager.showRewardedAd('shield'); // 실드 획득용 광고
+            this.logger.log(`[ShieldManager] Ad result - earned: ${earned}`);
+            debugLogger.log(
+                `[ShieldManager] Ad result - earned: ${earned}`,
+                earned ? 'success' : 'warn'
+            );
+
             if (earned) {
+                this.logger.log('[ShieldManager] Processing shield reward...');
+                debugLogger.log('[ShieldManager] Processing shield reward...');
                 // 광고 시청 전 실드 상태 저장
                 const hadShieldsBefore = this.count > 0;
 
                 // 2. 서버에 실드 획득 요청 (RPC 호출)
                 if (userId) {
+                    this.logger.log('[ShieldManager] Claiming shield from server...');
+                    debugLogger.log('[ShieldManager] Claiming shield from server...');
                     const res = await supabaseManager.claimAdShield(userId);
+                    this.logger.log(`[ShieldManager] Server response:`, res);
+                    debugLogger.log(
+                        `[ShieldManager] Server response: ${JSON.stringify(res)}`,
+                        res.success ? 'success' : 'error'
+                    );
                     if (res.success) {
                         if (res.shieldCount !== undefined) {
                             this.syncFromCount(res.shieldCount);
@@ -241,6 +259,8 @@ export default class ShieldManager extends BaseManager {
                     }
                 } else {
                     // 비로그인 상태: 로컬에서만 증가 (게스트 정책 유지 - 게스트는 쿨타임 없음 혹은 로컬 체크 가능하나 생략)
+                    this.logger.log('[ShieldManager] Guest mode - adding shield locally');
+                    debugLogger.log('[ShieldManager] Guest mode - adding shield locally');
                     this.count++;
                     this.saveToLocalOnly();
                     this.updateUI();
@@ -258,6 +278,17 @@ export default class ShieldManager extends BaseManager {
                         this.updateUI();
                     }
                 }
+                this.logger.log(`[ShieldManager] Shield reward complete. New count: ${this.count}`);
+                debugLogger.log(
+                    `[ShieldManager] Shield reward complete. New count: ${this.count}`,
+                    'success'
+                );
+            } else {
+                this.logger.warn('[ShieldManager] Ad was not earned (user cancelled or ad failed)');
+                debugLogger.log(
+                    '[ShieldManager] Ad was not earned (user cancelled or ad failed)',
+                    'warn'
+                );
             }
         } catch (e) {
             this.logger.error('Shield ad reward handling failed:', e);

@@ -72,8 +72,9 @@ export class BaseAdsProvider {
      * Mock 광고 (브릿지/SDK가 없을 때 개발용)
      * Mock UI 대신 0.5초 로딩 스피너만 표시하고 자동으로 보상을 지급합니다.
      */
-    async showMockAd(label) {
+    async showMockAd(label, onShow) {
         return new Promise((resolve) => {
+            if (onShow) onShow(); // [추가] Mock 광고 시작 시 콜백 호출
             const overlay = document.createElement('div');
             overlay.id = 'mock-ad-overlay';
             overlay.style.cssText = `
@@ -195,7 +196,7 @@ export class BaseAdsProvider {
     /**
      * 보상형 광고 표시 (필요 시 서브클래스에서 구현)
      */
-    async showRewardedAd(adUnitType) {
+    async showRewardedAd(adUnitType, onShow) {
         return Promise.resolve(true);
     }
 }

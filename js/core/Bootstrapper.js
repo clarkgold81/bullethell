@@ -87,6 +87,13 @@ class Bootstrapper {
             // 모든 Task 병렬 실행
             await Promise.all([soundsTask, loginTask, fontLoadTask, minLoadTime]);
 
+            // 테스트 유저인 경우 디버그 로거 활성화
+            if (authManager.isTestUser()) {
+                const { debugLogger } = await import('../utils/DebugLogger.js');
+                debugLogger.setTestUser(true);
+                debugLogger.log('🐛 Debug Logger Activated for Test User', 'success');
+            }
+
             this.isInitialized = true;
             this.logger.log('Boot completed successfully');
         } catch (error) {

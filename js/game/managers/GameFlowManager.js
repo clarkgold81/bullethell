@@ -132,7 +132,7 @@ export default class GameFlowManager extends BaseManager {
             // AnalyticsManager.logReviveClick(); // Moved to UI layer (GameOverPopup)
 
             this.logger.log('[handleRevive] 광고 표시 시작...');
-            const success = await this.game.adsManager.showRewardedAd('revive'); // 부활용 광고
+            const success = await this.game.adsManager.showRewardedAd('revive');
             this.logger.log(`[handleRevive] 광고 결과 (보상 획득 여부): ${success}`);
 
             if (success) {
@@ -180,6 +180,11 @@ export default class GameFlowManager extends BaseManager {
                         this.game.localization.get('msg_ad_failed') ||
                         '광고 보상 획득에 실패했습니다.';
                     import('../../utils/UIHelper.js').then((m) => m.default.showToast(msg));
+                }
+
+                // 광고 실패 시 타이머 재개
+                if (this.game.screens.gameover) {
+                    this.game.screens.gameover.resumeReviveTimer();
                 }
                 this.game.screens.gameover.onReviveFailed();
             }

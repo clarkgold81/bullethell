@@ -1,5 +1,5 @@
 ﻿const CONFIG = {
-    version: '1.0.3',
+    version: '1.0.07',
 
     /** 광고 활성화 여부 (기본값: true) */
     ADS_ENABLED: import.meta.env.VITE_ADS_ENABLED !== 'false',
@@ -122,10 +122,7 @@
         google: {
             interstitialId: import.meta.env.VITE_GOOGLE_INTERSTITIAL_ID,
             bannerId: import.meta.env.VITE_GOOGLE_BANNER_ID,
-            rewardedDailyId: import.meta.env.VITE_GOOGLE_REWARDED_DAILY_ID,
-            rewardedNameId: import.meta.env.VITE_GOOGLE_REWARDED_NAME_ID,
-            rewardedReviveId: import.meta.env.VITE_GOOGLE_REWARDED_REVIVE_ID,
-            rewardedShieldId: import.meta.env.VITE_GOOGLE_REWARDED_SHIELD_ID
+            rewardedId: import.meta.env.VITE_GOOGLE_REWARDED_ID
         }
     },
 

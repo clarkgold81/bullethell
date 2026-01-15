@@ -163,26 +163,14 @@ export class TossAdsProvider extends BaseAdsProvider {
     /**
      * 광고 실행 (Show)
      */
-    _executeShowAd(adGroupId, type, adUnitType) {
+    _executeShowAd(adGroupId, type, adUnitType, onShow) {
         return new Promise((resolve) => {
             let resolved = false;
             let rewardEarned = false; // 보상 획득 여부 추적용
 
-            // 부활/실드는 광고 실패 시 보상을 주지 않는 엄격한 정책 적용. 전면 광고도 노출 실패 시 카운터 유지를 위해 strict 처리.
             const isStrict =
                 type === 'interstitial' ||
                 (type === 'rewarded' && AdPolicy.STRICT_TYPES.includes(adUnitType));
-
-            // 실행 타임아웃 (30초)
-            const timeoutId = setTimeout(() => {
-                if (!resolved) {
-                    this._log(`${type} Show Timeout`);
-                    resolved = true;
-                    soundManager.unmute();
-                    UIHelper.hideLoadingOverlay();
-                    resolve(!isStrict);
-                }
-            }, 30000);
 
             soundManager.mute();
 
@@ -208,6 +196,7 @@ export class TossAdsProvider extends BaseAdsProvider {
                                 this._log('광고 컨텐츠 보여졌음 -> 캐시 무효화');
                                 this.invalidateAd(type, adUnitType);
                                 UIHelper.hideLoadingOverlay();
+                                if (onShow) onShow(); // [추가] 광고 표시 시작 콜백
                                 break;
                             case 'userEarnedReward':
                                 this._log(`광고 보상 조건 충족: ${event.data?.unitType}`);
@@ -234,7 +223,6 @@ export class TossAdsProvider extends BaseAdsProvider {
 
                                 if (!resolved) {
                                     resolved = true;
-                                    clearTimeout(timeoutId);
 
                                     // [Fix] 비록 isFailure(failedToShow)라 하더라도 이미 rewardEarned가 true라면 (매우 드문 경우) 보상을 지급함
                                     const finalResult = rewardEarned || (isFailure && !isStrict);
@@ -258,7 +246,6 @@ export class TossAdsProvider extends BaseAdsProvider {
                         UIHelper.hideLoadingOverlay();
                         if (!resolved) {
                             resolved = true;
-                            clearTimeout(timeoutId);
                             resolve(!isStrict || CONFIG.isDev);
                         }
                     }
@@ -274,14 +261,13 @@ export class TossAdsProvider extends BaseAdsProvider {
                 UIHelper.hideLoadingOverlay();
                 if (!resolved) {
                     resolved = true;
-                    clearTimeout(timeoutId);
                     resolve(!isStrict || CONFIG.isDev);
                 }
             }
         });
     }
 
-    async showRewardedAd(adUnitType = 'shield') {
+    async showRewardedAd(adUnitType = 'shield', onShow) {
         const adId = this.rewardedIds[adUnitType];
         const key = this._getAdKey('rewarded', adUnitType);
 
@@ -310,7 +296,7 @@ export class TossAdsProvider extends BaseAdsProvider {
             if (loaded) {
                 this._log(`JIT Load Success for '${adUnitType}'. Showing ad now.`);
                 await delay(500); // SDK 안정화 대기
-                result = await this._executeShowAd(adId, 'rewarded', adUnitType);
+                result = await this._executeShowAd(adId, 'rewarded', adUnitType, onShow);
             } else {
                 // 두 번째 시도도 실패한 경우 -> 진짜 실패
                 const isStrict = AdPolicy.STRICT_TYPES.includes(adUnitType);
@@ -325,12 +311,12 @@ export class TossAdsProvider extends BaseAdsProvider {
                     // 비엄격 모드거나 개발 모드면 Mock 광고
                     this._log(`JIT Load Failed but non-strict/dev. Showing Mock.`);
                     UIHelper.hideLoadingOverlay();
-                    result = await this.showMockAd(`보상형 광고(${adUnitType})`);
+                    result = await this.showMockAd(`보상형 광고(${adUnitType})`, onShow);
                 }
             }
         } else {
             // 이미 로드되어 있는 경우 바로 표시
-            result = await this._executeShowAd(adId, 'rewarded', adUnitType);
+            result = await this._executeShowAd(adId, 'rewarded', adUnitType, onShow);
         }
 
         // 사용이 완료되었으므로 해당 ID의 로드 프로미스 캐시 삭제 (다음에 새로 로드하기 위함)

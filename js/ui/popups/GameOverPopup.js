@@ -17,6 +17,8 @@ export default class GameOverPopup extends BasePopup {
         this.callbacks = callbacks;
         this.homeTimer = null;
         this.reviveCountdownTimer = null;
+        this.reviveTimeLeft = 0;
+        this.revivePausedAt = 0; // 타이머 일시정지 시점 기록
 
         this.sparkles = this.qsa('.sparkle');
         this.titleElement = this.qs('h2');
@@ -51,16 +53,8 @@ export default class GameOverPopup extends BasePopup {
             this.bindFastClick(btnRevive, () => {
                 this.logAnalyticsEvent(AnalyticsEvents.GAMEOVER_REVIVE_CLICK); // [Analytics] Revive Click
 
-                // 부활 버튼 클릭 시 카운트다운 타이머 멈춤 및 UI 피드백
-                if (this.reviveCountdownTimer) {
-                    clearInterval(this.reviveCountdownTimer);
-                    this.reviveCountdownTimer = null;
-                }
-
-                // 타이머 텍스트 즉시 제거 및 버튼 불투명도 조절 (처리 중임을 표시)
-                if (this.timerElement) {
-                    this.timerElement.innerHTML = '';
-                }
+                // 부활 버튼 클릭 시 타이머 즉시 정지 및 UI 처리
+                this.pauseReviveTimer();
                 btnRevive.style.opacity = '0.5';
                 btnRevive.style.pointerEvents = 'none';
 
@@ -270,44 +264,12 @@ export default class GameOverPopup extends BasePopup {
                     this.timerElement.style.opacity = '';
                 }
 
-                const startCount = CONFIG.animation.reviveCountdown;
-                let timeLeft = startCount;
-
+                this.reviveTimeLeft = CONFIG.animation.reviveCountdown;
                 const questionText = this.localization.get('revive_question') || '';
 
-                if (this.timerElement)
-                    this.timerElement.innerHTML = `<span class="timer-text">${questionText}</span><span class="timer-count">${timeLeft}</span>`;
+                this.updateReviveTimerDisplay(questionText);
 
-                this.reviveCountdownTimer = setInterval(() => {
-                    timeLeft--;
-                    if (this.timerElement)
-                        this.timerElement.innerHTML =
-                            timeLeft > 0
-                                ? `<span class="timer-text">${questionText}</span><span class="timer-count">${timeLeft}</span>`
-                                : '';
-
-                    if (timeLeft <= 0) {
-                        if (this.reviveCountdownTimer) clearInterval(this.reviveCountdownTimer);
-                        this.reviveCountdownTimer = null;
-
-                        delay(CONFIG.animation.reviveWaitZero).then(() => {
-                            const duration = CONFIG.animation.reviveFade / 1000;
-
-                            const tl = gsap.timeline({
-                                onComplete: () => {
-                                    btnRevive.style.display = 'none';
-                                    if (this.timerElement) this.timerElement.textContent = '';
-                                    this.updateTitle(false);
-                                }
-                            });
-
-                            tl.to(btnRevive, { opacity: 0, duration: duration }, 0);
-                            if (this.timerElement) {
-                                tl.to(this.timerElement, { opacity: 0, duration: duration }, 0);
-                            }
-                        });
-                    }
-                }, 1000);
+                this.startReviveTimer(questionText);
             } else {
                 btnRevive.style.display = 'none';
                 if (this.timerElement) this.timerElement.textContent = '';
@@ -319,6 +281,95 @@ export default class GameOverPopup extends BasePopup {
                 if (btnHome) btnHome.classList.remove('visually-hidden');
                 this.homeTimer = null; // Clear the timer reference after it resolves
             });
+        }
+    }
+
+    startReviveTimer(questionText) {
+        if (this.reviveCountdownTimer) clearInterval(this.reviveCountdownTimer);
+
+        this.reviveCountdownTimer = setInterval(() => {
+            this.reviveTimeLeft--;
+            this.updateReviveTimerDisplay(questionText);
+
+            if (this.reviveTimeLeft <= 0) {
+                this.stopReviveTimer();
+
+                const btnRevive = this.qs('#btn-revive');
+                delay(CONFIG.animation.reviveWaitZero).then(() => {
+                    const duration = CONFIG.animation.reviveFade / 1000;
+
+                    const tl = gsap.timeline({
+                        onComplete: () => {
+                            if (btnRevive) btnRevive.style.display = 'none';
+                            if (this.timerElement) this.timerElement.textContent = '';
+                            this.updateTitle(false);
+                        }
+                    });
+
+                    if (btnRevive) tl.to(btnRevive, { opacity: 0, duration: duration }, 0);
+                    if (this.timerElement) {
+                        tl.to(this.timerElement, { opacity: 0, duration: duration }, 0);
+                    }
+                });
+            }
+        }, 1000);
+    }
+
+    stopReviveTimer() {
+        if (this.reviveCountdownTimer) {
+            clearInterval(this.reviveCountdownTimer);
+            this.reviveCountdownTimer = null;
+        }
+    }
+
+    pauseReviveTimer() {
+        this.stopReviveTimer();
+        this.revivePausedAt = Date.now(); // 일시정지 시점 기록
+    }
+
+    resumeReviveTimer() {
+        if (this.reviveTimeLeft > 0 && this.revivePausedAt > 0) {
+            // 경과 시간 계산 (초 단위)
+            const elapsedSeconds = Math.floor((Date.now() - this.revivePausedAt) / 1000);
+            this.reviveTimeLeft -= elapsedSeconds;
+            this.revivePausedAt = 0;
+
+            // 남은 시간이 0 이하면 즉시 버튼 페이드아웃
+            if (this.reviveTimeLeft <= 0) {
+                this.reviveTimeLeft = 0;
+                const btnRevive = this.qs('#btn-revive');
+
+                delay(CONFIG.animation.reviveWaitZero).then(() => {
+                    const duration = CONFIG.animation.reviveFade / 1000;
+
+                    const tl = gsap.timeline({
+                        onComplete: () => {
+                            if (btnRevive) btnRevive.style.display = 'none';
+                            if (this.timerElement) this.timerElement.textContent = '';
+                            this.updateTitle(false);
+                        }
+                    });
+
+                    if (btnRevive) tl.to(btnRevive, { opacity: 0, duration: duration }, 0);
+                    if (this.timerElement) {
+                        tl.to(this.timerElement, { opacity: 0, duration: duration }, 0);
+                    }
+                });
+            } else {
+                // 남은 시간이 있으면 타이머 재개
+                const questionText = this.localization.get('revive_question') || '';
+                this.updateReviveTimerDisplay(questionText);
+                this.startReviveTimer(questionText);
+            }
+        }
+    }
+
+    updateReviveTimerDisplay(questionText) {
+        if (this.timerElement) {
+            this.timerElement.innerHTML =
+                this.reviveTimeLeft > 0
+                    ? `<span class="timer-text">${questionText}</span><span class="timer-count">${this.reviveTimeLeft}</span>`
+                    : '';
         }
     }
 

@@ -79,7 +79,7 @@ export class AdsManager extends BaseManager {
      * @param {string} placement - 광고 위치 식별자 ('revive', 'shop' 등)
      * @returns {Promise<boolean>} 보상 지급 여부
      */
-    async showRewardedAd(placement) {
+    async showRewardedAd(placement, onAdShow) {
         if (!CONFIG.ADS_ENABLED || !this.isInitialized) {
             if (CONFIG.isDev && this.provider) {
                 this.logger.log(`Ads disabled but in dev mode. Showing mock ad for ${placement}.`);
@@ -90,7 +90,7 @@ export class AdsManager extends BaseManager {
         }
         try {
             UIHelper.showLoadingOverlay();
-            return await this.provider.showRewardedAd(placement);
+            return await this.provider.showRewardedAd(placement, onAdShow);
         } catch (e) {
             this.logger.error(`Show Rewarded Ad (${placement}) failed:`, e);
             return false;
