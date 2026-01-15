@@ -276,13 +276,24 @@ export default class PopupManager extends BaseManager {
                 );
                 this.logger.log(`Prompt Result: ${inputName}`);
 
-                if (inputName === null) return null; // 취소 (입력창에서 취소 누름 = 건너뛰기)
+                if (inputName === null) {
+                    // [Fix] 신규 유저는 취소 버튼이 숨겨져 있지만, 만약 어떤 방식으로든 null이 반환된다면 루프 유지
+                    if (isFirstTime) continue;
+                    return null; // 일반 유저는 취소 가능
+                }
 
                 // 팝업 전환을 위한 짧은 대기 (애니메이션 충돌 방지)
                 await new Promise((resolve) => setTimeout(resolve, 300));
 
                 const trimmedName = inputName.trim();
-                if (trimmedName === currentName) return null; // 동일 이름은 통과 안 되지만 안전장치
+                if (trimmedName === currentName) {
+                    // [Fix] 신규 유저는 반드시 이름을 입력해야 함 (현재 이름인 'Guest' 등과 같으면 안 됨)
+                    if (isFirstTime) {
+                        currentInput = trimmedName;
+                        continue;
+                    }
+                    return null;
+                }
 
                 // 3. 확인 팝업 (문구 수정 반영)
                 let confirmMsg;
@@ -316,7 +327,7 @@ export default class PopupManager extends BaseManager {
 
                 if (isConfirmed) {
                     // 3.5 광고 시청 (유료인 경우)
-                    if (count > 0 && adsManager) {
+                    if (count > 0 && adsManager && !isFirstTime) {
                         const success = await adsManager.showRewardedAd('name'); // 이름 변경용 광고
                         if (!success) {
                             await this.systemPopup.showAlert(
@@ -340,7 +351,10 @@ export default class PopupManager extends BaseManager {
                         const res = await authManager.updateName(trimmedName, currentName);
                         this.logger.log(`Update Result: ${JSON.stringify(res)}`);
 
-                        if (typeof res === 'object' && res !== null && res.success) {
+                        if (
+                            res === true ||
+                            (typeof res === 'object' && res !== null && res.success)
+                        ) {
                             AnalyticsManager.logEvent(AnalyticsEvents.NAME_CHANGE_SUCCESS);
 
                             console.log('이름 변경 성공');
@@ -356,7 +370,7 @@ export default class PopupManager extends BaseManager {
                             return trimmedName;
                         } else {
                             const errorMsg =
-                                typeof res === 'object' && res !== null
+                                res && typeof res === 'object'
                                     ? res.error
                                     : '이름 변경 중 오류가 발생했습니다.';
                             this.logger.error(`이름 변경 서버 오류: ${errorMsg}`);
@@ -377,6 +391,12 @@ export default class PopupManager extends BaseManager {
                     // 취소 누름 -> 루프 처음으로 돌아가서 다시 입력창 (입력했던 이름 유지)
                     this.logger.log('User cancelled confirmation, loop back');
                     currentInput = trimmedName;
+
+                    // 팝업 전환을 위한 짧은 대기 (애니메이션 충돌 방지)
+                    await new Promise((resolve) => setTimeout(resolve, 300));
+
+                    // 신규 유저는 취소 시 입력창으로 계속 유도
+                    continue;
                 }
             }
         } finally {
