@@ -808,6 +808,66 @@ class SupabaseManager {
     }
 
     /**
+     * 플레이 횟수 조회 (user_stats)
+     */
+    async getPlayCount(userId) {
+        if (!this.client || !userId) return 0;
+        try {
+            const { data, error } = await this.client
+                .from('user_stats')
+                .select('play_count')
+                .eq('user_id', userId)
+                .maybeSingle();
+
+            if (error) throw error;
+            return data?.play_count || 0;
+        } catch (error) {
+            console.error('[Supabase] 플레이 횟수 조회 실패:', error);
+            return 0;
+        }
+    }
+
+    /**
+     * 플레이 횟수 증가
+     */
+    async incrementPlayCount(userId) {
+        if (!this.client || !userId) return 0;
+        try {
+            // RPC가 있다면 가장 좋지만, 없다면 rpc 호출 시도 후 catch에서 fallback
+            // 여기서는 안전하게 RPC 'increment_play_count'를 호출한다고 가정
+            // 만약 RPC가 없다면, 직접 update 방식을 사용 (concurrency 이슈 감수)
+
+            const { data, error } = await this.client.rpc('increment_play_count', {
+                p_user_id: userId
+            });
+
+            if (error) {
+                // RPC가 없을 경우 Fallback: Get -> Update
+                if (
+                    error.code === '42883' ||
+                    error.message.includes('function') ||
+                    error.message.includes('not found')
+                ) {
+                    const current = await this.getPlayCount(userId);
+                    const next = current + 1;
+                    const { error: updateError } = await this.client
+                        .from('user_stats')
+                        .upsert({ user_id: userId, play_count: next }, { onConflict: 'user_id' });
+
+                    if (updateError) throw updateError;
+                    return next;
+                }
+                throw error;
+            }
+
+            return data;
+        } catch (error) {
+            console.error('[Supabase] 플레이 횟수 증가 실패:', error);
+            return 0;
+        }
+    }
+
+    /**
      * 실드 지급 (Secure RPC)
      */
     async grantShield(userId, amount = 1) {

@@ -70,8 +70,8 @@ export class MockAdsProvider extends BaseAdsProvider {
      * Mock 전면 광고 표시
      */
     async showInterstitial() {
-        const result = await this.showAd('interstitial');
-        return result.success;
+        // [Fix] 시각적인 Mock Ad 오버레이를 사용하도록 수정
+        return await this.showMockAd('전면 광고 (Mock)');
     }
 
     /**

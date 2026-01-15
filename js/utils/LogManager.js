@@ -25,6 +25,8 @@ export default class LogManager extends BaseSingleton {
         this.errorCount = 0;
         this.lastResetTime = Date.now();
         this.sessionId = this.generateSessionId();
+        this.logBuffer = [];
+        this.maxLogBufferSize = 200;
 
         // 1분마다 쓰로틀링 카운터 초기화
         setInterval(() => this.resetThrottle(), 60000);
@@ -50,6 +52,19 @@ export default class LogManager extends BaseSingleton {
         }
     }
 
+    _addToBuffer(level, category, message, payload) {
+        const timestamp = new Date().toISOString();
+        const logEntry = `[${timestamp}] [${level}] [${category}] ${message} ${payload ? JSON.stringify(payload) : ''}`;
+        this.logBuffer.push(logEntry);
+        if (this.logBuffer.length > this.maxLogBufferSize) {
+            this.logBuffer.shift();
+        }
+    }
+
+    getFormattedLogs() {
+        return this.logBuffer.join('\n');
+    }
+
     /**
      * 일반 로그 전송
      * @param {string} category
@@ -63,6 +78,8 @@ export default class LogManager extends BaseSingleton {
         if (isDev) {
             this.logger.log(`${category}::${type}`, payload);
         }
+
+        this._addToBuffer('INFO', category, type, payload);
 
         try {
             const user = /** @type {any} */ (this.game.authManager?.user);
@@ -139,6 +156,8 @@ export default class LogManager extends BaseSingleton {
         } else {
             msg = String(error);
         }
+
+        this._addToBuffer('ERROR', type, msg, { stack, ...extra });
 
         if (this.errorCache.has(msg)) {
             if (import.meta.env.DEV) this.logger.log(`Duplicate error suppressed: ${msg}`);

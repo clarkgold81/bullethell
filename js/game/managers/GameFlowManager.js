@@ -133,7 +133,7 @@ export default class GameFlowManager extends BaseManager {
 
             this.logger.log('[handleRevive] 광고 표시 시작...');
             const success = await this.game.adsManager.showRewardedAd('revive'); // 부활용 광고
-            this.logger.log(`[handleRevive] 광고 결과: ${success}`);
+            this.logger.log(`[handleRevive] 광고 결과 (보상 획득 여부): ${success}`);
 
             if (success) {
                 // Ensure only applied once
@@ -173,9 +173,24 @@ export default class GameFlowManager extends BaseManager {
                     this.logger.warn('[handleRevive] 이미 부활했으므로 무시');
                 }
             } else {
-                this.logger.log('[handleRevive] 광고 실패 - onReviveFailed 호출');
+                this.logger.error('[handleRevive] 광고 보상 획득 실패 혹은 취소됨');
+                // 사용자에게 시각적 피드백 제공 (광고는 시청했으나 SDK 이슈로 보상이 전달되지 않았을 가능성 대비)
+                if (this.game.uiManager && this.game.localization) {
+                    const msg =
+                        this.game.localization.get('msg_ad_failed') ||
+                        '광고 보상 획득에 실패했습니다.';
+                    import('../../utils/UIHelper.js').then((m) => m.default.showToast(msg));
+                }
                 this.game.screens.gameover.onReviveFailed();
             }
+        } catch (e) {
+            this.logger.error('[handleRevive] Error during revive process:', e);
+            if (this.game.uiManager && this.game.localization) {
+                import('../../utils/UIHelper.js').then((m) =>
+                    m.default.showToast('Error: ' + (e.message || 'Unknown'))
+                );
+            }
+            this.game.screens.gameover.onReviveFailed();
         } finally {
             clearTimeout(safetyTimer);
             this._reviveInProgress = false;

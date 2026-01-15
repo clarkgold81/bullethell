@@ -12,6 +12,8 @@ import AnalyticsManager from '../services/AnalyticsManager.js';
 import { platformManager } from '../services/PlatformManager.js';
 import { SoundKeys, AnalyticsEvents } from '../config/Constants.js';
 import { gsap } from 'gsap';
+import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
+import authManager from '../services/AuthManager.js';
 
 /**
  * START: 시작 화면 상태
@@ -77,6 +79,26 @@ export class IntroState extends BaseState {
 
         this.game.playCount++;
         this.game.interstitialCounter++;
+
+        // [New] Persist Play Count to Server & Sync for Ad Logic
+        const userId = authManager.getUserId();
+        if (userId) {
+            // Increment on server and update local state with the returned total
+            supabaseManager
+                .incrementPlayCount(userId)
+                .then((newCount) => {
+                    if (newCount) {
+                        this.game.persistentPlayCount = newCount;
+                    }
+                })
+                .catch((err) => {
+                    // Fallback: use local session count logic if offline
+                    this.game.persistentPlayCount = (this.game.persistentPlayCount || 0) + 1;
+                });
+        } else {
+            // Anonymous / Offline: Just increment local tracker
+            this.game.persistentPlayCount = (this.game.persistentPlayCount || 0) + 1;
+        }
 
         // 사운드 페이드아웃 및 시작음
         this.game.soundManager.playSFX(SoundKeys.START, 1.0, 1.8);

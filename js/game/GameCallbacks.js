@@ -6,6 +6,7 @@ import CONFIG from '../config/Config.js';
 import VersionManager from '../config/VersionManager.js';
 import GameState from '../states/GameState.js';
 import { SoundKeys } from '../config/Constants.js';
+import { delay } from '../utils/AsyncUtils.js';
 
 /**
  * @typedef {import('../core/Game.js').default} Game
@@ -98,13 +99,30 @@ export function createGameOverCallbacks(game) {
             game.stateManager.changeState(GameState.START);
 
             // 홈으로 돌아올 때 전면 광고 조건부 노출 (예: 3게임당 1회)
-            const shouldShowAd = game.interstitialCounter >= CONFIG.ads.interstitialInterval;
+            // [Updated] Use persistent play count tailored from server Sync
+            console.log(
+                `[GameCallbacks] Home Clicked - Persistent Play Count: ${game.persistentPlayCount}, Local Count: ${game.interstitialCounter}`
+            );
+            let shouldShowAd = false;
+            if (game.persistentPlayCount && game.persistentPlayCount > 0) {
+                // 서버 카운트가 있으면 모듈러 연산 사용 (누적 카운트 기준)
+                shouldShowAd = game.persistentPlayCount % CONFIG.ads.interstitialInterval === 0;
+            } else {
+                // Fallback (Offline/Anon/First-load): Use local interval logic
+                shouldShowAd = game.interstitialCounter >= CONFIG.ads.interstitialInterval;
+            }
+
             if (shouldShowAd) {
-                // 비동기로 실행하여 UI 전환을 방해하지 않음
-                game.adsManager.showInterstitial().then((success) => {
-                    if (success) {
-                        game.interstitialCounter = 0;
-                    }
+                // [Fix] UI 렌더링(StartScreen 표시 및 레이아웃 재계산)과 네이티브 광고 호출이 동시에 일어나면
+                // STATUS_BREAKPOINT(GPU 프로세스 크래시)가 발생할 수 있습니다.
+                // 따라서 화면 전환이 완전히 안정화된 후(약 300ms) 광고를 호출합니다.
+                delay(300).then(() => {
+                    game.adsManager.showInterstitial().then((success) => {
+                        if (success) {
+                            // 로컬 카운터는 리셋 (서버 카운트는 유지)
+                            game.interstitialCounter = 0;
+                        }
+                    });
                 });
             }
 

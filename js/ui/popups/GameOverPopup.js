@@ -263,7 +263,8 @@ export default class GameOverPopup extends BasePopup {
             if (!this.hasRevived) {
                 btnRevive.style.display = 'block';
                 btnRevive.classList.remove('revive-fade-out');
-                btnRevive.style.opacity = '';
+                btnRevive.style.opacity = '1'; // Force reset opacity
+                btnRevive.style.pointerEvents = 'auto'; // Force reset pointer events
                 if (this.timerElement) {
                     this.timerElement.classList.remove('timer-fade-out');
                     this.timerElement.style.opacity = '';

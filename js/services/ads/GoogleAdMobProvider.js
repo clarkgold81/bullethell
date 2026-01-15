@@ -41,6 +41,24 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
         this._setupNativeBridge();
     }
 
+    /**
+     * 초기화: 핵심 광고 프리로드 시작
+     */
+    async init() {
+        if (!this.isAndroid) return;
+
+        this._log('Starting initial preload...');
+        // 브릿지 연결 대기 후 로드
+        await this._waitForBridge(3000);
+
+        // 전면 광고 프리로드
+        this.preloadAd('interstitial');
+
+        // 자주, 급하게 쓰이는 보상형 광고 프리로드 (부활, 실드)
+        this.preloadAd('rewarded', 'revive');
+        this.preloadAd('rewarded', 'shield');
+    }
+
     get isAndroid() {
         return /android/i.test(navigator.userAgent);
     }
@@ -228,22 +246,31 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
         // 광고가 만료되었다면 새로 로드 후 표시
         if (this._isAdExpired('rewarded', adUnitType)) {
             this._log(`Rewarded ad (${adUnitType}) expired or not loaded. Preloading first...`);
-            const loaded = await this.preloadAd('rewarded', adUnitType);
+            let loaded = await this.preloadAd('rewarded', adUnitType); // use let
             const isStrict = AdPolicy.STRICT_TYPES.includes(adUnitType);
             if (!loaded) {
-                if (isStrict) {
-                    this._log(`Ad preload failed for strict type (${adUnitType}). Informing user.`);
+                this._log(`[Google] Ad '${adUnitType}' not ready. Attempting JIT load...`);
 
-                    // [Fix] 광고 준비되지 않음 툴팁 표시
-                    if (UIHelper && localization) {
-                        UIHelper.showToast(localization.get('msg_ad_failed'));
+                // JIT Load Attempt
+                loaded = await this.preloadAd('rewarded', adUnitType);
+
+                if (!loaded) {
+                    // Second attempt failed
+                    const isStrict = AdPolicy.STRICT_TYPES.includes(adUnitType);
+                    if (isStrict) {
+                        this._log(`[Google] JIT Load Failed for strict type (${adUnitType}).`);
+                        if (UIHelper && localization) {
+                            UIHelper.showToast(localization.get('msg_ad_failed'));
+                        }
+                        UIHelper.hideLoadingOverlay();
+                        return false;
+                    } else {
+                        this._log(`[Google] JIT failed but non-strict. Showing Mock.`);
+                        UIHelper.hideLoadingOverlay();
+                        return this.showMockAd(`보상형 광고(${adUnitType})`);
                     }
-
-                    UIHelper.hideLoadingOverlay();
-                    return false;
                 } else {
-                    UIHelper.hideLoadingOverlay();
-                    return this.showMockAd(`보상형 광고(${adUnitType})`);
+                    this._log(`[Google] JIT Load Success. Showing ad...`);
                 }
             }
         }
@@ -270,21 +297,24 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
                 // 현재 보여주고 있는 광고 타입인지 확인 (여기서는 타입이 'rewarded'인지 확인)
                 if (adType !== 'rewarded' || resolved) return;
 
-                this._log(`Rewarded Event: ${event}`);
+                this._log(`Rewarded Event: ${event} (Current Earned State: ${userEarnedReward})`);
 
                 if (event === NATIVE_EVENTS.SHOWED) {
                     // 광고 실제 표시됨 -> 캐시 무효화
                     UIHelper.hideLoadingOverlay();
                     this.invalidateAd('rewarded', adUnitType);
                 } else if (event === NATIVE_EVENTS.EARNED_REWARD) {
+                    this._log(`[Reward Success] User earned reward for ${adUnitType}`);
                     userEarnedReward = true;
                 } else if (event === NATIVE_EVENTS.DISMISSED) {
+                    this._log(`[Ad Dismissed] Reward status before resolve: ${userEarnedReward}`);
                     resolved = true;
                     clearTimeout(timeoutId);
                     soundManager.unmute();
                     this._globalEventHandler = null; // 핸들러 해제
                     resolve(userEarnedReward);
                 } else if (event === NATIVE_EVENTS.FAILED_TO_SHOW) {
+                    this._error(`[Ad FailedToShow] Ad failed to show for ${adUnitType}`);
                     resolved = true;
                     clearTimeout(timeoutId);
                     soundManager.unmute();

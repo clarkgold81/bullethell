@@ -30,10 +30,25 @@ export class TossAdsProvider extends BaseAdsProvider {
         this.RETRY_DELAY_MS = 30 * 1000; // 로드 실패 시 재시도 대기 시간 30초
 
         this._log(`Initializing Provider - I:${this.interstitialId}`);
+    }
 
-        // 초기 광고 프리로드
+    /**
+     * 초기화: 핵심 광고 프리로드 시작
+     */
+    async init() {
+        this._log('Starting initial preload...');
+        // SDK 안정화를 위해 약간의 지연 후 로드
+        await delay(100);
+
+        // 전면 광고 프리로드
         this.preloadAd('interstitial');
-        this.preloadAd('rewarded', 'daily'); // 대표로 하나만 로드 (ID가 같을 수 있으므로)
+
+        // 자주, 급하게 쓰이는 보상형 광고 프리로드 (부활, 실드)
+        this.preloadAd('rewarded', 'revive');
+        this.preloadAd('rewarded', 'shield');
+
+        // 일일 보상은 상대적으로 덜 급하므로 천천히
+        setTimeout(() => this.preloadAd('rewarded', 'daily'), 2000);
     }
 
     /**
@@ -206,15 +221,11 @@ export class TossAdsProvider extends BaseAdsProvider {
                                 );
 
                                 if (isFailure) {
-                                    if (isStrict) {
-                                        this._log(
-                                            `광고 보여주기 실패 (${adUnitType}) -> 보상 미지급 (Strict Policy)`
-                                        );
-                                    } else {
-                                        this._log(
-                                            `광고 보여주기 실패 (${adUnitType}) -> 보상 지급 (Free Pass)`
-                                        );
-                                    }
+                                    this._log(
+                                        `광고 보여주기 실패 (${event.type}) [Strict: ${isStrict}] -> ${
+                                            isStrict ? '보상 미지급' : 'Free Pass 보상 지급'
+                                        }`
+                                    );
                                 }
 
                                 if (typeof cleanup === 'function') cleanup();
@@ -224,12 +235,13 @@ export class TossAdsProvider extends BaseAdsProvider {
                                 if (!resolved) {
                                     resolved = true;
                                     clearTimeout(timeoutId);
-                                    // 실패 시 엄격 정책이면 false, 아니면 true(Free Pass)
-                                    if (isFailure) {
-                                        resolve(!isStrict || CONFIG.isDev);
-                                    } else {
-                                        resolve(rewardEarned);
-                                    }
+
+                                    // [Fix] 비록 isFailure(failedToShow)라 하더라도 이미 rewardEarned가 true라면 (매우 드문 경우) 보상을 지급함
+                                    const finalResult = rewardEarned || (isFailure && !isStrict);
+                                    this._log(
+                                        `Final Ad Result: ${finalResult} (Earned: ${rewardEarned}, Failure: ${isFailure}, Strict: ${isStrict})`
+                                    );
+                                    resolve(finalResult || CONFIG.isDev);
                                 }
                                 break;
                         }
@@ -280,31 +292,45 @@ export class TossAdsProvider extends BaseAdsProvider {
         }
 
         // 현재 해당 ID의 로드 프로미스 대기
-        const loaded = await this._loadAd('rewarded', adUnitType);
+        let loaded = await this._loadAd('rewarded', adUnitType);
 
         // 500ms 안전 지연 (SDK 안정성)
         await delay(500);
 
         let result = false;
-        if (loaded) {
-            result = await this._executeShowAd(adId, 'rewarded', adUnitType);
-        } else {
-            // 프리로드 자체가 실패한 경우에도 엄격 정책 체크
-            const isStrict = AdPolicy.STRICT_TYPES.includes(adUnitType);
-            if (isStrict && !CONFIG.isDev) {
-                this._log(`Ad preload failed for strict type (${adUnitType}). Informing user.`);
+        // 광고가 준비되지 않은 경우 (로드 실패했거나 프리로드가 안된 상태)
+        if (!loaded) {
+            this._log(`Reward Ad '${adUnitType}' not ready. Attempting Just-in-Time load...`);
 
-                // [Fix] 광고 준비되지 않음 툴팁 표시
-                if (UIHelper && localization) {
-                    UIHelper.showToast(localization.get('msg_ad_failed'));
-                }
+            // JIT 로드 시도: 로딩 오버레이 유지한 채로 재시도
+            // 기존 툴팁 표시 로직 제거하고 로드 시도
+            loaded = await this._loadAd('rewarded', adUnitType);
 
-                UIHelper.hideLoadingOverlay();
-                result = false;
+            // 두 번째 시도 결과 확인
+            if (loaded) {
+                this._log(`JIT Load Success for '${adUnitType}'. Showing ad now.`);
+                await delay(500); // SDK 안정화 대기
+                result = await this._executeShowAd(adId, 'rewarded', adUnitType);
             } else {
-                UIHelper.hideLoadingOverlay();
-                result = await this.showMockAd(`보상형 광고(${adUnitType})`);
+                // 두 번째 시도도 실패한 경우 -> 진짜 실패
+                const isStrict = AdPolicy.STRICT_TYPES.includes(adUnitType);
+                if (isStrict && !CONFIG.isDev) {
+                    this._log(`JIT Load Failed for strict type (${adUnitType}). Informing user.`);
+                    if (UIHelper && localization) {
+                        UIHelper.showToast(localization.get('msg_ad_failed'));
+                    }
+                    UIHelper.hideLoadingOverlay();
+                    result = false;
+                } else {
+                    // 비엄격 모드거나 개발 모드면 Mock 광고
+                    this._log(`JIT Load Failed but non-strict/dev. Showing Mock.`);
+                    UIHelper.hideLoadingOverlay();
+                    result = await this.showMockAd(`보상형 광고(${adUnitType})`);
+                }
             }
+        } else {
+            // 이미 로드되어 있는 경우 바로 표시
+            result = await this._executeShowAd(adId, 'rewarded', adUnitType);
         }
 
         // 사용이 완료되었으므로 해당 ID의 로드 프로미스 캐시 삭제 (다음에 새로 로드하기 위함)

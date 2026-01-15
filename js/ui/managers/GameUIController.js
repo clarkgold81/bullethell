@@ -58,21 +58,19 @@ export class GameUIController {
             let targetX = (rect.left - canvasRect.left + rect.width / 2) * scaleX;
             let targetY = (rect.top - canvasRect.top + rect.height / 2) * scaleY;
 
-            // [Fix] 좌표가 비정상적(음수 등)으로 계산될 경우의 방어 코드
-            // 브라우저 레이아웃 계산 시점에 따라 rect 값이 0으로 나오거나
-            // transform scale 영향으로 음수가 나올 수 있음 (로그 분석 결과 x=-360 현상 발견)
-            if (targetX <= 0 || targetX >= this.game.canvas.width || isNaN(targetX)) {
-                this.logger.warn(
-                    `Invalid Start Player X detected: ${targetX}. Resetting to center.`
-                );
-                targetX = this.game.canvas.width / 2;
-            }
-            if (targetY <= 0 || targetY >= this.game.canvas.height || isNaN(targetY)) {
-                targetY = this.game.canvas.height / 2;
-            }
+            // [Modified] 좌표 보정 로직 개선
+            // 음수 좌표(-360 등)는 StartScreen 애니메이션 진입 시 (left: -100%) 발생하는 현상입니다.
+            // 애니메이션 중일 때는 캐싱하지 않고 실시간 값을 반환하여 플레이어가 UI를 따라오게 합니다.
+            // 화면 안으로 들어왔을 때만 캐싱하여 성능을 최적화합니다.
 
-            this.game.cachedStartPlayerX = targetX;
-            this.game.cachedStartPlayerY = targetY;
+            if (isNaN(targetX)) targetX = this.game.canvas.width / 2;
+            if (isNaN(targetY)) targetY = this.game.canvas.height / 2;
+
+            // 화면 내에 진입했을 때만 캐싱 (안전 여유분 -50px)
+            if (targetX >= -50) {
+                this.game.cachedStartPlayerX = targetX;
+                this.game.cachedStartPlayerY = targetY;
+            }
 
             return { x: targetX, y: targetY };
         }
@@ -85,25 +83,25 @@ export class GameUIController {
     updateStartScreenPlayerPosition() {
         if (this.game.state !== GameState.START) return;
 
-        // 캐싱된 좌표가 없으면 계산 시도
-        if (
-            this.game.cachedStartPlayerX === undefined ||
-            this.game.cachedStartPlayerY === undefined
-        ) {
+        let targetX = this.game.cachedStartPlayerX;
+        let targetY = this.game.cachedStartPlayerY;
+
+        // 캐싱된 좌표가 없으면 계산 시도 (애니메이션 중이거나 리사이즈 직후)
+        if (targetX === undefined || targetY === undefined) {
             const pos = this.recalcStartScreenPosition();
-            if (!pos) return; // 계산 실패 시 다음 프레임 기약
+            if (pos) {
+                targetX = pos.x;
+                targetY = pos.y;
+            } else {
+                return;
+            }
         }
 
-        if (
-            this.game.cachedStartPlayerX !== undefined &&
-            this.game.cachedStartPlayerY !== undefined
-        ) {
-            this.game.player.x = this.game.cachedStartPlayerX;
+        if (targetX !== undefined && targetY !== undefined) {
+            this.game.player.x = targetX;
             // Y좌표는 부유 효과(Floating)를 위해 현재 시간 기반 오프셋 적용
             const time = performance.now() / 1000;
-            this.game.player.y =
-                this.game.cachedStartPlayerY +
-                Math.sin(time * 2) * CONFIG.animation.floatingAmplitude;
+            this.game.player.y = targetY + Math.sin(time * 2) * CONFIG.animation.floatingAmplitude;
 
             this.game.player.targetX = this.game.player.x;
             this.game.player.targetY = this.game.player.y;

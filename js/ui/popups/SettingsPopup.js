@@ -47,6 +47,11 @@ export default class SettingsPopup extends BasePopup {
         this.btnLinkGoogle = null;
         this.googleStatusDisplay = null;
 
+        this.googleStatusDisplay = null;
+
+        this.btnSendReport = null;
+        this.devDebugRow = null;
+
         this.createUserInfoSection();
         this.createAccountLinkSection();
 
@@ -98,6 +103,13 @@ export default class SettingsPopup extends BasePopup {
                     <span data-i18n="btn_copy">복사</span>
                 </button>
             </div>
+            <div id="dev-debug-row" class="settings-row user-info-row" style="display:none">
+                <span class="user-info-label" style="color: #ffcc00;">Debug</span>
+                <span style="flex:1"></span>
+                <button id="btn-copy-logs" class="btn-action-right" style="width: auto; padding: 4px 12px;">
+                    <span>Copy Logs</span>
+                </button>
+            </div>
         `;
 
         title.after(this.userInfoSection);
@@ -106,6 +118,9 @@ export default class SettingsPopup extends BasePopup {
         this.userIdDisplay = this.qs('#user-id-display');
         this.btnEditName = this.qs('#btn-edit-name-settings');
         this.btnCopyUid = this.qs('#btn-copy-uid');
+        this.btnCopyUid = this.qs('#btn-copy-uid');
+        this.btnCopyLogs = this.qs('#btn-copy-logs');
+        this.devDebugRow = this.qs('#dev-debug-row');
 
         if (this.btnEditName) {
             this.addListener(this.btnEditName, 'click', () => {
@@ -133,6 +148,28 @@ export default class SettingsPopup extends BasePopup {
                             this.logger.error('Failed to copy: ', err);
                         });
                 }
+            });
+        }
+
+        if (this.btnCopyLogs) {
+            this.addListener(this.btnCopyLogs, 'click', () => {
+                this.playClickSound();
+                // LogManager에서 로그 가져오기
+                const logManager = this.popupManager.game.logManager;
+                if (!logManager) return;
+
+                const logs = logManager.getFormattedLogs();
+                navigator.clipboard
+                    .writeText(logs)
+                    .then(() => {
+                        this.popupManager.systemPopup.showAlert(
+                            '로그가 클립보드에 복사되었습니다.'
+                        );
+                    })
+                    .catch((err) => {
+                        this.logger.error('Failed to copy logs:', err);
+                        this.popupManager.systemPopup.showAlert('로그 복사 실패');
+                    });
             });
         }
     }
@@ -255,6 +292,13 @@ export default class SettingsPopup extends BasePopup {
             // 조용히 실패
         } finally {
             if (this.onLoaded) this.onLoaded(true);
+
+            // 테스트 유저 확인 및 Debug Row 표시
+            if (this.authManager.isTestUser()) {
+                if (this.devDebugRow) this.devDebugRow.style.display = 'flex';
+            } else {
+                if (this.devDebugRow) this.devDebugRow.style.display = 'none';
+            }
         }
     }
 
