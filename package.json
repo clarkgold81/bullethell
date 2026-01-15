@@ -6,7 +6,7 @@
     "type": "module",
     "scripts": {
         "test": "vitest run",
-        "dev:toss": "copy .env.toss .env /y && granite dev",
+        "dev:toss": "copy .env.toss .env /y && granite dev --host 0.0.0.0",
         "dev:google": "copy .env.google .env /y && vite --host --mode google",
         "deploy:toss": "npx ait deploy",
         "deploy:google": "google-deploy.bat",

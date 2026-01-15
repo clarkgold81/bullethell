@@ -3,6 +3,7 @@ import STORAGE_KEYS from '../../utils/StorageKeys.js';
 import { localization } from '../../config/Localization.js';
 import { AnalyticsEvents } from '../../config/Constants.js';
 import { soundManager } from '../../services/SoundManager.js';
+import CONFIG from '../../config/Config.js';
 
 export default class ConsentPopup extends BasePopup {
     constructor(popupManager) {
@@ -188,13 +189,16 @@ export default class ConsentPopup extends BasePopup {
     confirm() {
         this.logAnalyticsEvent(AnalyticsEvents.CONSENT_AGREE);
         soundManager.resumeContext(); // 사용자 제스처 시점에 사운드 컨텍스트 재개
-        localStorage.setItem(this.storageKey, 'true');
 
-        if (this.chkMarketing) {
-            localStorage.setItem(
-                STORAGE_KEYS.CONSENT_MARKETING,
-                this.chkMarketing.checked ? 'true' : 'false'
-            );
+        if (!CONFIG.testNewUserMode) {
+            localStorage.setItem(this.storageKey, 'true');
+
+            if (this.chkMarketing) {
+                localStorage.setItem(
+                    STORAGE_KEYS.CONSENT_MARKETING,
+                    this.chkMarketing.checked ? 'true' : 'false'
+                );
+            }
         }
 
         this.hide(() => {

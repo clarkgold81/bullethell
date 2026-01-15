@@ -37,6 +37,19 @@
         }
     },
 
+    /** 👶 신규 유저 테스트 모드 - 실제 DB 영향 없이 온보딩 플로우를 시뮬레이션 (?test_new_user=true) */
+    get testNewUserMode() {
+        if (typeof window === 'undefined') return false;
+        const params = new URLSearchParams(window.location.search);
+        return params.get('test_new_user') === 'true' || window['_testNewUserMode'] === true;
+    },
+    set testNewUserMode(v) {
+        if (typeof window !== 'undefined') {
+            window['_testNewUserMode'] = v;
+            console.log(`[Config] 👶 New User Test Mode: ${v ? 'ON' : 'OFF'}`);
+        }
+    },
+
     canvasWidth: 720,
     canvasHeight: 1280,
     colors: {

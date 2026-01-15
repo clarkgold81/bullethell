@@ -1,11 +1,11 @@
 import ModalPopup from '../popups/ModalPopup.js';
+import CONFIG from '../../config/Config.js';
 import gsap from 'gsap';
 import SettingsPopup from '../popups/SettingsPopup.js';
 import LeaderboardPopup from '../popups/LeaderboardPopup.js';
 import WebViewPopup from '../popups/WebViewPopup.js';
 import ConsentPopup from '../popups/ConsentPopup.js';
 import SystemPopup from '../popups/SystemPopup.js';
-import LoginSelectionPopup from '../popups/LoginSelectionPopup.js';
 import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
 import { validateUserName } from '../../utils/ValidationUtils.js';
 import { soundManager } from '../../services/SoundManager.js';
@@ -34,7 +34,7 @@ export default class PopupManager extends BaseManager {
         this.webViewPopup = new WebViewPopup(this);
         this.consentPopup = new ConsentPopup(this);
         this.systemPopup = new SystemPopup(this);
-        this.loginSelectionPopup = new LoginSelectionPopup(this);
+        this.loginSelectionPopup = null;
         this.dailyRewardPopup = null;
         this.rankRewardPopup = null;
 
@@ -206,6 +206,9 @@ export default class PopupManager extends BaseManager {
      * @returns {Promise<string|null>}
      */
     async handleNameChangeFlow(currentName, onSuccessCallback = null, isFirstTime = false) {
+        this.logger.log(
+            `[handleNameChangeFlow] Called with: currentName=${currentName}, isFirstTime=${isFirstTime}`
+        );
         if (this.isProcessingNameChange) {
             this.logger.warn('Name change flow is ALREADY in progress. Ignoring request.');
             // Safety check: if lock is very old (not implemented here), we could force unlock.
@@ -348,7 +351,13 @@ export default class PopupManager extends BaseManager {
                     try {
                         this.logger.log('이름 변경 시작', { userId, newName: trimmedName });
 
-                        const res = await authManager.updateName(trimmedName, currentName);
+                        let res;
+                        if (CONFIG.testNewUserMode) {
+                            this.logger.log('[TestMode] Skipping real name update.');
+                            res = { success: true };
+                        } else {
+                            res = await authManager.updateName(trimmedName, currentName);
+                        }
                         this.logger.log(`Update Result: ${JSON.stringify(res)}`);
 
                         if (
@@ -358,6 +367,10 @@ export default class PopupManager extends BaseManager {
                             AnalyticsManager.logEvent(AnalyticsEvents.NAME_CHANGE_SUCCESS);
 
                             console.log('이름 변경 성공');
+                            // 팝업 전환 대기 (서버 응답 후 이전 팝업이 닫히는 애니메이션 고려)
+                            await new Promise((resolve) => setTimeout(resolve, 300));
+
+                            // 성공 알림 (사용자가 확인을 누를 때까지 대기)
                             await this.systemPopup.showAlert(
                                 localization
                                     ? localization.get('name_change_success')

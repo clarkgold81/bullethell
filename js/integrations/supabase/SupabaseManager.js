@@ -140,6 +140,13 @@ class SupabaseManager {
     async ensureUserInitialized(userId, deviceId = null, legacyDeviceId = null) {
         if (!userId) return null;
 
+        // localhost 환경 판별
+        const isLocalhost =
+            typeof window !== 'undefined' &&
+            (window.location.hostname === 'localhost' ||
+                window.location.hostname === '127.0.0.1' ||
+                window.location.hostname === '::1');
+
         // 1단계: 현재 UID로 프로필이 있는지 확인
         let profile = await this.getUserProfile(userId);
 
@@ -220,6 +227,14 @@ class SupabaseManager {
                 updates.country = this._detectCountry();
             }
 
+            // Localhost에서 접속 시 테스트 유저로 전환
+            if (isLocalhost && !profile.is_test) {
+                updates.is_test = true;
+                console.warn(
+                    '[Supabase] Localhost 접속 감지: 해당 계정을 테스트 유저로 전환합니다.'
+                );
+            }
+
             if (Object.keys(updates).length > 0) {
                 await this.client.from('user_profiles').update(updates).eq('id', userId);
                 console.log('[Supabase] 기존 유저 정보 업데이트:', updates);
@@ -236,13 +251,6 @@ class SupabaseManager {
         try {
             // 이름 생성 규칙 (UID 앞부분 사용)
             const initialName = (userId || 'User').substring(0, 15).replace(/[<>]/g, '');
-
-            // localhost 환경에서 생성된 계정은 테스트 계정으로 표시
-            const isLocalhost =
-                typeof window !== 'undefined' &&
-                (window.location.hostname === 'localhost' ||
-                    window.location.hostname === '127.0.0.1' ||
-                    window.location.hostname === '::1');
 
             const countryCode = this._detectCountry();
 

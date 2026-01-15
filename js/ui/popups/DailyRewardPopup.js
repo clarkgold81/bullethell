@@ -167,6 +167,18 @@ export default class DailyRewardPopup extends BasePopup {
                 this.popupManager.uiManager.setInteractionLocked(true);
             }
             try {
+                // [Test Mode] 신규 유저 테스트 시 항상 보상 미수령 상태로 간주
+                if (CONFIG.testNewUserMode) {
+                    console.log(
+                        '[DailyReward] Test New User Mode: Forcing fresh reward state (Day 1, Not Claimed).'
+                    );
+                    this.cachedData = {
+                        lastClaimTime: null,
+                        currentDay: 1
+                    };
+                    return this.cachedData;
+                }
+
                 const remote = await supabaseManager.getDailyRewardData(userId);
                 if (remote) {
                     const data = {

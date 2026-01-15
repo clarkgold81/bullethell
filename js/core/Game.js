@@ -338,49 +338,14 @@ export default class Game {
             if (loadingScreen) {
                 // 토스 플랫폼은 약관 동의 없이 바로 시작
                 const alreadyConsented =
-                    isTossPlatform || this.uiManager.popupManager.consentPopup.hasConsented();
+                    !CONFIG.testNewUserMode &&
+                    (isTossPlatform || this.uiManager.popupManager.consentPopup.hasConsented());
 
                 if (alreadyConsented) {
                     // 약관 동의 완료: 로그인 처리
-                    if (isTossPlatform) {
-                        // TOSS: 바로 로그인
-                        await this.authManager.login();
-                        await this.shieldManager.loadFromStorage();
-                    } else {
-                        // 비TOSS: 세션 먼저 확인
-                        const hasSession = await this.authManager.hasSession();
-
-                        if (hasSession) {
-                            // 기존 세션 있음: 자동 로그인
-                            this.logger.log('Existing session found. Auto-login.');
-                            await this.authManager.login();
-                            await this.shieldManager.loadFromStorage();
-                        } else {
-                            // 세션 없음: 로그인 선택 여부 확인
-                            const hasChosenLogin = localStorage.getItem('has_chosen_login');
-
-                            if (!hasChosenLogin) {
-                                // 최초 방문: 로그인 선택 팝업
-                                this.logger.log('First-time user. Showing login selection popup.');
-
-                                await new Promise((resolve) => {
-                                    this.uiManager.popupManager.loginSelectionPopup.show({
-                                        onComplete: (loginType) => {
-                                            this.logger.log(`Login completed: ${loginType}`);
-                                            localStorage.setItem('has_chosen_login', 'true');
-                                            resolve();
-                                        }
-                                    });
-                                });
-                                await this.shieldManager.loadFromStorage();
-                            } else {
-                                // 기존 유저 (세션 만료): 자동 로그인
-                                this.logger.log('Returning user. Auto-login.');
-                                await this.authManager.login();
-                                await this.shieldManager.loadFromStorage();
-                            }
-                        }
-                    }
+                    this.logger.log('Already consented. Performing auto-login.');
+                    await this.authManager.login();
+                    await this.shieldManager.loadFromStorage();
 
                     loadingScreen.classList.remove('is-initial');
                     loadingScreen.classList.add('hidden'); // 로딩창 즉시 숨기기
@@ -389,6 +354,14 @@ export default class Game {
                     this.screens.start.show(false); // First show: No animation
                     AnalyticsManager.logEvent(AnalyticsEvents.START_SCREEN_VIEW);
                     this.soundManager.playBGM(SoundKeys.BGM_LOBBY);
+
+                    // [NEW] 기존 유저 중에서도 테스트 모드라면 온보딩 플로우(이름 설정) 강제 노출
+                    if (CONFIG.testNewUserMode) {
+                        this.logger.log(
+                            'Test mode: Showing onboarding for already-consented path.'
+                        );
+                        await this._handleFirstTimeOnboarding();
+                    }
                 } else {
                     // 약관 미동의: 약관 팝업 표시
                     AnalyticsManager.logEvent(AnalyticsEvents.LOADING_COMPLETE);
@@ -397,42 +370,39 @@ export default class Game {
 
                     this.uiManager.popupManager.consentPopup.show(
                         async () => {
-                            this.soundManager.playSFX('click');
-                            loadingScreen.classList.remove('awaiting-consent');
-                            loadingScreen.classList.remove('is-initial');
-                            loadingScreen.classList.add('hidden'); // 로딩창 먼저 숨기기
+                            try {
+                                this.logger.log('Consent sequence: Step 1 (SFX/Loading Class)');
+                                this.soundManager.playSFX('click');
+                                loadingScreen.classList.remove('awaiting-consent');
+                                loadingScreen.classList.remove('is-initial');
+                                loadingScreen.classList.add('hidden'); // 로딩창 먼저 숨기기
 
-                            // 약관 동의 후: 로그인 선택 팝업 표시 (비TOSS만)
-                            if (!isTossPlatform) {
-                                this.logger.log('Consent approved. Showing login selection popup.');
-
-                                await new Promise((resolve) => {
-                                    this.uiManager.popupManager.loginSelectionPopup.show({
-                                        onComplete: (loginType) => {
-                                            this.logger.log(`Login completed: ${loginType}`);
-                                            localStorage.setItem('has_chosen_login', 'true');
-                                            resolve();
-                                        }
-                                    });
-                                });
-                                await this.shieldManager.loadFromStorage();
-                            } else {
-                                // TOSS: 바로 로그인
+                                // 약관 동의 후: 즉시 로그인 처리
+                                this.logger.log('Consent approved. Performing auto-login.');
                                 await this.authManager.login();
                                 await this.shieldManager.loadFromStorage();
+
+                                this.logger.log('Consent sequence: Step 3 (Start Screen Show)');
+                                this.screens.start.show(false); // First show: No animation
+                                AnalyticsManager.logEvent(AnalyticsEvents.START_SCREEN_VIEW);
+                                this.soundManager.playBGM(SoundKeys.BGM_LOBBY);
+
+                                // [NEW] 신규 유저 최초 이름 설정
+                                this.logger.log('Consent sequence: Step 4 (On-boarding)');
+                                await this._handleFirstTimeOnboarding();
+                                this.logger.log('Consent sequence: Step 5 (Rewards)');
+
+                                // 신규 유저도 약관 동의 후에는 보상을 확인해야 함
+                                this.logger.log('New user consented. Checking for rewards.');
+                                this.uiManager.setInteractionLocked(true);
+                                this._handleRewardsAutoShow(800);
+                            } catch (err) {
+                                this.logger.error(
+                                    'CRITICAL: Error in consent callback sequence!',
+                                    err
+                                );
+                                if (this.uiManager) this.uiManager.setInteractionLocked(false);
                             }
-
-                            this.screens.start.show(false); // First show: No animation
-                            AnalyticsManager.logEvent(AnalyticsEvents.START_SCREEN_VIEW);
-                            this.soundManager.playBGM(SoundKeys.BGM_LOBBY);
-
-                            // [NEW] 신규 유저 최초 이름 설정
-                            await this._handleFirstTimeOnboarding();
-
-                            // 신규 유저도 약관 동의 후에는 보상을 확인해야 함
-                            this.logger.log('New user consented. Checking for rewards.');
-                            this.uiManager.setInteractionLocked(true);
-                            this._handleRewardsAutoShow(800);
                         },
                         (url, title) => {
                             this.uiManager.popupManager.webViewPopup.show(url, title);
@@ -463,11 +433,12 @@ export default class Game {
 
             // 보상 팝업 자동 표시 (독립적으로 체크)
             // Toss 플랫폼 또는 이미 동의한 유저만 체크
-            const alreadyConsented =
-                CONFIG.PLATFORM === 'TOSS' ||
-                this.uiManager.popupManager.consentPopup.hasConsented();
+            const rewardsCheckConsented =
+                !CONFIG.testNewUserMode &&
+                (CONFIG.PLATFORM === 'TOSS' ||
+                    this.uiManager.popupManager.consentPopup.hasConsented());
 
-            if (alreadyConsented) {
+            if (rewardsCheckConsented) {
                 this.logger.log('Consent checked, triggering first-time onboarding and rewards');
 
                 // [NEW] 기존 유저 최초 이름 설정 (Toss/Google 기존 유저용)
@@ -678,10 +649,15 @@ export default class Game {
      * 기존 유저에게는 영향 없음: name_change_count > 0인 경우 건너뜀
      */
     async _handleFirstTimeOnboarding() {
+        this.logger.log('[_handleFirstTimeOnboarding] Entering onboarding flow...');
+        if (this.uiManager) this.uiManager.setInteractionLocked(true);
         try {
             // 신규 유저 판별: name_change_count로만 확인 (localStorage 사용 안 함)
             const nameChangeCount = await this.authManager.getNameChangeCount();
-            if (nameChangeCount > 0) {
+            this.logger.log(
+                `[_handleFirstTimeOnboarding] Name change count: ${nameChangeCount}, TestMode: ${CONFIG.testNewUserMode}`
+            );
+            if (nameChangeCount > 0 && !CONFIG.testNewUserMode) {
                 this.logger.log(
                     `User has changed name ${nameChangeCount} times. Skipping onboarding.`
                 );
