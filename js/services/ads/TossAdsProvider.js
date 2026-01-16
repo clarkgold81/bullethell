@@ -17,19 +17,14 @@ export class TossAdsProvider extends BaseAdsProvider {
         // 인터스티셜 ID 설정
         this.interstitialId = CONFIG.ads.toss.interstitialId;
 
-        // 보상형 ID 설정 (Config에서 매핑)
-        this.rewardedIds = {
-            daily: CONFIG.ads.toss.rewardedDailyId,
-            name: CONFIG.ads.toss.rewardedNameId,
-            revive: CONFIG.ads.toss.rewardedReviveId,
-            shield: CONFIG.ads.toss.rewardedShieldId
-        };
+        // 보상형 광고는 모든 타입에서 동일한 ID 사용
+        this.rewardedId = CONFIG.ads.toss.rewardedId;
 
         this.adLoadPromises = new Map();
         this._lastFailTimes = new Map();
         this.RETRY_DELAY_MS = 30 * 1000; // 로드 실패 시 재시도 대기 시간 30초
 
-        this._log(`Initializing Provider - I:${this.interstitialId}`);
+        this._log(`Initializing Provider - I:${this.interstitialId}, R:${this.rewardedId}`);
     }
 
     /**
@@ -55,8 +50,7 @@ export class TossAdsProvider extends BaseAdsProvider {
      * 광고 로드 (공통)
      */
     _loadAd(type, adUnitType) {
-        const adGroupId =
-            type === 'interstitial' ? this.interstitialId : this.rewardedIds[adUnitType];
+        const adGroupId = type === 'interstitial' ? this.interstitialId : this.rewardedId;
         const key = this._getAdKey(type, adUnitType);
 
         if (!adGroupId) {
@@ -268,7 +262,7 @@ export class TossAdsProvider extends BaseAdsProvider {
     }
 
     async showRewardedAd(adUnitType = 'shield', onShow) {
-        const adId = this.rewardedIds[adUnitType];
+        const adId = this.rewardedId;
         const key = this._getAdKey('rewarded', adUnitType);
 
         // 광고가 만료되었거나 로딩 중이 아니면 새로 로드

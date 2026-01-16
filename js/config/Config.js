@@ -114,10 +114,7 @@
         interstitialInterval: 3,
         toss: {
             interstitialId: import.meta.env.VITE_TOSS_INTERSTITIAL_ID,
-            rewardedDailyId: import.meta.env.VITE_TOSS_REWARDED_DAILY_ID,
-            rewardedNameId: import.meta.env.VITE_TOSS_REWARDED_NAME_ID,
-            rewardedReviveId: import.meta.env.VITE_TOSS_REWARDED_REVIVE_ID,
-            rewardedShieldId: import.meta.env.VITE_TOSS_REWARDED_SHIELD_ID
+            rewardedId: import.meta.env.VITE_TOSS_REWARDED_ID
         },
         google: {
             interstitialId: import.meta.env.VITE_GOOGLE_INTERSTITIAL_ID,
