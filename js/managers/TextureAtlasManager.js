@@ -144,4 +144,22 @@ export default class TextureAtlasManager extends BaseManager {
         ctx.drawImage(this.canvas, 0, 0, 500, 500); // 축소해서 보여줌
         document.body.appendChild(debugCanvas);
     }
+    /**
+     * 리소스 해제
+     */
+    destroy() {
+        // 캔버스 참조 해제
+        if (this.canvas) {
+            this.canvas.width = 0;
+            this.canvas.height = 0;
+            this.canvas = null;
+        }
+        if (this.ctx) {
+            this.ctx = null;
+        }
+        if (this.sprites) {
+            this.sprites.clear();
+            this.sprites = null;
+        }
+    }
 }

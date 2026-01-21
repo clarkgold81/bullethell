@@ -52,6 +52,33 @@ export default class EffectManager extends BaseManager {
 
         this.particles = [];
         this.shockwaves = [];
+        // [Optimization] Shockwave Pooling
+        this.shockwavePool = new ObjectPool(
+            () => ({
+                x: 0,
+                y: 0,
+                color: '',
+                life: 0,
+                size: 0,
+                baseSize: 0,
+                isInverse: false,
+                decay: 0,
+                expandSpeed: 0
+            }),
+            (sw, x, y, color, life, size, baseSize, isInverse, decay, expandSpeed) => {
+                sw.x = x;
+                sw.y = y;
+                sw.color = color;
+                sw.life = life;
+                sw.size = size;
+                sw.baseSize = baseSize; // For inverse
+                sw.isInverse = isInverse;
+                sw.decay = decay;
+                sw.expandSpeed = expandSpeed || 15;
+            },
+            20 // Initial size
+        );
+
         this.flashAlpha = 0;
         this.flashDecay = 0.05;
 
@@ -64,7 +91,13 @@ export default class EffectManager extends BaseManager {
             this.particlePool.release(this.particles[i]);
         }
         this.particles = [];
+
+        // Release shockwaves
+        for (let i = 0; i < this.shockwaves.length; i++) {
+            this.shockwavePool.release(this.shockwaves[i]);
+        }
         this.shockwaves = [];
+
         this.flashAlpha = 0;
     }
 
@@ -96,6 +129,7 @@ export default class EffectManager extends BaseManager {
             }
 
             if (sw.life <= 0) {
+                this.shockwavePool.release(sw);
                 this.shockwaves.splice(i, 1);
             }
         }
@@ -191,15 +225,18 @@ export default class EffectManager extends BaseManager {
         const frames = duration * fps;
         const decay = 1.0 / frames;
 
-        this.shockwaves.push({
+        const sw = this.shockwavePool.get(
             x,
             y,
             color,
-            life: 1.0,
-            size: 20,
-            isInverse: false,
-            decay: decay * 2
-        });
+            1.0, // life
+            20, // size
+            0, // baseSize (not used)
+            false, // isInverse
+            decay * 2,
+            undefined // expandSpeed (default)
+        );
+        this.shockwaves.push(sw);
         this.flashAlpha = 0.5;
         this.flashDecay = decay;
 
@@ -234,16 +271,18 @@ export default class EffectManager extends BaseManager {
         const decay = 1.0 / frames;
 
         // 1. 역충격파 (시간 절반 단축)
-        this.shockwaves.push({
+        const sw = this.shockwavePool.get(
             x,
             y,
             color,
-            life: 1.0,
-            size: 400,
-            baseSize: 400,
-            isInverse: true,
-            decay: decay * 2
-        });
+            1.0,
+            400, // size initial (plays role of baseSize for inverse? logic in update: size = baseSize * life)
+            400, // baseSize
+            true, // isInverse
+            decay * 2,
+            undefined
+        );
+        this.shockwaves.push(sw);
 
         const TWO_PI = Math.PI * 2;
         for (let i = 0; i < count; i++) {
@@ -277,15 +316,19 @@ export default class EffectManager extends BaseManager {
         // 2. 피날레
         this.flashAlpha = 0.3;
         this.flashDecay = 0.08;
-        this.shockwaves.push({
+
+        const finaleSw = this.shockwavePool.get(
             x,
             y,
-            color: '#FFFFFF',
-            life: 1.0,
-            size: 10,
-            isInverse: false,
-            decay: 0.1
-        });
+            '#FFFFFF',
+            1.0,
+            10,
+            0,
+            false,
+            0.1, // decay
+            undefined
+        );
+        this.shockwaves.push(finaleSw);
     }
 
     createPop(x, y, pvx = 0, pvy = 0, color = CONFIG.colors.primary) {
