@@ -1,5 +1,5 @@
 import BaseComponent from '../BaseComponent.js';
-import AnalyticsManager from '../../services/AnalyticsManager.js';
+import AnalyticsService from '../../services/AnalyticsService.js';
 import { soundManager } from '../../services/SoundManager.js';
 import { SoundKeys } from '../../config/Constants.js';
 
@@ -64,6 +64,6 @@ export default class BasePopup extends BaseComponent {
      * @param {Object} [params]
      */
     logAnalyticsEvent(eventName, params) {
-        AnalyticsManager.logEvent(eventName, params);
+        AnalyticsService.logEvent(eventName, params);
     }
 }

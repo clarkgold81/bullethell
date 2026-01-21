@@ -1,11 +1,11 @@
 import BaseComponent from './BaseComponent.js';
 import { gsap } from 'gsap';
-import AnalyticsManager from '../services/AnalyticsManager.js';
+import AnalyticsService from '../services/AnalyticsService.js';
 
 import { UIUtils } from '../utils/UIUtils.js';
 import { AnalyticsEvents } from '../config/Constants.js';
 import CONFIG from '../config/Config.js';
-import { hapticManager } from '../services/HapticManager.js';
+import { hapticService } from '../services/HapticService.js';
 import { eventBus } from '../core/EventEmitter.js';
 import { EVENTS } from '../config/Events.js';
 
@@ -84,7 +84,7 @@ export default class StartScreen extends BaseComponent {
             this.bindFastClick(btnStart, () => {
                 if (this.animState === 'exiting') return;
 
-                AnalyticsManager.logEvent(AnalyticsEvents.START_BUTTON_CLICK); // [Analytics] Start Button Click
+                AnalyticsService.logEvent(AnalyticsEvents.START_BUTTON_CLICK); // [Analytics] Start Button Click
                 if (this.callbacks.onClick) this.callbacks.onClick();
                 this.playExitAnimations().then(() => {
                     if (this.callbacks.onStart) this.callbacks.onStart();
@@ -122,7 +122,7 @@ export default class StartScreen extends BaseComponent {
 
                     // Let's assume the callback handles state, so we log the intent.)
                     const willTurnOn = !btnShieldToggle.classList.contains('active');
-                    AnalyticsManager.logEvent(AnalyticsEvents.SHIELD_TOGGLE, {
+                    AnalyticsService.logEvent(AnalyticsEvents.SHIELD_TOGGLE, {
                         state: willTurnOn ? 'on' : 'off'
                     });
                 }
@@ -132,7 +132,7 @@ export default class StartScreen extends BaseComponent {
         if (shieldTooltip) {
             this.bindFastClick(shieldTooltip, (e) => {
                 e.stopPropagation();
-                AnalyticsManager.logEvent(AnalyticsEvents.SHIELD_CHARGE_CLICK); // [Analytics] Shield Charge/Tooltip Click
+                AnalyticsService.logEvent(AnalyticsEvents.SHIELD_CHARGE_CLICK); // [Analytics] Shield Charge/Tooltip Click
                 if (this.callbacks.onShieldCharge) this.callbacks.onShieldCharge();
                 this.hideAllTooltips();
             });
@@ -150,7 +150,7 @@ export default class StartScreen extends BaseComponent {
         if (btnLeaderboard) {
             this.bindFastClick(btnLeaderboard, () => {
                 if (this.animState === 'exiting') return;
-                AnalyticsManager.logEvent(AnalyticsEvents.RANK_BUTTON_CLICK); // [Analytics] Rank/Leaderboard Button Click
+                AnalyticsService.logEvent(AnalyticsEvents.RANK_BUTTON_CLICK); // [Analytics] Rank/Leaderboard Button Click
                 if (this.callbacks.onLeaderboard) this.callbacks.onLeaderboard();
             });
         }
@@ -160,7 +160,7 @@ export default class StartScreen extends BaseComponent {
         itemSlots.forEach((btn) => {
             const handlePress = () => {
                 btn.classList.add('pressed');
-                hapticManager.light();
+                hapticService.light();
             };
 
             const handleRelease = () => {
