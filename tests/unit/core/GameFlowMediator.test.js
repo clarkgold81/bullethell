@@ -54,6 +54,18 @@ vi.mock('../../../js/ui/popups/RankRewardPopup.js', () => ({
     }
 }));
 
+vi.mock('../../../js/core/BaseManager.js', () => ({
+    BaseManager: class BaseManager {
+        constructor(className) {
+            this.logger = {
+                log: vi.fn(),
+                error: vi.fn(),
+                warn: vi.fn()
+            };
+        }
+    }
+}));
+
 describe('GameFlowMediator', () => {
     let mediator;
     let mockGame;
@@ -165,7 +177,7 @@ describe('GameFlowMediator', () => {
             mockAuthService.getNameChangeCount.mockRejectedValue(new Error('Network error'));
 
             await expect(mediator.handleFirstTimeOnboarding()).resolves.not.toThrow();
-            expect(mockGame.logger.error).toHaveBeenCalled();
+            expect(mediator.logger.error).toHaveBeenCalled();
         });
     });
 
