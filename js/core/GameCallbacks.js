@@ -139,7 +139,7 @@ export function createGameOverCallbacks(game) {
             game.screens.start.show(true, async () => {
                 if (shouldShowAd) {
                     // [Fix] 화면 전환 애니메이션이 완전히 끝난 후(콜백 시점) 전면 광고 노출
-                    await game.adsManager.showInterstitial();
+                    await game.adService.showInterstitial();
 
                     // 로컬 카운터 리셋 (광고 시도 성공/실패 무관하게 카운트 소비)
                     game.interstitialCounter = 0;
@@ -156,7 +156,7 @@ export function createGameOverCallbacks(game) {
             game.stateManager.changeState(GameState.START);
 
             // 홈으로 돌아올 때 배너 다시 표시
-            game.adsManager.showBanner();
+            game.adService.showBanner();
 
             // 홈으로 돌아올 때 실드가 있으면 자동 선택
             if (game.shieldManager.count > 0) {
@@ -168,7 +168,7 @@ export function createGameOverCallbacks(game) {
             }
 
             // 다음 게임을 위한 광고 미리 준비
-            game.adsManager.updateContextualPreload('home');
+            game.adService.updateContextualPreload('home');
         },
 
         onRestart: async () => {

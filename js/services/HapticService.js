@@ -1,17 +1,17 @@
 /**
- * HapticManager.js
+ * HapticService.js
  * 모바일 진동(Haptic Feedback)을 관리하는 클래스
  * 브라우저 정책(User Interactions)을 준수하며 안전하게 진동을 호출합니다.
  */
 
-export class HapticManager {
+export class HapticService {
     static instance;
 
     constructor() {
-        if (HapticManager.instance) {
-            return HapticManager.instance;
+        if (HapticService.instance) {
+            return HapticService.instance;
         }
-        HapticManager.instance = this;
+        HapticService.instance = this;
 
         this.hasInteracted = false;
         this.initInteractionListeners();
@@ -77,5 +77,5 @@ export class HapticManager {
     }
 }
 
-export const hapticManager = new HapticManager();
-export default HapticManager;
+export const hapticService = new HapticService();
+export default HapticService;

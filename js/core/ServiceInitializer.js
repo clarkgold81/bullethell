@@ -27,10 +27,10 @@ import { LoggerFactory } from '../utils/LoggerFactory.js';
 
 // 싱글톤 서비스 임포트
 import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
-import { hapticManager } from '../services/HapticManager.js';
-import { soundManager } from '../services/SoundManager.js';
-import { adsManager } from '../services/AdsManager.js'; // Service
-import authManager from '../services/AuthManager.js';
+import { hapticService } from '../services/HapticService.js';
+import { soundService } from '../services/SoundService.js';
+import { adService } from '../services/AdService.js'; // Service
+import authService from '../services/AuthService.js';
 import { localization } from '../config/Localization.js';
 
 // 컨트롤러 임포트
@@ -53,11 +53,11 @@ export class ServiceInitializer {
         // 1. 기본 인프라 및 싱글톤 등록
         registry.register('game', game);
         registry.register('localization', localization);
-        registry.register('sound', soundManager);
-        registry.register('ads', adsManager);
-        registry.register('auth', authManager);
+        registry.register('sound', soundService);
+        registry.register('ads', adService);
+        registry.register('auth', authService);
         registry.register('supabase', supabaseManager);
-        registry.register('haptic', hapticManager);
+        registry.register('haptic', hapticService);
 
         // 2. 엔진 관련 매니저 생성 및 등록
         const shieldManager = registry.register('shield', new ShieldManager(game));
@@ -67,7 +67,7 @@ export class ServiceInitializer {
 
         // Supabase 및 Auth 로거 설정
         supabaseManager.setLogger(logManager);
-        authManager.setLogManager(logManager);
+        authService.setLogManager(logManager);
 
         // 의존성 수동 연결 (기존 구조 호환)
         uiManager.setGame(game);
@@ -171,9 +171,9 @@ export class ServiceInitializer {
             inputHandler,
             textureAtlasManager, // Atlas 추가
             screens,
-            soundManager,
-            adsManager,
-            authManager,
+            soundManager: soundService,
+            adService,
+            authService,
             localization,
             consentManager: uiManager.popupManager.consentPopup
         });

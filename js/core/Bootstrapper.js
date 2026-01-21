@@ -1,6 +1,6 @@
 import CONFIG from '../config/Config.js';
-import { platformManager } from '../services/PlatformManager.js';
-import authManager from '../services/AuthManager.js';
+import { platformService } from '../services/PlatformService.js';
+import authService from '../services/AuthService.js';
 import { delay } from '../utils/AsyncUtils.js';
 import TestManager from '../utils/dev/TestManager.js';
 import { LoggerFactory } from '../utils/LoggerFactory.js';
@@ -61,10 +61,10 @@ class Bootstrapper {
         if (this.isInitialized) return;
 
         try {
-            platformManager.updateBannerHeightUI();
+            platformService.updateBannerHeightUI();
 
             // 인증 Task (실패해도 계속 진행)
-            const loginTask = authManager.login().catch((e) => {
+            const loginTask = authService.login().catch((e) => {
                 this.logger.warn('인증 실패:', e);
                 return null; // 인증 실패는 치명적이지 않음
             });
@@ -88,7 +88,7 @@ class Bootstrapper {
             await Promise.all([soundsTask, loginTask, fontLoadTask, minLoadTime]);
 
             // 테스트 유저인 경우 디버그 로거 활성화
-            if (authManager.isTestUser()) {
+            if (authService.isTestUser()) {
                 const { debugLogger } = await import('../utils/DebugLogger.js');
                 debugLogger.setTestUser(true);
                 debugLogger.log('🐛 Debug Logger Activated for Test User', 'success');

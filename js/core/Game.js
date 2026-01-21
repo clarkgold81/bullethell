@@ -3,9 +3,9 @@ import GameState from '../states/GameState.js';
 import registry from './Registry.js';
 import * as PIXI from 'pixi.js';
 import ServiceInitializer from './ServiceInitializer.js';
-import { platformManager } from '../services/PlatformManager.js';
+import { platformService } from '../services/PlatformService.js';
 import { bootstrapper } from './Bootstrapper.js';
-import AnalyticsManager from '../services/AnalyticsManager.js';
+import AnalyticsService from '../services/AnalyticsService.js';
 import { delay } from '../utils/AsyncUtils.js';
 import { gsap } from 'gsap';
 import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
@@ -21,7 +21,7 @@ import { LoggerFactory } from '../utils/LoggerFactory.js';
 export default class Game {
     /** @type {import('../ui/managers/UIManager.js').default} */
     uiManager;
-    /** @type {import('../services/SoundManager.js').SoundManager} */
+    /** @type {import('../services/SoundService.js').SoundService} */
     soundManager;
     /** @type {import('../config/Localization.js').Localization} */
     localization;
@@ -49,10 +49,10 @@ export default class Game {
     loopController;
     /** @type {import('../managers/GameFlowManager.js').default} */
     gameFlowManager;
-    /** @type {import('../services/AuthManager.js').AuthManager} */
-    authManager;
-    /** @type {import('../services/AdsManager.js').AdsManager} */
-    adsManager;
+    /** @type {import('../services/AuthService.js').AuthService} */
+    authService;
+    /** @type {import('../services/AdService.js').AdService} */
+    adService;
     /** @type {import('./InputHandler.js').default} */
     inputHandler;
     /** @type {import('../utils/LogManager.js').default} */
@@ -316,13 +316,13 @@ export default class Game {
             this.localization.apply();
 
             // 앱 오픈 로그
-            AnalyticsManager.logEvent(AnalyticsEvents.APP_OPEN);
+            AnalyticsService.logEvent(AnalyticsEvents.APP_OPEN);
 
             // 개발 도구 초기화 (비동기)
             bootstrapper.initDevTools(this);
 
             // 백버튼 설정
-            platformManager.configureBackInterception(true, () => {
+            platformService.configureBackInterception(true, () => {
                 this.backButtonHandler.onBackPress(false);
             });
 
@@ -371,15 +371,15 @@ export default class Game {
                 if (alreadyConsented) {
                     // 약관 동의 완료: 로그인 처리
                     this.logger.log('Already consented. Performing auto-login.');
-                    await this.authManager.login();
+                    await this.authService.login();
                     await this.shieldManager.loadFromStorage();
 
                     loadingScreen.classList.remove('is-initial');
                     loadingScreen.classList.add('hidden'); // 로딩창 즉시 숨기기
-                    AnalyticsManager.logEvent(AnalyticsEvents.LOADING_COMPLETE);
+                    AnalyticsService.logEvent(AnalyticsEvents.LOADING_COMPLETE);
 
                     this.screens.start.show(false); // First show: No animation
-                    AnalyticsManager.logEvent(AnalyticsEvents.START_SCREEN_VIEW);
+                    AnalyticsService.logEvent(AnalyticsEvents.START_SCREEN_VIEW);
                     this.soundManager.playBGM(SoundKeys.BGM_LOBBY);
 
                     // [NEW] 기존 유저 중에서도 테스트 모드라면 온보딩 플로우(이름 설정) 강제 노출
@@ -391,9 +391,9 @@ export default class Game {
                     }
                 } else {
                     // 약관 미동의: 약관 팝업 표시
-                    AnalyticsManager.logEvent(AnalyticsEvents.LOADING_COMPLETE);
+                    AnalyticsService.logEvent(AnalyticsEvents.LOADING_COMPLETE);
                     loadingScreen.classList.add('awaiting-consent');
-                    AnalyticsManager.logEvent(AnalyticsEvents.CONSENT_VIEW);
+                    AnalyticsService.logEvent(AnalyticsEvents.CONSENT_VIEW);
 
                     this.uiManager.popupManager.consentPopup.show(
                         async () => {
@@ -409,12 +409,12 @@ export default class Game {
 
                                 // 약관 동의 후: 즉시 로그인 처리
                                 this.logger.log('Consent approved. Performing auto-login.');
-                                await this.authManager.login();
+                                await this.authService.login();
                                 await this.shieldManager.loadFromStorage();
 
                                 this.logger.log('Consent sequence: Step 3 (Start Screen Show)');
                                 this.screens.start.show(false); // First show: No animation
-                                AnalyticsManager.logEvent(AnalyticsEvents.START_SCREEN_VIEW);
+                                AnalyticsService.logEvent(AnalyticsEvents.START_SCREEN_VIEW);
                                 this.soundManager.playBGM(SoundKeys.BGM_LOBBY);
 
                                 // [NEW] 신규 유저 최초 이름 설정
@@ -492,7 +492,7 @@ export default class Game {
             }
 
             // 로그인 완료 후 실드 개수 동기화
-            if (this.authManager.isLoggedIn) {
+            if (this.authService.isLoggedIn) {
                 await this.shieldManager.loadFromStorage();
             }
 
@@ -500,7 +500,7 @@ export default class Game {
 
             // 광고 배너 노출
             if (CONFIG.PLATFORM === 'GOOGLE') {
-                this.adsManager.showBanner();
+                this.adService.showBanner();
             }
         } catch (error) {
             this.logger.error('Initialization failed:', error);
@@ -584,7 +584,7 @@ export default class Game {
      * RankReward 체크 및 표시
      */
     async _checkAndShowRankReward() {
-        const userId = this.authManager.getUserId();
+        const userId = this.authService.getUserId();
         if (!userId) {
             this.logger.log('No user ID for rank reward check');
             return false;
@@ -642,7 +642,7 @@ export default class Game {
      */
     async _handleRankRewardAutoShow() {
         this.logger.log('Checking for Rank Reward...');
-        const userId = this.authManager.getUserId();
+        const userId = this.authService.getUserId();
         if (!userId) {
             this.logger.log('No user ID, unlocking interaction.');
             this.uiManager.setInteractionLocked(false);
@@ -684,7 +684,7 @@ export default class Game {
         // if (this.uiManager) this.uiManager.setInteractionLocked(true);
         try {
             // 신규 유저 판별: name_change_count로만 확인 (localStorage 사용 안 함)
-            const nameChangeCount = await this.authManager.getNameChangeCount();
+            const nameChangeCount = await this.authService.getNameChangeCount();
             this.logger.log(
                 `[_handleFirstTimeOnboarding] Name change count: ${nameChangeCount}, TestMode: ${CONFIG.testNewUserMode}`
             );
@@ -707,7 +707,7 @@ export default class Game {
 
             if (newName) {
                 this.logger.log(`First name set: ${newName}`);
-                AnalyticsManager.logEvent(AnalyticsEvents.FIRST_NAME_SET, { name: newName });
+                AnalyticsService.logEvent(AnalyticsEvents.FIRST_NAME_SET, { name: newName });
             } else {
                 // isFirstTime일 때는 취소 버튼이 없으므로 이 경우는 발생하지 않아야 함
                 this.logger.warn('First-time name setup returned null (unexpected)');
@@ -816,12 +816,12 @@ export default class Game {
 
     handleVisibilityChange() {
         if (document.hidden) {
-            AnalyticsManager.logEvent(AnalyticsEvents.GAME_PAUSE);
+            AnalyticsService.logEvent(AnalyticsEvents.GAME_PAUSE);
             this.soundManager.suspendContext();
             this.soundManager.stopBGM();
             this.pauseStartTime = performance.now();
         } else {
-            AnalyticsManager.logEvent(AnalyticsEvents.GAME_RESUME);
+            AnalyticsService.logEvent(AnalyticsEvents.GAME_RESUME);
             this.soundManager.resumeContext();
 
             if (this.pauseStartTime > 0) {

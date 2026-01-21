@@ -1,12 +1,12 @@
 import BasePopup from './BasePopup.js';
-import AnalyticsManager from '../../services/AnalyticsManager.js';
+import AnalyticsService from '../../services/AnalyticsService.js';
 import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
 import CONFIG from '../../config/Config.js';
 import { SoundKeys, AnalyticsEvents } from '../../config/Constants.js';
 import STORAGE_KEYS from '../../utils/StorageKeys.js';
 import { localization } from '../../config/Localization.js';
-import { soundManager } from '../../services/SoundManager.js';
-import authManager from '../../services/AuthManager.js';
+import { soundService } from '../../services/SoundService.js';
+import authService from '../../services/AuthService.js';
 import { KineticScroll } from '../../utils/KineticScroll.js';
 import { eventBus } from '../../core/EventEmitter.js';
 import { EVENTS } from '../../config/Events.js';
@@ -187,7 +187,7 @@ export default class LeaderboardPopup extends BasePopup {
         if (this.myRankContainer) this.myRankContainer.innerHTML = '';
 
         try {
-            const userId = authManager.getUserId();
+            const userId = authService.getUserId();
             const topEntries = await supabaseManager.getLeaderboard(20, mode, userId);
             const myEntryInTop = topEntries.find((entry) => entry.isMe);
 
@@ -449,7 +449,7 @@ export default class LeaderboardPopup extends BasePopup {
     }
 
     updateCurrentUserName(newName) {
-        const userId = authManager.getUserId();
+        const userId = authService.getUserId();
         if (!userId) return;
 
         [this.cachedDailyData, this.cachedWeeklyData, this.cachedAllData].forEach((cache) => {

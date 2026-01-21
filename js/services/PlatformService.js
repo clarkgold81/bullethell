@@ -1,11 +1,11 @@
 /**
- * PlatformManager.js
+ * PlatformService.js
  * 플랫폼별 특화 기능 및 네이티브 브릿지 연동을 관리합니다.
  */
 import CONFIG from '../config/Config.js';
 import { delay } from '../utils/AsyncUtils.js';
 
-class PlatformManager {
+class PlatformService {
     constructor() {
         this.bridge = window['AndroidAdMob'];
         this.platform = CONFIG.PLATFORM;
@@ -132,5 +132,5 @@ class PlatformManager {
     }
 }
 
-export const platformManager = new PlatformManager();
-export default platformManager;
+export const platformService = new PlatformService();
+export default platformService;

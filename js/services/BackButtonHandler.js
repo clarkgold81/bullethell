@@ -1,5 +1,5 @@
-import { soundManager } from './SoundManager.js';
-import { platformManager } from './PlatformManager.js';
+import { soundService } from './SoundService.js';
+import { platformService } from './PlatformService.js';
 import GameState from '../states/GameState.js';
 
 /**
@@ -79,7 +79,7 @@ export class BackButtonHandler {
         const leaderboardModal = document.getElementById('leaderboard-modal');
         if (this.isPopupVisible(leaderboardModal)) {
             popupManager.leaderboardPopup.hide();
-            soundManager.playSFX('click');
+            soundService.playSFX('click');
             if (fromPopState) {
                 history.pushState(null, '', location.href);
             }
@@ -90,7 +90,7 @@ export class BackButtonHandler {
         const settingsModal = document.getElementById('settings-modal');
         if (this.isPopupVisible(settingsModal)) {
             popupManager.settingsPopup.hide();
-            soundManager.playSFX('click');
+            soundService.playSFX('click');
             if (fromPopState) {
                 history.pushState(null, '', location.href);
             }
@@ -101,7 +101,7 @@ export class BackButtonHandler {
         const webviewModal = document.getElementById('webview-modal');
         if (this.isPopupVisible(webviewModal)) {
             popupManager.webViewPopup.hide();
-            soundManager.playSFX('click');
+            soundService.playSFX('click');
             if (fromPopState) {
                 history.pushState(null, '', location.href);
             }
@@ -114,7 +114,7 @@ export class BackButtonHandler {
             if (popupManager.dailyRewardPopup) {
                 popupManager.dailyRewardPopup.hide();
             }
-            soundManager.playSFX('click');
+            soundService.playSFX('click');
             if (fromPopState) {
                 history.pushState(null, '', location.href);
             }
@@ -170,7 +170,7 @@ export class BackButtonHandler {
         this.game.state = GameState.START;
 
         // 시작 화면에서 배너 표시
-        this.game.adsManager.showBanner();
+        this.game.adService.showBanner();
 
         if (fromPopState) {
             history.pushState(null, '', location.href);
@@ -219,9 +219,9 @@ export class BackButtonHandler {
             }
 
             // 앱 종료 처리
-            platformManager.exitApp();
+            platformService.exitApp();
 
-            if (!platformManager.isNative) {
+            if (!platformService.isNative) {
                 if (fromPopState) {
                     history.back();
                 } else {

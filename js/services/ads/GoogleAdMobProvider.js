@@ -1,11 +1,11 @@
 import { BaseAdsProvider } from './BaseAdsProvider.js';
-import { soundManager } from '../SoundManager.js';
+import { soundService } from '../../services/SoundService.js';
 import CONFIG from '../../config/Config.js';
 import { AdPolicy } from '../../config/Constants.js';
 import { delay } from '../../utils/AsyncUtils.js';
 import UIHelper from '../../utils/UIHelper.js';
 import { localization } from '../../config/Localization.js';
-import AnalyticsManager from '../../services/AnalyticsManager.js';
+import AnalyticsService from '../../services/AnalyticsService.js';
 import { AnalyticsEvents } from '../../config/Constants.js';
 import { debugLogger } from '../../utils/DebugLogger.js';
 
@@ -280,7 +280,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
             }
         }
 
-        soundManager.mute();
+        soundService.mute();
         let userEarnedReward = false;
 
         const result = await new Promise((resolve) => {
@@ -308,7 +308,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
                         `[GoogleAdMob] EARNED_REWARD event received for ${adUnitType}`,
                         'success'
                     );
-                    AnalyticsManager.logEvent(AnalyticsEvents.AD_COMPLETE, {
+                    AnalyticsService.logEvent(AnalyticsEvents.AD_COMPLETE, {
                         ad_type: 'rewarded',
                         placement: adUnitType,
                         result: 'earned'
@@ -323,7 +323,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
                             'success'
                         );
                         resolved = true;
-                        soundManager.unmute();
+                        soundService.unmute();
                         this._globalEventHandler = null;
                         resolve(true);
                     }
@@ -337,7 +337,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
                     // 이미 EARNED_REWARD로 resolve되었으면 무시
                     if (!resolved) {
                         resolved = true;
-                        soundManager.unmute();
+                        soundService.unmute();
                         this._globalEventHandler = null;
                         resolve(userEarnedReward);
                     }
@@ -345,7 +345,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
                     this._error(`[Ad FailedToShow] Ad failed to show for ${adUnitType}`);
                     debugLogger.log(`[GoogleAdMob] Ad FAILED_TO_SHOW for ${adUnitType}`, 'error');
                     resolved = true;
-                    soundManager.unmute();
+                    soundService.unmute();
                     UIHelper.hideLoadingOverlay();
                     this._globalEventHandler = null; // 핸들러 해제
                     resolve(false);
@@ -354,14 +354,14 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
 
             try {
                 this._log(`Showing rewarded ad: ${adUnitType} (${adUnitId})`);
-                AnalyticsManager.logEvent(AnalyticsEvents.AD_REQUEST, {
+                AnalyticsService.logEvent(AnalyticsEvents.AD_REQUEST, {
                     ad_type: 'rewarded',
                     placement: adUnitType
                 });
                 bridge.showRewarded(adUnitId);
             } catch (e) {
                 this._error('Native Bridge Error', e);
-                soundManager.unmute();
+                soundService.unmute();
                 UIHelper.hideLoadingOverlay();
 
                 this._globalEventHandler = null;
@@ -399,7 +399,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
             }
         }
 
-        soundManager.mute();
+        soundService.mute();
 
         const result = await new Promise((resolve) => {
             let resolved = false;
@@ -409,7 +409,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
                 if (!resolved) {
                     this._log('Interstitial Show Timeout');
                     resolved = true;
-                    soundManager.unmute();
+                    soundService.unmute();
                     UIHelper.hideLoadingOverlay();
                     this._globalEventHandler = null;
                     resolve(false);
@@ -425,20 +425,20 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
                     // 광고 표시됨 -> 캐시 무효화
                     UIHelper.hideLoadingOverlay();
                     this.invalidateAd('interstitial');
-                    AnalyticsManager.logEvent(AnalyticsEvents.AD_COMPLETE, {
+                    AnalyticsService.logEvent(AnalyticsEvents.AD_COMPLETE, {
                         ad_type: 'interstitial',
                         placement: 'game_over'
                     });
                 } else if (event === NATIVE_EVENTS.DISMISSED) {
                     resolved = true;
                     clearTimeout(timeoutId);
-                    soundManager.unmute();
+                    soundService.unmute();
                     this._globalEventHandler = null;
                     resolve(true);
                 } else if (event === NATIVE_EVENTS.FAILED_TO_SHOW) {
                     resolved = true;
                     clearTimeout(timeoutId);
-                    soundManager.unmute();
+                    soundService.unmute();
                     UIHelper.hideLoadingOverlay();
 
                     this._globalEventHandler = null;
@@ -447,14 +447,14 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
             };
 
             try {
-                AnalyticsManager.logEvent(AnalyticsEvents.AD_REQUEST, {
+                AnalyticsService.logEvent(AnalyticsEvents.AD_REQUEST, {
                     ad_type: 'interstitial',
                     placement: 'game_over'
                 });
                 bridge.showInterstitial();
             } catch (e) {
                 this._error('Native Bridge Error', e);
-                soundManager.unmute();
+                soundService.unmute();
 
                 this._globalEventHandler = null; // 핸들러 해제
                 resolve(false);

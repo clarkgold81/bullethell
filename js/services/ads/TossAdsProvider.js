@@ -1,6 +1,6 @@
 import { BaseAdsProvider } from './BaseAdsProvider.js';
 import { GoogleAdMob } from '@apps-in-toss/web-framework';
-import { soundManager } from '../SoundManager.js';
+import { soundService } from '../../services/SoundService.js';
 import { SoundKeys, AdPolicy } from '../../config/Constants.js';
 import CONFIG from '../../config/Config.js';
 import { delay } from '../../utils/AsyncUtils.js';
@@ -166,7 +166,7 @@ export class TossAdsProvider extends BaseAdsProvider {
                 type === 'interstitial' ||
                 (type === 'rewarded' && AdPolicy.STRICT_TYPES.includes(adUnitType));
 
-            soundManager.mute();
+            soundService.mute();
 
             try {
                 const cleanup = GoogleAdMob.showAppsInTossAdMob({
@@ -212,7 +212,7 @@ export class TossAdsProvider extends BaseAdsProvider {
                                 }
 
                                 if (typeof cleanup === 'function') cleanup();
-                                soundManager.unmute();
+                                soundService.unmute();
                                 UIHelper.hideLoadingOverlay();
 
                                 if (!resolved) {
@@ -236,7 +236,7 @@ export class TossAdsProvider extends BaseAdsProvider {
                             error
                         );
                         if (typeof cleanup === 'function') cleanup();
-                        soundManager.unmute();
+                        soundService.unmute();
                         UIHelper.hideLoadingOverlay();
                         if (!resolved) {
                             resolved = true;
@@ -251,7 +251,7 @@ export class TossAdsProvider extends BaseAdsProvider {
                     }`,
                     e.message
                 );
-                soundManager.unmute();
+                soundService.unmute();
                 UIHelper.hideLoadingOverlay();
                 if (!resolved) {
                     resolved = true;

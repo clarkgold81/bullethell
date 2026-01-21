@@ -3,9 +3,9 @@
  * 실드 아이템 관련 로직을 관리하는 클래스
  */
 import STORAGE_KEYS from '../utils/StorageKeys.js';
-import authManager from '../services/AuthManager.js';
+import authService from '../services/AuthService.js';
 import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
-import AnalyticsManager from '../services/AnalyticsManager.js';
+import AnalyticsService from '../services/AnalyticsService.js';
 import CONFIG from '../config/Config.js';
 import GameState from '../states/GameState.js';
 import { SoundKeys } from '../config/Constants.js';
@@ -35,9 +35,9 @@ export default class ShieldManager extends BaseManager {
         const localCount = localCountStr ? parseInt(localCountStr) : 0;
 
         // 로그인 상태면 DB에서 로드 (Supabase 우선)
-        if (authManager.isLoggedIn && authManager.user) {
+        if (authService.isLoggedIn && authService.user) {
             try {
-                const profile = await supabaseManager.getUserProfile(authManager.user.id);
+                const profile = await supabaseManager.getUserProfile(authService.user.id);
                 if (profile) {
                     this.count = profile.shield_count || 0;
                     this.lastAdShieldTime = profile.last_ad_shield_time
@@ -56,7 +56,7 @@ export default class ShieldManager extends BaseManager {
                     localStorage.setItem(STORAGE_KEYS.SHIELD_COUNT, this.count.toString());
 
                     // [Analytics] 초기 로드 시 실드 보유량 설정
-                    AnalyticsManager.setTotalShields(this.count);
+                    AnalyticsService.setTotalShields(this.count);
 
                     this.updateUI();
                     return;
@@ -72,7 +72,7 @@ export default class ShieldManager extends BaseManager {
         this.logger.log(`Loaded shield count from local storage: ${this.count}`);
 
         // [Analytics] 로컬 로드 시에도 설정
-        AnalyticsManager.setTotalShields(this.count);
+        AnalyticsService.setTotalShields(this.count);
 
         this.updateUI();
     }
@@ -130,7 +130,7 @@ export default class ShieldManager extends BaseManager {
             isCooldown: this.isCooldownActive(),
             cooldownRemaining: this.getCooldownRemainingText()
         });
-        AnalyticsManager.setTotalShields(this.count);
+        AnalyticsService.setTotalShields(this.count);
     }
 
     /**
@@ -184,7 +184,7 @@ export default class ShieldManager extends BaseManager {
             // 1. 서버에 먼저 쿨타임 확인 (claim_ad_shield RPC는 쿨타임 체크도 수행함)
             // 하지만 사용자 경험을 위해 광고 시청 "전"에 체크하는 것이 좋음.
             // (다만 네트워크 상황에 따라 광고 시청 후 최종 검증이 중요)
-            const userId = authManager.getUserId();
+            const userId = authService.getUserId();
             if (userId) {
                 // 광고 시청 전 간단한 로컬 체크 (서버에도 이미 로드되어 있음)
                 if (this.lastAdShieldTime) {
@@ -217,7 +217,7 @@ export default class ShieldManager extends BaseManager {
             this.game.soundManager.playSFX(SoundKeys.CLICK);
             this.logger.log('[ShieldManager] Requesting shield ad...');
             debugLogger.log('[ShieldManager] Requesting shield ad...');
-            const earned = await this.game.adsManager.showRewardedAd('shield'); // 실드 획득용 광고
+            const earned = await this.game.adService.showRewardedAd('shield'); // 실드 획득용 광고
             this.logger.log(`[ShieldManager] Ad result - earned: ${earned}`);
             debugLogger.log(
                 `[ShieldManager] Ad result - earned: ${earned}`,
@@ -428,7 +428,7 @@ export default class ShieldManager extends BaseManager {
             this.updateUI();
 
             // 서버에 소모 상태 비동기로 보고
-            const userId = authManager.getUserId();
+            const userId = authService.getUserId();
             if (userId) {
                 supabaseManager.useShield(userId).then((res) => {
                     if (res.success && res.shieldCount !== undefined) {

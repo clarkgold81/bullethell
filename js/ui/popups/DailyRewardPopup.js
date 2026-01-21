@@ -1,12 +1,12 @@
 import BasePopup from './BasePopup.js';
 import CONFIG from '../../config/Config.js';
 import STORAGE_KEYS from '../../utils/StorageKeys.js';
-import { soundManager } from '../../services/SoundManager.js';
-import { adsManager } from '../../services/AdsManager.js';
+import { soundService } from '../../services/SoundService.js';
+import { adService as adsManager } from '../../services/AdService.js'; // Alias to minimize diffs, or rename usages
 import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
-import authManager from '../../services/AuthManager.js';
+import authService from '../../services/AuthService.js';
 import { localization } from '../../config/Localization.js';
-import AnalyticsManager from '../../services/AnalyticsManager.js';
+import AnalyticsService from '../../services/AnalyticsService.js';
 import { SoundKeys, AnalyticsEvents } from '../../config/Constants.js';
 import gsap from 'gsap';
 
@@ -160,7 +160,7 @@ export default class DailyRewardPopup extends BasePopup {
     }
 
     async syncData() {
-        const userId = authManager.getUserId();
+        const userId = authService.getUserId();
 
         if (userId) {
             console.log('[DailyReward] Supabase 데이터 요청 중... (userId: ' + userId + ')');
@@ -325,7 +325,7 @@ export default class DailyRewardPopup extends BasePopup {
             }
 
             if (success) {
-                const userId = authManager.getUserId();
+                const userId = authService.getUserId();
                 let result;
 
                 if (userId && !this.isTestBypass) {
@@ -360,9 +360,9 @@ export default class DailyRewardPopup extends BasePopup {
                     currentDay: currentDay
                 };
 
-                if (soundManager) {
+                if (soundService) {
                     // 'complete' 사운드가 없으므로 7일차에는 CONGRATULATIONS 재생
-                    soundManager.playSFX(
+                    soundService.playSFX(
                         currentDay === 7 ? SoundKeys.CONGRATULATIONS : SoundKeys.CLICK
                     );
                 }
@@ -478,7 +478,7 @@ export default class DailyRewardPopup extends BasePopup {
             if (this.rewardEarnedThisSession && !this.hadShieldsAtOpen) {
                 if (this.shieldManager && !this.shieldManager.isSelected) {
                     this.shieldManager.autoSelectIfAvailable();
-                    if (soundManager) soundManager.playSFX(SoundKeys.REVIVE, 1.0, 1.0, 1.3);
+                    if (soundService) soundService.playSFX(SoundKeys.REVIVE, 1.0, 1.0, 1.3);
                 }
             }
 

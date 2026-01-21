@@ -9,14 +9,14 @@ import { LoggerFactory } from '../utils/LoggerFactory.js';
  * Firebase 및 Toss 인증을 통합 관리합니다.
  * 전략 패턴을 적용하여 플랫폼별 인증 로직을 분리했습니다.
  */
-export class AuthManager {
+export class AuthService {
     static instance = null;
 
     constructor() {
-        if (AuthManager.instance) return AuthManager.instance;
-        AuthManager.instance = this;
+        if (AuthService.instance) return AuthService.instance;
+        AuthService.instance = this;
 
-        this.logger = LoggerFactory.create('AuthManager');
+        this.logger = LoggerFactory.create('AuthService');
         this.strategy = AuthFactory.create();
 
         this.loginPromise = null;
@@ -199,5 +199,5 @@ export class AuthManager {
     }
 }
 
-const authManager = new AuthManager();
-export default authManager;
+const authService = new AuthService();
+export default authService;

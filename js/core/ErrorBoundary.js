@@ -1,4 +1,4 @@
-import AnalyticsManager from '../services/AnalyticsManager.js';
+import AnalyticsService from '../services/AnalyticsService.js';
 import { AnalyticsEvents } from '../config/Constants.js';
 
 /**
@@ -76,7 +76,7 @@ export default class ErrorBoundary {
 
         // 분석 로깅
         try {
-            AnalyticsManager.logEvent(AnalyticsEvents.ERROR || 'ERROR', {
+            AnalyticsService.logEvent(AnalyticsEvents.ERROR || 'ERROR', {
                 type,
                 message: error?.message || String(error),
                 stack: error?.stack?.substring(0, 500),
@@ -186,7 +186,7 @@ export default class ErrorBoundary {
         }
 
         try {
-            AnalyticsManager.logEvent(AnalyticsEvents.CRITICAL_FAILURE || 'CRITICAL_FAILURE');
+            AnalyticsService.logEvent(AnalyticsEvents.CRITICAL_FAILURE || 'CRITICAL_FAILURE');
         } catch (e) {
             // 무시
         }

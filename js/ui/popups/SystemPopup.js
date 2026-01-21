@@ -1,5 +1,5 @@
 import BasePopup from './BasePopup.js';
-import { soundManager } from '../../services/SoundManager.js';
+import { soundService } from '../../services/SoundService.js';
 import { delay } from '../../utils/AsyncUtils.js';
 import { SoundKeys } from '../../config/Constants.js';
 

@@ -8,11 +8,11 @@ import ConsentPopup from '../popups/ConsentPopup.js';
 import SystemPopup from '../popups/SystemPopup.js';
 import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
 import { validateUserName } from '../../utils/ValidationUtils.js';
-import { soundManager } from '../../services/SoundManager.js';
+import { soundService } from '../../services/SoundService.js';
 import { localization } from '../../config/Localization.js';
-import AnalyticsManager from '../../services/AnalyticsManager.js';
-import authManager from '../../services/AuthManager.js';
-import { adsManager } from '../../services/AdsManager.js';
+import AnalyticsService from '../../services/AnalyticsService.js';
+import authService from '../../services/AuthService.js';
+import { adService } from '../../services/AdService.js';
 import STORAGE_KEYS from '../../utils/StorageKeys.js';
 import { eventBus } from '../../core/EventEmitter.js';
 import { EVENTS } from '../../config/Events.js';
@@ -243,8 +243,8 @@ export default class PopupManager extends BaseManager {
         }, 300000);
 
         try {
-            AnalyticsManager.logEvent(AnalyticsEvents.NAME_CHANGE_CLICK);
-            const userId = authManager.getUserId();
+            AnalyticsService.logEvent(AnalyticsEvents.NAME_CHANGE_CLICK);
+            const userId = authService.getUserId();
 
             if (!userId) {
                 await this.systemPopup.showAlert('로그인이 필요합니다.');
@@ -252,7 +252,7 @@ export default class PopupManager extends BaseManager {
             }
 
             // 0. 이름 변경 횟수 확인
-            const count = await authManager.getNameChangeCount();
+            const count = await authService.getNameChangeCount();
             this.logger.log(`Change Count: ${count}`);
 
             // 1. 메시지 표시 (최초 1회만) 및 광고 로직
@@ -336,8 +336,8 @@ export default class PopupManager extends BaseManager {
 
                 if (isConfirmed) {
                     // 3.5 광고 시청
-                    if (count > 0 && adsManager && !isFirstTime) {
-                        const success = await adsManager.showRewardedAd('name');
+                    if (count > 0 && adService && !isFirstTime) {
+                        const success = await adService.showRewardedAd('name');
                         if (!success) {
                             await this.systemPopup.showAlert(
                                 localization
@@ -356,14 +356,14 @@ export default class PopupManager extends BaseManager {
                             this.logger.log('[TestMode] Skipping real name update.');
                             res = { success: true };
                         } else {
-                            res = await authManager.updateName(trimmedName, currentName);
+                            res = await authService.updateName(trimmedName, currentName);
                         }
 
                         if (
                             res === true ||
                             (typeof res === 'object' && res !== null && res.success)
                         ) {
-                            AnalyticsManager.logEvent(AnalyticsEvents.NAME_CHANGE_SUCCESS);
+                            AnalyticsService.logEvent(AnalyticsEvents.NAME_CHANGE_SUCCESS);
 
                             console.log('이름 변경 성공');
                             await new Promise((resolve) => setTimeout(resolve, 300));

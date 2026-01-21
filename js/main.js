@@ -1,15 +1,15 @@
 import Game from './core/Game.js';
 import CONFIG from './config/Config.js';
 import './core/Bootstrapper.js';
-import { platformManager } from './services/PlatformManager.js';
+import { platformService } from './services/PlatformService.js';
 import { migrateStorage } from './utils/StorageMigration.js';
 import './integrations/firebase/FirebaseManager.js';
 import { registerSW } from 'virtual:pwa-register';
-import AnalyticsManager from './services/AnalyticsManager.js';
+import AnalyticsService from './services/AnalyticsService.js';
 import { AnalyticsEvents } from './config/Constants.js';
 import { gsap } from 'gsap';
 import ErrorBoundary from './core/ErrorBoundary.js';
-import { soundManager } from './services/SoundManager.js';
+import { soundService } from './services/SoundService.js';
 import { VersionChecker } from './utils/VersionChecker.js';
 import SystemPopup from './ui/popups/SystemPopup.js';
 import { localization } from './config/Localization.js';
@@ -182,12 +182,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     resizeGame();
-    platformManager.updateBannerHeightUI();
+    platformService.updateBannerHeightUI();
 
     // 첫 터치 분석 로깅
     const onFirstTouch = () => {
-        AnalyticsManager.logEvent(AnalyticsEvents.FIRST_TOUCH);
-        soundManager.resumeContext(); // 아이폰 사운드 재생 가능하도록 잠금 해제
+        AnalyticsService.logEvent(AnalyticsEvents.FIRST_TOUCH);
+        soundService.resumeContext(); // 아이폰 사운드 재생 가능하도록 잠금 해제
         window.removeEventListener('pointerdown', onFirstTouch);
         window.removeEventListener('keydown', onFirstTouch);
     };

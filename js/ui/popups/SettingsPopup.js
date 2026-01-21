@@ -1,10 +1,10 @@
 import BasePopup from './BasePopup.js';
-import AnalyticsManager from '../../services/AnalyticsManager.js';
+import AnalyticsService from '../../services/AnalyticsService.js';
 import CONFIG from '../../config/Config.js';
 import STORAGE_KEYS from '../../utils/StorageKeys.js';
-import authManager from '../../services/AuthManager.js';
+import authService from '../../services/AuthService.js';
 import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
-import { soundManager } from '../../services/SoundManager.js';
+import { soundService } from '../../services/SoundService.js';
 import { localization } from '../../config/Localization.js';
 import { eventBus } from '../../core/EventEmitter.js';
 import { EVENTS } from '../../config/Events.js';
@@ -33,7 +33,7 @@ export default class SettingsPopup extends BasePopup {
         this.separators = this.element.querySelectorAll('.settings-legal-links .separator');
 
         this.callbacks = null;
-        this.authManager = authManager;
+        this.authService = authService;
         this.onLoaded = null;
 
         this.userInfoSection = null;
@@ -133,7 +133,7 @@ export default class SettingsPopup extends BasePopup {
         if (this.btnCopyUid) {
             this.addListener(this.btnCopyUid, 'click', () => {
                 this.playClickSound();
-                const userId = this.authManager.getUserId();
+                const userId = this.authService.getUserId();
                 if (userId) {
                     navigator.clipboard
                         .writeText(userId)
@@ -244,11 +244,11 @@ export default class SettingsPopup extends BasePopup {
     }
 
     async loadUserInfo() {
-        let userId = this.authManager.getUserId();
+        let userId = this.authService.getUserId();
 
         if (!userId) {
             try {
-                const user = await this.authManager.login();
+                const user = await this.authService.login();
                 userId = user.uid;
             } catch (e) {
                 this.logger.error('Auth resolution failed', e);
@@ -294,7 +294,7 @@ export default class SettingsPopup extends BasePopup {
             if (this.onLoaded) this.onLoaded(true);
 
             // 테스트 유저 확인 및 Debug Row 표시
-            if (this.authManager.isTestUser()) {
+            if (this.authService.isTestUser()) {
                 if (this.devDebugRow) this.devDebugRow.style.display = 'flex';
             } else {
                 if (this.devDebugRow) this.devDebugRow.style.display = 'none';
@@ -303,7 +303,7 @@ export default class SettingsPopup extends BasePopup {
     }
 
     async openNameChangeDialog() {
-        const userId = this.authManager.getUserId();
+        const userId = this.authService.getUserId();
         const currentName = this.userNameDisplay ? this.userNameDisplay.textContent : '';
 
         if (!userId) {
@@ -347,7 +347,7 @@ export default class SettingsPopup extends BasePopup {
 
         if (this.btnToggleBGM) {
             this.addListener(this.btnToggleBGM, 'click', () => {
-                const isEnabled = soundManager.toggleBGM();
+                const isEnabled = soundService.toggleBGM();
                 this.updateSoundButtons();
                 this.playClickSound(); // Click sound feedback
 
@@ -359,7 +359,7 @@ export default class SettingsPopup extends BasePopup {
 
         if (this.btnToggleSFX) {
             this.addListener(this.btnToggleSFX, 'click', () => {
-                const isEnabled = soundManager.toggleSFX();
+                const isEnabled = soundService.toggleSFX();
                 this.updateSoundButtons();
                 if (isEnabled) this.playClickSound(); // Click sound feedback
 
@@ -429,14 +429,14 @@ export default class SettingsPopup extends BasePopup {
 
     updateSoundButtons() {
         if (this.btnToggleBGM) {
-            if (soundManager.isBgmEnabled) {
+            if (soundService.isBgmEnabled) {
                 this.btnToggleBGM.classList.add('active');
             } else {
                 this.btnToggleBGM.classList.remove('active');
             }
         }
         if (this.btnToggleSFX) {
-            if (soundManager.isSfxEnabled) {
+            if (soundService.isSfxEnabled) {
                 this.btnToggleSFX.classList.add('active');
             } else {
                 this.btnToggleSFX.classList.remove('active');

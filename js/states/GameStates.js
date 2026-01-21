@@ -5,15 +5,15 @@
 import BaseState from './BaseState.js';
 import CONFIG from '../config/Config.js';
 import GameState from './GameState.js';
-import { hapticManager } from '../services/HapticManager.js';
+import { hapticService } from '../services/HapticService.js';
 import { eventBus } from '../core/EventEmitter.js';
 import { EVENTS } from '../config/Events.js';
-import AnalyticsManager from '../services/AnalyticsManager.js';
-import { platformManager } from '../services/PlatformManager.js';
+import AnalyticsService from '../services/AnalyticsService.js';
+import { platformService } from '../services/PlatformService.js';
 import { SoundKeys, AnalyticsEvents } from '../config/Constants.js';
 import { gsap } from 'gsap';
 import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
-import authManager from '../services/AuthManager.js';
+import authService from '../services/AuthService.js';
 
 /**
  * START: 시작 화면 상태
@@ -22,7 +22,7 @@ export class StartState extends BaseState {
     onEnter() {
         this.game.screens.gameover.hide();
         this.game.screens.start.show();
-        this.game.adsManager.showBanner();
+        this.game.adService.showBanner();
 
         // 리더보드 등에서 돌아올 때 상호작용 잠금 해제 안전장치
         this.game.uiManager.setInteractionLocked(false);
@@ -71,9 +71,9 @@ export class IntroState extends BaseState {
         this.logger.log('[IntroState] Initializing game setup');
 
         // 광고 및 분석
-        this.game.adsManager.hideBanner();
-        this.game.adsManager.updateContextualPreload('game_start');
-        AnalyticsManager.logEvent(AnalyticsEvents.GAME_START, {
+        this.game.adService.hideBanner();
+        this.game.adService.updateContextualPreload('game_start');
+        AnalyticsService.logEvent(AnalyticsEvents.GAME_START, {
             is_shield_active: this.game.isShieldActive
         });
 
@@ -82,7 +82,7 @@ export class IntroState extends BaseState {
         this.game.interstitialCounter++;
 
         // 서버에 play_count 동기화
-        const userId = authManager.getUserId();
+        const userId = authService.getUserId();
         if (userId) {
             supabaseManager
                 .incrementPlayCount(userId)
@@ -157,7 +157,7 @@ export class IntroState extends BaseState {
         this.game.uiManager.showStartMessage(msg);
 
         // 히스토리 관리 (웹)
-        if (!platformManager.isNative) {
+        if (!platformService.isNative) {
             try {
                 history.pushState(null, '', location.href);
             } catch (e) {
@@ -241,7 +241,7 @@ export class PlayingState extends BaseState {
                     this.game.player.isShieldActive = false; // [Fix] Visual sync
                     this.game.player.setInvincible(true, 1500);
                     this.game.soundManager.playSFX(SoundKeys.REVIVE);
-                    hapticManager.medium();
+                    hapticService.medium();
                     this.game.effectManager.createExplosion(
                         this.game.player.x,
                         this.game.player.y,
@@ -294,7 +294,7 @@ export class GameOverState extends BaseState {
 
         // 효과 및 사운드
         this.game.soundManager.playSFX(SoundKeys.EXPLOSION);
-        hapticManager.heavy();
+        hapticService.heavy();
         this.game.soundManager.fadeOutBGM(0.5);
 
         gsap.delayedCall(2.2, () => {
@@ -317,7 +317,7 @@ export class GameOverState extends BaseState {
         const finalElapsed = (this.game.deathTime - this.game.startTime) / 1000;
         this.game.score = Math.round(finalElapsed * CONFIG.gameplay.scoreMultiplier);
 
-        AnalyticsManager.logEvent(AnalyticsEvents.GAME_OVER, {
+        AnalyticsService.logEvent(AnalyticsEvents.GAME_OVER, {
             score: this.game.score,
             survival_time: parseFloat(finalElapsed.toFixed(2)),
             with_shield: this.game.player.isShieldActive

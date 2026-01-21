@@ -1,12 +1,12 @@
 import BasePopup from './BasePopup.js';
-import { soundManager } from '../../services/SoundManager.js';
+import { soundService } from '../../services/SoundService.js';
 import { localization } from '../../config/Localization.js';
-import { hapticManager } from '../../services/HapticManager.js';
-import authManager from '../../services/AuthManager.js';
+import { hapticService } from '../../services/HapticService.js';
+import authService from '../../services/AuthService.js';
 import gsap from 'gsap';
 import CONFIG from '../../config/Config.js';
 import { SoundKeys, AnalyticsEvents } from '../../config/Constants.js';
-import AnalyticsManager from '../../services/AnalyticsManager.js';
+import AnalyticsService from '../../services/AnalyticsService.js';
 
 /**
  * 순위 보상 팝업 클래스
@@ -170,7 +170,7 @@ export default class RankRewardPopup extends BasePopup {
 
                 // 낙하 시작 사운드
                 gsap.delayedCall(startDelay, () => {
-                    if (soundManager) soundManager.playSFX(SoundKeys.SHIELD_DROPED);
+                    if (soundService) soundService.playSFX(SoundKeys.SHIELD_DROPED);
                 });
 
                 // 0% → 80%: 큰 크기에서 축소되면서 등장
@@ -198,8 +198,8 @@ export default class RankRewardPopup extends BasePopup {
                     onComplete: () => {
                         img.classList.add('landed');
                         this.spawnConfetti(rank, wrapper);
-                        if (soundManager) soundManager.playSFX(SoundKeys.SHIELD_SHATTER);
-                        if (hapticManager) hapticManager.medium();
+                        if (soundService) soundService.playSFX(SoundKeys.SHIELD_SHATTER);
+                        if (hapticService) hapticService.medium();
 
                         // GSAP 애니메이션: 실드 맥동 효과 (shieldPulse)
                         // 랭크별 glow 색상 설정
@@ -240,12 +240,12 @@ export default class RankRewardPopup extends BasePopup {
             gsap.delayedCall(finalBoomDelay, () => {
                 this.spawnConfetti(rank, this.visualContainer, true);
 
-                if (soundManager) {
-                    soundManager.playSFX(SoundKeys.CONGRATULATIONS);
-                    soundManager.playSFX(SoundKeys.BOOM);
-                    soundManager.playSFX(SoundKeys.SCORE_COUNT);
+                if (soundService) {
+                    soundService.playSFX(SoundKeys.CONGRATULATIONS);
+                    soundService.playSFX(SoundKeys.BOOM);
+                    soundService.playSFX(SoundKeys.SCORE_COUNT);
                 }
-                if (hapticManager) hapticManager.heavy();
+                if (hapticService) hapticService.heavy();
             });
         }
     }
@@ -410,14 +410,14 @@ export default class RankRewardPopup extends BasePopup {
             if (game && game.shieldManager) {
                 game.shieldManager.addShields(this.testRewardCount);
             }
-            if (soundManager) soundManager.playSFX('score_count');
+            if (soundService) soundService.playSFX('score_count');
             gsap.delayedCall(0.5, () => {
                 this.hide();
             });
             return;
         }
 
-        const userId = authManager.getUserId();
+        const userId = authService.getUserId();
         if (!userId) return;
 
         if (this.popupManager) {
@@ -433,7 +433,7 @@ export default class RankRewardPopup extends BasePopup {
             }
 
             if (result && result.rewardCount > 0) {
-                if (soundManager) soundManager.playSFX(SoundKeys.SCORE_COUNT);
+                if (soundService) soundService.playSFX(SoundKeys.SCORE_COUNT);
                 this.logAnalyticsEvent(AnalyticsEvents.RANK_REWARD_CLAIM_CLICK, {
                     rank: this.lastRank,
                     rewardCount: result.rewardCount

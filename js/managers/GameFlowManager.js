@@ -1,9 +1,9 @@
 import CONFIG from '../config/Config.js';
 import GameState from '../states/GameState.js';
 import { SoundKeys, AnalyticsEvents } from '../config/Constants.js';
-import AnalyticsManager from '../services/AnalyticsManager.js';
+import AnalyticsService from '../services/AnalyticsService.js';
 import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
-import authManager from '../services/AuthManager.js';
+import authService from '../services/AuthService.js';
 import { BaseManager } from '../core/BaseManager.js';
 
 /**
@@ -62,7 +62,7 @@ export default class GameFlowManager extends BaseManager {
 
         // 리더보드 점수 제출 (Direct Call to SupabaseManager)
         // 백그라운드 비동기 처리
-        const userId = authManager.getUserId();
+        const userId = authService.getUserId();
         if (userId) {
             supabaseManager
                 .submitScore(userId, finalScore, {
@@ -80,7 +80,7 @@ export default class GameFlowManager extends BaseManager {
                         // 2. Rank 업데이트 (Analytics 전용)
                         if (result.rank !== undefined && result.rank !== null) {
                             // [Analytics] 유저 랭크 속성 업데이트
-                            AnalyticsManager.setUserRank(result.rank);
+                            AnalyticsService.setUserRank(result.rank);
                         }
                     }
                 })
@@ -132,7 +132,7 @@ export default class GameFlowManager extends BaseManager {
             // AnalyticsManager.logReviveClick(); // Moved to UI layer (GameOverPopup)
 
             this.logger.log('[handleRevive] 광고 표시 시작...');
-            const success = await this.game.adsManager.showRewardedAd('revive');
+            const success = await this.game.adService.showRewardedAd('revive');
             this.logger.log(`[handleRevive] 광고 결과 (보상 획득 여부): ${success}`);
 
             if (success) {
@@ -165,7 +165,7 @@ export default class GameFlowManager extends BaseManager {
                     );
 
                     this.game.soundManager.playSFX(SoundKeys.IMPLOSION);
-                    AnalyticsManager.logEvent(AnalyticsEvents.GAME_REVIVE_SUCCESS); // [Analytics] Revive Success
+                    AnalyticsService.logEvent(AnalyticsEvents.GAME_REVIVE_SUCCESS); // [Analytics] Revive Success
                     this.logger.log('[handleRevive] resumeGameAfterRevive 호출...');
                     this.resumeGameAfterRevive();
                     this.logger.log('[handleRevive] 부활 완료!');

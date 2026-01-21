@@ -4,13 +4,13 @@ import AdsProviderFactory from './ads/AdsProviderFactory.js';
 import UIHelper from '../utils/UIHelper.js';
 
 /**
- * AdsManager.js
+ * AdService.js
  * 광고 서비스를 총괄하는 매니저 클래스입니다.
  * 플랫폼별 실제 구현체(Provider)는 AdsProviderFactory를 통해 주입받아 사용합니다.
  */
-export class AdsManager extends BaseManager {
+export class AdService extends BaseManager {
     constructor() {
-        super('AdsManager');
+        super('AdService');
         this.provider = null;
         this.isInitialized = false;
 
@@ -112,5 +112,5 @@ export class AdsManager extends BaseManager {
     }
 }
 
-export const adsManager = new AdsManager();
-export default adsManager;
+export const adService = new AdService();
+export default adService;

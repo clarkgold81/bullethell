@@ -7,9 +7,9 @@ import BaseManager from '../core/BaseManager.js';
  * 사운드 관리 클래스
  * BGM과 SFX를 관리하고 Web Audio API를 통해 재생합니다.
  */
-export class SoundManager extends BaseManager {
+export class SoundService extends BaseManager {
     constructor() {
-        super('SoundManager');
+        super('SoundService');
 
         // BaseManager (via BaseSingleton) handles singleton logic.
         // If we reach here, this is the first instance.
@@ -246,6 +246,6 @@ export class SoundManager extends BaseManager {
     }
 }
 
-const soundManager = new SoundManager();
-export { soundManager };
-export default SoundManager;
+const soundService = new SoundService();
+export { soundService };
+export default SoundService;

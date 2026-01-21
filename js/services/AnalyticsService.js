@@ -6,13 +6,13 @@ import {
     setUserProperties as firebaseSetUserProperties
 } from 'firebase/analytics';
 import { firebaseManager } from '../integrations/firebase/FirebaseManager.js';
-import authManager from './AuthManager.js';
+import authService from './AuthService.js';
 
 /**
- * AnalyticsManager.js
+ * AnalyticsService.js
  * 게임 내 모든 분석용 로그 이벤트를 중앙 관리하는 클래스입니다.
  */
-export class AnalyticsManager {
+export class AnalyticsService {
     /**
      * 모든 분석 로그의 기초가 되는 이벤트 전송 메서드
      * @param {string} eventName 이벤트 이름 (Snake Case 추천)
@@ -20,7 +20,7 @@ export class AnalyticsManager {
      */
     static logEvent(eventName, params = {}) {
         // 테스트 유저는 로그 제외
-        if (authManager.isTestUser()) {
+        if (authService.isTestUser()) {
             return;
         }
 
@@ -72,7 +72,7 @@ export class AnalyticsManager {
      */
     static setUserProperties(properties) {
         // 테스트 유저는 속성 설정 제외
-        if (authManager.isTestUser()) {
+        if (authService.isTestUser()) {
             return;
         }
 
@@ -124,4 +124,6 @@ export class AnalyticsManager {
     }
 }
 
-export default AnalyticsManager;
+const analyticsService = new AnalyticsService();
+export { analyticsService };
+export default AnalyticsService;
