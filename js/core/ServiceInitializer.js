@@ -1,50 +1,26 @@
 import CONFIG from '../config/Config.js';
 import registry from './Registry.js';
-
-// 매니저/클래스 임포트
-import themeManager from '../ui/managers/ThemeManager.js';
-import Player from '../entities/Player.js';
-import BulletManager from '../managers/BulletManager.js'; // Canvas 2D 버전 (백업)
-import PixiBulletManager from '../managers/PixiBulletManager.js'; // WebGL 버전
-import BulletSpawner from '../managers/BulletSpawner.js';
-import GameFlowManager from '../managers/GameFlowManager.js';
-import BackgroundManager from '../managers/BackgroundManager.js';
-import PixiNebulaManager from '../managers/PixiNebulaManager.js';
-import PixiPlayerRenderer from '../entities/PixiPlayerRenderer.js';
-import EffectManager from '../managers/EffectManager.js';
-import PixiEffectManager from '../managers/PixiEffectManager.js';
-import CameraManager from '../managers/CameraManager.js';
-import ShieldManager from '../managers/ShieldManager.js';
-import LogManager from '../utils/LogManager.js';
-import HintManager from '../ui/managers/HintManager.js';
-import UIManager from '../ui/managers/UIManager.js';
-import InputHandler from './InputHandler.js';
-import StartScreen from '../ui/StartScreen.js';
-import GameOverPopup from '../ui/popups/GameOverPopup.js';
-import TextureAtlasManager from '../managers/TextureAtlasManager.js';
-import { createStartScreenCallbacks, createGameOverCallbacks } from './GameCallbacks.js';
+import ManagerFactory from './ManagerFactory.js';
 import { LoggerFactory } from '../utils/LoggerFactory.js';
 
-// 싱글톤 서비스 임포트
+// 싱글톤 서비스만 직접 import (이미 생성된 인스턴스)
 import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
 import { hapticService } from '../services/HapticService.js';
 import { soundService } from '../services/SoundService.js';
-import { adService } from '../services/AdService.js'; // Service
+import { adService } from '../services/AdService.js';
 import authService from '../services/AuthService.js';
 import { localization } from '../config/Localization.js';
+import themeManager from '../ui/managers/ThemeManager.js';
 
-// 컨트롤러 임포트
-import { GameUIController } from '../ui/managers/GameUIController.js';
-import { GameLoopController } from './GameLoopController.js';
-import { BackButtonHandler } from '../services/BackButtonHandler.js';
 /**
  * ServiceInitializer.js
  * Game 인스턴스에 필요한 모든 서비스와 매니저의 인스턴스화 및 조립을 담당합니다.
+ * Factory 패턴과 Lazy Loading을 사용하여 의존성을 최소화합니다.
  */
 export class ServiceInitializer {
     static logger = LoggerFactory.create('ServiceInitializer');
 
-    static initialize(game) {
+    static async initialize(game) {
         ServiceInitializer.logger.log('초기화 시작...');
 
         // 0. 테마 시스템 초기화 (CSS 변수 설정)
@@ -59,11 +35,18 @@ export class ServiceInitializer {
         registry.register('supabase', supabaseManager);
         registry.register('haptic', hapticService);
 
-        // 2. 엔진 관련 매니저 생성 및 등록
-        const shieldManager = registry.register('shield', new ShieldManager(game));
-        const logManager = registry.register('logger', new LogManager(game));
-        const hintManager = registry.register('hint', new HintManager(localization));
-        const uiManager = registry.register('ui', new UIManager());
+        // 2. 엔진 관련 매니저 생성 및 등록 (병렬 생성)
+        const [shieldManager, logManager, hintManager, uiManager] = await Promise.all([
+            ManagerFactory.createShieldManager(game),
+            ManagerFactory.createLogManager(game),
+            ManagerFactory.createHintManager(localization),
+            ManagerFactory.createUIManager()
+        ]);
+
+        registry.register('shield', shieldManager);
+        registry.register('logger', logManager);
+        registry.register('hint', hintManager);
+        registry.register('ui', uiManager);
 
         // Supabase 및 Auth 로거 설정
         supabaseManager.setLogger(logManager);
@@ -73,83 +56,96 @@ export class ServiceInitializer {
         uiManager.setGame(game);
         uiManager.popupManager.setGame(game);
 
-        // 3. 그래픽 및 입력 매니저 (TextureAtlasManager 생성)
-        const textureAtlasManager = registry.register('atlas', new TextureAtlasManager());
-        const backgroundManager = registry.register(
-            'background',
-            new BackgroundManager(game.canvas.width, game.canvas.height)
-        );
+        // 3. 그래픽 및 입력 매니저
+        const [textureAtlasManager, backgroundManager] = await Promise.all([
+            ManagerFactory.createTextureAtlasManager(),
+            ManagerFactory.createBackgroundManager(game.canvas.width, game.canvas.height)
+        ]);
 
-        // 팝업 시스템 원복: PixiPopupManager 대신 기존 UIManager 사용
-        // (PixiPopupManager 및 Pixi*Popup 관련 코드 제거)
+        registry.register('atlas', textureAtlasManager);
+        registry.register('background', backgroundManager);
 
         // Pixi Nebula Manager (Pixi가 준비되었을 때만)
         let pixiNebula = null;
         if (game.pixiReady) {
-            pixiNebula = registry.register(
-                'pixiNebula',
-                new PixiNebulaManager(
-                    game.pixiApp,
-                    game.canvas.width,
-                    game.canvas.height,
-                    game.pixiGameLayer // gameLayer에 추가
-                )
+            pixiNebula = await ManagerFactory.createPixiNebulaManager(
+                game.pixiApp,
+                game.canvas.width,
+                game.canvas.height,
+                game.pixiGameLayer
             );
-            // BackgroundManager의 성운 비활성화 (Pixi가 대신 처리)
+            registry.register('pixiNebula', pixiNebula);
             backgroundManager.nebulaEnabled = false;
         }
 
         // EffectManager: Pixi 사용 시 PixiEffectManager 대체
         let effectManager;
         if (game.pixiReady) {
-            effectManager = registry.register('effect', new PixiEffectManager(game.pixiApp));
+            effectManager = await ManagerFactory.createPixiEffectManager(game.pixiApp);
         } else {
-            effectManager = registry.register('effect', new EffectManager(textureAtlasManager));
+            effectManager = await ManagerFactory.createEffectManager(textureAtlasManager);
         }
-        const camera = registry.register(
-            'camera',
-            new CameraManager(game.canvas.width, game.canvas.height)
+        registry.register('effect', effectManager);
+
+        const camera = await ManagerFactory.createCameraManager(
+            game.canvas.width,
+            game.canvas.height
         );
+        registry.register('camera', camera);
         effectManager.setCamera(camera);
 
-        // 4. 게임 엔티티 및 로직 매니저 (Player 생성 후 InputHandler 주입)
-        const player = registry.register('player', new Player());
+        // 4. 게임 엔티티 및 로직 매니저
+        const player = await ManagerFactory.createPlayer();
+        registry.register('player', player);
 
         // Pixi Player Renderer 교체
         if (game.pixiReady) {
-            player.setRenderer(new PixiPlayerRenderer(game.pixiApp));
+            const pixiPlayerRenderer = await ManagerFactory.createPixiPlayerRenderer(game.pixiApp);
+            player.setRenderer(pixiPlayerRenderer);
         }
 
-        // BulletManager: Pixi.js가 준비되었으면 WebGL 버전 사용, 아니면 Canvas 2D 사용
+        // BulletManager: Pixi.js가 준비되었으면 WebGL 버전 사용
         let bulletManager;
         if (game.pixiReady) {
-            bulletManager = registry.register('bullet', new PixiBulletManager(game.pixiApp));
+            bulletManager = await ManagerFactory.createPixiBulletManager(game.pixiApp);
         } else {
             ServiceInitializer.logger.warn('Pixi.js not ready, using Canvas 2D BulletManager');
-            bulletManager = registry.register('bullet', new BulletManager(textureAtlasManager));
+            bulletManager = await ManagerFactory.createBulletManager(textureAtlasManager);
         }
+        registry.register('bullet', bulletManager);
 
-        const bulletSpawner = registry.register('spawner', new BulletSpawner(bulletManager));
-        const gameFlowManager = registry.register('flow', new GameFlowManager(game));
+        const [bulletSpawner, gameFlowManager] = await Promise.all([
+            ManagerFactory.createBulletSpawner(bulletManager),
+            ManagerFactory.createGameFlowManager(game)
+        ]);
+
+        registry.register('spawner', bulletSpawner);
+        registry.register('flow', gameFlowManager);
 
         // Player가 생성된 후 InputHandler 생성
-        const inputHandler = registry.register(
-            'input',
-            new InputHandler(game.canvas, player, () => game.state)
+        const inputHandler = await ManagerFactory.createInputHandler(
+            game.canvas,
+            player,
+            () => game.state
         );
+        registry.register('input', inputHandler);
 
-        // 팝업 원복 (Pixi 교체 로직 제거)
+        // 5. 화면 및 팝업 생성
+        const { createStartScreenCallbacks, createGameOverCallbacks } =
+            await import('./GameCallbacks.js');
 
-        const gameOverScreen = new GameOverPopup(
-            'game-over-screen',
-            uiManager.popupManager,
-            game,
-            localization,
-            createGameOverCallbacks(game)
-        );
+        const [startScreen, gameOverScreen] = await Promise.all([
+            ManagerFactory.createStartScreen(createStartScreenCallbacks(game), localization),
+            ManagerFactory.createGameOverPopup(
+                uiManager.popupManager,
+                game,
+                localization,
+                createGameOverCallbacks(game)
+            )
+        ]);
 
         const screens = {
-            start: new StartScreen('start-screen', createStartScreenCallbacks(game), localization),
+            start: startScreen,
             gameover: gameOverScreen
         };
         registry.register('screens', screens);
@@ -169,7 +165,7 @@ export class ServiceInitializer {
             effectManager,
             camera,
             inputHandler,
-            textureAtlasManager, // Atlas 추가
+            textureAtlasManager,
             screens,
             soundManager: soundService,
             adService,
@@ -178,10 +174,16 @@ export class ServiceInitializer {
             consentManager: uiManager.popupManager.consentPopup
         });
 
-        // 7. 컨트롤러 및 핸들러 등록
-        const uiController = registry.register('uiController', new GameUIController(game));
-        const loopController = registry.register('loopController', new GameLoopController(game));
-        const backButtonHandler = registry.register('backButton', new BackButtonHandler(game));
+        // 7. 컨트롤러 및 핸들러 등록 (병렬 생성)
+        const [uiController, loopController, backButtonHandler] = await Promise.all([
+            ManagerFactory.createGameUIController(game),
+            ManagerFactory.createGameLoopController(game),
+            ManagerFactory.createBackButtonHandler(game)
+        ]);
+
+        registry.register('uiController', uiController);
+        registry.register('loopController', loopController);
+        registry.register('backButton', backButtonHandler);
 
         // 컨트롤러 할당
         game.uiController = uiController;
