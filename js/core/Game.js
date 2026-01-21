@@ -172,7 +172,6 @@ export default class Game {
                         currentName,
                         undefined
                     );
-                    if (newName) localStorage.setItem('user_name', newName);
                     return newName;
                 }
                 return null;
