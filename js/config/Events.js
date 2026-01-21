@@ -28,6 +28,8 @@ export const EVENTS = {
     UI: {
         MODAL_OPENED: 'ui:modal_opened',
         MODAL_CLOSED: 'ui:modal_closed',
-        NOTIFICATION: 'ui:notification'
+        NOTIFICATION: 'ui:notification',
+        SHOW_LOADING: 'ui:show_loading',
+        HIDE_LOADING: 'ui:hide_loading'
     }
 };

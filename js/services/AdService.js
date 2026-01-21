@@ -1,7 +1,8 @@
 import CONFIG from '../config/Config.js';
 import { BaseManager } from '../core/BaseManager.js';
 import AdsProviderFactory from './ads/AdsProviderFactory.js';
-import UIHelper from '../utils/UIHelper.js';
+import { eventBus } from '../core/EventEmitter.js';
+import { EVENTS } from '../config/Events.js';
 
 /**
  * AdService.js
@@ -64,13 +65,13 @@ export class AdService extends BaseManager {
         if (!CONFIG.ADS_ENABLED || !this.isInitialized) return true;
 
         try {
-            UIHelper.showLoadingOverlay();
+            eventBus.emit(EVENTS.UI.SHOW_LOADING);
             return await this.provider.showInterstitial();
         } catch (e) {
             this.logger.error('Show Interstitial failed:', e);
             return false;
         } finally {
-            UIHelper.hideLoadingOverlay();
+            eventBus.emit(EVENTS.UI.HIDE_LOADING);
         }
     }
 
@@ -89,13 +90,13 @@ export class AdService extends BaseManager {
             return true;
         }
         try {
-            UIHelper.showLoadingOverlay();
+            eventBus.emit(EVENTS.UI.SHOW_LOADING);
             return await this.provider.showRewardedAd(placement, onAdShow);
         } catch (e) {
             this.logger.error(`Show Rewarded Ad (${placement}) failed:`, e);
             return false;
         } finally {
-            UIHelper.hideLoadingOverlay();
+            eventBus.emit(EVENTS.UI.HIDE_LOADING);
         }
     }
 

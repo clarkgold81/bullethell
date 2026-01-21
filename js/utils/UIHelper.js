@@ -1,5 +1,7 @@
 import gsap from 'gsap';
 import { Logger } from './Logger.js';
+import { eventBus } from '../core/EventEmitter.js';
+import { EVENTS } from '../config/Events.js';
 
 /**
  * UIHelper.js
@@ -195,5 +197,14 @@ export class UIHelper {
         }
     }
 }
+
+// 이벤트 리스너 등록 (AdService에서 발행하는 로딩 이벤트 수신)
+eventBus.on(EVENTS.UI.SHOW_LOADING, () => {
+    UIHelper.showLoadingOverlay();
+});
+
+eventBus.on(EVENTS.UI.HIDE_LOADING, () => {
+    UIHelper.hideLoadingOverlay();
+});
 
 export default UIHelper;
