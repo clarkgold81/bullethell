@@ -131,10 +131,10 @@ describe('Core/ServiceInitializer Refactoring', () => {
         expect(ServiceInitializer.logger.className).toBe('ServiceInitializer');
     });
 
-    it('initialize 호출 시 Logger.log가 호출되어야 한다', () => {
+    it('initialize 호출 시 Logger.log가 호출되어야 한다', async () => {
         const logSpy = vi.spyOn(ServiceInitializer.logger, 'log');
 
-        ServiceInitializer.initialize(gameMock);
+        await ServiceInitializer.initialize(gameMock);
 
         expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('초기화 시작'));
     });

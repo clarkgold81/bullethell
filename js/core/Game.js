@@ -302,8 +302,8 @@ export default class Game {
 
             this.pixiReady = true;
 
-            // 서비스 초기화 (Pixi.js 준비 완료 후)
-            ServiceInitializer.initialize(this);
+            // 서비스 초기화 (Factory 기반 Lazy Loading)
+            await ServiceInitializer.initialize(this);
 
             // 공통 UI 요소 텍스트 수동 설정 (추후 UIManager로 완전 이관 검토)
             this.updateModalLocalization();

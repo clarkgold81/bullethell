@@ -31,10 +31,11 @@
             </modules>
         </pattern>
         <pattern name="Factory Pattern">
-            <description>Object creation is encapsulated via factories.</description>
+            <description>Object creation is encapsulated via factories with dynamic imports.</description>
             <modules>
                 <module>LoggerFactory</module>
                 <module>AuthFactory</module>
+                <module>ManagerFactory (Dynamic Import for Lazy Loading)</module>
             </modules>
         </pattern>
     </architecture>
@@ -43,16 +44,19 @@
         <layer name="Core" path="js/core">
             <component name="Game.js">Main entry point. Coordinates systems.</component>
             <component name="GameLoopController.js">Manages game loop (AF), fixed timestep updates, and rendering.</component>
-            <component name="ServiceInitializer.js">Bootstraps services and registers them to Registry.</component>
+            <component name="ServiceInitializer.js">Bootstraps services using Factory pattern with Lazy Loading.</component>
+            <component name="ManagerFactory.js">Provides dynamic import factories for all managers (Lazy Loading).</component>
+            <component name="GameFlowMediator.js">Manages initialization flow (consent, onboarding, rewards).</component>
             <component name="Bootstrapper.js">Handles asset loading and pre-game initialization.</component>
-            <component name="Registry.js">Service Locator for global access to managers.</component>
+            <component name="Registry.js">Service Locator with circular dependency detection.</component>
         </layer>
 
         <layer name="Services" path="js/services">
-            <component name="AuthManager.js">Context for authentication strategies.</component>
-            <component name="SoundManager.js">Handles WebAudio API and asset management.</component>
+            <component name="AuthService.js">Context for authentication strategies.</component>
+            <component name="SoundService.js">Handles WebAudio API and asset management.</component>
+            <component name="AdService.js">Manages ads with event-based UI communication.</component>
+            <component name="AnalyticsService.js">Event logging (Supabase/Firebase).</component>
             <component name="PlatformManager.js">Handles platform-specific (Toss/Web) bridges.</component>
-            <component name="AnalyticsManager.js">Event logging (Supabase/Firebase).</component>
         </layer>
 
         <layer name="Utils" path="js/utils">
