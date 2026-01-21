@@ -1,5 +1,5 @@
 import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
-import authManager from '../../services/AuthManager.js';
+import authService from '../../services/AuthService.js';
 
 /**
  * Supabase 서버/API 기능 테스트 클래스

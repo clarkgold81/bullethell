@@ -3,7 +3,7 @@ import { GameScenarioTest } from './GameScenarioTest.js';
 import { SupabaseApiTest } from './SupabaseApiTest.js';
 import { PopupScenarioTest } from './PopupScenarioTest.js';
 import CONFIG from '../../config/Config.js';
-import authManager from '../../services/AuthManager.js';
+import authService from '../../services/AuthService.js';
 
 /**
  * TestManager

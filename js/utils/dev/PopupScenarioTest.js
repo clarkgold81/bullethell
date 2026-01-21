@@ -1,5 +1,5 @@
 import RankRewardPopup from '../../ui/popups/RankRewardPopup.js';
-import authManager from '../../services/AuthManager.js';
+import authService from '../../services/AuthService.js';
 import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
 
 /**
