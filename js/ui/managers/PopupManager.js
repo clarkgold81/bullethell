@@ -255,18 +255,7 @@ export default class PopupManager extends BaseManager {
             const count = await authService.getNameChangeCount();
             this.logger.log(`Change Count: ${count}`);
 
-            // 1. 메시지 표시 (최초 1회만) 및 광고 로직
-            const hasSeenGuide = localStorage.getItem(STORAGE_KEYS.HAS_SEEN_NAME_CHANGE_GUIDE);
-
-            if (count === 0) {
-                // 첫 변경 무료
-                if (!hasSeenGuide) {
-                    // 알림창 띄우지 않음 (요청사항 반영)
-                    localStorage.setItem(STORAGE_KEYS.HAS_SEEN_NAME_CHANGE_GUIDE, 'true');
-                }
-            }
-
-            // 2. 입력창 및 확인 루프
+            // 1. 입력창 및 확인 루프
             let currentInput = currentName;
             const validator = (name) => validateUserName(name, currentName, localization);
 

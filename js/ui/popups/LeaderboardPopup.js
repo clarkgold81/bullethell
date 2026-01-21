@@ -197,15 +197,12 @@ export default class LeaderboardPopup extends BasePopup {
                 if (userEntry) {
                     myEntry = { ...userEntry, isMe: true };
                 } else {
-                    const localBest = localStorage.getItem(STORAGE_KEYS.BEST_SCORE);
-                    const localName =
-                        localStorage.getItem(STORAGE_KEYS.USER_NAME) || userId || 'Unknown';
-
+                    // 서버에 데이터가 없으면 기본값 사용 (localStorage 캐시 제거)
                     myEntry = {
                         id: userId,
                         rank: 0,
-                        name: localName,
-                        score: localBest ? parseInt(localBest) : 0,
+                        name: userId,
+                        score: 0,
                         date: '-',
                         isMe: true
                     };

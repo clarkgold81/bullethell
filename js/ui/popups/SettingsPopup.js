@@ -275,8 +275,8 @@ export default class SettingsPopup extends BasePopup {
             this.userIdDisplay.textContent = shortId;
         }
 
-        const cachedName = localStorage.getItem(STORAGE_KEYS.USER_NAME);
-        let displayName = cachedName || userId;
+        // 서버에서 직접 조회 (캐시 제거)
+        let displayName = userId;
 
         if (this.userNameDisplay) this.userNameDisplay.textContent = displayName;
         if (this.btnEditName) this.btnEditName.style.display = 'inline-block';
@@ -286,7 +286,6 @@ export default class SettingsPopup extends BasePopup {
             const entry = await supabaseManager.getUserEntry(userId);
             if (entry && entry.name) {
                 if (this.userNameDisplay) this.userNameDisplay.textContent = entry.name;
-                localStorage.setItem(STORAGE_KEYS.USER_NAME, entry.name);
             }
         } catch (e) {
             // 조용히 실패

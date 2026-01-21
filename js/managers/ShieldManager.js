@@ -2,7 +2,6 @@
  * ShieldManager.js
  * 실드 아이템 관련 로직을 관리하는 클래스
  */
-import STORAGE_KEYS from '../utils/StorageKeys.js';
 import authService from '../services/AuthService.js';
 import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
 import AnalyticsService from '../services/AnalyticsService.js';
@@ -20,21 +19,17 @@ export default class ShieldManager extends BaseManager {
         super('ShieldManager');
         this.game = game;
 
-        // 실드 상태 초기화 (Game에서 이전)
-        this.count = parseInt(localStorage.getItem(STORAGE_KEYS.SHIELD_COUNT) || '0') || 0;
+        // 실드 상태 초기화 (서버에서 로드 예정)
+        this.count = 0;
         this.isSelected = false;
         this.isActive = false;
     }
 
     /**
-     * 저장된 실드 개수 로드 (Supabase 우선, localStorage fallback)
+     * 서버에서 실드 개수 로드
      */
     async loadFromStorage() {
-        // 1. 먼저 로컬 값을 읽어둠
-        const localCountStr = localStorage.getItem(STORAGE_KEYS.SHIELD_COUNT);
-        const localCount = localCountStr ? parseInt(localCountStr) : 0;
-
-        // 로그인 상태면 DB에서 로드 (Supabase 우선)
+        // 로그인 상태면 서버에서 로드
         if (authService.isLoggedIn && authService.user) {
             try {
                 const profile = await supabaseManager.getUserProfile(authService.user.id);
@@ -44,17 +39,6 @@ export default class ShieldManager extends BaseManager {
                         ? new Date(profile.last_ad_shield_time)
                         : null;
 
-                    // [Fix] 로컬 값이 서버 값보다 작다면, 소모 내역이 아직 서버에 반영되지 않은 것으로 판단하고
-                    // 로컬 값을 신뢰하여 서버에 강제 동기화 (새로고침 시 실드 복구 방지)
-                    if (localCountStr !== null && localCount < this.count) {
-                        this.logger.log(
-                            `Local shield count (${localCount}) < Server (${this.count}). Consumption might be pending.`
-                        );
-                    }
-
-                    // localStorage도 동기화
-                    localStorage.setItem(STORAGE_KEYS.SHIELD_COUNT, this.count.toString());
-
                     // [Analytics] 초기 로드 시 실드 보유량 설정
                     AnalyticsService.setTotalShields(this.count);
 
@@ -63,13 +47,13 @@ export default class ShieldManager extends BaseManager {
                 }
             } catch (error) {
                 this.logger.error('Shield load from Supabase failed:', error);
-                // 실드 로드 실패 시 localStorage fallback
+                // 실드 로드 실패 시 0으로 유지
             }
         }
 
-        // localStorage에서 로드 (fallback)
-        this.count = localCount;
-        this.logger.log(`Loaded shield count from local storage: ${this.count}`);
+        // 비로그인 상태 또는 로드 실패 시 0으로 시작
+        this.count = 0;
+        this.logger.log('Shield count initialized to 0 (guest or load failed)');
 
         // [Analytics] 로컬 로드 시에도 설정
         AnalyticsService.setTotalShields(this.count);
@@ -105,18 +89,18 @@ export default class ShieldManager extends BaseManager {
     }
 
     /**
-     * 실드 개수 저장 (localStorage 전용)
+     * 실드 개수 저장 (제거됨 - 서버 동기화만 사용)
      */
     saveToLocalOnly() {
-        localStorage.setItem(STORAGE_KEYS.SHIELD_COUNT, this.count.toString());
+        // localStorage 캐시 제거됨
+        // 서버 동기화는 각 메서드에서 개별적으로 처리
     }
 
     /**
-     * 서버 데이터와 로컬 데이터 강제 동기화
+     * 서버 데이터로 강제 동기화
      */
     syncFromCount(count) {
         this.count = count;
-        this.saveToLocalOnly();
         this.updateUI();
     }
 
@@ -274,7 +258,6 @@ export default class ShieldManager extends BaseManager {
                     // 실드가 활성화되어 있지 않은 경우에만 자동 활성화
                     if (!this.isSelected) {
                         this.setSelected(true);
-                        this.saveToLocalOnly();
                         this.updateUI();
                     }
                 }
@@ -312,23 +295,20 @@ export default class ShieldManager extends BaseManager {
                 '[ShieldManager] Test mode: Skipping daily reward server logic, adding shield locally.'
             );
             this.count++;
-            this.saveToLocalOnly();
             this.updateUI();
             return { success: true, shieldCount: this.count };
         }
 
         if (forceLocal) {
             this.count++;
-            this.saveToLocalOnly();
             this.updateUI();
             return { success: true, shieldCount: this.count };
         }
 
-        const userId = authManager.getUserId();
+        const userId = authService.getUserId();
         if (!userId) {
             // 비로그인 상태: 로컬에서만 증가
             this.count++;
-            this.saveToLocalOnly();
             this.updateUI();
             return { success: true, shieldCount: this.count };
         }
@@ -354,7 +334,7 @@ export default class ShieldManager extends BaseManager {
      * @returns {Promise<{success: boolean, rewardCount: number}>}
      */
     async claimRankReward() {
-        const userId = authManager.getUserId();
+        const userId = authService.getUserId();
         if (!userId) return { success: false, rewardCount: 0 };
 
         try {
@@ -424,7 +404,6 @@ export default class ShieldManager extends BaseManager {
             this.count--;
             this.isSelected = false; // 소모했으므로 선택 해제
             this.isActive = true;
-            this.saveToLocalOnly();
             this.updateUI();
 
             // 서버에 소모 상태 비동기로 보고
@@ -466,7 +445,6 @@ export default class ShieldManager extends BaseManager {
         if (amount <= 0) return; // [Add] 0 이하는 무시
 
         this.count += amount;
-        this.saveToLocalOnly();
         this.updateUI();
     }
 }
