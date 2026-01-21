@@ -9,7 +9,7 @@ import { SoundKeys } from '../config/Constants.js';
 import { delay } from '../utils/AsyncUtils.js';
 
 /**
- * @typedef {import('../core/Game.js').default} Game
+ * @typedef {import('./Game.js').default} Game
  */
 
 /**

@@ -1,6 +1,6 @@
 import * as PIXI from 'pixi.js';
 import { gsap } from 'gsap';
-import { BaseManager } from '../../core/BaseManager.js';
+import { BaseManager } from '../core/BaseManager.js';
 
 /**
  * Pixi.js 기반 성운 관리자

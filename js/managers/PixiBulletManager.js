@@ -1,6 +1,6 @@
 import * as PIXI from 'pixi.js';
-import CONFIG from '../../config/Config.js';
-import { BaseManager } from '../../core/BaseManager.js';
+import CONFIG from '../config/Config.js';
+import { BaseManager } from '../core/BaseManager.js';
 
 /**
  * Pixi.js 기반 총알 관리 클래스 (DOD 최적화 버전)

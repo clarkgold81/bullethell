@@ -1,8 +1,8 @@
-import ObjectPool from '../../utils/ObjectPool.js';
-import Particle from '../../entities/Particle.js';
-import CONFIG from '../../config/Config.js';
-import { delay } from '../../utils/AsyncUtils.js';
-import { BaseManager } from '../../core/BaseManager.js';
+import ObjectPool from '../utils/ObjectPool.js';
+import Particle from '../entities/Particle.js';
+import CONFIG from '../config/Config.js';
+import { delay } from '../utils/AsyncUtils.js';
+import { BaseManager } from '../core/BaseManager.js';
 
 /**
  * 이펙트 관리 클래스

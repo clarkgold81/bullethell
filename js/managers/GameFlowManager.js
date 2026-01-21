@@ -1,10 +1,10 @@
-import CONFIG from '../../config/Config.js';
-import GameState from '../../states/GameState.js';
-import { SoundKeys, AnalyticsEvents } from '../../config/Constants.js';
-import AnalyticsManager from '../../services/AnalyticsManager.js';
-import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
-import authManager from '../../services/AuthManager.js';
-import { BaseManager } from '../../core/BaseManager.js';
+import CONFIG from '../config/Config.js';
+import GameState from '../states/GameState.js';
+import { SoundKeys, AnalyticsEvents } from '../config/Constants.js';
+import AnalyticsManager from '../services/AnalyticsManager.js';
+import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
+import authManager from '../services/AuthManager.js';
+import { BaseManager } from '../core/BaseManager.js';
 
 /**
  * 게임 흐름 관리 클래스
@@ -179,7 +179,7 @@ export default class GameFlowManager extends BaseManager {
                     const msg =
                         this.game.localization.get('msg_ad_failed') ||
                         '광고 보상 획득에 실패했습니다.';
-                    import('../../utils/UIHelper.js').then((m) => m.default.showToast(msg));
+                    import('../utils/UIHelper.js').then((m) => m.default.showToast(msg));
                 }
 
                 // 광고 실패 시 타이머 재개
@@ -191,7 +191,7 @@ export default class GameFlowManager extends BaseManager {
         } catch (e) {
             this.logger.error('[handleRevive] Error during revive process:', e);
             if (this.game.uiManager && this.game.localization) {
-                import('../../utils/UIHelper.js').then((m) =>
+                import('../utils/UIHelper.js').then((m) =>
                     m.default.showToast('Error: ' + (e.message || 'Unknown'))
                 );
             }

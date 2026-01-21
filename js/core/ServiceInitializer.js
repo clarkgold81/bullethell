@@ -4,25 +4,25 @@ import registry from './Registry.js';
 // 매니저/클래스 임포트
 import themeManager from '../ui/managers/ThemeManager.js';
 import Player from '../entities/Player.js';
-import BulletManager from '../game/managers/BulletManager.js'; // Canvas 2D 버전 (백업)
-import PixiBulletManager from '../game/managers/PixiBulletManager.js'; // WebGL 버전
-import BulletSpawner from '../game/managers/BulletSpawner.js';
-import GameFlowManager from '../game/managers/GameFlowManager.js';
-import BackgroundManager from '../game/managers/BackgroundManager.js';
-import PixiNebulaManager from '../game/managers/PixiNebulaManager.js';
+import BulletManager from '../managers/BulletManager.js'; // Canvas 2D 버전 (백업)
+import PixiBulletManager from '../managers/PixiBulletManager.js'; // WebGL 버전
+import BulletSpawner from '../managers/BulletSpawner.js';
+import GameFlowManager from '../managers/GameFlowManager.js';
+import BackgroundManager from '../managers/BackgroundManager.js';
+import PixiNebulaManager from '../managers/PixiNebulaManager.js';
 import PixiPlayerRenderer from '../entities/PixiPlayerRenderer.js';
-import EffectManager from '../game/managers/EffectManager.js';
-import PixiEffectManager from '../game/managers/PixiEffectManager.js';
-import CameraManager from '../game/managers/CameraManager.js';
-import ShieldManager from '../game/managers/ShieldManager.js';
+import EffectManager from '../managers/EffectManager.js';
+import PixiEffectManager from '../managers/PixiEffectManager.js';
+import CameraManager from '../managers/CameraManager.js';
+import ShieldManager from '../managers/ShieldManager.js';
 import LogManager from '../utils/LogManager.js';
 import HintManager from '../ui/managers/HintManager.js';
 import UIManager from '../ui/managers/UIManager.js';
 import InputHandler from './InputHandler.js';
 import StartScreen from '../ui/StartScreen.js';
 import GameOverPopup from '../ui/popups/GameOverPopup.js';
-import TextureAtlasManager from '../game/managers/TextureAtlasManager.js';
-import { createStartScreenCallbacks, createGameOverCallbacks } from '../game/GameCallbacks.js';
+import TextureAtlasManager from '../managers/TextureAtlasManager.js';
+import { createStartScreenCallbacks, createGameOverCallbacks } from './GameCallbacks.js';
 import { LoggerFactory } from '../utils/LoggerFactory.js';
 
 // 싱글톤 서비스 임포트

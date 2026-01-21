@@ -1,5 +1,5 @@
-import CONFIG from '../../config/Config.js';
-import { BaseManager } from '../../core/BaseManager.js';
+import CONFIG from '../config/Config.js';
+import { BaseManager } from '../core/BaseManager.js';
 
 /**
  * 총알 생성 관리 클래스

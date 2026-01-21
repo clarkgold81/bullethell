@@ -5,7 +5,7 @@
  * - 런타임에 동적으로 스프라이트를 생성하여 등록할 수 있습니다.
  * - drawImage 호출 효율을 높이고, 향후 WebGL 도입 시 배칭 처리를 용이하게 합니다.
  */
-import { BaseManager } from '../../core/BaseManager.js';
+import { BaseManager } from '../core/BaseManager.js';
 
 export default class TextureAtlasManager extends BaseManager {
     constructor(width = 2048, height = 2048) {

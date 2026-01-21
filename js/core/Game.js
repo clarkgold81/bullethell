@@ -27,11 +27,11 @@ export default class Game {
     localization;
     /** @type {Object.<string, any>} */
     screens;
-    /** @type {import('../game/managers/ShieldManager.js').default} */
+    /** @type {import('../managers/ShieldManager.js').default} */
     shieldManager;
-    /** @type {import('../game/managers/CameraManager.js').default} */
+    /** @type {import('../managers/CameraManager.js').default} */
     camera;
-    /** @type {import('../game/managers/BackgroundManager.js').default} */
+    /** @type {import('../managers/BackgroundManager.js').default} */
     backgroundManager;
     /** @type {import('../ui/managers/GameUIController.js').GameUIController} */
     uiController;
@@ -39,15 +39,15 @@ export default class Game {
     backButtonHandler;
     /** @type {import('../entities/Player.js').default} */
     player;
-    /** @type {import('../game/managers/BulletManager.js').default} */
+    /** @type {import('../managers/BulletManager.js').default} */
     bulletManager;
-    /** @type {import('../game/managers/BulletSpawner.js').default} */
+    /** @type {import('../managers/BulletSpawner.js').default} */
     bulletSpawner;
-    /** @type {import('../game/managers/EffectManager.js').default} */
+    /** @type {import('../managers/EffectManager.js').default} */
     effectManager;
     /** @type {import('./GameLoopController.js').GameLoopController} */
     loopController;
-    /** @type {import('../game/managers/GameFlowManager.js').default} */
+    /** @type {import('../managers/GameFlowManager.js').default} */
     gameFlowManager;
     /** @type {import('../services/AuthManager.js').AuthManager} */
     authManager;
@@ -87,7 +87,7 @@ export default class Game {
         this.pixiGameLayer = null;
         /** @type {import('pixi.js').Container | null} */
         this.pixiUILayer = null;
-        /** @type {import('../game/managers/PixiNebulaManager.js').default | null} */
+        /** @type {import('../managers/PixiNebulaManager.js').default | null} */
         this.pixiNebula = null;
 
         this.registry = registry;

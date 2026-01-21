@@ -1,4 +1,4 @@
-import { BaseManager } from '../../core/BaseManager.js';
+import { BaseManager } from '../core/BaseManager.js';
 
 /**
  * 카메라 관리 클래스

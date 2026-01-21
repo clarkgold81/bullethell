@@ -1,7 +1,7 @@
-import Star from '../../entities/Star.js';
-import CONFIG from '../../config/Config.js';
+import Star from '../entities/Star.js';
+import CONFIG from '../config/Config.js';
 import gsap from 'gsap';
-import { BaseManager } from '../../core/BaseManager.js';
+import { BaseManager } from '../core/BaseManager.js';
 
 /**
  * 배경 관리 클래스

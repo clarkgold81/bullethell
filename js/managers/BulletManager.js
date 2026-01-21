@@ -1,6 +1,6 @@
-import CONFIG from '../../config/Config.js';
-import ObjectPool from '../../utils/ObjectPool.js';
-import { BaseManager } from '../../core/BaseManager.js';
+import CONFIG from '../config/Config.js';
+import ObjectPool from '../utils/ObjectPool.js';
+import { BaseManager } from '../core/BaseManager.js';
 
 /**
  * 총알 관리 클래스
