@@ -132,7 +132,7 @@ export default class TestManager {
             localStorage.clear();
 
             // 2. 계정 삭제 (이 과정에서 리로드됨)
-            await authManager.deleteAccount();
+            await authService.deleteAccount();
         } catch (e) {
             this.report(`❌ 초기화 실패: ${e.message}`, '#ef5350');
             console.error(e);

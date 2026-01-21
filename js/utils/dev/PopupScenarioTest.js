@@ -39,7 +39,7 @@ export class PopupScenarioTest {
         await this.wait(1000);
 
         let initialShields = this.game.shieldManager.count;
-        const userId = authManager.getUserId();
+        const userId = authService.getUserId();
         if (userId) {
             const serverCount = await supabaseManager.getShieldCount(userId);
             if (serverCount !== null) initialShields = serverCount;
@@ -89,7 +89,7 @@ export class PopupScenarioTest {
 
         // [Dev] 강제 서버 세팅
         // E2E 테스트를 위해 서버 데이터를 실제 시나리오와 일치시킵니다.
-        const userId = authManager.getUserId();
+        const userId = authService.getUserId();
         if (userId) {
             this.report(
                 `[Server] 데일리 보상 데이터 강제 설정 중... (Day: ${targetDay}, ${daysAgo}일 전)`,

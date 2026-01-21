@@ -21,7 +21,7 @@ export class SupabaseApiTest {
         console.group('[TDD] Supabase Full Test Suite');
         this.report('Supabase 깐깐한 테스트 시작...', 'yellow');
 
-        const userId = authManager.getUserId();
+        const userId = authService.getUserId();
         if (!userId) {
             this.report('CRITICAL: 로그인되어 있지 않음. 테스트 불가.', 'red');
             console.groupEnd();
