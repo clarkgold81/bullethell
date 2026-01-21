@@ -1,6 +1,6 @@
 import BaseComponent from '../BaseComponent.js';
 import AnalyticsService from '../../services/AnalyticsService.js';
-import { soundManager } from '../../services/SoundManager.js';
+import { soundService } from '../../services/SoundService.js';
 import { SoundKeys } from '../../config/Constants.js';
 
 /**
@@ -53,8 +53,8 @@ export default class BasePopup extends BaseComponent {
      * 클릭 효과음을 재생합니다.
      */
     playClickSound() {
-        if (soundManager) {
-            soundManager.playSFX(SoundKeys.CLICK);
+        if (soundService) {
+            soundService.playSFX(SoundKeys.CLICK);
         }
     }
 
