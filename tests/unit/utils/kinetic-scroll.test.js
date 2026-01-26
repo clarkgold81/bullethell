@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { KineticScroll } from '../../../js/utils/KineticScroll.js';
+import { KineticScroll } from '../../../js/ui/utils/KineticScroll.js';
 
 describe('KineticScroll Refactoring', () => {
     let container;

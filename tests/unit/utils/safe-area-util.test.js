@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { SafeAreaUtil } from '../../../js/utils/SafeAreaUtil.js';
+import { SafeAreaUtil } from '../../../js/ui/utils/SafeAreaUtil.js';
 import BaseSingleton from '../../../js/core/BaseSingleton.js';
 
 describe('SafeAreaUtil Refactoring', () => {

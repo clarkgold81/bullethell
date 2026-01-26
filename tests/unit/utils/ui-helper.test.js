@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { UIHelper } from '@/utils/UIHelper.js';
+import { UIHelper } from '@/ui/utils/UIHelper.js';
 
 /**
  * UIHelper 클래스 테스트
@@ -134,6 +134,30 @@ describe('UIHelper', () => {
                 UIHelper.showLoadingOverlay();
                 UIHelper.hideLoadingOverlay();
             }).not.toThrow();
+        });
+    });
+
+    describe('EventBus 연동', () => {
+        it('EVENTS.UI.SHOW_LOADING 이벤트 발생 시 showLoadingOverlay를 호출해야 함', async () => {
+            const { eventBus } = await import('@/core/EventEmitter.js');
+            const { EVENTS } = await import('@/config/Events.js');
+
+            const showSpy = vi.spyOn(UIHelper, 'showLoadingOverlay');
+
+            eventBus.emit(EVENTS.UI.SHOW_LOADING);
+
+            expect(showSpy).toHaveBeenCalled();
+        });
+
+        it('EVENTS.UI.HIDE_LOADING 이벤트 발생 시 hideLoadingOverlay를 호출해야 함', async () => {
+            const { eventBus } = await import('@/core/EventEmitter.js');
+            const { EVENTS } = await import('@/config/Events.js');
+
+            const hideSpy = vi.spyOn(UIHelper, 'hideLoadingOverlay');
+
+            eventBus.emit(EVENTS.UI.HIDE_LOADING);
+
+            expect(hideSpy).toHaveBeenCalled();
         });
     });
 });
