@@ -1,7 +1,7 @@
 import gsap from 'gsap';
-import { Logger } from './Logger.js';
-import { eventBus } from '../core/EventEmitter.js';
-import { EVENTS } from '../config/Events.js';
+import { Logger } from '../../utils/Logger.js';
+import { eventBus } from '../../core/EventEmitter.js';
+import { EVENTS } from '../../config/Events.js';
 
 /**
  * UIHelper.js
