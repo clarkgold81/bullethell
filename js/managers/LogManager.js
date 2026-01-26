@@ -1,7 +1,7 @@
 import CONFIG from '../config/Config.js';
 import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
 import BaseSingleton from '../core/BaseSingleton.js';
-import { Logger } from './Logger.js';
+import { Logger } from '../utils/Logger.js';
 
 /**
  * LogManager.js
@@ -82,7 +82,7 @@ export default class LogManager extends BaseSingleton {
         this._addToBuffer('INFO', category, type, payload);
 
         try {
-            const user = /** @type {any} */ (this.game.authManager?.user);
+            const user = /** @type {any} */ (this.game.authService?.user);
             const authenticatedId = user?.uid;
 
             // 유효한 유저 ID가 아니면 DB 외래키 제약조건 위반이 발생하므로 null 처리

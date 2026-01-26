@@ -10,6 +10,7 @@ export class GameUIController {
     constructor(game) {
         this.game = game;
         this.logger = LoggerFactory.create('GameUIController');
+        this.isProcessingReward = false;
     }
 
     /**
@@ -110,17 +111,85 @@ export class GameUIController {
      * 실드 획득 제안 팝업 표시
      */
     showShieldOfferModal() {
-        this.game.shieldManager.showOfferModal();
+        this.game.uiManager.showModal(
+            this.game.localization.get('modal_shield_title'),
+            this.game.localization.get('modal_shield_message'),
+            async () => {
+                await this.handleShieldAdReward();
+            },
+            () => {
+                this.game.soundManager.playSFX('click');
+            }
+        );
     }
 
     /**
      * 실드 광고 보상 처리
      */
     async handleShieldAdReward() {
+        if (this.isProcessingReward) return;
+        this.isProcessingReward = true;
+
+        if (this.game.uiManager && this.game.uiManager.popupManager) {
+            this.game.uiManager.popupManager.setSequenceLock(true);
+        }
+
+        const shieldManager = this.game.shieldManager;
+
         try {
-            await this.game.shieldManager.handleAdReward();
-        } catch (error) {
-            this.logger.error('Failed to handle shield ad reward', error);
+            // 1. 쿨타임 체크 (UX를 위해 광고 시청 전 체크)
+            const userId = this.game.authService.getUserId();
+            if (userId && shieldManager.lastAdShieldTime) {
+                if (shieldManager.isCooldownActive()) {
+                    const timeText = shieldManager.getCooldownRemainingText();
+                    const msg = this.game.localization
+                        .get('shield_cooldown_msg')
+                        .replace('{time}', timeText);
+
+                    this.game.uiManager.popupManager.systemPopup.showAlert(
+                        msg,
+                        this.game.localization.get('modal_shield_title')
+                    );
+                    return;
+                }
+            }
+
+            this.game.soundManager.playSFX('click');
+            this.logger.log('Requesting shield ad...');
+
+            const earned = await this.game.adService.showRewardedAd('shield');
+            this.logger.log(`Ad result - earned: ${earned}`);
+
+            if (earned) {
+                this.logger.log('Processing shield reward...');
+                // 광고 시청 전 실드 상태 저장 (자동 착용 판단용)
+                const hadShieldsBefore = shieldManager.count > 0;
+
+                // 2. ShieldManager를 통해 보상 지급 처리 (서버/로컬)
+                await shieldManager.processAdReward(userId);
+
+                // 200ms 동안 추가 처리 (사운드 연출 등) 시 대기
+                await new Promise((resolve) => setTimeout(resolve, 200));
+
+                // 실드 자동 활성화 (0개에서 1개가 된 경우에만)
+                if (!hadShieldsBefore && shieldManager.count > 0) {
+                    if (!shieldManager.isSelected) {
+                        shieldManager.setSelected(true);
+                        shieldManager.updateUI();
+                    }
+                }
+                this.logger.log(`Shield reward complete. New count: ${shieldManager.count}`);
+            } else {
+                this.logger.warn('Ad was not earned (user cancelled or ad failed)');
+            }
+        } catch (e) {
+            this.logger.error('Shield ad reward handling failed:', e);
+        } finally {
+            // 인터랙션 잠금 해제
+            if (this.game.uiManager && this.game.uiManager.popupManager) {
+                this.game.uiManager.popupManager.setSequenceLock(false);
+            }
+            this.isProcessingReward = false;
         }
     }
 }

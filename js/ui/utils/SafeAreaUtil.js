@@ -1,5 +1,5 @@
-import BaseSingleton from '../core/BaseSingleton.js';
-import { Logger } from './Logger.js';
+import BaseSingleton from '../../core/BaseSingleton.js';
+import { Logger } from '../../utils/Logger.js';
 
 /**
  * SafeAreaUtil.js

@@ -137,150 +137,39 @@ export default class ShieldManager extends BaseManager {
         return isSameDay && nowWindow === lastWindow;
     }
 
-    /**
-     * 실드 획득 제안 팝업을 표시합니다.
-     */
-    showOfferModal() {
-        this.game.uiManager.showModal(
-            this.game.localization.get('modal_shield_title'),
-            this.game.localization.get('modal_shield_message'),
-            async () => {
-                await this.handleAdReward();
-            },
-            () => {
-                this.game.soundManager.playSFX(SoundKeys.CLICK);
-            }
-        );
-    }
+    // [Refactor] showOfferModal moved to GameUIController
 
     /**
-     * 실제 광고를 노출하고 시청 시 실드 보상을 처리합니다.
+     * 광고 시청 후 실드 지급 처리 (데이터 로직)
+     * @param {string|null} userId
      */
-    async handleAdReward() {
-        if (this.isProcessingReward) return;
-        this.isProcessingReward = true;
+    async processAdReward(userId) {
+        if (userId) {
+            this.logger.log('[ShieldManager] Claiming shield from server...');
+            try {
+                const res = await supabaseManager.claimAdShield(userId);
+                this.logger.log(`[ShieldManager] Server response:`, res);
 
-        if (this.game.uiManager && this.game.uiManager.popupManager) {
-            this.game.uiManager.popupManager.setSequenceLock(true);
-        }
-
-        try {
-            // 1. 서버에 먼저 쿨타임 확인 (claim_ad_shield RPC는 쿨타임 체크도 수행함)
-            // 하지만 사용자 경험을 위해 광고 시청 "전"에 체크하는 것이 좋음.
-            // (다만 네트워크 상황에 따라 광고 시청 후 최종 검증이 중요)
-            const userId = authService.getUserId();
-            if (userId) {
-                // 광고 시청 전 간단한 로컬 체크 (서버에도 이미 로드되어 있음)
-                if (this.lastAdShieldTime) {
-                    const now = new Date();
-                    const kstNow = new Date(now.getTime() + 9 * 60 * 60 * 1000);
-                    const kstLast = new Date(this.lastAdShieldTime.getTime() + 9 * 60 * 60 * 1000);
-
-                    const nowWindow = Math.floor(kstNow.getUTCHours() / 6);
-                    const lastWindow = Math.floor(kstLast.getUTCHours() / 6);
-                    const isSameDay =
-                        kstNow.getUTCFullYear() === kstLast.getUTCFullYear() &&
-                        kstNow.getUTCMonth() === kstLast.getUTCMonth() &&
-                        kstNow.getUTCDate() === kstLast.getUTCDate();
-
-                    if (isSameDay && nowWindow === lastWindow) {
-                        const timeText = this.getCooldownRemainingText();
-                        const msg = this.game.localization
-                            .get('shield_cooldown_msg')
-                            .replace('{time}', timeText);
-
-                        this.game.uiManager.popupManager.systemPopup.showAlert(
-                            msg,
-                            this.game.localization.get('modal_shield_title')
-                        );
-                        return;
+                if (res.success) {
+                    if (res.shieldCount !== undefined) {
+                        this.syncFromCount(res.shieldCount);
                     }
-                }
-            }
-
-            this.game.soundManager.playSFX(SoundKeys.CLICK);
-            this.logger.log('[ShieldManager] Requesting shield ad...');
-            debugLogger.log('[ShieldManager] Requesting shield ad...');
-            const earned = await this.game.adService.showRewardedAd('shield'); // 실드 획득용 광고
-            this.logger.log(`[ShieldManager] Ad result - earned: ${earned}`);
-            debugLogger.log(
-                `[ShieldManager] Ad result - earned: ${earned}`,
-                earned ? 'success' : 'warn'
-            );
-
-            if (earned) {
-                this.logger.log('[ShieldManager] Processing shield reward...');
-                debugLogger.log('[ShieldManager] Processing shield reward...');
-                // 광고 시청 전 실드 상태 저장
-                const hadShieldsBefore = this.count > 0;
-
-                // 2. 서버에 실드 획득 요청 (RPC 호출)
-                if (userId) {
-                    this.logger.log('[ShieldManager] Claiming shield from server...');
-                    debugLogger.log('[ShieldManager] Claiming shield from server...');
-                    const res = await supabaseManager.claimAdShield(userId);
-                    this.logger.log(`[ShieldManager] Server response:`, res);
-                    debugLogger.log(
-                        `[ShieldManager] Server response: ${JSON.stringify(res)}`,
-                        res.success ? 'success' : 'error'
-                    );
-                    if (res.success) {
-                        if (res.shieldCount !== undefined) {
-                            this.syncFromCount(res.shieldCount);
-                        }
-                        if (res.lastUpdateTime) {
-                            this.lastAdShieldTime = new Date(res.lastUpdateTime);
-                        }
-                    } else if (res.error === 'COOLDOWN_ACTIVE') {
-                        // 광고는 봤는데 간발의 차로 쿨타임인 경우 (드문 케이스)
-                        this.game.uiManager.popupManager.systemPopup.showAlert(
-                            this.game.localization
-                                .get('shield_cooldown_msg')
-                                .replace('{time}', '00:00:00'),
-                            this.game.localization.get('modal_shield_title')
-                        );
-                        return;
+                    if (res.lastUpdateTime) {
+                        this.lastAdShieldTime = new Date(res.lastUpdateTime);
                     }
-                } else {
-                    // 비로그인 상태: 로컬에서만 증가 (게스트 정책 유지 - 게스트는 쿨타임 없음 혹은 로컬 체크 가능하나 생략)
-                    this.logger.log('[ShieldManager] Guest mode - adding shield locally');
-                    debugLogger.log('[ShieldManager] Guest mode - adding shield locally');
-                    this.count++;
-                    this.saveToLocalOnly();
-                    this.updateUI();
+                } else if (res.error === 'COOLDOWN_ACTIVE') {
+                    // 쿨타임 에러는 UI 컨트롤러에서 처리 (여기선 로그만)
+                    this.logger.warn('[ShieldManager] Server reported cooldown active');
                 }
-
-                // 200ms 동안 추가 처리 (사운드 연출 등) 시 대기
-                await delay(200);
-
-                // 실드 자동 활성화 (0개에서 1개가 된 경우에만)
-                if (!hadShieldsBefore && this.count > 0) {
-                    // 실드가 활성화되어 있지 않은 경우에만 자동 활성화
-                    if (!this.isSelected) {
-                        this.setSelected(true);
-                        this.updateUI();
-                    }
-                }
-                this.logger.log(`[ShieldManager] Shield reward complete. New count: ${this.count}`);
-                debugLogger.log(
-                    `[ShieldManager] Shield reward complete. New count: ${this.count}`,
-                    'success'
-                );
-            } else {
-                this.logger.warn('[ShieldManager] Ad was not earned (user cancelled or ad failed)');
-                debugLogger.log(
-                    '[ShieldManager] Ad was not earned (user cancelled or ad failed)',
-                    'warn'
-                );
+            } catch (e) {
+                this.logger.error('[ShieldManager] Server claim failed', e);
             }
-        } catch (e) {
-            this.logger.error('Shield ad reward handling failed:', e);
-        } finally {
-            // 인터랙션 잠금 해제
-            if (this.game.uiManager && this.game.uiManager.popupManager) {
-                this.game.uiManager.popupManager.setSequenceLock(false);
-            }
-            this.isProcessingReward = false;
+        } else {
+            // 비로그인 상태: 로컬에서만 증가
+            this.logger.log('[ShieldManager] Guest mode - adding shield locally');
+            this.count++;
+            this.saveToLocalOnly();
+            this.updateUI();
         }
     }
 

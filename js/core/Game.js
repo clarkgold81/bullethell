@@ -8,9 +8,8 @@ import { bootstrapper } from './Bootstrapper.js';
 import AnalyticsService from '../services/AnalyticsService.js';
 import { delay } from '../utils/AsyncUtils.js';
 import { gsap } from 'gsap';
-import { AnalyticsEvents, SoundKeys } from '../config/Constants.js';
+import { AnalyticsEvents } from '../config/Constants.js';
 import { LoggerFactory } from '../utils/LoggerFactory.js';
-import GameFlowMediator from './GameFlowMediator.js';
 
 /**
  * Game.js
@@ -41,7 +40,7 @@ export default class Game {
     bulletManager;
     /** @type {import('../managers/BulletSpawner.js').default} */
     bulletSpawner;
-    /** @type {import('../managers/EffectManager.js').default} */
+    /** @type {import('../managers/effects/EffectManager.js').default} */
     effectManager;
     /** @type {import('./GameLoopController.js').GameLoopController} */
     loopController;
@@ -53,7 +52,7 @@ export default class Game {
     adService;
     /** @type {import('./InputHandler.js').default} */
     inputHandler;
-    /** @type {import('../utils/LogManager.js').default} */
+    /** @type {import('../managers/LogManager.js').default} */
     logManager;
     /** @type {import('../ui/managers/HintManager.js').default} */
     hintManager;
@@ -69,6 +68,10 @@ export default class Game {
     interstitialCounter = 0;
     /** @type {import('./GameFlowMediator.js').default | null} */
     flowMediator = null;
+    /** @type {any} */
+    eventHandler;
+    /** @type {any} */
+    settingsController;
 
     constructor(canvasId) {
         // Logger 초기화 (Factory Pattern)
@@ -111,123 +114,13 @@ export default class Game {
         this.canvas.width = CONFIG.canvasWidth;
         this.canvas.height = CONFIG.canvasHeight;
 
-        // [Fix] 이벤트 리스너 바인딩 (참조 유지)
-        this.onVisibilityChange = this.handleVisibilityChange.bind(this);
-
-        // 서비스 초기화는 init()에서 Pixi.js 초기화 후 수행됨
-        // ServiceInitializer.initialize(this)를 init()로 이동
-
-        // 화면 리사이즈 처리 리스너
-        this.setupResizeListener();
+        // 이벤트 바인딩은 GameEventHandler에서 처리하도록 ServiceInitializer에서 구성됨
+        // this.eventHandler.bindEvents(); // [Remv] Moved inside GameEventHandler constructor or bindEvents called in ServiceInitializer (need to check)
 
         this.introStartX = 0;
         this.introStartY = 0;
         this.cachedStartPlayerX = undefined;
         this.cachedStartPlayerY = undefined;
-    }
-
-    /**
-     * 설정 팝업의 콜백들을 설정합니다.
-     */
-    setupSettingsCallbacks() {
-        this.uiManager.popupManager.settingsPopup.setCallbacks({
-            onBGMToggle: (isEnabled) => {
-                if (isEnabled) {
-                    if (this.state === GameState.START) {
-                        this.soundManager.playBGM(SoundKeys.BGM_LOBBY);
-                    } else if (
-                        this.state === GameState.PLAYING ||
-                        this.state === GameState.GAME_OVER
-                    ) {
-                        this.soundManager.playBGM('bgm', 0.05);
-                    }
-                } else {
-                    this.soundManager.stopBGM();
-                }
-            },
-            onSFXToggle: (isEnabled) => {
-                // SFX 토글 시 필요한 로직이 있다면 여기에 추가
-            },
-            getLink: (type) => {
-                const lang = this.localization.lang;
-                const platform = CONFIG.PLATFORM;
-
-                if (type === 'terms') {
-                    return lang === 'ko' ? 'terms_ko.html' : 'terms_en.html';
-                }
-
-                // 개인정보처리방침
-                if (platform === 'TOSS') {
-                    return lang === 'ko' ? 'privacy_toss_ko.html' : 'privacy_toss_en.html';
-                }
-                if (platform === 'GOOGLE') {
-                    return lang === 'ko' ? 'privacy_google_ko.html' : 'privacy_google_en.html';
-                }
-
-                return lang === 'ko' ? 'privacy_google_ko.html' : 'privacy_google_en.html';
-            },
-            onNameChange: async (currentName) => {
-                if (this.uiManager.popupManager) {
-                    const newName = await this.uiManager.popupManager.handleNameChangeFlow(
-                        currentName,
-                        undefined
-                    );
-                    return newName;
-                }
-                return null;
-            },
-            onDeleteAccount: async () => {
-                const title = this.localization.get('delete_account_confirm_title') || '계정 삭제';
-                const lang = this.localization.lang;
-                const url = lang === 'ko' ? 'data-deletion.html' : 'data-deletion_en.html';
-                this.uiManager.popupManager.webViewPopup.show(url, title);
-            },
-            onLanguageChange: () => {
-                this.screens.start.updateTitle(this.localization);
-                this.screens.start.updateButtonStatus(this.localization);
-                this.shieldManager.updateUI();
-                this.updateModalLocalization();
-                this.uiManager.popupManager.settingsPopup.loadUserInfo();
-                if (this.screens.gameover) this.screens.gameover.updateLocalization();
-            }
-        });
-    }
-
-    /**
-     * 리사이즈 리스너 설정
-     */
-    setupResizeListener() {
-        this.onResize = () => {
-            // 입력 기능 활성화 중 리사이즈(키보드 등) 무시
-            if (
-                document.activeElement &&
-                (document.activeElement.tagName === 'INPUT' ||
-                    document.activeElement.tagName === 'TEXTAREA')
-            ) {
-                return;
-            }
-
-            // [Toss Fix] 토스 플랫폼에서는 키보드 팝업 등으로 인한 리사이즈를 무시함
-            // main.js의 전역 resizeCount를 활용하거나 독자적으로 체크
-            if (
-                CONFIG.PLATFORM === 'TOSS' &&
-                typeof window['game'] !== 'undefined' &&
-                window['game'].initialized
-            ) {
-                return;
-            }
-
-            // [플리커링 수정] 캔버스의 width/height를 직접 재설정하면 캔버스 내용이 즉시 지워지며 깜빡임이 발생합니다.
-            // 현재 해상도는 CONFIG에서 고정되어 있으며 크기 조절은 main.js에서 CSS transform: scale()로 처리하므로
-            // 여기서 width/height를 건드릴 필요가 없습니다.
-
-            if (this.camera) this.camera.resize(CONFIG.canvasWidth, CONFIG.canvasHeight);
-            if (this.backgroundManager)
-                this.backgroundManager.resize(CONFIG.canvasWidth, CONFIG.canvasHeight);
-            if (this.pixiNebula) this.pixiNebula.resize(CONFIG.canvasWidth, CONFIG.canvasHeight);
-            if (this.uiController) this.uiController.recalcStartScreenPosition();
-        };
-        window.addEventListener('resize', this.onResize);
     }
 
     /**
@@ -238,26 +131,6 @@ export default class Game {
         const btnCancel = document.getElementById('btn-modal-cancel');
         if (btnConfirm) btnConfirm.textContent = this.localization.get('btn_confirm');
         if (btnCancel) btnCancel.textContent = this.localization.get('btn_cancel');
-    }
-
-    // 실드 관련 Getter/Setter (ShieldManager로 위임)
-    get shieldCount() {
-        return this.shieldManager.count;
-    }
-    set shieldCount(v) {
-        this.shieldManager.count = v;
-    }
-    get isShieldActive() {
-        return this.shieldManager.isActive;
-    }
-    set isShieldActive(v) {
-        this.shieldManager.isActive = v;
-    }
-    get isShieldSelected() {
-        return this.shieldManager.isSelected;
-    }
-    set isShieldSelected(v) {
-        this.shieldManager.isSelected = v;
     }
 
     async init() {
@@ -309,7 +182,7 @@ export default class Game {
             this.updateModalLocalization();
 
             // 설정 모달 및 사운드 토글 콜백 등록
-            this.setupSettingsCallbacks();
+            this.settingsController.setupCallbacks();
 
             // 다국어 적용
             this.localization.apply();
@@ -358,26 +231,24 @@ export default class Game {
             }
             this.logger.log('Boot completed. Transitioning to start screen sequence.');
 
-            // GameFlowMediator 생성 및 초기화 흐름 위임
-            this.flowMediator = new GameFlowMediator(
-                this,
-                this.uiManager,
-                this.authService,
-                this.shieldManager
-            );
+            // [Remv] flowMediator is now created and assigned in ServiceInitializer
+            // this.flowMediator = new GameFlowMediator(...);
 
             // [Refactor] Game Loop Start - 리워드/온보딩 팝업 표시 전 루프를 시작하여 배경 렌더링 유지
             this.loopController.start();
 
             // 약관 동의, 온보딩, 보상 팝업 시퀀스를 Mediator에 위임
-            await this.flowMediator.handleInitializationFlow();
+            if (this.flowMediator) {
+                await this.flowMediator.handleInitializationFlow();
+            }
 
             // 로그인 완료 후 실드 개수 동기화
             if (this.authService.isLoggedIn) {
                 await this.shieldManager.loadFromStorage();
             }
 
-            document.addEventListener('visibilitychange', this.onVisibilityChange);
+            // [Refactor] Visibility event handled by GameEventHandler
+            // document.addEventListener('visibilitychange', this.onVisibilityChange);
 
             // 광고 배너 노출
             if (CONFIG.PLATFORM === 'GOOGLE') {
@@ -477,12 +348,9 @@ export default class Game {
         });
 
         // 3. 이벤트 리스너 제거
-        document.removeEventListener('visibilitychange', this.onVisibilityChange);
-
-        // resize 리스너 제거
-        if (this.onResize) {
-            window.removeEventListener('resize', this.onResize);
-            this.onResize = null;
+        if (this.eventHandler) {
+            this.eventHandler.unbindEvents();
+            this.eventHandler = null;
         }
 
         if (this.backEventCleanup) {
@@ -516,38 +384,12 @@ export default class Game {
         this.logger.log('Cleanup complete');
     }
 
-    handleVisibilityChange() {
-        if (document.hidden) {
-            AnalyticsService.logEvent(AnalyticsEvents.GAME_PAUSE);
-            this.soundManager.suspendContext();
-            this.soundManager.stopBGM();
-            this.pauseStartTime = performance.now();
-        } else {
-            AnalyticsService.logEvent(AnalyticsEvents.GAME_RESUME);
-            this.soundManager.resumeContext();
-
-            if (this.pauseStartTime > 0) {
-                const pauseDuration = performance.now() - this.pauseStartTime;
-
-                if (this.state === GameState.PLAYING || this.state === GameState.INTRO) {
-                    this.startTime += pauseDuration;
-                    this.introStartTime += pauseDuration;
-                }
-                this.pauseStartTime = 0;
-
-                if (this.state === GameState.PLAYING || this.state === GameState.INTRO) {
-                    this.soundManager.playBGM('bgm', 0.1);
-                }
-            }
-        }
-    }
-
     /**
      * 게임 시작 (인트로 상태로 진입)
      */
     startGame(invincible = false) {
         this.logManager.log('GAMEPLAY', 'GAME_START', {
-            shield_used: this.isShieldSelected
+            shield_used: this.shieldManager.isSelected
         });
         this.stateManager.changeState(GameState.INTRO, { invincible });
     }
@@ -583,13 +425,5 @@ export default class Game {
 
     updateStartScreenPlayerPosition() {
         this.uiController.updateStartScreenPlayerPosition();
-    }
-
-    showShieldOfferModal() {
-        this.uiController.showShieldOfferModal();
-    }
-
-    async handleShieldAdReward() {
-        await this.uiController.handleShieldAdReward();
     }
 }

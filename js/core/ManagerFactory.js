@@ -18,7 +18,7 @@ export class ManagerFactory {
      * LogManager Factory
      */
     static createLogManager(game) {
-        return import('../utils/LogManager.js').then((module) => new module.default(game));
+        return import('../managers/LogManager.js').then((module) => new module.default(game));
     }
 
     /**
@@ -66,7 +66,7 @@ export class ManagerFactory {
      * EffectManager Factory (Canvas 2D)
      */
     static createEffectManager(textureAtlasManager) {
-        return import('../managers/EffectManager.js').then(
+        return import('../managers/effects/EffectManager.js').then(
             (module) => new module.default(textureAtlasManager)
         );
     }
@@ -75,7 +75,7 @@ export class ManagerFactory {
      * PixiEffectManager Factory (WebGL)
      */
     static createPixiEffectManager(pixiApp) {
-        return import('../managers/PixiEffectManager.js').then(
+        return import('../managers/effects/PixiEffectManager.js').then(
             (module) => new module.default(pixiApp)
         );
     }
@@ -192,6 +192,29 @@ export class ManagerFactory {
         return import('../services/BackButtonHandler.js').then(
             (module) => new module.BackButtonHandler(game)
         );
+    }
+
+    /**
+     * GameFlowMediator Factory
+     */
+    static createGameFlowMediator(game, uiManager, authService, shieldManager) {
+        return import('./GameFlowMediator.js').then(
+            (module) => new module.default(game, uiManager, authService, shieldManager)
+        );
+    }
+
+    /**
+     * GameEventHandler Factory
+     */
+    static createGameEventHandler(game) {
+        return import('./GameEventHandler.js').then((module) => new module.default(game));
+    }
+
+    /**
+     * SettingsController Factory
+     */
+    static createSettingsController(game) {
+        return import('./SettingsController.js').then((module) => new module.default(game));
     }
 }
 

@@ -1,8 +1,8 @@
 import * as PIXI from 'pixi.js';
-import CONFIG from '../config/Config.js';
-import ObjectPool from '../utils/ObjectPool.js';
-import { delay } from '../utils/AsyncUtils.js';
-import { BaseManager } from '../core/BaseManager.js';
+import CONFIG from '../../config/Config.js';
+import ObjectPool from '../../utils/ObjectPool.js';
+import { delay } from '../../utils/AsyncUtils.js';
+import { BaseManager } from '../../core/BaseManager.js';
 
 /**
  * Pixi.js 기반 이펙트(파티클) 매니저

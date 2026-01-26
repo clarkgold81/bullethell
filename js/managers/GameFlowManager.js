@@ -179,7 +179,7 @@ export default class GameFlowManager extends BaseManager {
                     const msg =
                         this.game.localization.get('msg_ad_failed') ||
                         '광고 보상 획득에 실패했습니다.';
-                    import('../utils/UIHelper.js').then((m) => m.default.showToast(msg));
+                    import('../ui/utils/UIHelper.js').then((m) => m.default.showToast(msg));
                 }
 
                 // 광고 실패 시 타이머 재개
@@ -191,7 +191,7 @@ export default class GameFlowManager extends BaseManager {
         } catch (e) {
             this.logger.error('[handleRevive] Error during revive process:', e);
             if (this.game.uiManager && this.game.localization) {
-                import('../utils/UIHelper.js').then((m) =>
+                import('../ui/utils/UIHelper.js').then((m) =>
                     m.default.showToast('Error: ' + (e.message || 'Unknown'))
                 );
             }

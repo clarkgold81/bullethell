@@ -7,7 +7,7 @@ import STORAGE_KEYS from '../../utils/StorageKeys.js';
 import { localization } from '../../config/Localization.js';
 import { soundService } from '../../services/SoundService.js';
 import authService from '../../services/AuthService.js';
-import { KineticScroll } from '../../utils/KineticScroll.js';
+import { KineticScroll } from '../utils/KineticScroll.js';
 import { eventBus } from '../../core/EventEmitter.js';
 import { EVENTS } from '../../config/Events.js';
 import { gsap } from 'gsap';

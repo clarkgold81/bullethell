@@ -1,5 +1,5 @@
 import { BaseAdsProvider } from './BaseAdsProvider.js';
-import UIHelper from '../../utils/UIHelper.js';
+import UIHelper from '../../ui/utils/UIHelper.js';
 
 /**
  * MockAdsProvider.js

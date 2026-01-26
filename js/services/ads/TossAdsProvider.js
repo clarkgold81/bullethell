@@ -4,7 +4,7 @@ import { soundService } from '../../services/SoundService.js';
 import { SoundKeys, AdPolicy } from '../../config/Constants.js';
 import CONFIG from '../../config/Config.js';
 import { delay } from '../../utils/AsyncUtils.js';
-import UIHelper from '../../utils/UIHelper.js';
+import UIHelper from '../../ui/utils/UIHelper.js';
 import { localization } from '../../config/Localization.js';
 
 /**

@@ -1,4 +1,4 @@
-import { uiUtils } from '../utils/UIUtils.js';
+import { uiUtils } from './utils/UIUtils.js';
 import { eventBus } from '../core/EventEmitter.js';
 import { LoggerFactory } from '../utils/LoggerFactory.js';
 

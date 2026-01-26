@@ -2,7 +2,7 @@ import BaseComponent from './BaseComponent.js';
 import { gsap } from 'gsap';
 import AnalyticsService from '../services/AnalyticsService.js';
 
-import { UIUtils } from '../utils/UIUtils.js';
+import { UIUtils } from './utils/UIUtils.js';
 import { AnalyticsEvents } from '../config/Constants.js';
 import CONFIG from '../config/Config.js';
 import { hapticService } from '../services/HapticService.js';

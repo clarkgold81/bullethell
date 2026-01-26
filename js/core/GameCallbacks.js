@@ -41,7 +41,7 @@ export function createStartScreenCallbacks(game) {
         onShieldCharge: async () => {
             game.soundManager.playSFX(SoundKeys.CLICK);
             if (!VersionManager.isFeatureEnabled('shieldItem')) return;
-            await game.handleShieldAdReward();
+            await game.uiController.handleShieldAdReward();
         },
 
         onShieldToggle: () => {
@@ -57,7 +57,7 @@ export function createStartScreenCallbacks(game) {
             game.shieldManager.setSelected(newStatus);
 
             // 레거시 상태 동기화
-            game.isShieldSelected = newStatus;
+            // Legacy sync removed
         },
 
         onZeroShieldTouch: () => {

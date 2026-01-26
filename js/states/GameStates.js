@@ -74,7 +74,7 @@ export class IntroState extends BaseState {
         this.game.adService.hideBanner();
         this.game.adService.updateContextualPreload('game_start');
         AnalyticsService.logEvent(AnalyticsEvents.GAME_START, {
-            is_shield_active: this.game.isShieldActive
+            is_shield_active: this.game.shieldManager.isActive
         });
 
         // 게임 시작 시 play_count 증가 (단순화)

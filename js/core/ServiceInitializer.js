@@ -175,20 +175,40 @@ export class ServiceInitializer {
         });
 
         // 7. 컨트롤러 및 핸들러 등록 (병렬 생성)
-        const [uiController, loopController, backButtonHandler] = await Promise.all([
-            ManagerFactory.createGameUIController(game),
-            ManagerFactory.createGameLoopController(game),
-            ManagerFactory.createBackButtonHandler(game)
-        ]);
+        const [uiController, loopController, backButtonHandler, eventHandler, settingsController] =
+            await Promise.all([
+                ManagerFactory.createGameUIController(game),
+                ManagerFactory.createGameLoopController(game),
+                ManagerFactory.createBackButtonHandler(game),
+                ManagerFactory.createGameEventHandler(game),
+                ManagerFactory.createSettingsController(game)
+            ]);
 
         registry.register('uiController', uiController);
         registry.register('loopController', loopController);
         registry.register('backButton', backButtonHandler);
+        registry.register('eventHandler', eventHandler);
+        registry.register('settingsController', settingsController);
 
         // 컨트롤러 할당
         game.uiController = uiController;
         game.loopController = loopController;
         game.backButtonHandler = backButtonHandler;
+        game.eventHandler = eventHandler;
+        game.settingsController = settingsController;
+
+        // 시스템 이벤트 바인딩
+        eventHandler.bindEvents();
+
+        // FlowMediator 생성 (의존성: game, uiManager, authService, shieldManager)
+        const flowMediator = await ManagerFactory.createGameFlowMediator(
+            game,
+            uiManager,
+            authService,
+            shieldManager
+        );
+        registry.register('flowMediator', flowMediator);
+        game.flowMediator = flowMediator;
 
         // 8. 초기 UI 설정
         uiManager.initSafeArea();

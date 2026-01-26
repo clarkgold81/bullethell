@@ -5,7 +5,7 @@ import PopupManager from './PopupManager.js';
 import CONFIG from '../../config/Config.js';
 import PerformanceMonitor from '../../utils/dev/PerformanceMonitor.js';
 import VersionManager from '../../config/VersionManager.js';
-import { getSafeAreaInsets as getLocalSafeAreaInsets } from '../../utils/SafeAreaUtil.js';
+import { getSafeAreaInsets as getLocalSafeAreaInsets } from '../utils/SafeAreaUtil.js';
 import { getSafeAreaInsets, SafeAreaInsets } from '@apps-in-toss/web-framework';
 import { localization } from '../../config/Localization.js';
 import { eventBus } from '../../core/EventEmitter.js';
