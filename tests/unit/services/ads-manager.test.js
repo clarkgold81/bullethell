@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { AdsManager } from '../../../js/services/AdsManager.js';
+import { AdService } from '../../../js/services/AdService.js';
 import AdsProviderFactory from '../../../js/services/ads/AdsProviderFactory.js';
 import CONFIG from '../../../js/config/Config.js';
 
@@ -37,13 +37,13 @@ vi.mock('../../../js/utils/LoggerFactory.js', () => ({
     }
 }));
 
-describe('Services/AdsManager', () => {
-    let adsManager;
+describe('Services/AdService', () => {
+    let adService;
 
     beforeEach(() => {
         vi.clearAllMocks();
         // BaseManager를 상속받으므로 super() 호출됨 -> LoggerFactory 사용
-        adsManager = new AdsManager();
+        adService = new AdService();
     });
 
     it('초기화 시 Provider를 생성하고 초기화해야 한다', async () => {
@@ -55,15 +55,22 @@ describe('Services/AdsManager', () => {
         // _initProvider 완료 대기 (꼼수: microtask queue 비우기)
         await new Promise((resolve) => setTimeout(resolve, 0));
 
-        expect(adsManager.provider.init).toHaveBeenCalled();
-        expect(adsManager.isInitialized).toBe(true);
+        expect(adService.provider.init).toHaveBeenCalled();
+        expect(adService.isInitialized).toBe(true);
     });
 
     it('showBanner 호출 시 provider에게 위임해야 한다', async () => {
         await new Promise((resolve) => setTimeout(resolve, 0)); // init 대기
 
-        await adsManager.showBanner();
-        expect(adsManager.provider.showBanner).toHaveBeenCalled();
+        await adService.showBanner();
+        expect(adService.provider.showBanner).toHaveBeenCalled();
+    });
+
+    it('hideBanner 호출 시 provider를 호출하지 않아야 한다 (사용자 요청 반영)', async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0)); // init 대기
+
+        await adService.hideBanner();
+        expect(adService.provider.hideBanner).not.toHaveBeenCalled();
     });
 
     it('ADS_ENABLED가 false이면 provider 호출 안 함', async () => {
@@ -71,8 +78,8 @@ describe('Services/AdsManager', () => {
         // _initProvider 완료 대기
         await new Promise((resolve) => setTimeout(resolve, 0));
 
-        await adsManager.showBanner();
-        expect(adsManager.provider.showBanner).not.toHaveBeenCalled();
+        await adService.showBanner();
+        expect(adService.provider.showBanner).not.toHaveBeenCalled();
         CONFIG.ADS_ENABLED = true; // 복구
     });
 });
