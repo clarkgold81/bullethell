@@ -47,14 +47,12 @@ export class AdService extends BaseManager {
 
     /**
      * 배너 광고 숨김
+     * [사용자 요청] 이제 배너를 숨기지 않고 항상 노출합니다.
      */
     async hideBanner() {
-        if (!CONFIG.ADS_ENABLED || !this.isInitialized) return;
-        try {
-            await this.provider.hideBanner();
-        } catch (e) {
-            this.logger.warn('Hide Banner failed:', e);
-        }
+        // 더 이상 배너를 숨기지 않음
+        this.logger.log('Banner hiding is now disabled by user request.');
+        return;
     }
 
     /**
