@@ -469,21 +469,32 @@ class SupabaseManager {
             const { data, error } = await query.limit(limit);
             if (error) throw error;
 
-            return data.map((item, index) => ({
-                id: item.id,
-                name: item.player_name,
-                score: mode === 'daily' ? item.daily_score : item.score,
-                rank: index + 1,
-                date: item.daily_updated_at
-                    ? new Date(item.daily_updated_at).toLocaleDateString()
-                    : '-',
-                isMe: currentUserId ? item.id === currentUserId : false,
-                medals: {
-                    gold: item.gold_medals || 0,
-                    silver: item.silver_medals || 0,
-                    bronze: item.bronze_medals || 0
+            return data.map((item, index) => {
+                const isMe = currentUserId ? item.id === currentUserId : false;
+                let name = item.player_name;
+
+                // [Fix] DB 뷰 갱신 지연으로 인해 예전 이름이 올 수 있으므로,
+                // 본인인 경우 로컬 캐시(this.profile)의 최신 이름을 우선 사용합니다.
+                if (isMe && this.profile && this.profile.player_name) {
+                    name = this.profile.player_name;
                 }
-            }));
+
+                return {
+                    id: item.id,
+                    name: name,
+                    score: mode === 'daily' ? item.daily_score : item.score,
+                    rank: index + 1,
+                    date: item.daily_updated_at
+                        ? new Date(item.daily_updated_at).toLocaleDateString()
+                        : '-',
+                    isMe: isMe,
+                    medals: {
+                        gold: item.gold_medals || 0,
+                        silver: item.silver_medals || 0,
+                        bronze: item.bronze_medals || 0
+                    }
+                };
+            });
         } catch (error) {
             console.error('[Supabase] 리더보드 조회 실패:', error);
             this.logger?.logError('LEADERBOARD_FETCH_FAIL', error, { mode });
@@ -515,9 +526,15 @@ class SupabaseManager {
             const { count, error } = await countQuery;
             if (error) throw error;
 
+            let name = profile.player_name;
+            // [Fix] getUserEntry에서도 본인인 경우 로컬 캐시 우선 사용
+            if (this.profile && this.profile.id === userId && this.profile.player_name) {
+                name = this.profile.player_name;
+            }
+
             return {
                 id: userId,
-                name: profile.player_name,
+                name: name,
                 score: myScore,
                 rank: (count || 0) + 1,
                 date: profile.daily_updated_at
