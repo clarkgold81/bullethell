@@ -85,10 +85,14 @@ export default class LogManager extends BaseSingleton {
             const user = /** @type {any} */ (this.game.authService?.user);
             const authenticatedId = user?.uid;
 
-            // 유효한 유저 ID가 아니면 DB 외래키 제약조건 위반이 발생하므로 null 처리
-            // 대신 payload에 익명 식별자를 포함하여 추적 가능하게 함
-            const logUserId = authenticatedId || null;
-            const anonymousId = !authenticatedId
+            // 유효한 유저 ID가 있더라도, 프로필 초기화가 완료되지 않았거나 초기화 관련 로그(START/RETRY/FAIL)인 경우
+            // DB 외래키 제약조건(user_profiles 참조) 위반 방지를 위해 user_id를 null로 처리
+            const isInitLog = type.startsWith('USER_INIT_');
+            const isInitialized = this.game.supabaseManager?.profile !== null;
+
+            const logUserId =
+                authenticatedId && isInitialized && !isInitLog ? authenticatedId : null;
+            const anonymousId = !logUserId
                 ? 'anonymous-toss-' + this.sessionId.substring(0, 8)
                 : null;
 
@@ -176,5 +180,20 @@ export default class LogManager extends BaseSingleton {
             stack_trace: stack,
             ...extra
         });
+    }
+
+    /**
+     * 표준 Logger 호환을 위한 error 메서드 알리어스
+     */
+    async error(type, error, extra = {}) {
+        return this.logError(type, error, extra);
+    }
+
+    /**
+     * 표준 Logger 호환을 위한 warn 메서드 알리어스
+     */
+    async warn(category, type, payload = {}) {
+        this._addToBuffer('WARN', category, type, payload);
+        return this.log(category, type, payload);
     }
 }

@@ -6,6 +6,7 @@
     "type": "module",
     "scripts": {
         "test": "vitest run",
+        "dev": "npm run dev:google",
         "dev:toss": "adb reverse tcp:8081 tcp:8081 && adb reverse tcp:5173 tcp:5173 && adb reverse tcp:8097 tcp:8097 && copy .env.toss .env /y && granite dev --host 0.0.0.0",
         "dev:google": "copy .env.google .env /y && vite --host --mode google",
         "deploy:toss": "npx ait deploy",

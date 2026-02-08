@@ -169,11 +169,10 @@ class SupabaseManager {
                 let oldProfile = await this.getUserByDeviceId(deviceId || legacyDeviceId);
                 if (oldProfile) profile = oldProfile;
             }
-
             if (!profile) {
-                // 신규 유저 생성
+                // 신규 유저 생성 (물리 테이블인 user_profiles에 직접 삽입)
                 const { data, error } = await this.client
-                    .from('profiles')
+                    .from('user_profiles')
                     .insert([{ id: userId, device_id: deviceId }])
                     .select()
                     .single();
