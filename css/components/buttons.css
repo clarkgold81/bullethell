@@ -97,12 +97,11 @@
     display: none;
 }
 
-/* Icon Buttons (Sound, etc.) */
+/* Icon Buttons (Sound, Settings, etc.) */
 .btn-icon {
     width: 72px;
     height: 72px;
     border-radius: var(--radius-md);
-    /* Circular is fine but rounded rect matches recent theme better */
     background: rgba(255, 255, 255, 0.03);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
@@ -121,23 +120,26 @@
 .btn-icon svg {
     width: 32px;
     height: 32px;
+    filter: drop-shadow(0 0 5px rgba(0, 242, 255, 0.5));
 }
 
 .btn-icon:active {
     transform: scale(0.92);
+    background: rgba(var(--color-primary-rgb), 0.1);
 }
 
-.btn-icon .icon-sound,
-.btn-icon .sprite-ui {
-    width: 32px;
-    height: 32px;
-    transition: all 0.2s ease;
+/* Settings Popup의 BGM/SFX 전용 상태 스타일 */
+.btn-icon.active {
+    background: rgba(var(--color-primary-rgb), 0.2);
+    border-color: var(--color-primary);
+    box-shadow: 0 0 15px rgba(var(--color-primary-rgb), 0.3);
 }
 
-.btn-icon.off {
-    border-color: var(--color-accent-pink);
-    color: var(--color-accent-pink);
-    box-shadow: 0 0 15px rgba(255, 0, 222, 0.2);
+.btn-icon:not(.active):not(#btn-settings) {
+    border-color: rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.2);
+    box-shadow: none;
+    filter: grayscale(1);
 }
 
 /* Utility Rect Button (Modals) */

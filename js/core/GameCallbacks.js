@@ -155,9 +155,6 @@ export function createGameOverCallbacks(game) {
             game.uiManager.setGameUI(false);
             game.stateManager.changeState(GameState.START);
 
-            // 홈으로 돌아올 때 배너 다시 표시
-            game.adService.showBanner();
-
             // 홈으로 돌아올 때 실드가 있으면 자동 선택
             if (game.shieldManager.count > 0) {
                 game.shieldManager.setSelected(true);

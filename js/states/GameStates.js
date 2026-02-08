@@ -22,7 +22,6 @@ export class StartState extends BaseState {
     onEnter() {
         this.game.screens.gameover.hide();
         this.game.screens.start.show();
-        this.game.adService.showBanner();
 
         // 리더보드 등에서 돌아올 때 상호작용 잠금 해제 안전장치
         this.game.uiManager.setInteractionLocked(false);
@@ -71,7 +70,6 @@ export class IntroState extends BaseState {
         this.logger.log('[IntroState] Initializing game setup');
 
         // 광고 및 분석
-        this.game.adService.hideBanner();
         this.game.adService.updateContextualPreload('game_start');
         AnalyticsService.logEvent(AnalyticsEvents.GAME_START, {
             is_shield_active: this.game.shieldManager.isActive

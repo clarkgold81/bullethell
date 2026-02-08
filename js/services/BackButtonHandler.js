@@ -169,9 +169,6 @@ export class BackButtonHandler {
         this.game.screens.start.show();
         this.game.state = GameState.START;
 
-        // 시작 화면에서 배너 표시
-        this.game.adService.showBanner();
-
         if (fromPopState) {
             history.pushState(null, '', location.href);
         }

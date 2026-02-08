@@ -428,9 +428,7 @@ export default class SettingsPopup extends BasePopup {
 
     updateSoundButtons() {
         if (this.btnToggleBGM) {
-            this.btnToggleBGM.innerHTML = soundService.isBgmEnabled
-                ? '<span class="sprite-ui ui-icon-sound-on icon-sound"></span>'
-                : '<span class="sprite-ui ui-icon-sound-off icon-sound"></span>';
+            // 버튼 내부 HTML(knob, labels)을 유지하며 active 클래스만 토글
             if (soundService.isBgmEnabled) {
                 this.btnToggleBGM.classList.add('active');
             } else {
@@ -438,9 +436,7 @@ export default class SettingsPopup extends BasePopup {
             }
         }
         if (this.btnToggleSFX) {
-            this.btnToggleSFX.innerHTML = soundService.isSfxEnabled
-                ? '<span class="sprite-ui ui-icon-sound-on icon-sound"></span>'
-                : '<span class="sprite-ui ui-icon-sound-off icon-sound"></span>';
+            // 버튼 내부 HTML(knob, labels)을 유지하며 active 클래스만 토글
             if (soundService.isSfxEnabled) {
                 this.btnToggleSFX.classList.add('active');
             } else {
