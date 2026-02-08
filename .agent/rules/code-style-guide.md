@@ -7,6 +7,7 @@ trigger: always_on
 # 프로젝트 코드 스타일 가이드
 
 > **중요**: 항상 `using-superpowers` 스킬을 먼저 호출하세요.
+> **PixiJS**: PixiJS 관련 코드를 작성할 때는 [docs/llms.txt](file:///c:/project/flash-dodge/docs/llms.txt) 문서를 참조하십시오.
 
 ## 1. 폴더 구조 (Folder Structure)
 

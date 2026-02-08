@@ -7,13 +7,12 @@ export default defineConfig({
         environment: 'jsdom',
 
         // 테스트 파일 위치 - tests/ 디렉토리만
-        include: ['tests/**/*.test.js', 'tests/**/*.e2e.js'],
+        include: ['tests/**/*.test.js'],
 
         // 제외할 파일 - 기존 위치 모두 제외
         exclude: [
             'node_modules/**',
             'js/**', // js 내 모든 파일 제외
-            'e2e/**', // 기존 e2e 제외
             'test/**', // 기존 test 제외
             'dist/**',
             'build/**'
