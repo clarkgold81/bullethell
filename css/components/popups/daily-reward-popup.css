@@ -52,10 +52,10 @@
     transition: transform 0.3s ease;
 }
 
-.day-reward img {
+.day-reward img,
+.day-reward .sprite-ui {
     width: 60px;
     height: 60px;
-    object-fit: contain;
 }
 
 .reward-count {
@@ -88,7 +88,6 @@
     left: 50%;
     width: 48px;
     height: 48px;
-    object-fit: contain;
     transform: translate(-50%, -50%);
     /* 기본 중앙 */
 }
@@ -164,7 +163,8 @@
     transform: scale(1.2);
 }
 
-.attendance-day.today .day-reward:not(.multiple) img {
+.attendance-day.today .day-reward:not(.multiple) img,
+.attendance-day.today .day-reward:not(.multiple) .sprite-ui {
     width: 70px;
     height: 70px;
 }
@@ -286,12 +286,11 @@
         inset 0 0 15px rgba(0, 242, 255, 0.3);
 }
 
-#btn-daily-reward-claim img {
+#btn-daily-reward-claim img,
+#btn-daily-reward-claim .sprite-ui {
     width: 32px;
     height: 32px;
-    object-fit: contain;
     margin: 0;
-    /* inline style removed margins, control here via gap on parent */
 }
 
 /* Same style for Confirm button for consistency, though currently hidden */

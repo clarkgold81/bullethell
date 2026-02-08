@@ -122,7 +122,7 @@ export default class SystemPopup extends BasePopup {
 
             if (this.btnConfirm) {
                 if (options.useAdButton) {
-                    this.btnConfirm.innerHTML = `<img src='./assets/ui/icon_play.png' class='icon-inline' alt='▶'> 확인`;
+                    this.btnConfirm.innerHTML = `<span class='sprite-ui ui-icon-play icon-inline'></span> 확인`;
                 } else {
                     this.btnConfirm.textContent = '확인';
                 }

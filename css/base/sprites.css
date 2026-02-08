@@ -1,0 +1,34 @@
+/* Basic Sprite UI Styling - Aspect Ratio Preserved */
+
+.sprite-ui {
+    display: inline-block;
+    background-image: url('../../assets/ui/texture.png');
+    background-repeat: no-repeat;
+    vertical-align: middle;
+    /* 왜곡 방지를 위해 중앙 정렬 보조 */
+    flex-shrink: 0;
+}
+
+/* 
+   부모가 Flex인 경우 중앙 정렬을 보장하기 위한 유틸리티 
+   UISpriteManager가 생성한 width/height가 컨테이너보다 작을 수 있음 (Contain 로직)
+*/
+.btn-square-item,
+.day-reward,
+.rank-reward-shield-wrapper,
+.item-slot .tooltip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.icon-inline {
+    margin-right: 4px;
+    position: relative;
+    top: -1px;
+}
+
+/* 개별 컴포넌트 미세 조정 */
+.game-btn .sprite-ui {
+    margin-right: 8px;
+}

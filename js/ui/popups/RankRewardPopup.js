@@ -151,9 +151,8 @@ export default class RankRewardPopup extends BasePopup {
                 const wrapper = document.createElement('div');
                 wrapper.className = 'rank-reward-shield-wrapper';
 
-                const img = document.createElement('img');
-                img.src = 'assets/ui/shield.png';
-                img.className = 'rank-reward-shield-icon';
+                const img = document.createElement('span');
+                img.className = 'sprite-ui ui-icon-shield rank-reward-shield-icon';
 
                 const startDelay = i * landingInterval + initialDelay;
 

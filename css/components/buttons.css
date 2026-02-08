@@ -127,10 +127,10 @@
     transform: scale(0.92);
 }
 
-.btn-icon .icon-sound {
+.btn-icon .icon-sound,
+.btn-icon .sprite-ui {
     width: 32px;
     height: 32px;
-    object-fit: contain;
     transition: all 0.2s ease;
 }
 

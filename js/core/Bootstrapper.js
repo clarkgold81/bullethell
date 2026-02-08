@@ -4,6 +4,7 @@ import authService from '../services/AuthService.js';
 import { delay } from '../utils/AsyncUtils.js';
 import TestManager from '../utils/dev/TestManager.js';
 import { LoggerFactory } from '../utils/LoggerFactory.js';
+import { uiSpriteManager } from '../managers/UISpriteManager.js';
 
 // [Modified] IIFE Removed (Service Worker Conflict Fix)
 // The manual version check and aggressive Service Worker unregistration here conflicts with
@@ -85,7 +86,13 @@ class Bootstrapper {
             ]);
 
             // 모든 Task 병렬 실행
-            await Promise.all([soundsTask, loginTask, fontLoadTask, minLoadTime]);
+            await Promise.all([
+                soundsTask,
+                loginTask,
+                fontLoadTask,
+                uiSpriteManager.init(), // [New] UI Atlas CSS Variables
+                minLoadTime
+            ]);
 
             // 테스트 유저인 경우 디버그 로거 활성화
             if (authService.isTestUser()) {

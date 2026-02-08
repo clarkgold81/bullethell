@@ -57,7 +57,7 @@ export default class PixiPlayerRenderer {
         // 개별 요소에 blinkAlpha를 적용합니다.
 
         const color = isInvincible ? CONFIG.colors.god : CONFIG.colors.primary;
-        const colorHex = this._colorToHex(color);
+        const colorHex = new PIXI.Color(color).toNumber();
         const currentSize = CONFIG.playerSize;
 
         // 2. 색상이나 크기가 변경되었을 때만 다시 그리기 (Re-draw)
@@ -127,12 +127,7 @@ export default class PixiPlayerRenderer {
     /**
      * CSS 색상을 Pixi HEX로 변환
      */
-    _colorToHex(cssColor) {
-        if (typeof cssColor === 'string' && cssColor.startsWith('#')) {
-            return parseInt(cssColor.substring(1), 16);
-        }
-        return 0x00f2ff;
-    }
+    // [Remv] Replaced by PIXI.Color
 
     /**
      * 컨테이너 표시/숨김

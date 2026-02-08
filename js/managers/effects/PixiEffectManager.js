@@ -60,12 +60,7 @@ export default class PixiEffectManager extends BaseManager {
      * 색상별 텍스처 생성 및 캐싱
      */
     getTexture(color) {
-        let hexColor = 0xffffff;
-        if (typeof color === 'string' && color.startsWith('#')) {
-            hexColor = parseInt(color.substring(1), 16);
-        } else if (typeof color === 'number') {
-            hexColor = color;
-        }
+        const hexColor = new PIXI.Color(color).toNumber();
 
         const key = color;
         if (this.textures.has(key)) {
@@ -119,16 +114,7 @@ export default class PixiEffectManager extends BaseManager {
         }
         sprite.texture = this.commonTexture;
 
-        let tint = 0xffffff;
-        if (typeof color === 'number') {
-            tint = color;
-        } else if (this.colorCache[color] !== undefined) {
-            tint = this.colorCache[color];
-        } else if (typeof color === 'string' && color.startsWith('#')) {
-            tint = parseInt(color.substring(1), 16);
-            this.colorCache[color] = tint;
-        }
-
+        const tint = new PIXI.Color(color).toNumber();
         sprite.targetTint = tint;
         sprite.tint = isGlow ? 0xffffff : tint;
 
@@ -418,10 +404,7 @@ export default class PixiEffectManager extends BaseManager {
             sw.visible = true;
         }
 
-        let tint = 0x00f2ff;
-        if (typeof color === 'string' && color.startsWith('#')) {
-            tint = parseInt(color.substring(1), 16);
-        }
+        const tint = new PIXI.Color(color).toNumber();
 
         sw.clear();
         sw.circle(0, 0, 40);

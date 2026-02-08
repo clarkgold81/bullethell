@@ -16,6 +16,7 @@ export default class PixiNebulaManager extends BaseManager {
         // 성운 컨테이너
         this.container = new PIXI.Container();
         this.container.label = 'NebulaContainer';
+        this.container.isRenderGroup = true; // [Opt] v8 Render Group
 
         // gameLayer가 있으면 그곳에, 없으면 stage에 추가 (하위 호환)
         const targetLayer = gameLayer || this.app.stage;

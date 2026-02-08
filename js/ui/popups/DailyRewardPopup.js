@@ -53,30 +53,30 @@ export default class DailyRewardPopup extends BasePopup {
                                     <div class="sheen"></div>
                                     <div class="day-number" data-i18n="day_1">1일차</div>
                                     <div class="day-reward">
-                                        <img src="assets/ui/shield.png" alt="shield" />
+                                        <span class="sprite-ui ui-icon-shield"></span>
                                     </div>
                                 </div>
                                 <div class="attendance-day" data-day="2">
                                     <div class="sheen"></div>
                                     <div class="day-number" data-i18n="day_2">2일차</div>
                                     <div class="day-reward">
-                                        <img src="assets/ui/shield.png" alt="shield" />
+                                        <span class="sprite-ui ui-icon-shield"></span>
                                     </div>
                                 </div>
                                 <div class="attendance-day" data-day="3">
                                     <div class="sheen"></div>
                                     <div class="day-number" data-i18n="day_3">3일차</div>
                                     <div class="day-reward multiple">
-                                        <img src="assets/ui/shield.png" alt="shield" class="shield-stack shield-1" />
-                                        <img src="assets/ui/shield.png" alt="shield" class="shield-stack shield-2" />
+                                        <span class="sprite-ui ui-icon-shield shield-stack shield-1"></span>
+                                        <span class="sprite-ui ui-icon-shield shield-stack shield-2"></span>
                                     </div>
                                 </div>
                                 <div class="attendance-day" data-day="4">
                                     <div class="sheen"></div>
                                     <div class="day-number" data-i18n="day_4">4일차</div>
                                     <div class="day-reward multiple">
-                                        <img src="assets/ui/shield.png" alt="shield" class="shield-stack shield-1" />
-                                        <img src="assets/ui/shield.png" alt="shield" class="shield-stack shield-2" />
+                                        <span class="sprite-ui ui-icon-shield shield-stack shield-1"></span>
+                                        <span class="sprite-ui ui-icon-shield shield-stack shield-2"></span>
                                     </div>
                                 </div>
                             </div>
@@ -85,23 +85,23 @@ export default class DailyRewardPopup extends BasePopup {
                                     <div class="sheen"></div>
                                     <div class="day-number" data-i18n="day_5">5일차</div>
                                     <div class="day-reward">
-                                        <img src="assets/ui/shield.png" alt="shield" />
+                                        <span class="sprite-ui ui-icon-shield"></span>
                                     </div>
                                 </div>
                                 <div class="attendance-day" data-day="6">
                                     <div class="sheen"></div>
                                     <div class="day-number" data-i18n="day_6">6일차</div>
                                     <div class="day-reward">
-                                        <img src="assets/ui/shield.png" alt="shield" />
+                                        <span class="sprite-ui ui-icon-shield"></span>
                                     </div>
                                 </div>
                                 <div class="attendance-day" data-day="7">
                                     <div class="sheen"></div>
                                     <div class="day-number" data-i18n="day_7">7일차</div>
                                     <div class="day-reward multiple">
-                                        <img src="assets/ui/shield.png" alt="shield" class="shield-stack shield-1" />
-                                        <img src="assets/ui/shield.png" alt="shield" class="shield-stack shield-2" />
-                                        <img src="assets/ui/shield.png" alt="shield" class="shield-stack shield-3" />
+                                        <span class="sprite-ui ui-icon-shield shield-stack shield-1"></span>
+                                        <span class="sprite-ui ui-icon-shield shield-stack shield-2"></span>
+                                        <span class="sprite-ui ui-icon-shield shield-stack shield-3"></span>
                                     </div>
                                 </div>
                             </div>
@@ -109,7 +109,7 @@ export default class DailyRewardPopup extends BasePopup {
                         <div class="modal-buttons" style="flex-direction: column; align-items: center; gap: 12px">
                             <div id="daily-reward-claim-group" style="display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%;">
                                 <button id="btn-daily-reward-claim" class="game-btn theme-primary">
-                                    <img src="assets/ui/icon_play.png" class="icon-inline" alt="▶️"/><span data-i18n="btn_claim_reward">보상 받기</span>
+                                    <span class="sprite-ui ui-icon-play icon-inline"></span><span data-i18n="btn_claim_reward">보상 받기</span>
                                 </button>
                                 <button id="btn-daily-reward-later" class="btn-text-link" data-i18n="btn_later" style="background: none; border: none; color: rgba(255, 255, 255, 0.5); font-size: 22px; cursor: pointer; padding: 4px; margin-top: -4px;">일단은 사양할께요</button>
                             </div>
@@ -283,12 +283,10 @@ export default class DailyRewardPopup extends BasePopup {
 
                 if (isTrulyFirstTime && this.btnClaim) {
                     this.btnClaim.innerHTML = `<span data-i18n="btn_welcome_gift">🎁 환영 선물 받기</span>`;
-                    // 스타일 강조 (선택 사항 - 필요시 CSS 클래스 추가)
-                    this.btnClaim.classList.add('theme-success'); // 초록색 등으로 변경하여 긍정적 느낌
-                    // 1일차는 거절할 수 없는 제안!
+                    this.btnClaim.classList.add('theme-success');
                     if (this.btnLater) this.btnLater.style.display = 'none';
                 } else if (this.btnClaim) {
-                    this.btnClaim.innerHTML = `<img src="assets/ui/icon_play.png" class="icon-inline" alt="▶️"/><span data-i18n="btn_claim_reward">보상 받기</span>`;
+                    this.btnClaim.innerHTML = `<span class="sprite-ui ui-icon-play icon-inline"></span><span data-i18n="btn_claim_reward">보상 받기</span>`;
                     this.btnClaim.classList.remove('theme-success');
                 }
             }

@@ -9,7 +9,7 @@ export const TEXTS = {
         btn_god: '무적 모드',
         score_label: '생존 시간',
         btn_revive:
-            "<span class='revive-inner'><img src='/assets/ui/icon_play.png' class='icon-inline' alt='▶️'> 부활하기</span>",
+            "<span class='revive-inner'><span class='sprite-ui ui-icon-play icon-inline'></span> 부활하기</span>",
         btn_home: '처음 화면으로',
         btn_ad_charge: '광고 보고 충전!',
         btn_welcome_gift: '🎁 환영 선물 받기', // [New]
@@ -34,8 +34,7 @@ export const TEXTS = {
             '우주선 연료 채우는 중...'
         ],
         shield_tooltip: '광고 시청 시 실드 획득!',
-        btn_leaderboard:
-            "<img src='/assets/ui/icon_trophy.png' class='icon-inline' alt='🏆'> 리더보드",
+        btn_leaderboard: "<span class='sprite-ui ui-icon-trophy icon-inline'></span> 리더보드",
 
         // Modal
         modal_shield_title: '실드 획득',
@@ -56,7 +55,8 @@ export const TEXTS = {
 
         // Tooltip
         shield_empty_guide:
-            "<img src='/assets/ui/icon_play.png' class='icon-inline' alt='▶️'> 광고 보고 아이템 획득!",
+            "<span class='sprite-ui ui-icon-play icon-inline'></span> 광고 보고 아이템 획득!",
+
         shield_charge_limit_guide: '방패는 6시간마다 획득 가능합니다.',
         item_coming_soon: 'Coming Soon',
 
@@ -172,7 +172,7 @@ export const TEXTS = {
         btn_god: 'God Mode',
         score_label: 'SURVIVED FOR',
         btn_revive:
-            "<span class='revive-inner'><img src='/assets/ui/icon_play.png' class='icon-inline' alt='▶️'> Revive</span>",
+            "<span class='revive-inner'><span class='sprite-ui ui-icon-play icon-inline'></span> Revive</span>",
         btn_home: 'Home',
         btn_ad_charge: 'Watch ad to recharge!',
         game_over_title: 'Oops, my ship!',
@@ -196,8 +196,7 @@ export const TEXTS = {
             'Refueling the spaceship...'
         ],
         shield_tooltip: 'Watch ad to get shield!',
-        btn_leaderboard:
-            "<img src='/assets/ui/icon_trophy.png' class='icon-inline' alt='🏆'> LEADERBOARD",
+        btn_leaderboard: "<span class='sprite-ui ui-icon-trophy icon-inline'></span> LEADERBOARD",
 
         // Modal
         modal_shield_title: 'Get Shield',
@@ -218,7 +217,8 @@ export const TEXTS = {
 
         // Tooltip
         shield_empty_guide:
-            "<img src='/assets/ui/icon_play.png' class='icon-inline' alt='▶️'> Watch ad to get item!",
+            "<span class='sprite-ui ui-icon-play icon-inline'></span> Watch ad to get item!",
+
         shield_charge_limit_guide: 'Shields can be claimed every 6 hours.',
         item_coming_soon: 'Coming Soon',
 

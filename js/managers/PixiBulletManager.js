@@ -74,6 +74,7 @@ export default class PixiBulletManager extends BaseManager {
         const size = r * 4;
         const graphics = new PIXI.Graphics();
 
+        // [v8] Graphics.fill now accepts color objects and improved options
         graphics.circle(size / 2, size / 2, r * 1.6);
         graphics.fill({ color: color, alpha: 0.3 });
 
@@ -138,7 +139,7 @@ export default class PixiBulletManager extends BaseManager {
         this.radius[i] = radius;
 
         // 2. Visual Setup
-        const colorHex = this._colorStringToHex(color);
+        const colorHex = new PIXI.Color(color).toNumber();
         const texture = this._createBulletTexture(colorHex);
         const sprite = this._getSprite(texture);
 
@@ -233,14 +234,7 @@ export default class PixiBulletManager extends BaseManager {
         this.count--;
     }
 
-    _colorStringToHex(colorStr) {
-        if (typeof colorStr === 'number') return colorStr;
-        if (this.colorMap[colorStr] !== undefined) return this.colorMap[colorStr];
-        let hex = 0x00f2ff;
-        if (colorStr.startsWith('#')) hex = parseInt(colorStr.slice(1), 16);
-        this.colorMap[colorStr] = hex;
-        return hex;
-    }
+    // [Remv] Manual color parsing replaced by PIXI.Color
 
     draw(ctx) {} // Pixi handles rendering
 

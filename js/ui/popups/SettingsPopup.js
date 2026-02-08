@@ -428,6 +428,9 @@ export default class SettingsPopup extends BasePopup {
 
     updateSoundButtons() {
         if (this.btnToggleBGM) {
+            this.btnToggleBGM.innerHTML = soundService.isBgmEnabled
+                ? '<span class="sprite-ui ui-icon-sound-on icon-sound"></span>'
+                : '<span class="sprite-ui ui-icon-sound-off icon-sound"></span>';
             if (soundService.isBgmEnabled) {
                 this.btnToggleBGM.classList.add('active');
             } else {
@@ -435,6 +438,9 @@ export default class SettingsPopup extends BasePopup {
             }
         }
         if (this.btnToggleSFX) {
+            this.btnToggleSFX.innerHTML = soundService.isSfxEnabled
+                ? '<span class="sprite-ui ui-icon-sound-on icon-sound"></span>'
+                : '<span class="sprite-ui ui-icon-sound-off icon-sound"></span>';
             if (soundService.isSfxEnabled) {
                 this.btnToggleSFX.classList.add('active');
             } else {

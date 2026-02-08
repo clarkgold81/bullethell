@@ -117,11 +117,9 @@
                                     <div class="item-slot-container" id="shield-item-container">
                                         <div class="item-slot" id="shield-slot">
                                             <button id="btn-shield-toggle" class="btn-square-item">
-                                                <img
-                                                    class="icon-shield"
-                                                    src="assets/ui/shield.png"
-                                                    alt="Shield"
-                                                />
+                                                <span
+                                                    class="sprite-ui ui-icon-shield icon-shield"
+                                                ></span>
                                                 <div class="active-glow"></div>
                                                 <div
                                                     id="shield-count-label"
@@ -137,11 +135,7 @@
                                     <!-- Future item placeholder -->
                                     <div class="item-slot locked" id="locked-item-slot">
                                         <button class="btn-square-item">
-                                            <img
-                                                class="icon-locked"
-                                                src="assets/ui/lock.png"
-                                                alt="Locked"
-                                            />
+                                            <span class="sprite-ui ui-icon-lock icon-locked"></span>
                                         </button>
                                         <div class="tooltip" id="locked-tooltip">Coming Soon</div>
                                     </div>
@@ -246,9 +240,9 @@
                     <h2>Game Over</h2>
                     <!-- Score Container with Sparkles -->
                     <div class="score-container">
-                        <img class="sparkle s1" src="assets/ui/sparkle.png" alt="Sparkle" />
-                        <img class="sparkle s2" src="assets/ui/sparkle.png" alt="Sparkle" />
-                        <img class="sparkle s3" src="assets/ui/sparkle.png" alt="Sparkle" />
+                        <span class="sprite-ui ui-icon-sparkle sparkle s1"></span>
+                        <span class="sprite-ui ui-icon-sparkle sparkle s2"></span>
+                        <span class="sprite-ui ui-icon-sparkle sparkle s3"></span>
                         <div class="score-points" id="final-points">0 점</div>
                         <div id="new-best-badge" class="new-best-badge hidden">New Best!</div>
                     </div>

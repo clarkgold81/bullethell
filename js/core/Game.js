@@ -149,10 +149,12 @@ export default class Game {
             // 레이어 분리: gameLayer (카메라 변환 적용) + uiLayer (고정)
             this.pixiGameLayer = new PIXI.Container();
             this.pixiGameLayer.label = 'GameLayer';
+            this.pixiGameLayer.isRenderGroup = true; // [Opt] v8 Render Group Optimization
             this.pixiApp.stage.addChild(this.pixiGameLayer);
 
             this.pixiUILayer = new PIXI.Container();
             this.pixiUILayer.label = 'UILayer';
+            this.pixiUILayer.isRenderGroup = true; // [Opt] v8 Render Group Optimization
             this.pixiApp.stage.addChild(this.pixiUILayer);
 
             // Bloom 필터 (글로우) 효과 적용 (PixiJS v8 내장 BlurFilter 활용)
