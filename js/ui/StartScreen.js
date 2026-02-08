@@ -91,7 +91,9 @@ export default class StartScreen extends BaseComponent {
 
                 AnalyticsService.logEvent(AnalyticsEvents.START_BUTTON_CLICK); // [Analytics] Start Button Click
                 if (this.callbacks.onClick) this.callbacks.onClick();
-                this.playExitAnimations().then(() => {
+
+                // 애니메이션 Promise를 반환하여 bindFastClick이 완료를 기다리게 함
+                return this.playExitAnimations().then(() => {
                     if (this.callbacks.onStart) this.callbacks.onStart();
                 });
             });

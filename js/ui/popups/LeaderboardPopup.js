@@ -76,7 +76,9 @@ export default class LeaderboardPopup extends BasePopup {
         super.bindEvents();
 
         if (this.btnTabAll) {
-            this.addListener(this.btnTabAll, 'click', () => this.switchTab('all'));
+            this.addListener(this.btnTabAll, 'click', () => {
+                return this.switchTab('all');
+            });
         }
 
         if (this.btnClose) {

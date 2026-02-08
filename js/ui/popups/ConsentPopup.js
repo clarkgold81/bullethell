@@ -107,34 +107,34 @@ export default class ConsentPopup extends BasePopup {
 
         const btnViewToS = this.qs('#btn-view-tos');
         if (btnViewToS) {
-            btnViewToS.onclick = () => {
+            this.addListener(btnViewToS, 'click', () => {
                 const title = localization ? localization.get('btn_terms') : '이용약관';
                 if (this.viewLinkCallback) {
                     this.viewLinkCallback(this.linkToS, title);
                 } else {
                     window.open(this.linkToS, '_blank');
                 }
-            };
+            });
         }
 
         const btnViewPrivacy = this.qs('#btn-view-privacy');
         if (btnViewPrivacy) {
-            btnViewPrivacy.onclick = () => {
+            this.addListener(btnViewPrivacy, 'click', () => {
                 const title = localization ? localization.get('btn_privacy') : '개인정보처리방침';
                 if (this.viewLinkCallback) {
                     this.viewLinkCallback(this.linkPrivacy, title);
                 } else {
                     window.open(this.linkPrivacy, '_blank');
                 }
-            };
+            });
         }
 
         if (this.btnConfirm) {
-            this.btnConfirm.onclick = () => {
+            this.addListener(this.btnConfirm, 'click', () => {
                 if (this.canConfirm()) {
                     this.confirm();
                 }
-            };
+            });
         }
 
         const rows = this.qsa('.consent-item');

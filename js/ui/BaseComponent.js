@@ -148,14 +148,42 @@ export default class BaseComponent {
      * 이벤트 리스너를 추가하고 컴포넌트 파기 시 자동으로 제거되도록 등록합니다.
      * @param {HTMLElement|Window|Document|null} target - 이벤트 대상
      * @param {string} type - 이벤트 타입
-     * @param {Function} handler - 핸들러 함수
+     * @param {Function} handler - 핸들러 함수 ( Promise 반환 가능)
      * @param {boolean|AddEventListenerOptions} [options] - 옵션
      */
     addListener(target, type, handler, options) {
         if (!target) return;
-        target.addEventListener(type, /** @type {any} */ (handler), options);
+
+        // 클릭 또는 터치 이벤트에 대해 중복 실행 방지 래핑
+        let finalHandler = handler;
+        if (type === 'click' || type === 'touchstart') {
+            const el = /** @type {any} */ (target);
+            finalHandler = async (e) => {
+                if (el._isInteracting) return;
+
+                el._isInteracting = true;
+                if (el.style) el.style.pointerEvents = 'none';
+
+                try {
+                    const result = handler(e);
+                    if (result instanceof Promise) {
+                        await result;
+                    } else {
+                        // 동기 동작의 경우에도 최소 데드타임 적용
+                        await new Promise((resolve) => setTimeout(resolve, 300));
+                    }
+                } catch (err) {
+                    this.logger.error(`Error in ${type} event handler:`, err);
+                } finally {
+                    el._isInteracting = false;
+                    if (el.style) el.style.pointerEvents = '';
+                }
+            };
+        }
+
+        target.addEventListener(type, /** @type {any} */ (finalHandler), options);
         this.addUnsubscribe(() =>
-            target.removeEventListener(type, /** @type {any} */ (handler), options)
+            target.removeEventListener(type, /** @type {any} */ (finalHandler), options)
         );
     }
 

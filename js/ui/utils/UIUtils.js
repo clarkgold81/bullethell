@@ -14,7 +14,7 @@ export class UIUtils {
     /**
      * 요소에 터치 및 마우스 즉시 반응 이벤트를 바인딩합니다.
      * @param {HTMLElement|null} element - 이벤트를 바인딩할 DOM 요소
-     * @param {Function} callback - 실행할 콜백 함수
+     * @param {Function} callback - 실행할 콜백 함수 (Promise 반환 가능)
      */
     bindFastClick(element, callback) {
         if (!element) return;
@@ -26,13 +26,39 @@ export class UIUtils {
             el.removeEventListener('mousedown', el._fastClickHandler);
         }
 
-        const handler = (e) => {
+        const handler = async (e) => {
+            // 이미 인터랙션 중이면 무시
+            if (el._isInteracting) {
+                this.logger.log('Already interacting, ignoring click');
+                return;
+            }
+
             if (e.type === 'touchstart') {
                 try {
                     e.preventDefault();
                 } catch (err) {}
             }
-            callback(e);
+
+            // 인터랙션 시작
+            el._isInteracting = true;
+            el.style.pointerEvents = 'none';
+
+            try {
+                // 콜백 실행 및 결과 대기 (Promise 지원)
+                const result = callback(e);
+                if (result instanceof Promise) {
+                    await result;
+                } else {
+                    // 동기 콜백인 경우 최소 데드타임(300ms) 적용
+                    await new Promise((resolve) => setTimeout(resolve, 300));
+                }
+            } catch (err) {
+                this.logger.error('Error in fast click callback:', err);
+            } finally {
+                // 인터랙션 종료
+                el._isInteracting = false;
+                el.style.pointerEvents = '';
+            }
         };
 
         el._fastClickHandler = handler;

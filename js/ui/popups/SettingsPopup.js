@@ -128,7 +128,7 @@ export default class SettingsPopup extends BasePopup {
             this.addListener(this.btnEditName, 'click', () => {
                 this.playClickSound();
                 this.logAnalyticsEvent(AnalyticsEvents.SETTINGS_NAME_EDIT_CLICK); // [Analytics]
-                this.openNameChangeDialog();
+                return this.openNameChangeDialog();
             });
         }
 
@@ -206,9 +206,9 @@ export default class SettingsPopup extends BasePopup {
         this.btnLinkGoogle = this.qs('#btn-link-google');
 
         if (this.btnLinkGoogle) {
-            this.addListener(this.btnLinkGoogle, 'click', async () => {
+            this.addListener(this.btnLinkGoogle, 'click', () => {
                 this.playClickSound();
-                await this.handleGoogleLinking();
+                return this.handleGoogleLinking();
             });
         }
     }
