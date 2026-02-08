@@ -4,6 +4,7 @@ import { localization } from '../../config/Localization.js';
 import { AnalyticsEvents } from '../../config/Constants.js';
 import { soundService } from '../../services/SoundService.js';
 import CONFIG from '../../config/Config.js';
+import AnalyticsService from '../../services/AnalyticsService.js';
 
 export default class ConsentPopup extends BasePopup {
     constructor(popupManager) {
@@ -108,6 +109,9 @@ export default class ConsentPopup extends BasePopup {
         const btnViewToS = this.qs('#btn-view-tos');
         if (btnViewToS) {
             this.addListener(btnViewToS, 'click', () => {
+                AnalyticsService.logEvent(AnalyticsEvents.SETTINGS_LINK_CLICK, {
+                    type: 'tos'
+                });
                 const title = localization ? localization.get('btn_terms') : '이용약관';
                 if (this.viewLinkCallback) {
                     this.viewLinkCallback(this.linkToS, title);
@@ -120,6 +124,9 @@ export default class ConsentPopup extends BasePopup {
         const btnViewPrivacy = this.qs('#btn-view-privacy');
         if (btnViewPrivacy) {
             this.addListener(btnViewPrivacy, 'click', () => {
+                AnalyticsService.logEvent(AnalyticsEvents.SETTINGS_LINK_CLICK, {
+                    type: 'privacy'
+                });
                 const title = localization ? localization.get('btn_privacy') : '개인정보처리방침';
                 if (this.viewLinkCallback) {
                     this.viewLinkCallback(this.linkPrivacy, title);

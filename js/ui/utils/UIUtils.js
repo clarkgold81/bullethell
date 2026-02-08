@@ -1,4 +1,6 @@
 import { Logger } from '../../utils/Logger.js';
+import AnalyticsService from '../../services/AnalyticsService.js';
+import { AnalyticsEvents } from '../../config/Constants.js';
 
 /**
  * UIUtils.js
@@ -30,6 +32,9 @@ export class UIUtils {
             // 이미 인터랙션 중이면 무시
             if (el._isInteracting) {
                 this.logger.log('Already interacting, ignoring click');
+                AnalyticsService.logEvent(AnalyticsEvents.BUTTON_DOUBLE_CLICK_PREVENTED, {
+                    elementId: el.id || 'unknown'
+                });
                 return;
             }
 

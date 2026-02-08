@@ -352,6 +352,9 @@ export default class PopupManager extends BaseManager {
                             res === true ||
                             (typeof res === 'object' && res !== null && res.success)
                         ) {
+                            if (isFirstTime) {
+                                AnalyticsService.logEvent('first_name_set');
+                            }
                             AnalyticsService.logEvent(AnalyticsEvents.NAME_CHANGE_SUCCESS);
 
                             console.log('이름 변경 성공');

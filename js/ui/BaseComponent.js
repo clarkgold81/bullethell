@@ -1,6 +1,8 @@
 import { uiUtils } from './utils/UIUtils.js';
 import { eventBus } from '../core/EventEmitter.js';
 import { LoggerFactory } from '../utils/LoggerFactory.js';
+import AnalyticsService from '../services/AnalyticsService.js';
+import { AnalyticsEvents } from '../config/Constants.js';
 
 /**
  * BaseComponent.js
@@ -159,7 +161,12 @@ export default class BaseComponent {
         if (type === 'click' || type === 'touchstart') {
             const el = /** @type {any} */ (target);
             finalHandler = async (e) => {
-                if (el._isInteracting) return;
+                if (el._isInteracting) {
+                    AnalyticsService.logEvent(AnalyticsEvents.BUTTON_DOUBLE_CLICK_PREVENTED, {
+                        elementId: el.id || 'unknown'
+                    });
+                    return;
+                }
 
                 el._isInteracting = true;
                 if (el.style) el.style.pointerEvents = 'none';

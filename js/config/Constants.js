@@ -92,7 +92,8 @@ export const AnalyticsEvents = {
     WEBVIEW_CLOSE: 'webview_close',
     MODAL_CONFIRM: 'modal_confirm',
     MODAL_CANCEL: 'modal_cancel',
-    ERROR_BOUNDARY: 'error_boundary'
+    ERROR_BOUNDARY: 'error_boundary',
+    BUTTON_DOUBLE_CLICK_PREVENTED: 'btn_double_click_prevented'
 };
 
 /**
