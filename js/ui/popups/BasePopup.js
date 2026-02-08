@@ -39,18 +39,30 @@ export default class BasePopup extends BaseComponent {
     _bindOutsideClick() {
         if (!this.element) return;
 
-        // 팝업 오버레이 영역 클릭 감지
-        this.addListener(this.element, 'click', (e) => {
+        /** @type {boolean} 포인터를 눌렀을 때 바깥 영역이었는지 여부 */
+        let isDownOutside = false;
+
+        // 포인터를 눌렀을 때 감지
+        this.addListener(this.element, 'pointerdown', (e) => {
+            isDownOutside = e.target === this.element;
+        });
+
+        // 포인터를 뗐을 때 감지 (눌렀을 때와 뗐을 때 모두 바깥일 때만 닫음)
+        this.addListener(this.element, 'pointerup', (e) => {
             if (!this.closeOnOutsideClick || this._isClosing) return;
 
-            // 클릭된 대상이 정확히 오버레이(this.element)이고, 하위 컨텐츠가 아닐 때만 닫음
-            if (e.target === this.element) {
+            const isUpOutside = e.target === this.element;
+
+            if (isDownOutside && isUpOutside) {
                 this.logger.log(
-                    `[BasePopup] Outside click detected on ${this.elementId}. Closing...`
+                    `[BasePopup] Outside interaction detected (down & up outside) on ${this.elementId}. Closing...`
                 );
                 this.playClickSound();
                 this.hide();
             }
+
+            // 상태 초기화
+            isDownOutside = false;
         });
     }
 

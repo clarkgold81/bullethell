@@ -12,15 +12,7 @@ export class Localization {
         // Detect language from HTML tag (set by index.html script)
         // Default to 'en' if not 'ko'
         this.lang = document.documentElement.lang === 'ko' ? 'ko' : 'en';
-    }
-
-    /**
-     * 특정 언어로 설정하고 전체 UI에 적용합니다.
-     */
-    setLanguage(lang) {
-        this.lang = lang;
-        this.apply();
-        console.log(`[Localization] Language changed to: ${lang}`);
+        console.log(`[Localization] System language detected: ${this.lang}`);
     }
 
     get(key) {
@@ -77,12 +69,6 @@ export class Localization {
                 anchor.href = 'privacy_en.html';
             }
         }
-    }
-
-    toggle() {
-        this.lang = this.lang === 'ko' ? 'en' : 'ko';
-        this.apply();
-        return this.lang;
     }
 }
 

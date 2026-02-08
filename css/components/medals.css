@@ -1,16 +1,36 @@
 /* Medal Tray Styles (Main Screen Top) */
-.medal-tray {
+.game-btn.with-medals {
     display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px; /* 4px -> 8px */
+    padding: 16px 20px; /* 여백 확대 */
+    height: auto;
+    min-height: 80px; /* 64px -> 80px */
+}
+
+.medal-tray-inline {
+    display: flex;
+    justify-content: center;
     gap: 12px;
-    padding: 6px 16px;
-    background: rgba(0, 0, 0, 0.4);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    border-radius: 20px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
-    pointer-events: auto;
-    margin-right: auto; /* Push settings button to the right */
+    pointer-events: none;
+    margin-top: 2px;
+}
+
+.medal-item-simple {
+    display: flex;
+    align-items: center;
+    gap: 8px; /* 간격 소폭 확대 */
+    font-size: 1.3rem; /* 1.1rem -> 1.3rem */
+    font-weight: 800; /* 더 굵게 */
+    color: #fff;
+    text-shadow: 0 2px 5px rgba(0, 0, 0, 0.8);
+}
+
+.medal-item-simple .medal-icon {
+    font-size: 1.8rem; /* 1.4rem -> 1.8rem */
+    filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.3));
 }
 
 .medal-item {

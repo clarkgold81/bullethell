@@ -77,22 +77,6 @@
 
                         <!-- Top Controls -->
                         <div class="top-controls">
-                            <!-- Medals Tray -->
-                            <div id="medal-tray" class="medal-tray">
-                                <div class="medal-item gold">
-                                    <span class="medal-icon">🥇</span>
-                                    <span id="medal-count-gold" class="medal-count">0</span>
-                                </div>
-                                <div class="medal-item silver">
-                                    <span class="medal-icon">🥈</span>
-                                    <span id="medal-count-silver" class="medal-count">0</span>
-                                </div>
-                                <div class="medal-item bronze">
-                                    <span class="medal-icon">🥉</span>
-                                    <span id="medal-count-bronze" class="medal-count">0</span>
-                                </div>
-                            </div>
-
                             <button id="btn-settings" class="btn-icon">
                                 <!-- SVG Gear Icon -->
                                 <svg
@@ -129,8 +113,33 @@
                                 >
                                     Start Game
                                 </button>
-                                <button id="btn-leaderboard" class="game-btn theme-gold">
-                                    <span data-i18n="btn_leaderboard">리더보드</span>
+                                <button
+                                    id="btn-leaderboard"
+                                    class="game-btn theme-gold with-medals"
+                                >
+                                    <div class="btn-content">
+                                        <span data-i18n="btn_leaderboard">리더보드</span>
+                                    </div>
+
+                                    <!-- Medals Tray integrated inside Leaderboard button -->
+                                    <div id="medal-tray" class="medal-tray-inline">
+                                        <div class="medal-item-simple gold">
+                                            <span class="medal-icon">🥇</span>
+                                            <span id="medal-count-gold" class="medal-count">0</span>
+                                        </div>
+                                        <div class="medal-item-simple silver">
+                                            <span class="medal-icon">🥈</span>
+                                            <span id="medal-count-silver" class="medal-count"
+                                                >0</span
+                                            >
+                                        </div>
+                                        <div class="medal-item-simple bronze">
+                                            <span class="medal-icon">🥉</span>
+                                            <span id="medal-count-bronze" class="medal-count"
+                                                >0</span
+                                            >
+                                        </div>
+                                    </div>
                                 </button>
 
                                 <div class="item-tray">

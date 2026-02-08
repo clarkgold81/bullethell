@@ -41,6 +41,18 @@ export default class StartScreen extends BaseComponent {
 
         // 초기 마운트 실행 (항상 상주하는 메인 화면이므로)
         this.mount();
+
+        // [Dev] 테스트용 메달 노출 메서드 전역 등록
+        if (import.meta.env.DEV || CONFIG.isDev) {
+            /** @type {any} */ (window).showDebugMedals = (gold = 3, silver = 7, bronze = 12) => {
+                this.setMedals({ gold, silver, bronze });
+                console.log('%c[Debug] Medals Updated:', 'color: #ffd700; font-weight: bold;', {
+                    gold,
+                    silver,
+                    bronze
+                });
+            };
+        }
     }
 
     /**
@@ -288,12 +300,21 @@ export default class StartScreen extends BaseComponent {
         if (silverEl) silverEl.textContent = medals.silver || 0;
         if (bronzeEl) bronzeEl.textContent = medals.bronze || 0;
 
-        // 메달이 하나라도 있으면 트레이 노출
-        const tray = this.qs('#medal-tray');
+        // 메달이 항상 보이도록 설정 (사용자 요청: 리더보드 버튼 내부)
+        const tray = this.qs('.medal-tray-inline');
         if (tray) {
-            const hasMedals = (medals.gold || 0) + (medals.silver || 0) + (medals.bronze || 0) > 0;
-            tray.style.display = hasMedals ? 'flex' : 'none';
+            tray.style.display = 'flex';
         }
+    }
+
+    /**
+     * [Debug] 메달 UI 테스트를 위한 강제 노출 메서드
+     * @param {number} gold
+     * @param {number} silver
+     * @param {number} bronze
+     */
+    showDebugMedals(gold = 1, silver = 1, bronze = 1) {
+        this.setMedals({ gold, silver, bronze });
     }
 
     render() {

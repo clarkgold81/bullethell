@@ -149,10 +149,6 @@ export default class UIManager extends BaseManager {
         if (btnDevToggle) {
             btnDevToggle.innerText = isDev ? 'Dev: ON' : 'Dev: OFF';
         }
-        const btnLangToggle = document.getElementById('btn-lang-toggle');
-        if (btnLangToggle) {
-            btnLangToggle.classList.toggle('hidden', !isDev);
-        }
     }
 
     updateBulletTestButton() {

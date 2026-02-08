@@ -52,6 +52,8 @@ export const TEXTS = {
         hint_6: '실드가 없나요? 광고를 보고 충전하세요!',
         hint_7: '게임 시작 광고를 5번 보면 실드 아이템을 드려요!',
         hint_8: '일일 랭킹 1~3위에게는 실드 아이템이 지급됩니다!',
+        hint_9: '매주 월요일 00:00, 주간 리더보드 TOP 3에게 영구 소장 메달을 드려요!',
+        hint_10: '랭킹 항목과 메인 화면 상단에서 획득한 메달을 확인해보세요!',
 
         // Tooltip
         shield_empty_guide:
@@ -214,6 +216,8 @@ export const TEXTS = {
         hint_6: 'Out of shields? Watch an ad to charge!',
         hint_7: 'Get a free shield every 5 start-ads!',
         hint_8: 'Top 3 players in Daily Ranking get a Shield item!',
+        hint_9: 'Every Monday at 00:00 (KST), Top 3 players get permanent Medals!',
+        hint_10: 'Check your Medals in the Leaderboard and at the top of the main screen!',
 
         // Tooltip
         shield_empty_guide:
