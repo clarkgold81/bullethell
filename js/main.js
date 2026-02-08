@@ -66,6 +66,11 @@ if (import.meta.env.DEV && 'serviceWorker' in navigator) {
                 } catch (e) {}
 
                 updateSW(true);
+                // [Fix] updateSW(true) 호출 후 일부 환경에서 자동으로 리로드가 안되는 경우를 대비해
+                // 명시적으로 페이지를 새로고침합니다. (충분한 시간을 두고 리로드)
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1500);
             }
         },
         onOfflineReady() {

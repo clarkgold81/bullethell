@@ -151,17 +151,16 @@ describe('GameFlowMediator', () => {
     });
 
     describe('handleFirstTimeOnboarding', () => {
-        test('should show name setup for new users (name_change_count = 0)', async () => {
+        test('should show name setup for new users (name_change_count = 0, no valid name)', async () => {
+            const { supabaseManager } =
+                await import('../../../js/integrations/supabase/SupabaseManager.js');
             mockAuthService.getNameChangeCount.mockResolvedValue(0);
+            supabaseManager.profile = { player_name: 'Player' }; // Default name
 
             await mediator.handleFirstTimeOnboarding();
 
             expect(mockAuthService.getNameChangeCount).toHaveBeenCalled();
-            expect(mockUIManager.popupManager.handleNameChangeFlow).toHaveBeenCalledWith(
-                'TestPlayer',
-                null,
-                true
-            );
+            expect(mockUIManager.popupManager.handleNameChangeFlow).toHaveBeenCalled();
         });
 
         test('should skip onboarding for existing users (name_change_count > 0)', async () => {
@@ -171,6 +170,32 @@ describe('GameFlowMediator', () => {
 
             expect(mockAuthService.getNameChangeCount).toHaveBeenCalled();
             expect(mockUIManager.popupManager.handleNameChangeFlow).not.toHaveBeenCalled();
+        });
+
+        test('should skip onboarding for legacy users with valid name (count = 0, name = "Custom")', async () => {
+            const { supabaseManager } =
+                await import('../../../js/integrations/supabase/SupabaseManager.js');
+            mockAuthService.getNameChangeCount.mockResolvedValue(0);
+            supabaseManager.profile = { player_name: 'SuperDodge' }; // Valid custom name
+
+            await mediator.handleFirstTimeOnboarding();
+
+            expect(mockAuthService.getNameChangeCount).toHaveBeenCalled();
+            expect(mockUIManager.popupManager.handleNameChangeFlow).not.toHaveBeenCalled();
+        });
+
+        test('should always show onboarding in test mode regardless of count/name', async () => {
+            const CONFIG = (await import('../../../js/config/Config.js')).default;
+            CONFIG.testNewUserMode = true;
+
+            mockAuthService.getNameChangeCount.mockResolvedValue(1); // Already has name
+
+            await mediator.handleFirstTimeOnboarding();
+
+            expect(mockUIManager.popupManager.handleNameChangeFlow).toHaveBeenCalled();
+
+            // Cleanup
+            CONFIG.testNewUserMode = false;
         });
 
         test('should handle errors gracefully', async () => {

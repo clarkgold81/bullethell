@@ -207,17 +207,16 @@ export default class DailyRewardPopup extends BasePopup {
 
     isTodayKST(date) {
         if (!date) return false;
-        if (typeof date === 'string') date = new Date(date);
+        const d = typeof date === 'string' ? new Date(date) : date;
 
-        const now = new Date();
-        const kstLast = new Date(date.getTime() + 9 * 60 * 60 * 1000);
-        const kstNow = new Date(now.getTime() + 9 * 60 * 60 * 1000);
+        const today = new Date().toLocaleDateString('ko-KR', {
+            timeZone: 'Asia/Seoul'
+        });
+        const target = d.toLocaleDateString('ko-KR', {
+            timeZone: 'Asia/Seoul'
+        });
 
-        return (
-            kstLast.getUTCFullYear() === kstNow.getUTCFullYear() &&
-            kstLast.getUTCMonth() === kstNow.getUTCMonth() &&
-            kstLast.getUTCDate() === kstNow.getUTCDate()
-        );
+        return today === target;
     }
 
     canClaimTodayUI(verbose = false) {
@@ -277,9 +276,14 @@ export default class DailyRewardPopup extends BasePopup {
                 if (this.btnLater) this.btnLater.style.display = 'block';
                 if (this.btnConfirm) this.btnConfirm.style.display = 'none';
 
-                // [New] 진짜 신규 유저(1일차 && 이전에 받은 적 없음)만 "환영 선물" 대우
+                const profile = supabaseManager.profile;
+                const playCount = (profile && profile.play_count) || 0;
+
+                // [Fix] 진짜 신규 유저 판정 기준 강화: (1일차 && 기록 없음) AND (플레이 횟수 <= 1)
                 const isTrulyFirstTime =
-                    currentDay === 1 && (!this.cachedData || !this.cachedData.lastClaimTime);
+                    currentDay === 1 &&
+                    (!this.cachedData || !this.cachedData.lastClaimTime) &&
+                    playCount <= 1;
 
                 if (isTrulyFirstTime && this.btnClaim) {
                     this.btnClaim.innerHTML = `<span data-i18n="btn_welcome_gift">🎁 환영 선물 받기</span>`;
@@ -307,14 +311,18 @@ export default class DailyRewardPopup extends BasePopup {
 
         try {
             const currentDay = this.calculateDayUI();
+            const profile = supabaseManager.profile;
+            const playCount = (profile && profile.play_count) || 0;
+
             const isTrulyFirstTime =
-                currentDay === 1 && (!this.cachedData || !this.cachedData.lastClaimTime);
+                currentDay === 1 &&
+                (!this.cachedData || !this.cachedData.lastClaimTime) &&
+                playCount <= 1;
 
             let success = false;
 
             // [New] 진짜 신규 유저는 광고 없이 즉시 지급
             if (isTrulyFirstTime) {
-                console.log('[DailyReward] Day 1 (First Time): Skipping ad for welcome gift.');
                 console.log('[DailyReward] Day 1 (First Time): Skipping ad for welcome gift.');
                 success = true;
                 this.wasWelcomeGift = true;

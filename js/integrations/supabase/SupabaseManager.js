@@ -101,16 +101,43 @@ class SupabaseManager {
         let lastError = null;
         for (let attempt = 1; attempt <= 2; attempt++) {
             try {
+                // [Fix] profiles 뷰 대신 물리 테이블들을 직접 조인/조회하여
+                // 뷰 캐싱 지연을 원천적으로 방지합니다. (user_profiles + user_stats + user_assets)
                 const { data, error } = await this.client
-                    .from('profiles')
-                    .select('*')
+                    .from('user_profiles')
+                    .select('*, user_stats(*), user_assets(*)')
                     .eq('id', userId)
                     .maybeSingle();
 
                 if (error) {
                     throw error;
                 }
-                return data; // 데이터가 없으면 null 반환됨
+
+                if (data) {
+                    // 뷰(profiles) 형태와 맞추기 위해 정규화
+                    const stats = data.user_stats?.[0] || data.user_stats || {};
+                    const assets = data.user_assets?.[0] || data.user_assets || {};
+                    return {
+                        ...data,
+                        // stats 필드
+                        score: stats.score || 0,
+                        daily_score: stats.daily_score || 0,
+                        daily_updated_at: stats.daily_updated_at,
+                        high_score: stats.high_score || 0,
+                        play_count: stats.play_count || 0,
+                        // assets 필드
+                        shield_count: assets.shield_count || 0,
+                        last_claim_time: assets.last_claim_time,
+                        daily_current_day: assets.daily_current_day || 1,
+                        last_ad_shield_time: assets.last_ad_shield_time,
+                        last_rank_reward_time: assets.last_rank_reward_time,
+                        // profile 필드 (medals 등은 data에 포함됨)
+                        gold_medals: data.gold_medals || 0,
+                        silver_medals: data.silver_medals || 0,
+                        bronze_medals: data.bronze_medals || 0
+                    };
+                }
+                return null;
             } catch (error) {
                 lastError = error;
                 if (error.message === 'Failed to fetch' && attempt < 2) {
@@ -444,17 +471,17 @@ class SupabaseManager {
         }
     }
 
-    /**
-     * 리더보드 조회 (profiles 뷰 사용)
-     */
     async getLeaderboard(limit = 20, mode = 'daily', currentUserId = null) {
         if (!this.client) return [];
         try {
-            let query = this.client
-                .from('profiles')
-                .select(
-                    'id, player_name, score, daily_score, daily_updated_at, gold_medals, silver_medals, bronze_medals'
-                );
+            // [Fix] profiles 뷰 대신 물리 테이블 user_stats를 기본으로 하고 user_profiles를 조인합니다.
+            const scoreField = mode === 'daily' ? 'daily_score' : 'score';
+            let query = this.client.from('user_stats').select(`
+                    user_id,
+                    ${scoreField},
+                    daily_updated_at,
+                    user_profiles(player_name, gold_medals, silver_medals, bronze_medals)
+                `);
 
             if (mode === 'daily') {
                 const resetTime = this._getKSTDailyResetTime();
@@ -470,28 +497,49 @@ class SupabaseManager {
             if (error) throw error;
 
             return data.map((item, index) => {
-                const isMe = currentUserId ? item.id === currentUserId : false;
-                let name = item.player_name;
+                const profileArr = item.user_profiles;
+                // [Fix] 타입 및 속성 누락 방지를 위해 구조화된 접근
+                const profile = (Array.isArray(profileArr) ? profileArr[0] : profileArr) || {};
+                const isMe = currentUserId ? item.user_id === currentUserId : false;
 
-                // [Fix] DB 뷰 갱신 지연으로 인해 예전 이름이 올 수 있으므로,
-                // 본인인 경우 로컬 캐시(this.profile)의 최신 이름을 우선 사용합니다.
+                // [Fix] player_name이 없을 경우 ID를 기본값으로 사용
+                let name =
+                    profile && typeof profile === 'object' && 'player_name' in profile
+                        ? profile.player_name
+                        : item.user_id;
+
+                // 본인 실시간 캐시 적용 (이름)
                 if (isMe && this.profile && this.profile.player_name) {
                     name = this.profile.player_name;
                 }
 
+                // 메달 정보 추출
+                const gold =
+                    profile && typeof profile === 'object' && 'gold_medals' in profile
+                        ? profile.gold_medals
+                        : 0;
+                const silver =
+                    profile && typeof profile === 'object' && 'silver_medals' in profile
+                        ? profile.silver_medals
+                        : 0;
+                const bronze =
+                    profile && typeof profile === 'object' && 'bronze_medals' in profile
+                        ? profile.bronze_medals
+                        : 0;
+
                 return {
-                    id: item.id,
+                    id: item.user_id,
                     name: name,
-                    score: mode === 'daily' ? item.daily_score : item.score,
+                    score: item[scoreField],
                     rank: index + 1,
                     date: item.daily_updated_at
                         ? new Date(item.daily_updated_at).toLocaleDateString()
                         : '-',
                     isMe: isMe,
                     medals: {
-                        gold: item.gold_medals || 0,
-                        silver: item.silver_medals || 0,
-                        bronze: item.bronze_medals || 0
+                        gold: gold || 0,
+                        silver: silver || 0,
+                        bronze: bronze || 0
                     }
                 };
             });
@@ -514,7 +562,7 @@ class SupabaseManager {
 
             const myScore = profile[scoreField];
             let countQuery = this.client
-                .from('profiles')
+                .from('user_stats')
                 .select('*', { count: 'exact', head: true })
                 .gt(scoreField, myScore);
 
@@ -561,7 +609,7 @@ class SupabaseManager {
         try {
             const scoreField = mode === 'daily' ? 'daily_score' : 'score';
             let countQuery = this.client
-                .from('profiles')
+                .from('user_stats')
                 .select('*', { count: 'exact', head: true })
                 .gt(scoreField, score);
 
@@ -584,12 +632,27 @@ class SupabaseManager {
      * 일일 보상 데이터 조회
      */
     async getDailyRewardData(userId) {
-        const profile = await this.getUserProfile(userId);
-        if (!profile) return null;
-        return {
-            lastClaimTime: profile.last_claim_time ? new Date(profile.last_claim_time) : null,
-            currentDay: profile.daily_current_day || 1
-        };
+        if (!this.client || !userId) return null;
+        try {
+            // [Fix] user_profiles 대신 실제로 데이터가 있는 user_assets를 조회하여
+            // 신규 가입자 한정이 아닌 실제 보상 수령 상태를 정확히 체크합니다.
+            const { data, error } = await this.client
+                .from('user_assets')
+                .select('last_claim_time, daily_current_day')
+                .eq('user_id', userId)
+                .maybeSingle();
+
+            if (error) throw error;
+            if (!data) return null;
+
+            return {
+                lastClaimTime: data.last_claim_time ? new Date(data.last_claim_time) : null,
+                currentDay: data.daily_current_day || 1
+            };
+        } catch (error) {
+            console.error('[Supabase] 일일 보상 데이터 조회 실패:', error);
+            return null;
+        }
     }
 
     /**
@@ -650,14 +713,16 @@ class SupabaseManager {
     async getNameChangeCount(userId) {
         if (!this.client || !userId) return 0;
         try {
+            // [Fix] profiles 뷰 대신 물리 테이블 user_profiles를 직접 쿼리하여
+            // 이름 변경 후 즉시 반영되도록 합니다. (뷰 지연 방지)
             const { data, error } = await this.client
-                .from('profiles')
+                .from('user_profiles')
                 .select('name_change_count')
                 .eq('id', userId)
                 .maybeSingle();
 
             if (error) throw error;
-            return data?.name_change_count || 0;
+            return data?.name_change_count ?? 0;
         } catch (error) {
             console.error('[Supabase] 이름 변경 횟수 조회 실패:', error);
             return 0;

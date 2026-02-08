@@ -132,7 +132,7 @@ export default class ShieldManager extends BaseManager {
         // 서버에는 분석용 로그만 전송 (성공 여부 상관 없음)
         const userId = authService.getUserId();
         if (userId) {
-            supabaseManager.claimAdShield(userId).catch(() => {});
+            await supabaseManager.claimAdShield(userId).catch(() => {});
         }
     }
 
@@ -141,16 +141,25 @@ export default class ShieldManager extends BaseManager {
      */
     async claimDailyReward() {
         this.logger.log('[ShieldManager] Claiming daily reward locally');
+
+        // 서버에는 분석용 로그 및 실제 보상 기록 전송
+        const userId = authService.getUserId();
+        if (userId) {
+            const result = await supabaseManager.claimDailyReward(userId);
+            if (result && result.success === false) {
+                // 이미 받았거나 서버 에러인 경우
+                return {
+                    success: false,
+                    isAlreadyClaimed: result.isAlreadyClaimed,
+                    error: result.error
+                };
+            }
+        }
+
         const { persistenceService } = await import('../services/PersistenceService.js');
         persistenceService.addShields(1);
         this.count = persistenceService.getItem('flash_dodge_shield_count', 0);
         this.updateUI();
-
-        // 서버에는 분석용 로그만 전송
-        const userId = authService.getUserId();
-        if (userId) {
-            supabaseManager.claimDailyReward(userId).catch(() => {});
-        }
 
         return { success: true, shieldCount: this.count };
     }
@@ -234,7 +243,7 @@ export default class ShieldManager extends BaseManager {
             // 서버 보고
             const userId = authService.getUserId();
             if (userId) {
-                supabaseManager.useShield(userId).catch(() => {});
+                await supabaseManager.useShield(userId).catch(() => {});
             }
             return true;
         }

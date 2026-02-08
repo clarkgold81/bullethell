@@ -169,16 +169,21 @@ export class GameFlowMediator extends BaseManager {
         this.logger.log('[handleFirstTimeOnboarding] Entering onboarding flow...');
 
         try {
-            // 신규 유저 판별: name_change_count로만 확인 (localStorage 사용 안 함)
+            // 신규 유저 판별: name_change_count와 기존 이름 유무 확인
             const nameChangeCount = await this.authService.getNameChangeCount();
+            const existingName = supabaseManager.profile?.player_name;
+
+            // 이름이 이미 설정되어 있고(널/Player가 아님) 변경 횟수가 0보다 크다면 스킵
+            // 만약 변경 횟수가 0이라도 이미 유효한 태그가 있다면 스킵 로직 추가 (기존 유저 대응)
+            const hasValidName =
+                existingName && existingName !== 'Player' && existingName.trim().length > 0;
+
             this.logger.log(
-                `[handleFirstTimeOnboarding] Name change count: ${nameChangeCount}, TestMode: ${CONFIG.testNewUserMode}`
+                `[handleFirstTimeOnboarding] Name change count: ${nameChangeCount}, ValidName: ${hasValidName}, TestMode: ${CONFIG.testNewUserMode}`
             );
 
-            if (nameChangeCount > 0 && !CONFIG.testNewUserMode) {
-                this.logger.log(
-                    `User has changed name ${nameChangeCount} times. Skipping onboarding.`
-                );
+            if ((nameChangeCount > 0 || hasValidName) && !CONFIG.testNewUserMode) {
+                this.logger.log(`User already has name or change count > 0. Skipping onboarding.`);
                 return;
             }
 
