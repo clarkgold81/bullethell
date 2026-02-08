@@ -1,5 +1,5 @@
 import { describe, test, expect, beforeEach, vi } from 'vitest';
-import GameFlowManager from '@/game/managers/GameFlowManager.js';
+import GameFlowManager from '@/managers/GameFlowManager.js';
 import GameState from '@/states/GameState.js';
 
 vi.mock('@/services/SoundManager.js', () => ({
@@ -48,7 +48,7 @@ describe('GameFlowManager', () => {
                 playSFX: vi.fn(),
                 stopAllSFX: vi.fn()
             },
-            adsManager: {
+            adService: {
                 showRewardedAd: vi.fn()
             },
             camera: {
@@ -144,7 +144,7 @@ describe('GameFlowManager', () => {
     describe('handleRevive - 광고 후 부활 처리', () => {
         test('광고가 성공하면 부활 처리가 되어야 한다', async () => {
             // Given: 광고가 성공함
-            mockGame.adsManager.showRewardedAd.mockResolvedValue(true);
+            mockGame.adService.showRewardedAd.mockResolvedValue(true);
             mockGame.hasRevived = false;
 
             // When: 부활 처리
@@ -161,7 +161,7 @@ describe('GameFlowManager', () => {
 
         test('광고가 실패하면 부활 처리가 되지 않아야 한다', async () => {
             // Given: 광고가 실패함
-            mockGame.adsManager.showRewardedAd.mockResolvedValue(false);
+            mockGame.adService.showRewardedAd.mockResolvedValue(false);
             mockGame.hasRevived = false;
 
             // When: 부활 처리
@@ -176,19 +176,19 @@ describe('GameFlowManager', () => {
         test('이미 부활한 경우 추가 부활이 불가능해야 한다', async () => {
             // Given: 이미 부활함
             mockGame.hasRevived = true;
-            mockGame.adsManager.showRewardedAd.mockResolvedValue(true);
+            mockGame.adService.showRewardedAd.mockResolvedValue(true);
 
             // When: 부활 시도
             await manager.handleRevive();
 
             // Then: 광고가 표시되지 않아야 함
-            expect(mockGame.adsManager.showRewardedAd).not.toHaveBeenCalled();
+            expect(mockGame.adService.showRewardedAd).not.toHaveBeenCalled();
         });
 
         test('부활 처리 중 중복 호출이 차단되어야 한다', async () => {
             // Given: 광고가 느리게 응답함
             let resolveAd;
-            mockGame.adsManager.showRewardedAd.mockReturnValue(
+            mockGame.adService.showRewardedAd.mockReturnValue(
                 new Promise((resolve) => {
                     resolveAd = resolve;
                 })
@@ -201,7 +201,7 @@ describe('GameFlowManager', () => {
 
             // Then: 두 번째 호출은 즉시 반환되어야 함
             await promise2;
-            expect(mockGame.adsManager.showRewardedAd).toHaveBeenCalledTimes(1);
+            expect(mockGame.adService.showRewardedAd).toHaveBeenCalledTimes(1);
 
             // 첫 번째 호출 완료
             resolveAd(true);

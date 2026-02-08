@@ -4,6 +4,7 @@ import { eventBus } from '../../core/EventEmitter.js';
 import { EVENTS } from '../../config/Events.js';
 import { delay } from '../../utils/AsyncUtils.js';
 import STORAGE_KEYS from '../../utils/StorageKeys.js';
+import { persistenceService } from '../../services/PersistenceService.js';
 
 /**
  * Supabase 매니저
@@ -187,7 +188,6 @@ class SupabaseManager {
             // 3단계: [Migration] 서버 데이터를 로컬로 1회 마이그레이션 (LocalStorage SSoT 전략)
             const isMigrated = localStorage.getItem('flash_dodge_migration_complete');
             if (!isMigrated && profile) {
-                const { persistenceService } = await import('../../services/PersistenceService.js');
                 const STORAGE_KEYS = (await import('../../utils/StorageKeys.js')).default;
 
                 this.logger?.log('SYSTEM', 'MIGRATION_START', { user_id: userId });
@@ -663,6 +663,16 @@ class SupabaseManager {
                 }
                 throw error;
             }
+
+            // [Sync] 로컬 프로필 캐시 및 고유 캐시 필드 갱신
+            if (this.profile) {
+                this.profile.player_name = cleanedName;
+                this.profile.name = cleanedName; // profiles 뷰 호환성
+                this.profile.name_change_count = currentCount + 1;
+            }
+
+            // [Sync] 로컬 스토리지 동기화 (PersistenceService SSoT)
+            persistenceService.setItem(STORAGE_KEYS.PLAYER_NAME, cleanedName);
 
             this.logger?.log('GAMEPLAY', 'NAME_CHANGE', {
                 user_id: userId,

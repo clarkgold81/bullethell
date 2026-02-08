@@ -123,11 +123,12 @@ export class IntroState extends BaseState {
 
         // 플레이어 리셋 및 실드 적용
         this.game.player.reset();
-        if (this.game.shieldManager.useIfSelected()) {
-            this.game.player.isShieldActive = true;
-        } else {
-            this.game.player.isShieldActive = false;
-        }
+
+        // 초기화 (비동기 결과 대기)
+        this.game.player.isShieldActive = false;
+        this.game.shieldManager.useIfSelected().then((isActive) => {
+            this.game.player.isShieldActive = isActive;
+        });
 
         this.game.player.x = startX;
         this.game.player.y = startY;
