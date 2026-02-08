@@ -54,34 +54,39 @@ export default class GameFlowManager extends BaseManager {
         // Sync game score
         this.game.score = finalScore;
 
+        // 최고 기록 갱신 및 데이터 저장 (로컬 SSoT)
+        let isNewRecord = false;
+        try {
+            const { persistenceService } = await import('../services/PersistenceService.js');
+            isNewRecord = persistenceService.updateBestScore(finalScore);
+            persistenceService.incrementPlayCount();
+        } catch (e) {
+            console.error('Persistence update error:', e);
+        }
+
         this.game.screens.gameover.show({
             points: finalScore,
             time: elapsed.toFixed(2),
             hasRevived: this.game.hasRevived
         });
 
-        // 리더보드 점수 제출 (Direct Call to SupabaseManager)
-        // 백그라운드 비동기 처리
+        // 신기록 뱃지 표시 (로컬 데이터 기준)
+        if (isNewRecord) {
+            this.game.screens.gameover.showNewRecordBadge({ isNewRecord: true });
+        }
+
+        // 리더보드 점수 제출 (로깅용)
         const userId = authService.getUserId();
         if (userId) {
             supabaseManager
                 .submitScore(userId, finalScore, {
                     duration_sec: elapsed.toFixed(2),
-                    used_shield: this.game.hasRevived // 부활 여부 등 메타데이터 전달
+                    used_shield: this.game.hasRevived
                 })
-                .then((result) => {
-                    // 리더보드 팝업 캐시 무효화 (데이터 변경됨)
-                    this.game.uiManager.popupManager.leaderboardPopup.invalidateCache();
-
-                    if (result) {
-                        // 1. 뱃지 표시 (신기록 또는 상위권)
-                        this.game.screens.gameover.showNewRecordBadge(result);
-
-                        // 2. Rank 업데이트 (Analytics 전용)
-                        if (result.rank !== undefined && result.rank !== null) {
-                            // [Analytics] 유저 랭크 속성 업데이트
-                            AnalyticsService.setUserRank(result.rank);
-                        }
+                .then(() => {
+                    // 리더보드 팝업 캐시 무효화
+                    if (this.game.uiManager.popupManager.leaderboardPopup) {
+                        this.game.uiManager.popupManager.leaderboardPopup.invalidateCache();
                     }
                 })
                 .catch((e) => {

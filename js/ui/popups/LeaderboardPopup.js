@@ -22,9 +22,8 @@ export default class LeaderboardPopup extends BasePopup {
         this.listContainer = this.qs('#log-list-container');
         this.myRankContainer = this.qs('#my-rank-container');
         this.btnClose = this.qs('#btn-leaderboard-close');
-        this.btnTabDaily = this.qs('#tab-daily');
         this.btnTabAll = this.qs('#tab-all');
-        this.timerEl = this.qs('#leaderboard-timer'); // 타이머 엘리먼트
+        this.timerEl = this.qs('#leaderboard-timer'); // 타이머 엘리먼트 (숨김 예정)
 
         this.logger.log('Constructed. Elements found:', {
             timerEl: !!this.timerEl,
@@ -33,16 +32,11 @@ export default class LeaderboardPopup extends BasePopup {
         });
 
         this.game = null;
-        this.currentTab = 'daily';
+        this.currentTab = 'all'; // 기본 탭을 전역으로 변경
         this.onLoaded = null;
-        this.timerInterval = null; // 타이머 인터벌 ID
+        this.timerInterval = null;
 
-        this.cachedDailyData = null;
-        this.cachedWeeklyData = null;
         this.cachedAllData = null;
-
-        this.lastDailyFetchTime = 0;
-        this.lastWeeklyFetchTime = 0;
         this.lastAllFetchTime = 0;
 
         this.FETCH_COOLDOWN = 5 * 60 * 1000;
@@ -79,9 +73,6 @@ export default class LeaderboardPopup extends BasePopup {
     }
 
     bindEvents() {
-        if (this.btnTabDaily) {
-            this.addListener(this.btnTabDaily, 'click', () => this.switchTab('daily'));
-        }
         if (this.btnTabAll) {
             this.addListener(this.btnTabAll, 'click', () => this.switchTab('all'));
         }
@@ -102,7 +93,6 @@ export default class LeaderboardPopup extends BasePopup {
         this.logAnalyticsEvent(AnalyticsEvents.LEADERBOARD_TAB_SWITCH, { tab }); // [Analytics] Tab Switch
         this.currentTab = tab;
 
-        if (this.btnTabDaily) this.btnTabDaily.classList.toggle('active', tab === 'daily');
         if (this.btnTabAll) this.btnTabAll.classList.toggle('active', tab === 'all');
 
         // 타이머는 탭 구분 없이 항상 유지
@@ -165,13 +155,8 @@ export default class LeaderboardPopup extends BasePopup {
         let cachedData = null;
         let lastFetch = 0;
 
-        if (mode === 'daily') {
-            cachedData = this.cachedDailyData;
-            lastFetch = this.lastDailyFetchTime;
-        } else {
-            cachedData = this.cachedAllData;
-            lastFetch = this.lastAllFetchTime;
-        }
+        cachedData = this.cachedAllData;
+        lastFetch = this.lastAllFetchTime;
 
         const canUseCache = !forceRefresh && cachedData && now - lastFetch < this.FETCH_COOLDOWN;
 
@@ -209,13 +194,8 @@ export default class LeaderboardPopup extends BasePopup {
                 }
             }
 
-            if (mode === 'daily') {
-                this.cachedDailyData = { topEntries, myEntry };
-                this.lastDailyFetchTime = now;
-            } else {
-                this.cachedAllData = { topEntries, myEntry };
-                this.lastAllFetchTime = now;
-            }
+            this.cachedAllData = { topEntries, myEntry };
+            this.lastAllFetchTime = now;
 
             this.render(topEntries, myEntry);
             if (this.onLoaded) this.onLoaded(true);
@@ -232,9 +212,7 @@ export default class LeaderboardPopup extends BasePopup {
     }
 
     invalidateCache() {
-        this.lastDailyFetchTime = 0;
         this.lastAllFetchTime = 0;
-        this.cachedDailyData = null;
         this.cachedAllData = null;
     }
 
@@ -256,9 +234,13 @@ export default class LeaderboardPopup extends BasePopup {
 
         console.log('[LeaderboardPopup] show called');
         this.game = game;
-        this.currentTab = 'daily';
-        if (this.btnTabDaily) this.btnTabDaily.classList.add('active');
-        if (this.btnTabAll) this.btnTabAll.classList.remove('active');
+        this.currentTab = 'all';
+        if (this.btnTabAll) this.btnTabAll.classList.add('active');
+
+        // 일일 탭 버튼과 타이머 숨기기
+        const tabDaily = document.getElementById('tab-daily');
+        if (tabDaily) tabDaily.style.display = 'none';
+        if (this.timerEl) this.timerEl.style.display = 'none';
 
         super.show();
 
@@ -393,13 +375,17 @@ export default class LeaderboardPopup extends BasePopup {
         const mainText = item.name;
 
         let rewardHtml = '';
-        if (this.currentTab === 'daily' && item.rank >= 1 && item.rank <= 3 && !isMyRankContainer) {
+        if (item.rank >= 1 && item.rank <= 3 && !isMyRankContainer) {
+            // [Refactor] 전역 랭킹에서는 보상 실드 아이콘 표시 제외 또는 별도 로직 적용
+            // 일단은 시각적 복잡도를 줄이기 위해 제거하거나 주석 처리
+            /*
             const shieldCount = 4 - item.rank;
             let shields = '';
             for (let i = 0; i < shieldCount; i++) {
                 shields += `<img src="assets/ui/shield.png" class="reward-shield-icon" alt="shield">`;
             }
             rewardHtml = `<div class="reward-shields-container">${shields}</div>`;
+            */
         }
 
         let editBtnHtml = '';
@@ -449,16 +435,15 @@ export default class LeaderboardPopup extends BasePopup {
         const userId = authService.getUserId();
         if (!userId) return;
 
-        [this.cachedDailyData, this.cachedWeeklyData, this.cachedAllData].forEach((cache) => {
-            if (cache) {
-                if (cache.myEntry) cache.myEntry.name = newName;
-                cache.topEntries.forEach((entry) => {
-                    if (entry.id === userId || entry.isMe) {
-                        entry.name = newName;
-                    }
-                });
-            }
-        });
+        if (this.cachedAllData) {
+            const cache = this.cachedAllData;
+            if (cache.myEntry) cache.myEntry.name = newName;
+            cache.topEntries.forEach((entry) => {
+                if (entry.id === userId || entry.isMe) {
+                    entry.name = newName;
+                }
+            });
+        }
 
         if (this.myRankContainer) {
             const myNameEl = this.myRankContainer.querySelector('.log-date');

@@ -2,22 +2,30 @@
  * LocalStorage 키 중앙 관리
  *
  * [원칙]
- * - 서버를 단일 진실의 원천(Single Source of Truth)으로 사용
- * - localStorage는 로컬 전용 설정(사운드, 동의)과 오프라인 대기열만 사용
- * - 사용자 데이터(이름, 점수, 실드)는 서버에서 직접 조회
+ * - localStorage를 단일 진실의 원천(Single Source of Truth)으로 사용
+ * - 모든 사용자 진행 상태(점수, 실드)는 로컬에 우선 저장
+ * - Supabase는 익명 로그인 및 시스템 로그 기록용으로만 활용
  */
 
 const STORAGE_KEYS = {
-    // 사운드 설정 (로컬 전용)
+    // 사용자 진행 상태 (Single Source of Truth)
+    BEST_SCORE: 'flash_dodge_best_score',
+    SHIELD_COUNT: 'flash_dodge_shield_count',
+    PLAY_COUNT: 'flash_dodge_play_count',
+    PLAYER_NAME: 'flash_dodge_player_name',
+    LAST_DAILY_REWARD: 'flash_dodge_last_daily_reward',
+
+    // 설정 (로컬 전용)
     BGM_ENABLED: 'bgm_enabled',
     SFX_ENABLED: 'sfx_enabled',
 
-    // 동의 (법적 필수 - 로컬 필수)
+    // 동의 (법적 필수)
     CONSENT: 'flash_dodge_consent',
     CONSENT_MARKETING: 'flash_dodge_consent_marketing',
 
-    // 오프라인 점수 대기열
-    PENDING_SCORES: 'flash_dodge_pending_scores'
+    // 시스템 및 오프라인 대기열
+    PENDING_SCORES: 'flash_dodge_pending_scores',
+    MIGRATION_COMPLETE: 'flash_dodge_migration_complete'
 };
 
 export default STORAGE_KEYS;

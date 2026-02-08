@@ -23,42 +23,22 @@ export default class ShieldManager extends BaseManager {
         this.count = 0;
         this.isSelected = false;
         this.isActive = false;
+        this.lastAdShieldTime = null; // [Add] 린트 오류 해결
     }
 
     /**
-     * 서버에서 실드 개수 로드
+     * 저장소에서 실드 상태 로드 (로컬 SSoT)
      */
     async loadFromStorage() {
-        // 로그인 상태면 서버에서 로드
-        if (authService.isLoggedIn && authService.user) {
-            try {
-                const profile = await supabaseManager.getUserProfile(authService.user.id);
-                if (profile) {
-                    this.count = profile.shield_count || 0;
-                    this.lastAdShieldTime = profile.last_ad_shield_time
-                        ? new Date(profile.last_ad_shield_time)
-                        : null;
+        const { persistenceService } = await import('../services/PersistenceService.js');
+        const stats = persistenceService.getUserStats();
+        this.count = stats.shieldCount;
 
-                    // [Analytics] 초기 로드 시 실드 보유량 설정
-                    AnalyticsService.setTotalShields(this.count);
-
-                    this.updateUI();
-                    return;
-                }
-            } catch (error) {
-                this.logger.error('Shield load from Supabase failed:', error);
-                // 실드 로드 실패 시 0으로 유지
-            }
-        }
-
-        // 비로그인 상태 또는 로드 실패 시 0으로 시작
-        this.count = 0;
-        this.logger.log('Shield count initialized to 0 (guest or load failed)');
-
-        // [Analytics] 로컬 로드 시에도 설정
+        // [Analytics] 보유량 설정
         AnalyticsService.setTotalShields(this.count);
 
         this.updateUI();
+        this.logger.log('Shield count loaded from persistence:', this.count);
     }
 
     /**
@@ -140,86 +120,43 @@ export default class ShieldManager extends BaseManager {
     // [Refactor] showOfferModal moved to GameUIController
 
     /**
-     * 광고 시청 후 실드 지급 처리 (데이터 로직)
-     * @param {string|null} userId
+     * 광고 시청 후 실드 지급 처리 (로컬 SSoT)
      */
-    async processAdReward(userId) {
-        if (userId) {
-            this.logger.log('[ShieldManager] Claiming shield from server...');
-            try {
-                const res = await supabaseManager.claimAdShield(userId);
-                this.logger.log(`[ShieldManager] Server response:`, res);
+    async processAdReward() {
+        this.logger.log('[ShieldManager] Adding shield from ad locally');
+        const { persistenceService } = await import('../services/PersistenceService.js');
+        persistenceService.addShields(1);
+        this.count = persistenceService.getItem('flash_dodge_shield_count', 0);
+        this.updateUI();
 
-                if (res.success) {
-                    if (res.shieldCount !== undefined) {
-                        this.syncFromCount(res.shieldCount);
-                    }
-                    if (res.lastUpdateTime) {
-                        this.lastAdShieldTime = new Date(res.lastUpdateTime);
-                    }
-                } else if (res.error === 'COOLDOWN_ACTIVE') {
-                    // 쿨타임 에러는 UI 컨트롤러에서 처리 (여기선 로그만)
-                    this.logger.warn('[ShieldManager] Server reported cooldown active');
-                }
-            } catch (e) {
-                this.logger.error('[ShieldManager] Server claim failed', e);
-            }
-        } else {
-            // 비로그인 상태: 로컬에서만 증가
-            this.logger.log('[ShieldManager] Guest mode - adding shield locally');
-            this.count++;
-            this.saveToLocalOnly();
-            this.updateUI();
-        }
-    }
-
-    /**
-     * 일일 보상 수령 (DailyRewardPopup -> ShieldManager 이관)
-     * @param {boolean} forceLocal 서버 호출 없이 로컬 처리 강제 여부 (테스트/게스트용)
-     * @returns {Promise<{success: boolean, shieldCount?: number, error?: any}>}
-     */
-    async claimDailyReward(forceLocal = false) {
-        if (CONFIG.testNewUserMode) {
-            console.log(
-                '[ShieldManager] Test mode: Skipping daily reward server logic, adding shield locally.'
-            );
-            this.count++;
-            this.updateUI();
-            return { success: true, shieldCount: this.count };
-        }
-
-        if (forceLocal) {
-            this.count++;
-            this.updateUI();
-            return { success: true, shieldCount: this.count };
-        }
-
+        // 서버에는 분석용 로그만 전송 (성공 여부 상관 없음)
         const userId = authService.getUserId();
-        if (!userId) {
-            // 비로그인 상태: 로컬에서만 증가
-            this.count++;
-            this.updateUI();
-            return { success: true, shieldCount: this.count };
-        }
-
-        try {
-            // 서버에 요청
-            const res = await supabaseManager.claimDailyReward(userId);
-
-            if (res.success && res.shieldCount !== undefined) {
-                this.syncFromCount(res.shieldCount);
-                return { success: true, shieldCount: res.shieldCount };
-            } else {
-                return { success: false, error: 'Server returned failure' };
-            }
-        } catch (error) {
-            this.logger.error('Daily reward claim failed:', error);
-            return { success: false, error: error };
+        if (userId) {
+            supabaseManager.claimAdShield(userId).catch(() => {});
         }
     }
 
     /**
-     * 랭크 보상 수령 (RankRewardPopup -> ShieldManager 이관)
+     * 일일 보상 수령 (로컬 SSoT)
+     */
+    async claimDailyReward() {
+        this.logger.log('[ShieldManager] Claiming daily reward locally');
+        const { persistenceService } = await import('../services/PersistenceService.js');
+        persistenceService.addShields(1);
+        this.count = persistenceService.getItem('flash_dodge_shield_count', 0);
+        this.updateUI();
+
+        // 서버에는 분석용 로그만 전송
+        const userId = authService.getUserId();
+        if (userId) {
+            supabaseManager.claimDailyReward(userId).catch(() => {});
+        }
+
+        return { success: true, shieldCount: this.count };
+    }
+
+    /**
+     * 랭크 보상 수령 (로컬 SSoT)
      * @returns {Promise<{success: boolean, rewardCount: number}>}
      */
     async claimRankReward() {
@@ -227,22 +164,19 @@ export default class ShieldManager extends BaseManager {
         if (!userId) return { success: false, rewardCount: 0 };
 
         try {
+            // 서버에서 보상 정보 가져오기
             const result = await supabaseManager.claimRankReward(userId);
             if (result && result.rewardCount > 0) {
-                // 동기화
-                const currentCount = await supabaseManager.getShieldCount(userId);
-                if (currentCount !== null) {
-                    this.syncFromCount(currentCount);
-                } else {
-                    // Fallback
-                    this.addShields(result.rewardCount);
-                }
+                const { persistenceService } = await import('../services/PersistenceService.js');
+                persistenceService.addShields(result.rewardCount);
+                this.count = persistenceService.getItem('flash_dodge_shield_count', 0);
+                this.updateUI();
                 return { success: true, rewardCount: result.rewardCount };
             }
             return { success: false, rewardCount: 0 };
         } catch (e) {
             this.logger.error('Rank reward claim failed:', e);
-            throw e;
+            return { success: false, rewardCount: 0 };
         }
     }
 
@@ -285,24 +219,22 @@ export default class ShieldManager extends BaseManager {
     }
 
     /**
-     * 실드 사용 (게임 시작 시)
-     * @returns 실드가 활성화되었는지 여부
+     * 실드 사용 (로컬 SSoT)
      */
-    useIfSelected() {
+    async useIfSelected() {
         if (this.isSelected && this.count > 0) {
-            this.count--;
-            this.isSelected = false; // 소모했으므로 선택 해제
+            const { persistenceService } = await import('../services/PersistenceService.js');
+            persistenceService.addShields(-1);
+            this.count = persistenceService.getItem('flash_dodge_shield_count', 0);
+
+            this.isSelected = false;
             this.isActive = true;
             this.updateUI();
 
-            // 서버에 소모 상태 비동기로 보고
+            // 서버 보고
             const userId = authService.getUserId();
             if (userId) {
-                supabaseManager.useShield(userId).then((res) => {
-                    if (res.success && res.shieldCount !== undefined) {
-                        this.syncFromCount(res.shieldCount);
-                    }
-                });
+                supabaseManager.useShield(userId).catch(() => {});
             }
             return true;
         }
