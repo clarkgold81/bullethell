@@ -452,9 +452,11 @@ export default class LeaderboardPopup extends BasePopup {
 
         if (this.cachedAllData) {
             const cache = this.cachedAllData;
+            const targetId = String(userId || '').toLowerCase();
             if (cache.myEntry) cache.myEntry.name = newName;
             cache.topEntries.forEach((entry) => {
-                if (entry.id === userId || entry.isMe) {
+                const entryId = String(entry.id || '').toLowerCase();
+                if (entryId === targetId || entry.isMe) {
                     entry.name = newName;
                 }
             });

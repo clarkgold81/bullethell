@@ -493,17 +493,26 @@ class SupabaseManager {
                 const profileArr = item.user_profiles;
                 // [Fix] 타입 및 속성 누락 방지를 위해 구조화된 접근
                 const profile = (Array.isArray(profileArr) ? profileArr[0] : profileArr) || {};
-                const isMe = currentUserId ? item.user_id === currentUserId : false;
 
-                // [Fix] player_name이 없을 경우 ID를 기본값으로 사용
-                let name =
-                    profile && typeof profile === 'object' && 'player_name' in profile
-                        ? profile.player_name
-                        : item.user_id;
+                // [Fix] ID 비교 시 대소문자 무시 및 형변환 적용 (isMe 판정 정확도 향상)
+                const itemUserId = String(item.user_id || '').toLowerCase();
+                const targetUserId = String(currentUserId || '').toLowerCase();
+                const isMe = targetUserId ? itemUserId === targetUserId : false;
 
-                // 본인 실시간 캐시 적용 (이름)
-                if (isMe && this.profile && this.profile.player_name) {
-                    name = this.profile.player_name;
+                // [Sync] player_name 결정 원칙: 메모리 캐시(최신) > 서버 조인 결과 > 유저 ID
+                let name = item.user_id; // 기본값
+                if (profile && profile['player_name']) {
+                    name = profile['player_name'];
+                }
+
+                // 본인인 경우 메모리 캐시(설정창과 동일한 데이터) 강제 적용
+                if (isMe) {
+                    const cachedName = persistenceService.getItem(STORAGE_KEYS.PLAYER_NAME);
+                    if (cachedName) {
+                        name = cachedName;
+                    } else if (this.profile && this.profile.player_name) {
+                        name = this.profile.player_name;
+                    }
                 }
 
                 // 메달 정보 추출
@@ -568,8 +577,11 @@ class SupabaseManager {
             if (error) throw error;
 
             let name = profile.player_name;
-            // [Fix] getUserEntry에서도 본인인 경우 로컬 캐시 우선 사용
-            if (this.profile && this.profile.id === userId && this.profile.player_name) {
+            // [Fix] getUserEntry에서도 본인인 경우 메모리 캐시 우선 사용
+            const cachedName = persistenceService.getItem(STORAGE_KEYS.PLAYER_NAME);
+            if (cachedName) {
+                name = cachedName;
+            } else if (this.profile && this.profile.id === userId && this.profile.player_name) {
                 name = this.profile.player_name;
             }
 
