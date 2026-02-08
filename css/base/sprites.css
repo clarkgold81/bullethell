@@ -2,7 +2,7 @@
 
 .sprite-ui {
     display: inline-block;
-    background-image: url('../../assets/ui/texture.png');
+    background-image: url('/assets/ui/texture.png');
     background-repeat: no-repeat;
     vertical-align: middle;
     /* 왜곡 방지를 위해 중앙 정렬 보조 */
