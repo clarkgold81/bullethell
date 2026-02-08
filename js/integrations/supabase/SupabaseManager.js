@@ -117,7 +117,7 @@ class SupabaseManager {
                     // 뷰(profiles) 형태와 맞추기 위해 정규화
                     const stats = data.user_stats?.[0] || data.user_stats || {};
                     const assets = data.user_assets?.[0] || data.user_assets || {};
-                    return {
+                    const profile = {
                         ...data,
                         // stats 필드
                         score: stats.score || 0,
@@ -131,11 +131,18 @@ class SupabaseManager {
                         daily_current_day: assets.daily_current_day || 1,
                         last_ad_shield_time: assets.last_ad_shield_time,
                         last_rank_reward_time: assets.last_rank_reward_time,
-                        // profile 필드 (medals 등은 data에 포함됨)
+                        // profile 필드
                         gold_medals: data.gold_medals || 0,
                         silver_medals: data.silver_medals || 0,
                         bronze_medals: data.bronze_medals || 0
                     };
+
+                    // [Sync] 로그인된 본인 프로필이면 로컬 스토리지 강제 동기화 (SSoT)
+                    if (this.profile && this.profile.id === userId) {
+                        persistenceService.syncFromServer(profile);
+                    }
+
+                    return profile;
                 }
                 return null;
             } catch (error) {
@@ -212,27 +219,13 @@ class SupabaseManager {
 
             this.profile = profile;
 
-            // 3단계: [Migration] 서버 데이터를 로컬로 1회 마이그레이션 (LocalStorage SSoT 전략)
-            const isMigrated = localStorage.getItem('flash_dodge_migration_complete');
-            if (!isMigrated && profile) {
-                const STORAGE_KEYS = (await import('../../utils/StorageKeys.js')).default;
+            // 3단계: [Sync] 서버 데이터를 메모리 캐시로 동기화 (Server-First 전략)
+            // 로그인 직후에는 항상 서버 데이터가 로컬 스토리지보다 우선해야 함
+            persistenceService.syncFromServer(profile);
 
-                this.logger?.log('SYSTEM', 'MIGRATION_START', { user_id: userId });
-
-                if (profile.score > 0)
-                    persistenceService.setItem(STORAGE_KEYS.BEST_SCORE, profile.score);
-                if (profile.shield_count > 0)
-                    persistenceService.setItem(STORAGE_KEYS.SHIELD_COUNT, profile.shield_count);
-                if (profile.player_name)
-                    persistenceService.setItem(STORAGE_KEYS.PLAYER_NAME, profile.player_name);
-
-                // [Migration] 플레이 횟수 추가 마이그레이션
-                if (profile.play_count > 0)
-                    persistenceService.setItem(STORAGE_KEYS.PLAY_COUNT, profile.play_count);
-
-                localStorage.setItem('flash_dodge_migration_complete', 'true');
-                this.logger?.log('SYSTEM', 'MIGRATION_COMPLETE', { user_id: userId });
-            }
+            // 구 마이그레이션 플래그 정리
+            localStorage.removeItem('flash_dodge_migration_complete');
+            this.logger?.log('SYSTEM', 'SERVER_SYNC_COMPLETE', { user_id: userId });
 
             // 4단계: 이벤트 전파 (UI 갱신용)
             if (profile) {

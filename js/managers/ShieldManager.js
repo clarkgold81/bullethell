@@ -23,7 +23,18 @@ export default class ShieldManager extends BaseManager {
         this.count = 0;
         this.isSelected = false;
         this.isActive = false;
-        this.lastAdShieldTime = null; // [Add] 린트 오류 해결
+        this.lastAdShieldTime = null;
+
+        // [Sync] 프로필 업데이트(서버 동기화) 시 실드 개수 실시간 반영
+        eventBus.on(EVENTS.USER.PROFILE_UPDATED, (profile) => {
+            if (profile && typeof profile.shield_count === 'number') {
+                this.logger.log(
+                    '[ShieldManager] Syncing from PROFILE_UPDATED event:',
+                    profile.shield_count
+                );
+                this.syncFromCount(profile.shield_count);
+            }
+        });
     }
 
     /**
@@ -38,7 +49,7 @@ export default class ShieldManager extends BaseManager {
         AnalyticsService.setTotalShields(this.count);
 
         this.updateUI();
-        this.logger.log('Shield count loaded from persistence:', this.count);
+        this.logger.log('[ShieldManager] Shield count loaded from persistence:', this.count);
     }
 
     /**
