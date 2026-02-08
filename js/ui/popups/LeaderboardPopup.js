@@ -55,8 +55,8 @@ export default class LeaderboardPopup extends BasePopup {
     }
 
     onMount() {
+        super.onMount();
         this.logger.log('onMount called');
-        this.bindEvents();
         this.initEventListeners();
         if (this.kineticScroll) {
             this.kineticScroll.refresh();
@@ -73,6 +73,8 @@ export default class LeaderboardPopup extends BasePopup {
     }
 
     bindEvents() {
+        super.bindEvents();
+
         if (this.btnTabAll) {
             this.addListener(this.btnTabAll, 'click', () => this.switchTab('all'));
         }
@@ -101,13 +103,9 @@ export default class LeaderboardPopup extends BasePopup {
     }
 
     startTimer() {
-        this.logger.log('startTimer called. timerEl:', this.timerEl);
-        this.stopTimer(); // 기존 타이머 제거
-        if (!this.timerEl) {
-            console.warn('[LeaderboardPopup] timerEl not found!');
-            return;
-        }
+        if (!this.timerEl) return;
 
+        this.stopTimer(); // 기존 타이머 제거
         this.timerEl.style.display = 'inline';
         const update = () => {
             const now = new Date();
@@ -189,7 +187,8 @@ export default class LeaderboardPopup extends BasePopup {
                         name: userId,
                         score: 0,
                         date: '-',
-                        isMe: true
+                        isMe: true,
+                        medals: { gold: 0, silver: 0, bronze: 0 }
                     };
                 }
             }
@@ -374,6 +373,19 @@ export default class LeaderboardPopup extends BasePopup {
         const rankHtml = `<span class="rank ${rankClass}">${rankDisplay}</span>`;
         const mainText = item.name;
 
+        // Medals HTML for leaderboard item
+        let medalsHtml = '';
+        if (item.medals && (item.medals.gold || item.medals.silver || item.medals.bronze)) {
+            medalsHtml = '<div class="name-medals">';
+            if (item.medals.gold > 0)
+                medalsHtml += `<span class="name-medal-unit">🥇<span class="name-medal-count">${item.medals.gold}</span></span>`;
+            if (item.medals.silver > 0)
+                medalsHtml += `<span class="name-medal-unit">🥈<span class="name-medal-count">${item.medals.silver}</span></span>`;
+            if (item.medals.bronze > 0)
+                medalsHtml += `<span class="name-medal-unit">🥉<span class="name-medal-count">${item.medals.bronze}</span></span>`;
+            medalsHtml += '</div>';
+        }
+
         let rewardHtml = '';
         if (item.rank >= 1 && item.rank <= 3 && !isMyRankContainer) {
             // [Refactor] 전역 랭킹에서는 보상 실드 아이콘 표시 제외 또는 별도 로직 적용
@@ -399,6 +411,7 @@ export default class LeaderboardPopup extends BasePopup {
                 ${rankHtml}
                 ${rewardHtml}
                 <span class="log-date">${mainText}</span>
+                ${medalsHtml}
                 ${editBtnHtml}
             </div>
             <div class="log-score">

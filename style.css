@@ -16,6 +16,7 @@
 @import 'css/components/items.css';
 @import 'css/components/hud.css';
 @import 'css/components/loading.css';
+@import 'css/components/medals.css';
 
 /* 4. Popups (Components/Popups) */
 @import 'css/components/popups/common-popup.css';

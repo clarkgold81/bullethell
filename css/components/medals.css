@@ -1,0 +1,67 @@
+/* Medal Tray Styles (Main Screen Top) */
+.medal-tray {
+    display: flex;
+    gap: 12px;
+    padding: 6px 16px;
+    background: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+    pointer-events: auto;
+    margin-right: auto; /* Push settings button to the right */
+}
+
+.medal-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    position: relative;
+}
+
+.medal-icon {
+    font-size: 18px;
+    filter: drop-shadow(0 0 5px rgba(255, 215, 0, 0.3));
+}
+
+.medal-count {
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--color-text-main);
+    text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+}
+
+/* Medal-specific glows */
+.medal-item.gold .medal-icon {
+    filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.6));
+}
+.medal-item.silver .medal-icon {
+    filter: drop-shadow(0 0 8px rgba(192, 192, 192, 0.6));
+}
+.medal-item.bronze .medal-icon {
+    filter: drop-shadow(0 0 8px rgba(205, 127, 50, 0.6));
+}
+
+/* Leaderboard Medal Styles */
+.name-medals {
+    display: inline-flex;
+    gap: 4px;
+    margin-left: 8px;
+    vertical-align: middle;
+    opacity: 0.9;
+}
+
+.name-medal-unit {
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 1px;
+}
+
+.name-medal-count {
+    font-weight: 800;
+    font-size: 12px;
+    color: var(--color-text-main);
+}

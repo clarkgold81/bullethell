@@ -70,6 +70,11 @@ export default class StartScreen extends BaseComponent {
         this.subscribeEvent(EVENTS.USER.NAME_CHANGED, () => {
             if (this.localization) this.updateTitle(this.localization);
         });
+
+        // 프로필 로드 또는 갱신 시 메달 정보 업데이트
+        this.subscribeEvent(EVENTS.USER.PROFILE_UPDATED, (profile) => {
+            this.setMedals(profile.medals);
+        });
     }
 
     bindEvents() {
@@ -264,6 +269,28 @@ export default class StartScreen extends BaseComponent {
             } else {
                 this._stopActiveGlowAnimation(btnShield);
             }
+        }
+    }
+
+    /**
+     * 메달 개수 반영
+     * @param {Object} medals { gold, silver, bronze }
+     */
+    setMedals(medals) {
+        if (!medals) return;
+        const goldEl = this.qs('#medal-count-gold');
+        const silverEl = this.qs('#medal-count-silver');
+        const bronzeEl = this.qs('#medal-count-bronze');
+
+        if (goldEl) goldEl.textContent = medals.gold || 0;
+        if (silverEl) silverEl.textContent = medals.silver || 0;
+        if (bronzeEl) bronzeEl.textContent = medals.bronze || 0;
+
+        // 메달이 하나라도 있으면 트레이 노출
+        const tray = this.qs('#medal-tray');
+        if (tray) {
+            const hasMedals = (medals.gold || 0) + (medals.silver || 0) + (medals.bronze || 0) > 0;
+            tray.style.display = hasMedals ? 'flex' : 'none';
         }
     }
 

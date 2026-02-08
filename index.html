@@ -20,6 +20,10 @@
             document.documentElement.lang = lang;
         </script>
 
+        <!-- Preconnect for Fonts -->
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
         <link rel="stylesheet" href="style.css" />
         <link rel="icon" type="image/png" href="assets/app_icon.png" />
     </head>
@@ -73,6 +77,22 @@
 
                         <!-- Top Controls -->
                         <div class="top-controls">
+                            <!-- Medals Tray -->
+                            <div id="medal-tray" class="medal-tray">
+                                <div class="medal-item gold">
+                                    <span class="medal-icon">🥇</span>
+                                    <span id="medal-count-gold" class="medal-count">0</span>
+                                </div>
+                                <div class="medal-item silver">
+                                    <span class="medal-icon">🥈</span>
+                                    <span id="medal-count-silver" class="medal-count">0</span>
+                                </div>
+                                <div class="medal-item bronze">
+                                    <span class="medal-icon">🥉</span>
+                                    <span id="medal-count-bronze" class="medal-count">0</span>
+                                </div>
+                            </div>
+
                             <button id="btn-settings" class="btn-icon">
                                 <!-- SVG Gear Icon -->
                                 <svg
@@ -289,14 +309,6 @@
                     <div class="leaderboard-tabs">
                         <button id="tab-daily" class="leaderboard-tab active" data-type="daily">
                             <span data-i18n="tab_daily">Daily</span>
-                            <span
-                                id="leaderboard-timer"
-                                style="
-                                    font-size: 0.9em;
-                                    margin-left: 5px;
-                                    font-variant-numeric: tabular-nums;
-                                "
-                            ></span>
                         </button>
                         <!-- <button id="tab-weekly" class="leaderboard-tab" data-type="weekly"
                         data-i18n="tab_weekly">Weekly</button> -->

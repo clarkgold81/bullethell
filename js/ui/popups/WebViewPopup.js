@@ -44,14 +44,6 @@ export default class WebViewPopup extends BasePopup {
                 this.hide();
             });
         }
-
-        if (this.element) {
-            this.addListener(this.element, 'click', (e) => {
-                if (e.target === this.element) {
-                    this.hide();
-                }
-            });
-        }
     }
 
     render(data) {

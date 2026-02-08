@@ -20,6 +20,9 @@ export default class SystemPopup extends BasePopup {
         this.validator = null;
         this.keepOpen = false;
 
+        // 시스템 알림 팝업이므로 바깥 클릭으로 닫히지 않게 설정 (확인/취소 명시적 선택 유도)
+        this.closeOnOutsideClick = false;
+
         this.mount();
     }
 

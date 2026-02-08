@@ -15,6 +15,9 @@ export default class ConsentPopup extends BasePopup {
 
         this.onComplete = null;
         this.viewLinkCallback = null;
+
+        // 필수 동의 팝업이므로 바깥 클릭으로 닫히지 않게 설정
+        this.closeOnOutsideClick = false;
     }
 
     getTemplate() {

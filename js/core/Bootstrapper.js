@@ -82,7 +82,7 @@ class Bootstrapper {
             // [Fix] 폰트 로딩 타임아웃 (3초) 추가 (무한 로딩 방지)
             const fontLoadTask = Promise.race([
                 document.fonts.ready,
-                delay(3000).then(() => this.logger.warn('Font loading timed out, proceeding.'))
+                delay(7000).then(() => this.logger.warn('Font loading timed out, proceeding.'))
             ]);
 
             // 모든 Task 병렬 실행

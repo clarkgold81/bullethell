@@ -16,6 +16,42 @@ export default class BasePopup extends BaseComponent {
     constructor(elementId, popupManager) {
         super(elementId);
         this.popupManager = popupManager;
+
+        /** @type {boolean} 바깥 영역 클릭 시 닫기 여부 */
+        this.closeOnOutsideClick = true;
+
+        /** @type {boolean} 현재 팝업이 닫히는 중인지 여부 (중복 클릭 방지) */
+        this._isClosing = false;
+    }
+
+    /**
+     * @override
+     */
+    onMount() {
+        super.onMount();
+        this._bindOutsideClick();
+    }
+
+    /**
+     * 바깥 영역(오버레이) 클릭 이벤트 바인딩
+     * @private
+     */
+    _bindOutsideClick() {
+        if (!this.element) return;
+
+        // 팝업 오버레이 영역 클릭 감지
+        this.addListener(this.element, 'click', (e) => {
+            if (!this.closeOnOutsideClick || this._isClosing) return;
+
+            // 클릭된 대상이 정확히 오버레이(this.element)이고, 하위 컨텐츠가 아닐 때만 닫음
+            if (e.target === this.element) {
+                this.logger.log(
+                    `[BasePopup] Outside click detected on ${this.elementId}. Closing...`
+                );
+                this.playClickSound();
+                this.hide();
+            }
+        });
     }
 
     /**
@@ -24,6 +60,8 @@ export default class BasePopup extends BaseComponent {
      * @param {any} [data] - 렌더링에 필요한 데이터
      */
     show(data) {
+        this._isClosing = false;
+
         // BaseComponent.show()는 create()와 mount()를 호출하고 'hidden' 클래스를 제거합니다.
         super.show(data);
 
@@ -38,6 +76,9 @@ export default class BasePopup extends BaseComponent {
      * @param {Function} [onHidden] - 팝업이 완전히 숨겨진 후 호출될 콜백
      */
     hide(onHidden = null) {
+        if (this._isClosing) return;
+        this._isClosing = true;
+
         if (this.popupManager && this.element) {
             this.popupManager.hidePopup(this.element, () => {
                 super.hide();

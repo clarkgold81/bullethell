@@ -9,6 +9,7 @@ import { localization } from '../../config/Localization.js';
 import { eventBus } from '../../core/EventEmitter.js';
 import { EVENTS } from '../../config/Events.js';
 import { SoundKeys, AnalyticsEvents } from '../../config/Constants.js';
+import { persistenceService } from '../../services/PersistenceService.js';
 
 /**
  * 설정 팝업 클래스
@@ -60,7 +61,8 @@ export default class SettingsPopup extends BasePopup {
     }
 
     onMount() {
-        this.bindEvents();
+        super.onMount();
+        this.updateSoundButtons();
         this.initEventListeners();
     }
 
@@ -275,8 +277,12 @@ export default class SettingsPopup extends BasePopup {
             this.userIdDisplay.textContent = shortId;
         }
 
-        // 서버에서 직접 조회 (캐시 제거)
-        let displayName = userId;
+        // 서버에서 직접 조회 전, 캐시된 이름이나 저장된 이름 우선 표시
+        const savedName = persistenceService.getItem(STORAGE_KEYS.PLAYER_NAME);
+        const cachedProfileName = supabaseManager.profile
+            ? supabaseManager.profile.player_name
+            : null;
+        let displayName = cachedProfileName || savedName || userId;
 
         if (this.userNameDisplay) this.userNameDisplay.textContent = displayName;
         if (this.btnEditName) this.btnEditName.style.display = 'inline-block';
@@ -327,6 +333,8 @@ export default class SettingsPopup extends BasePopup {
     }
 
     bindEvents() {
+        super.bindEvents();
+
         const btnSettings = document.getElementById('btn-settings');
         if (btnSettings) {
             this.addListener(btnSettings, 'click', () => {

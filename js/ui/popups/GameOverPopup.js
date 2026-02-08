@@ -24,6 +24,9 @@ export default class GameOverPopup extends BasePopup {
         this.titleElement = this.qs('h2');
         this.timerElement = this.qs('.virtual-timer');
 
+        // 게임 오버 팝업은 부활/홈 이동 선택이 필수적이므로 바깥 클릭으로 닫히지 않게 설정
+        this.closeOnOutsideClick = false;
+
         this.mount();
     }
 

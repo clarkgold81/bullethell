@@ -207,6 +207,18 @@ class SupabaseManager {
                 this.logger?.log('SYSTEM', 'MIGRATION_COMPLETE', { user_id: userId });
             }
 
+            // 4단계: 이벤트 전파 (UI 갱신용)
+            if (profile) {
+                eventBus.emit(EVENTS.USER.PROFILE_UPDATED, {
+                    ...profile,
+                    medals: {
+                        gold: profile.gold_medals || 0,
+                        silver: profile.silver_medals || 0,
+                        bronze: profile.bronze_medals || 0
+                    }
+                });
+            }
+
             return profile;
         } catch (error) {
             this.logger?.error('USER_INIT_FAIL', error);
@@ -440,7 +452,9 @@ class SupabaseManager {
         try {
             let query = this.client
                 .from('profiles')
-                .select('id, player_name, score, daily_score, daily_updated_at');
+                .select(
+                    'id, player_name, score, daily_score, daily_updated_at, gold_medals, silver_medals, bronze_medals'
+                );
 
             if (mode === 'daily') {
                 const resetTime = this._getKSTDailyResetTime();
@@ -463,7 +477,12 @@ class SupabaseManager {
                 date: item.daily_updated_at
                     ? new Date(item.daily_updated_at).toLocaleDateString()
                     : '-',
-                isMe: currentUserId ? item.id === currentUserId : false
+                isMe: currentUserId ? item.id === currentUserId : false,
+                medals: {
+                    gold: item.gold_medals || 0,
+                    silver: item.silver_medals || 0,
+                    bronze: item.bronze_medals || 0
+                }
             }));
         } catch (error) {
             console.error('[Supabase] 리더보드 조회 실패:', error);
@@ -504,7 +523,12 @@ class SupabaseManager {
                 date: profile.daily_updated_at
                     ? new Date(profile.daily_updated_at).toLocaleDateString()
                     : '-',
-                isMe: true
+                isMe: true,
+                medals: {
+                    gold: profile.gold_medals || 0,
+                    silver: profile.silver_medals || 0,
+                    bronze: profile.bronze_medals || 0
+                }
             };
         } catch (error) {
             console.error('[Supabase] 자신의 순위 조회 실패:', error);
