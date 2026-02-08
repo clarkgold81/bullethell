@@ -40,8 +40,8 @@ if exist .env.backup (
 if %BUILD_STATUS% neq 0 goto :error_build
 
 echo [2.5/3] Post-processing admin.html (remove PWA manifest)...
-powershell -NoProfile -Command "$ErrorActionPreference = 'Stop'; (Get-Content '%DIST_WEB%\admin.html') -replace '\s*<link rel=\"manifest\" href=\"./manifest.webmanifest\">', '' | Set-Content '%DIST_WEB%\admin.html' -Encoding UTF8"
-if errorlevel 1 echo [WARNING] Failed to remove manifest from admin.html
+node -e "try { const fs = require('fs'); const p = 'dist/web/admin.html'; const c = fs.readFileSync(p, 'utf8').replace(/\s*<link rel=\"manifest\" href=\"\.\/manifest\.webmanifest\">/, ''); fs.writeFileSync(p, c, 'utf8'); } catch(e) { console.error(e); process.exit(1); }"
+if errorlevel 1 goto :error_build
 
 echo [3/3] Deploying to Firebase Hosting (GOOGLE)...
 call npx firebase deploy --only hosting -P google
