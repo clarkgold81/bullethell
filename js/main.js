@@ -35,7 +35,7 @@ if (import.meta.env.DEV && 'serviceWorker' in navigator) {
 
             // 1. 네이티브(앱) 팝업 시도
             const handledByNative = await platformService.showUpdatePopup(
-                '새로운 버전이 있습니다. 업데이트하시겠습니까?'
+                '새로운 버전이 있습니다. 확인을 누르면 업데이트됩니다.'
             );
 
             if (handledByNative) {
@@ -43,12 +43,42 @@ if (import.meta.env.DEV && 'serviceWorker' in navigator) {
                 return;
             }
 
-            // 2. 네이티브가 아니거나 실패 시: 웹 confirm 팝업 사용
-            console.log('[PWA] Fallback: Showing web confirm popup...');
-            // window.confirm은 브라우저/웹뷰 기본 팝업을 띄웁니다.
-            if (confirm('새로운 버전이 있습니다. 업데이트하시겠습니까?')) {
-                updateSW(true);
+            // 2. 네이티브가 아니거나 실패 시: 게임 내 시스템 팝업 사용
+            console.log('[PWA] Fallback: Showing system popup...');
+
+            // 게임 UI가 초기화될 때까지 대기
+            const waitForUI = async () => {
+                const maxAttempts = 50; // 10초 대기
+                let attempts = 0;
+                while (attempts < maxAttempts) {
+                    if (
+                        window.game &&
+                        window.game.uiManager &&
+                        window.game.uiManager.popupManager &&
+                        window.game.uiManager.popupManager.systemPopup
+                    ) {
+                        return window.game.uiManager.popupManager.systemPopup;
+                    }
+                    await new Promise((resolve) => setTimeout(resolve, 200));
+                    attempts++;
+                }
+                return null;
+            };
+
+            const systemPopup = await waitForUI();
+
+            if (systemPopup) {
+                // 게임 팝업 ("exit 팝업같은 거")
+                await systemPopup.showAlert(
+                    '새로운 버전이 있습니다.\n확인을 누르면 업데이트됩니다.',
+                    '업데이트'
+                );
+            } else {
+                // UI 로드 실패 시 시스템 기본 alert 폴백
+                alert('새로운 버전이 있습니다. 확인을 누르면 업데이트됩니다.');
             }
+
+            updateSW(true);
         },
         onOfflineReady() {
             console.log('[PWA] App ready to work offline');

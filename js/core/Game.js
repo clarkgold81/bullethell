@@ -252,10 +252,8 @@ export default class Game {
             // [Refactor] Visibility event handled by GameEventHandler
             // document.addEventListener('visibilitychange', this.onVisibilityChange);
 
-            // 광고 배너 노출
-            if (CONFIG.PLATFORM === 'GOOGLE') {
-                this.adService.showBanner();
-            }
+            // 광고 배너 노출 (AdService 내부에서 플랫폼/설정 체크)
+            this.adService.showBanner();
         } catch (error) {
             this.logger.error('Initialization failed:', error);
 

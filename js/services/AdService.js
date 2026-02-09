@@ -13,23 +13,20 @@ export class AdService extends BaseManager {
     constructor() {
         super('AdService');
         this.provider = null;
-        this.isInitialized = false;
 
-        // 비동기 초기화 시작
-        this._initProvider();
+        // 초기화 프로미스 저장 (Race Condition 방지)
+        this._initPromise = this._initProvider();
     }
 
     async _initProvider() {
         try {
             this.provider = await AdsProviderFactory.create(CONFIG.PLATFORM);
             await this.provider.init();
-            this.isInitialized = true;
             this.logger.log(`Initialized with provider: ${this.provider.constructor.name}`);
         } catch (e) {
             this.logger.error('Failed to initialize AdsProvider:', e);
             // Fallback to Mock
             this.provider = await AdsProviderFactory.create('WEB');
-            this.isInitialized = true;
         }
     }
 
@@ -37,7 +34,12 @@ export class AdService extends BaseManager {
      * 배너 광고 표시
      */
     async showBanner() {
-        if (!CONFIG.ADS_ENABLED || !this.isInitialized) return;
+        if (!CONFIG.ADS_ENABLED) return;
+
+        // 초기화 완료 대기
+        await this._initPromise;
+        if (!this.provider) return;
+
         try {
             await this.provider.showBanner();
         } catch (e) {
@@ -60,7 +62,10 @@ export class AdService extends BaseManager {
      * @returns {Promise<boolean>} 표시 성공 여부
      */
     async showInterstitial() {
-        if (!CONFIG.ADS_ENABLED || !this.isInitialized) return true;
+        if (!CONFIG.ADS_ENABLED) return true;
+
+        await this._initPromise;
+        if (!this.provider) return true;
 
         try {
             eventBus.emit(EVENTS.UI.SHOW_LOADING);
@@ -79,7 +84,8 @@ export class AdService extends BaseManager {
      * @returns {Promise<boolean>} 보상 지급 여부
      */
     async showRewardedAd(placement, onAdShow) {
-        if (!CONFIG.ADS_ENABLED || !this.isInitialized) {
+        if (!CONFIG.ADS_ENABLED) {
+            await this._initPromise;
             if (CONFIG.isDev && this.provider) {
                 this.logger.log(`Ads disabled but in dev mode. Showing mock ad for ${placement}.`);
                 return await this.provider.showMockAd(placement);
@@ -87,6 +93,10 @@ export class AdService extends BaseManager {
             this.logger.log('Ads disabled, granting reward immediately.');
             return true;
         }
+
+        await this._initPromise;
+        if (!this.provider) return false;
+
         try {
             eventBus.emit(EVENTS.UI.SHOW_LOADING);
             return await this.provider.showRewardedAd(placement, onAdShow);
@@ -102,8 +112,10 @@ export class AdService extends BaseManager {
      * 컨텍스트 기반 광고 미리 로드
      * @param {string} context - 'game_start', 'game_over' 등
      */
-    updateContextualPreload(context) {
-        if (!this.isInitialized) return;
+    async updateContextualPreload(context) {
+        await this._initPromise;
+        if (!this.provider) return;
+
         // Provider가 지원할 경우 호출
         if (typeof this.provider.preloadAd === 'function') {
             this.provider.preloadAd(context);
