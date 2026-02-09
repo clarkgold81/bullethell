@@ -130,6 +130,71 @@ class PlatformService {
             }
         }
     }
+
+    /**
+     * 네이티브 앱에 업데이트 팝업 요청
+     * @param {string} message 팝업 메시지
+     * @returns {Promise<boolean>} 네이티브 처리 여부 (true: 네이티브가 처리함, false: 웹에서 처리해야 함)
+     */
+    async showUpdatePopup(message) {
+        if (this.isNative && this.bridge && this.bridge['showUpdatePopup']) {
+            console.log('[Platform] Requesting Native Update Popup');
+            try {
+                this.bridge['showUpdatePopup'](message);
+                return true;
+            } catch (e) {
+                console.error('[Platform] Native update popup failed:', e);
+            }
+        }
+
+        // React Native WebView (PostMessage 방식)
+        // Puppy Solitaire 사례: RN 쪽 핸들러가 'AD' 외에는 구현되어 있지 않을 수 있음.
+        // 따라서 메시지는 보내되 false를 반환하여 웹 팝업(폴백)이 뜨도록 함.
+        const rnWebView = /** @type {any} */ (window).ReactNativeWebView;
+        if (rnWebView) {
+            console.log('[Platform] Requesting RN Update Popup via postMessage');
+            rnWebView.postMessage(
+                JSON.stringify({
+                    type: 'SHOW_UPDATE_POPUP',
+                    message: message
+                })
+            );
+            return false; // 웹 폴백 사용
+        }
+
+        return false;
+    }
+
+    /**
+     * 네이티브 앱에 종료 확인 팝업 요청
+     * @returns {boolean} 네이티브 처리 여부
+     */
+    showExitPopup() {
+        // [Android Bridge] showExitPopup
+        if (this.isNative && this.bridge && this.bridge['showExitPopup']) {
+            console.log('[Platform] Requesting Native Exit Popup');
+            try {
+                this.bridge['showExitPopup']();
+                return true;
+            } catch (e) {
+                console.error('Native exit popup failed:', e);
+            }
+        }
+
+        // [React Native] postMessage
+        const rnWebView = /** @type {any} */ (window).ReactNativeWebView;
+        if (rnWebView) {
+            console.log('[Platform] Requesting RN Exit Popup via postMessage');
+            rnWebView.postMessage(
+                JSON.stringify({
+                    type: 'SHOW_EXIT_POPUP'
+                })
+            );
+            return false; // 웹 폴백 사용 (Puppy Solitaire와 동일하게 웹 팝업 띄움)
+        }
+
+        return false;
+    }
 }
 
 export const platformService = new PlatformService();

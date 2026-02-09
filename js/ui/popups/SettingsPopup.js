@@ -382,8 +382,10 @@ export default class SettingsPopup extends BasePopup {
         if (this.versionInfo) {
             // [Reverted] 심플 버전 표시
             this.versionInfo.textContent = `v${CONFIG.version}`;
-            this.versionInfo.style.fontSize = '16px';
-            this.versionInfo.style.opacity = '0.7';
+            this.versionInfo.style.fontSize = '24px';
+            this.versionInfo.style.fontWeight = 'bold';
+            this.versionInfo.style.opacity = '0.9';
+            this.versionInfo.style.marginTop = '10px';
         }
         this.loadUserInfo();
         this.updateAccountLinkStatus();

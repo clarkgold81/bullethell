@@ -192,6 +192,17 @@ export class BackButtonHandler {
      * 앱 종료 확인 처리
      */
     async handleExitConfirmation(fromPopState) {
+        // 1. 네이티브 종료 팝업 시도
+        if (platformService.showExitPopup()) {
+            // 네이티브가 팝업을 처리했으므로 웹에서는 대기
+            // (필요 시 히스토리 상태 복구 - 네이티브 팝업 취소 시 돌아와야 하므로)
+            if (fromPopState) {
+                history.pushState(null, '', location.href);
+            }
+            return;
+        }
+
+        // 2. 웹 폴백: 기존 시스템 팝업 사용
         const previousState = this.game.state;
         let pauseStart = 0;
 
@@ -211,20 +222,8 @@ export class BackButtonHandler {
                 this.game.backEventCleanup();
                 this.game.backEventCleanup = null;
             }
-            if (!fromPopState) {
-                history.back();
-            }
-
             // 앱 종료 처리
             platformService.exitApp();
-
-            if (!platformService.isNative) {
-                if (fromPopState) {
-                    history.back();
-                } else {
-                    window.close();
-                }
-            }
         } else {
             // 취소 시 상태 복구
             if (previousState === GameState.PLAYING || previousState === GameState.INTRO) {
