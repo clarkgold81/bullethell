@@ -196,6 +196,64 @@ export class UIHelper {
             UIHelper.loadingOverlay = null;
         }
     }
+
+    /**
+     * [PWA] 신규 업데이트 배포 시 로딩 오버레이 표시
+     */
+    /**
+     * [PWA] 신규 업데이트 배포 시 로딩 오버레이 표시
+     */
+    static showUpdateOverlay(title = 'Updating...', message = '새로운 버전을 불러오고 있습니다.') {
+        // 기존에 혹시 남아있을지 모를 오버레이 강제 제거
+        const existing = document.getElementById('pwa-update-overlay');
+        if (existing) existing.remove();
+
+        UIHelper.logger.log('Showing PWA update overlay', { title, message });
+
+        // 최상위 컨테이너 탐색 (game-container가 있으면 그 안에, 없으면 body)
+        const container = document.getElementById('game-container') || document.body;
+
+        const overlay = document.createElement('div');
+        overlay.id = 'pwa-update-overlay';
+
+        // 투명도 100% (완전 차단) 및 최우선 순위 설정
+        overlay.style.cssText = `
+            position: fixed !important; 
+            top: 0 !important; 
+            left: 0 !important; 
+            width: 100% !important; 
+            height: 100% !important;
+            background: #000000 !important; 
+            z-index: 9999999 !important;
+            display: flex !important; 
+            flex-direction: column !important; 
+            justify-content: center !important; 
+            align-items: center !important;
+            color: #00f2ff !important; 
+            font-family: sans-serif !important;
+            text-align: center !important;
+            pointer-events: all !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+        `;
+
+        overlay.innerHTML = `
+            <div style="font-size: 32px; font-weight: bold; margin-bottom: 24px; text-shadow: 0 0 15px #00f2ff; color: #00f2ff;">${title}</div>
+            <div style="font-size: 18px; color: #ffffff; line-height: 1.6; margin-bottom: 40px; max-width: 80%;">${message}</div>
+            <div class="loader-container" style="transform: scale(1.5); display: flex !important;">
+                <div class="loader-core" style="background: #00f2ff; width: 15px; height: 15px;"></div>
+                <div class="loader-orbit" style="border-top-color: #00f2ff; border-left-color: #00f2ff; animation: ui-update-spin-v2 1s linear infinite;"></div>
+            </div>
+            <style>
+                @keyframes ui-update-spin-v2 {
+                    from { transform: rotate(0deg); }
+                    to { transform: rotate(360deg); }
+                }
+            </style>
+        `;
+
+        container.appendChild(overlay);
+    }
 }
 
 // 이벤트 리스너 등록 (AdService에서 발행하는 로딩 이벤트 수신)

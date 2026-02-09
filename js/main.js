@@ -13,6 +13,7 @@ import { soundService } from './services/SoundService.js';
 import { VersionChecker } from './utils/VersionChecker.js';
 import SystemPopup from './ui/popups/SystemPopup.js';
 import { localization } from './config/Localization.js';
+import UIHelper from './ui/utils/UIHelper.js';
 
 // [Toss Cache Fix] 빌드 버전 체크 및 캐시 무효화 (최우선 실행)
 VersionChecker.check();
@@ -30,34 +31,10 @@ if (import.meta.env.DEV && 'serviceWorker' in navigator) {
     const updateSW = registerSW({
         immediate: true,
         async onNeedRefresh() {
-            console.log('[PWA] New content available, asking for update...');
-            // ask user to reload
+            console.log('[PWA] New content available, auto-updating...');
 
-            // Mock Manager for popup (Since main.js runs before managers might be ready)
-            const mockManager = {
-                showPopup: (el) => {
-                    el.classList.remove('hidden');
-                    el.style.display = 'flex';
-                    el.style.zIndex = '99999';
-                },
-                hidePopup: (el, cb) => {
-                    el.classList.add('hidden');
-                    el.style.display = 'none';
-                    if (cb) cb();
-                }
-            };
-
-            const popup = new SystemPopup(mockManager);
-            await popup.showAlert(
-                localization.get('update_available_msg'),
-                localization.get('update_available_title')
-            );
-
+            // 묻지도 따지지도 않고 즉시 업데이트 & 리로드
             updateSW(true);
-            // [Fix] updateSW(true) 호출 후 즉시 리로드가 안 될 경우를 위해 강제 수행
-            setTimeout(() => {
-                window.location.reload();
-            }, 500);
         },
         onOfflineReady() {
             console.log('[PWA] App ready to work offline');

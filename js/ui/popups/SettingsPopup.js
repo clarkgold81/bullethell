@@ -177,48 +177,12 @@ export default class SettingsPopup extends BasePopup {
     }
 
     /**
-     * 계정 연동 섹션 생성 (TOSS 플랫폼 제외)
+     * 계정 연동 섹션 생성 (빈 메서드로 유지)
      */
     createAccountLinkSection() {
-        // [Modified] Google Login Removed - Do not render link section
         return;
-
-        // if (!this.element || CONFIG.PLATFORM === 'TOSS') return;
-
-        // 유저 정보 섹션 다음에 삽입
-        if (!this.userInfoSection) return;
-
-        this.accountLinkSection = document.createElement('div');
-        this.accountLinkSection.className = 'settings-section';
-
-        this.accountLinkSection.innerHTML = `
-            <h3 class="settings-section-title">계정 연동</h3>
-            <div class="settings-row account-link-row">
-                <span class="user-info-label">Google</span>
-                <span id="google-status-display" style="color: #888;">지원 안 함</span>
-                <!-- Google Login Button Removed -->
-            </div>
-        `;
-
-        this.userInfoSection.after(this.accountLinkSection);
-
-        this.googleStatusDisplay = this.qs('#google-status-display');
-        this.btnLinkGoogle = this.qs('#btn-link-google');
-
-        if (this.btnLinkGoogle) {
-            this.addListener(this.btnLinkGoogle, 'click', () => {
-                this.playClickSound();
-                return this.handleGoogleLinking();
-            });
-        }
     }
 
-    /**
-     * Google 계정 연동 처리
-     */
-    /**
-     * Google 계정 연동 처리 (Removed)
-     */
     async handleGoogleLinking() {
         // Feature Removed
         await this.popupManager.systemPopup.showAlert(
@@ -227,21 +191,12 @@ export default class SettingsPopup extends BasePopup {
         );
     }
 
-    /**
-     * 계정 연동 상태 업데이트
-     */
     async updateAccountLinkStatus() {
         if (!this.googleStatusDisplay || CONFIG.PLATFORM === 'TOSS') return;
 
-        // [Removed] Google Login Integration
-        // 항상 연동되지 않은 상태로 유지하거나 아예 UI를 숨김을 권장.
-        // 여기서는 기존 로직을 무력화하여 아무 동작도 하지 않게 함.
         if (this.googleStatusDisplay) {
             this.googleStatusDisplay.textContent = '-';
             this.googleStatusDisplay.style.color = '#888';
-        }
-        if (this.btnLinkGoogle) {
-            this.btnLinkGoogle.style.display = 'none';
         }
     }
 
@@ -298,7 +253,7 @@ export default class SettingsPopup extends BasePopup {
         } finally {
             if (this.onLoaded) this.onLoaded(true);
 
-            // 테스트 유저 확인 및 Debug Row 표시
+            // [Modified] 테스트 유저 확인 및 Debug Row 표시 (원복)
             if (this.authService.isTestUser()) {
                 if (this.devDebugRow) this.devDebugRow.style.display = 'flex';
             } else {
@@ -344,6 +299,8 @@ export default class SettingsPopup extends BasePopup {
             });
         }
 
+        // ... (이하는 bindEvents의 나머지 부분, view_file에서 확인된 내용은 유지되겠지만 여기서는 교체 범위에 포함되지 않도록 주의)
+
         if (this.btnClose) {
             this.addListener(this.btnClose, 'click', () => {
                 this.playClickSound();
@@ -356,7 +313,7 @@ export default class SettingsPopup extends BasePopup {
             this.addListener(this.btnToggleBGM, 'click', () => {
                 const isEnabled = soundService.toggleBGM();
                 this.updateSoundButtons();
-                this.playClickSound(); // Click sound feedback
+                this.playClickSound();
 
                 if (this.callbacks && this.callbacks.onBGMToggle) {
                     this.callbacks.onBGMToggle(isEnabled);
@@ -368,7 +325,7 @@ export default class SettingsPopup extends BasePopup {
             this.addListener(this.btnToggleSFX, 'click', () => {
                 const isEnabled = soundService.toggleSFX();
                 this.updateSoundButtons();
-                if (isEnabled) this.playClickSound(); // Click sound feedback
+                if (isEnabled) this.playClickSound();
 
                 if (this.callbacks && this.callbacks.onSFXToggle) {
                     this.callbacks.onSFXToggle(isEnabled);
@@ -376,16 +333,15 @@ export default class SettingsPopup extends BasePopup {
             });
         }
 
-        // 토스 플랫폼에서는 legal-links 전체를 숨김
+        // 토스 플랫폼용 UI 처리
         const isTossPlatform = CONFIG.PLATFORM === 'TOSS';
-
         if (isTossPlatform && this.legalLinks) {
             this.legalLinks.style.display = 'none';
         }
 
         if (this.btnTerms) {
             this.addListener(this.btnTerms, 'click', () => {
-                this.logAnalyticsEvent(AnalyticsEvents.SETTINGS_LINK_CLICK, { type: 'terms' }); // [Analytics]
+                this.logAnalyticsEvent(AnalyticsEvents.SETTINGS_LINK_CLICK, { type: 'terms' });
                 if (this.callbacks && this.callbacks.getLink && this.popupManager) {
                     const url = this.callbacks.getLink('terms');
                     if (url) {
@@ -398,7 +354,7 @@ export default class SettingsPopup extends BasePopup {
 
         if (this.btnPrivacy) {
             this.addListener(this.btnPrivacy, 'click', () => {
-                this.logAnalyticsEvent(AnalyticsEvents.SETTINGS_LINK_CLICK, { type: 'privacy' }); // [Analytics]
+                this.logAnalyticsEvent(AnalyticsEvents.SETTINGS_LINK_CLICK, { type: 'privacy' });
                 if (this.callbacks && this.callbacks.getLink && this.popupManager) {
                     const url = this.callbacks.getLink('privacy');
                     if (url) {
@@ -414,7 +370,7 @@ export default class SettingsPopup extends BasePopup {
         if (this.btnDeleteAccount) {
             this.addListener(this.btnDeleteAccount, 'click', () => {
                 this.playClickSound();
-                this.logAnalyticsEvent(AnalyticsEvents.SETTINGS_DELETE_ACCOUNT_CLICK); // [Analytics]
+                this.logAnalyticsEvent(AnalyticsEvents.SETTINGS_DELETE_ACCOUNT_CLICK);
                 if (this.callbacks && this.callbacks.onDeleteAccount) {
                     this.callbacks.onDeleteAccount();
                 }
@@ -424,10 +380,13 @@ export default class SettingsPopup extends BasePopup {
 
     render() {
         if (this.versionInfo) {
+            // [Reverted] 심플 버전 표시
             this.versionInfo.textContent = `v${CONFIG.version}`;
+            this.versionInfo.style.fontSize = '16px';
+            this.versionInfo.style.opacity = '0.7';
         }
         this.loadUserInfo();
-        this.updateAccountLinkStatus(); // 계정 연동 상태 업데이트
+        this.updateAccountLinkStatus();
 
         if (localization) {
             localization.apply();
