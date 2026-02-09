@@ -6,56 +6,88 @@
         <title>Delete Data - Bullet Hell: Neon Reflex</title>
         <style>
             body {
-                font-family: sans-serif;
+                font-family: 'Inter', sans-serif;
                 line-height: 1.6;
-                color: #333;
+                color: #e0e0e0;
                 max-width: 600px;
                 margin: 0 auto;
                 padding: 40px 20px;
+                background-color: #0f172a;
             }
 
             .card {
-                background: #fff;
+                background: #1e293b;
                 padding: 30px;
-                border-radius: 12px;
-                box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-                border: 1px solid #eee;
+                border-radius: 16px;
+                box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+                border: 1px solid #334155;
             }
 
             h1 {
                 font-size: 24px;
                 margin-bottom: 20px;
+                color: #00f2ff;
+                text-align: center;
             }
 
             p {
                 margin-bottom: 15px;
                 font-size: 15px;
+                color: #cbd5e1;
+            }
+
+            .user-box {
+                background: #0f172a;
+                padding: 15px;
+                border-radius: 8px;
+                margin-bottom: 20px;
+                border: 1px dashed #334155;
+                font-family: monospace;
+                word-break: break-all;
+                color: #94a3b8;
             }
 
             .btn-delete {
-                display: inline-block;
-                background: #ff4444;
+                display: block;
+                width: 100%;
+                background: #ef4444;
                 color: white;
-                padding: 12px 24px;
-                border-radius: 6px;
+                padding: 14px 24px;
+                border-radius: 8px;
                 text-decoration: none;
                 font-weight: bold;
+                font-size: 16px;
                 margin-top: 20px;
                 cursor: pointer;
                 border: none;
+                transition: background 0.2s;
             }
 
             .btn-delete:hover {
-                background: #cc0000;
+                background: #dc2626;
+            }
+
+            .btn-delete:disabled {
+                background: #475569;
+                cursor: not-allowed;
             }
 
             .notice {
                 font-size: 13px;
-                color: #666;
+                color: #94a3b8;
                 margin-top: 20px;
-                padding: 10px;
-                background: #f8f8f8;
-                border-radius: 4px;
+                padding: 15px;
+                background: #334155;
+                border-radius: 8px;
+            }
+
+            ul {
+                color: #cbd5e1;
+                font-size: 14px;
+            }
+
+            li {
+                margin-bottom: 5px;
             }
         </style>
     </head>
@@ -64,80 +96,110 @@
         <div class="card">
             <h1>Request Account & Data Deletion</h1>
             <p>
-                Would you like to delete all data associated with your anonymous account and
-                gameplay?
+                Are you sure you want to delete all data associated with your account and gameplay?
             </p>
+
+            <div id="user-info" class="user-box">Checking session...</div>
 
             <p><strong>Data to be deleted:</strong></p>
             <ul>
-                <li>Firebase anonymous account information</li>
-                <li>Best score and game records</li>
-                <li>Owned shield items</li>
+                <li>User profile and nickname</li>
+                <li>Best score and all game records (including leaderboard)</li>
+                <li>Owned shield items and reward history</li>
             </ul>
 
             <p>This action cannot be undone. All data will be permanently destroyed immediately.</p>
 
-            <!-- In a real web app, this button would trigger the delete logic -->
-            <button id="btn-delete-request" class="btn-delete">Delete All Data</button>
+            <button id="btn-delete-request" class="btn-delete" disabled>Delete All Data</button>
 
             <div class="notice">
-                Note: You can access this page through the in-app settings or Privacy Policy. While
-                deleting the app itself removes most local data, please use the button above to
-                completely remove your Firebase account information.
+                Note: This page must be accessed through the in-app settings to recognize your
+                current account. The app will restart after deletion.
             </div>
         </div>
 
         <script type="module">
-            import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js';
-            import {
-                getAuth,
-                deleteUser
-            } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js';
+            import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
-            const firebaseConfig = {
-                apiKey: 'AIzaSyDCzUocT39I8i7nttUMXR4opuPkTn966Qw',
-                authDomain: 'flash-dodge.firebaseapp.com',
-                projectId: 'flash-dodge',
-                storageBucket: 'flash-dodge.firebasestorage.app',
-                messagingSenderId: '345071465392',
-                appId: '1:345071465392:web:c37ed62a4bead402e21c75',
-                measurementId: 'G-GPK6Q5CQ8R'
-            };
+            // Config
+            const SUPABASE_URL = 'https://tijswypmwogeclwgzhjj.supabase.co';
+            const SUPABASE_KEY = 'sb_publishable_bcUIJzpjRHw9iOxqS2GnVw_lq7x24eL';
 
-            const app = initializeApp(firebaseConfig);
-            const auth = getAuth(app);
+            const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+            const btnDelete = document.getElementById('btn-delete-request');
+            const userInfo = document.getElementById('user-info');
 
-            document.getElementById('btn-delete-request').addEventListener('click', async () => {
-                if (!confirm('Are you sure you want to delete all data?')) return;
+            let currentUserId = null;
 
-                const user = auth.currentUser;
-                if (user) {
-                    try {
-                        await deleteUser(user);
-                        localStorage.clear();
-                        alert('Data successfully deleted.');
-                        // Refresh parent window (app)
-                        if (window.parent && window.parent !== window) {
-                            window.parent.location.reload();
-                        } else {
-                            location.href = 'index.html';
-                        }
-                    } catch (error) {
-                        console.error(error);
-                        if (error.code === 'auth/requires-recent-login') {
-                            alert(
-                                'For security, deletion is only possible shortly after login. Please restart the app and try again.'
-                            );
-                        } else {
-                            alert('An error occurred during deletion. Please try again later.');
-                        }
+            async function checkSession() {
+                try {
+                    const {
+                        data: { session },
+                        error
+                    } = await supabase.auth.getSession();
+                    if (error) throw error;
+
+                    if (session?.user) {
+                        currentUserId = session.user.id;
+                        userInfo.innerHTML = `Current Account ID:<br>${currentUserId}`;
+                        btnDelete.disabled = false;
+                    } else {
+                        userInfo.innerHTML =
+                            '<span style="color: #ef4444;">Login information not found.</span>';
+                        btnDelete.disabled = true;
                     }
-                } else {
-                    alert(
-                        'Account information not found. (Either already deleted or not logged in.)\n\nNote: This page must be accessed via the app link to recognize the current account.'
-                    );
+                } catch (err) {
+                    console.error('Session check failed:', err);
+                    userInfo.innerHTML =
+                        'An error occurred while fetching authentication information.';
+                }
+            }
+
+            btnDelete.addEventListener('click', async () => {
+                if (!currentUserId) return;
+
+                if (
+                    !confirm(
+                        'Are you sure you want to delete all data?\nThis action cannot be undone.'
+                    )
+                )
+                    return;
+
+                btnDelete.disabled = true;
+                btnDelete.textContent = 'Deleting...';
+
+                try {
+                    // 1. Delete DB tables (CASCADE cleans up stats, assets)
+                    const { error: dbError } = await supabase
+                        .from('user_profiles')
+                        .delete()
+                        .eq('id', currentUserId);
+
+                    if (dbError) throw dbError;
+
+                    // 2. Sign out
+                    await supabase.auth.signOut();
+
+                    // 3. Clear local storage
+                    localStorage.clear();
+
+                    alert('All data has been successfully deleted.');
+
+                    // 4. Reload or redirect
+                    if (window.parent && window.parent !== window) {
+                        window.parent.location.reload();
+                    } else {
+                        location.href = 'index.html';
+                    }
+                } catch (err) {
+                    console.error('Deletion failed:', err);
+                    alert('An error occurred during deletion: ' + (err.message || 'Unknown error'));
+                    btnDelete.disabled = false;
+                    btnDelete.textContent = 'Delete All Data';
                 }
             });
+
+            checkSession();
         </script>
     </body>
 </html>
