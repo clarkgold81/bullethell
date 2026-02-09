@@ -48,30 +48,16 @@ if (import.meta.env.DEV && 'serviceWorker' in navigator) {
             };
 
             const popup = new SystemPopup(mockManager);
-            const confirmed = await popup.showConfirm(
+            await popup.showAlert(
                 localization.get('update_available_msg'),
                 localization.get('update_available_title')
             );
 
-            if (confirmed) {
-                // Update Local Storage Version immediately to prevent Bootstrapper popup on reload
-                try {
-                    // 현재 실행 중인 버전이 아니라, '새로 받을' 버전이므로 정확히 알 순 없음.
-                    // 하지만 리로드 후 Bootstrapper가 다시 체크할 것이므로 상관없음.
-                    // 다만 Bootstrapper가 '이미 로드됐는데?' 하고 또 팝업 띄우는 걸 막으려면
-                    // 여기서 뭔가 처리가 필요할 수 있지만,
-                    // Bootstrapper는 '현재 로드된 버전' vs '저장된 버전'을 비교함.
-                    // 지금 저장된 건 v1. 리로드 후엔 v2 로드됨. v2 != v1 이므로 팝업 뜸(업데이트 완료).
-                    // 이는 사용자가 원하는 시나리오("팝업 -> 리로드 -> 끝(완료팝업)")에 부합함.
-                } catch (e) {}
-
-                updateSW(true);
-                // [Fix] updateSW(true) 호출 후 일부 환경에서 자동으로 리로드가 안되는 경우를 대비해
-                // 명시적으로 페이지를 새로고침합니다. (충분한 시간을 두고 리로드)
-                setTimeout(() => {
-                    window.location.reload();
-                }, 1500);
-            }
+            updateSW(true);
+            // [Fix] updateSW(true) 호출 후 즉시 리로드가 안 될 경우를 위해 강제 수행
+            setTimeout(() => {
+                window.location.reload();
+            }, 500);
         },
         onOfflineReady() {
             console.log('[PWA] App ready to work offline');

@@ -166,7 +166,7 @@ export const TEXTS = {
 
         // 버전 업데이트 알림
         update_available_title: '업데이트 알림',
-        update_available_msg: '새로운 버전이 있습니다. 업데이트하시겠습니까?'
+        update_available_msg: '새로운 업데이트가 있습니다.'
     },
     en: {
         title: 'Bullet Hell: Neon Reflex',
@@ -330,6 +330,6 @@ export const TEXTS = {
 
         // 버전 업데이트 알림
         update_available_title: 'Update Available',
-        update_available_msg: 'A new version is available. Update now?'
+        update_available_msg: 'A new update is available.'
     }
 };

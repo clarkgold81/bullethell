@@ -314,19 +314,6 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
                         result: 'earned'
                     });
                     userEarnedReward = true;
-
-                    // [FIX] WebView 파괴 문제 방지: EARNED_REWARD 즉시 resolve
-                    // DISMISSED 이벤트를 기다리지 않고 바로 성공 처리
-                    if (!resolved) {
-                        debugLogger.log(
-                            '[GoogleAdMob] Resolving immediately after EARNED_REWARD',
-                            'success'
-                        );
-                        resolved = true;
-                        soundService.unmute();
-                        this._globalEventHandler = null;
-                        resolve(true);
-                    }
                 } else if (event === NATIVE_EVENTS.DISMISSED) {
                     this._log(`[Ad Dismissed] Reward status before resolve: ${userEarnedReward}`);
                     debugLogger.log(
