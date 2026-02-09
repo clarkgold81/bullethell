@@ -10,6 +10,14 @@
     min-height: 80px; /* 64px -> 80px */
 }
 
+.btn-content {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+}
+
 .medal-tray-inline {
     display: flex;
     justify-content: center;

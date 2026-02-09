@@ -183,9 +183,9 @@
     transition: all 0.2s;
 }
 
-.icon-inline {
-    width: auto;
-    height: 48px;
-    object-fit: contain;
-    margin: 0;
+/* Game Button Icon Spacing */
+.game-btn .icon-inline {
+    width: 36px;
+    height: 36px;
+    margin-right: 8px;
 }

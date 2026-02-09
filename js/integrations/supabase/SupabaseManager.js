@@ -170,17 +170,30 @@ class SupabaseManager {
     async getUserByDeviceId(deviceId) {
         if (!deviceId) return null;
         try {
-            // device_id가 중복될 경우, 가장 최근 활동한(업데이트된) 계정을 우선하여 가져옴
+            // [Fix] profiles 뷰 대신 물리 테이블 직접 조회 (캐싱 지연 방지)
             const { data, error } = await this.client
-                .from('profiles')
-                .select('*')
+                .from('user_profiles')
+                .select('*, user_stats(*), user_assets(*)')
                 .eq('device_id', deviceId)
                 .order('updated_at', { ascending: false })
                 .limit(1)
                 .maybeSingle();
 
             if (error) throw error;
-            return data;
+
+            if (data) {
+                // profile 정규화 (getUserProfile과 동일)
+                const stats = data.user_stats?.[0] || data.user_stats || {};
+                const assets = data.user_assets?.[0] || data.user_assets || {};
+                return {
+                    ...data,
+                    score: stats.score || 0,
+                    high_score: stats.high_score || 0,
+                    play_count: stats.play_count || 0,
+                    shield_count: assets.shield_count || 0
+                };
+            }
+            return null;
         } catch (error) {
             console.error('[Supabase] 기기 ID 조회 실패:', error);
             return null;
@@ -199,11 +212,23 @@ class SupabaseManager {
             let profile = await this.getUserProfile(userId);
 
             // 2단계: 프로필이 없고 기기 ID가 있다면, 기기 ID로 기존 유저 검색 (계정 복구)
-            if (!profile && (deviceId || legacyDeviceId)) {
+            // [Fix] 계정 삭제 직후 진입 플래그가 있다면 자동 복구 건너뜀
+            const skipRecovery = localStorage.getItem('flash_dodge_skip_recovery') === 'true';
+
+            if (!profile && (deviceId || legacyDeviceId) && !skipRecovery) {
                 // ... (이전 계정 복구 로직 유지)
                 let oldProfile = await this.getUserByDeviceId(deviceId || legacyDeviceId);
-                if (oldProfile) profile = oldProfile;
+                if (oldProfile) {
+                    profile = oldProfile;
+                    this.logger?.log('SYSTEM', 'USER_RECOVERED_BY_DEVICE', { user_id: profile.id });
+                }
             }
+
+            // 사용한 플래그 제거 (첫 진입 1회만 유효)
+            if (skipRecovery) {
+                localStorage.removeItem('flash_dodge_skip_recovery');
+            }
+
             if (!profile) {
                 // 신규 유저 생성 (물리 테이블인 user_profiles에 직접 삽입)
                 const { data, error } = await this.client

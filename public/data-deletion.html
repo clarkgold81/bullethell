@@ -182,6 +182,9 @@
                     // 3. 로컬 스토리지 정리
                     localStorage.clear();
 
+                    // 4. [Fix] 다음 진입 시 자동 복구(deviceId 기반) 건너뛰기 플래그 설정
+                    localStorage.setItem('flash_dodge_skip_recovery', 'true');
+
                     alert('모든 데이터가 성공적으로 삭제되었습니다.');
 
                     // 4. 부모 창(앱) 새로고침 또는 메인 이동

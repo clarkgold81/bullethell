@@ -197,11 +197,7 @@
     cursor: default;
 }
 
-.item-slot .tooltip .icon-inline {
-    height: 24px;
-    width: auto;
-    margin-right: 6px;
-}
+/* icon-inline 스타일은 sprites.css에서 통합 관리됨 */
 
 .item-slot .tooltip::after {
     content: '';

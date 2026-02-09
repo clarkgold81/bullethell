@@ -515,6 +515,11 @@ export default class StartScreen extends BaseComponent {
         if (btnStart && localization) {
             btnStart.textContent = localization.get('btn_start') || 'Start Game';
         }
+
+        const btnLeaderboardLabel = this.qs('#btn-leaderboard [data-i18n="btn_leaderboard"]');
+        if (btnLeaderboardLabel && localization) {
+            btnLeaderboardLabel.innerHTML = localization.get('btn_leaderboard');
+        }
     }
 
     showTooltip(slotId, message, duration = 3000) {

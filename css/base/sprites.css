@@ -23,9 +23,46 @@
 }
 
 .icon-inline {
+    display: inline-block;
+    width: 1.2em;
+    height: 1.2em;
+    flex-shrink: 0;
     margin-right: 4px;
+    vertical-align: middle;
     position: relative;
-    top: -1px;
+    top: 0; /* 상단 쏠림 방지를 위해 0으로 초기화 */
+    overflow: hidden; /* 스프라이트 번짐 방지 */
+}
+
+/* 
+   UI Texture Sprite Map (231x871)
+   Formula for % position: (Pos / (SheetSize - FrameSize) * 100)%
+   Formula for % size: (SheetSize / FrameSize * 100)%
+*/
+
+.ui-icon-shield {
+    background-position: 0 0;
+    background-size: 105.48% 352.63%; /* 231/219, 871/247 */
+}
+
+.ui-icon-trophy {
+    background-position: 0 33.24%; /* 247 / (871 - 128) */
+    background-size: 181.89% 680.47%; /* 231 / 127, 871 / 128 */
+}
+
+.ui-icon-play {
+    background-position: 0 50.47%; /* 375 / (871 - 128) */
+    background-size: 192.5% 680.47%; /* 231 / 120, 871 / 128 */
+}
+
+.ui-icon-lock {
+    background-position: 0 84.93%; /* 631 / (871 - 128) */
+    background-size: 224.27% 680.47%; /* 231 / 103, 871 / 128 */
+}
+
+.ui-icon-sparkle {
+    background-position: 62.21% 62.18%; /* 107/(231-59), 503/(871-62) */
+    background-size: 391.53% 1404.84%; /* 231/59, 871/62 */
 }
 
 /* 개별 컴포넌트 미세 조정 */
