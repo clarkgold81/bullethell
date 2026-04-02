@@ -11,18 +11,26 @@ echo ==========================================
 :: Clear old build and cache folders to ensure fresh build
 if exist dist rd /s /q dist
 if exist .granite rd /s /q .granite
+if exist flash-dodge.ait del /f /q flash-dodge.ait
 
 echo [1/3] Syncing version...
 set "PS_VERSION=%VERSION%"
 powershell -NoProfile -Command "$ErrorActionPreference = 'Stop'; $v=$env:PS_VERSION; (Get-Content js/config/Config.js) -replace 'version:\s*[''\"].*[''\"]', ('version: ' + [char]39 + $v + [char]39) | Set-Content js/config/Config.js -Encoding UTF8"
 
-echo [2/3] Building Web (TOSS Mode)...
 :: Backup and swap .env
 if exist .env copy /y .env .env.backup > nul
 copy /y .env.toss .env > nul
 
-:: Run build without --mode flag (granite build handles internal vite config)
-call npm run build
+:: Load environment variables from .env for the current batch session
+:: This also skips comment lines starting with #
+for /f "usebackq tokens=1,2 delims==" %%i in (`type .env ^| findstr /v "^#"`) do (
+    if not "%%i"=="" (
+        set "%%i=%%j"
+    )
+)
+
+echo [2/3] Building Web (TOSS Mode)...
+call npx ait build
 set BUILD_STATUS=%errorlevel%
 
 :: Restore .env
@@ -31,7 +39,10 @@ if exist .env.backup (
     del .env.backup > nul
 )
 
-if %BUILD_STATUS% neq 0 goto :error_build
+if %BUILD_STATUS% neq 0 (
+    echo [ERROR] Web build failed!
+    exit /b 1
+)
 
 :: Confirm .ait file creation
 if exist flash-dodge.ait (
@@ -39,7 +50,7 @@ if exist flash-dodge.ait (
 )
 
 echo [3/3] Deploying to TOSS (AIT)...
-call npx ait deploy
+powershell -NoProfile -Command "$ErrorActionPreference = 'SilentlyContinue'; $k = (Get-Content .env | Select-String '^AIT_API_KEY=' | ForEach-Object { $_.ToString().Split('=', 2)[1].Trim() }); if ($k) { npx ait deploy --api-key $k } else { npx ait deploy }"
 set DEPLOY_STATUS=%errorlevel%
 
 if %DEPLOY_STATUS% neq 0 goto :error_deploy

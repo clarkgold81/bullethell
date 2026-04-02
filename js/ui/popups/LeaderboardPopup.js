@@ -23,6 +23,7 @@ export default class LeaderboardPopup extends BasePopup {
         this.myRankContainer = this.qs('#my-rank-container');
         this.btnClose = this.qs('#btn-leaderboard-close');
         this.btnTabAll = this.qs('#tab-all');
+        this.btnTabMedals = this.qs('#tab-medals');
         this.timerEl = this.qs('#leaderboard-timer'); // 타이머 엘리먼트 (숨김 예정)
 
         this.logger.log('Constructed. Elements found:', {
@@ -37,7 +38,9 @@ export default class LeaderboardPopup extends BasePopup {
         this.timerInterval = null;
 
         this.cachedAllData = null;
+        this.cachedMedalsData = null; // 메달 랭킹 캐시 추가
         this.lastAllFetchTime = 0;
+        this.lastMedalsFetchTime = 0;
 
         this.FETCH_COOLDOWN = 5 * 60 * 1000;
 
@@ -81,6 +84,12 @@ export default class LeaderboardPopup extends BasePopup {
             });
         }
 
+        if (this.btnTabMedals) {
+            this.addListener(this.btnTabMedals, 'click', () => {
+                return this.switchTab('medals');
+            });
+        }
+
         if (this.btnClose) {
             this.addListener(this.btnClose, 'click', () => {
                 this.playClickSound();
@@ -98,6 +107,7 @@ export default class LeaderboardPopup extends BasePopup {
         this.currentTab = tab;
 
         if (this.btnTabAll) this.btnTabAll.classList.toggle('active', tab === 'all');
+        if (this.btnTabMedals) this.btnTabMedals.classList.toggle('active', tab === 'medals');
 
         // 타이머는 탭 구분 없이 항상 유지
 
@@ -155,8 +165,13 @@ export default class LeaderboardPopup extends BasePopup {
         let cachedData = null;
         let lastFetch = 0;
 
-        cachedData = this.cachedAllData;
-        lastFetch = this.lastAllFetchTime;
+        if (mode === 'all') {
+            cachedData = this.cachedAllData;
+            lastFetch = this.lastAllFetchTime;
+        } else if (mode === 'medals') {
+            cachedData = this.cachedMedalsData;
+            lastFetch = this.lastMedalsFetchTime;
+        }
 
         const canUseCache = !forceRefresh && cachedData && now - lastFetch < this.FETCH_COOLDOWN;
 
@@ -195,8 +210,13 @@ export default class LeaderboardPopup extends BasePopup {
                 }
             }
 
-            this.cachedAllData = { topEntries, myEntry };
-            this.lastAllFetchTime = now;
+            if (mode === 'all') {
+                this.cachedAllData = { topEntries, myEntry };
+                this.lastAllFetchTime = now;
+            } else if (mode === 'medals') {
+                this.cachedMedalsData = { topEntries, myEntry };
+                this.lastMedalsFetchTime = now;
+            }
 
             this.render(topEntries, myEntry);
             if (this.onLoaded) this.onLoaded(true);
@@ -215,6 +235,8 @@ export default class LeaderboardPopup extends BasePopup {
     invalidateCache() {
         this.lastAllFetchTime = 0;
         this.cachedAllData = null;
+        this.lastMedalsFetchTime = 0;
+        this.cachedMedalsData = null;
     }
 
     async show(game) {
@@ -227,6 +249,7 @@ export default class LeaderboardPopup extends BasePopup {
                 this.btnClose = this.qs('#btn-leaderboard-close');
                 this.btnTabDaily = this.qs('#tab-daily');
                 this.btnTabAll = this.qs('#tab-all');
+                this.btnTabMedals = this.qs('#tab-medals');
                 // 필요한 경우 bindEvents는 super.show() -> mount() 내부에서 호출됨
             } else {
                 this.logger.error('Still cannot find #leaderboard-modal');
@@ -408,6 +431,17 @@ export default class LeaderboardPopup extends BasePopup {
             editBtnHtml = `<button class="btn-edit-name">${editLabel}</button>`;
         }
 
+        let displayScore = item.score;
+        let unitText = localization ? localization.get('points_suffix') : ' pt';
+
+        if (this.currentTab === 'medals' && item.medals) {
+            const g = item.medals.gold || 0;
+            const s = item.medals.silver || 0;
+            const b = item.medals.bronze || 0;
+            displayScore = g * 3 + s * 2 + b * 1;
+            unitText = localization ? localization.get('medal_score_suffix') : ' medals';
+        }
+
         el.innerHTML = `
             <div class="log-info">
                 ${rankHtml}
@@ -417,10 +451,8 @@ export default class LeaderboardPopup extends BasePopup {
                 ${editBtnHtml}
             </div>
             <div class="log-score">
-                <span class="log-score-val">${item.score}</span>
-                <span class="log-unit">${
-                    localization ? localization.get('points_suffix') : ' pt'
-                }</span>
+                <span class="log-score-val">${displayScore}</span>
+                <span class="log-unit">${unitText}</span>
             </div>
         `;
 

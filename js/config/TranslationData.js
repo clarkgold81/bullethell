@@ -18,6 +18,7 @@ export const TEXTS = {
 
         // Dynamic / JS
         points_suffix: ' 점',
+        medal_score_suffix: ' 점',
         item_count_suffix: '개',
         leaderboard_best_score: '나의 최고 기록',
         rank_prefix: '전체 ',
@@ -72,6 +73,7 @@ export const TEXTS = {
         tab_daily: '데일리',
         tab_weekly: '주간',
         tab_all: '전체',
+        tab_medals: '메달',
 
         rank_reward_title: '순위 달성 보상',
         rank_reward_msg_1: '어제 데일리 리더보드 1위를 기록했습니다!',
@@ -177,11 +179,13 @@ export const TEXTS = {
             "<span class='revive-inner'><span class='sprite-ui ui-icon-play icon-inline'></span> Revive</span>",
         btn_home: 'Home',
         btn_ad_charge: 'Watch ad to recharge!',
+        btn_welcome_gift: '🎁 Claim Welcome Gift',
         game_over_title: 'Oops, my ship!',
         game_over_title_no_revive: 'You fought well. Great job!',
 
         // Dynamic / JS
         points_suffix: ' Pts',
+        medal_score_suffix: ' Pts',
         item_count_suffix: ' ea',
         leaderboard_best_score: 'My Best Score',
         rank_prefix: 'Rank: ',
@@ -236,6 +240,7 @@ export const TEXTS = {
         tab_daily: 'Daily',
         tab_weekly: 'Weekly',
         tab_all: 'Overall',
+        tab_medals: 'Medals',
 
         rank_reward_title: 'Rank Achievement Reward',
         rank_reward_msg_1: "You were 1st in yesterday's Daily Leaderboard!",

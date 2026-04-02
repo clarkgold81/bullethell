@@ -390,10 +390,11 @@ export class AdminApp extends BaseSingleton {
     // --- AUTHENTICATION ---
     async checkAuth() {
         const bypassVal = persistenceService.getItem(STORAGE_KEYS.ADMIN_BYPASS);
-        if (
-            window.location.hostname === 'localhost' &&
-            (bypassVal === true || bypassVal === 'true')
-        ) {
+        const isLocal = window.location.hostname === 'localhost' ||
+            window.location.hostname === '127.0.0.1' ||
+            window.location.hostname.startsWith('192.168.');
+
+        if (isLocal && (bypassVal === true || bypassVal === 'true')) {
             this.onLoginSuccess({ email: 'dev@localhost', id: 'dev_user' });
             return;
         }

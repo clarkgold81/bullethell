@@ -13,6 +13,43 @@
         <meta http-equiv="Expires" content="0" />
 
         <script>
+            // Toss App Cache Buster: Force reload if _deploymentId changes
+            (function() {
+                try {
+                    var params = new URLSearchParams(window.location.search);
+                    var currentDeploymentId = params.get('_deploymentId');
+                    if (currentDeploymentId) {
+                        var lastDeploymentId = localStorage.getItem('lastDeploymentId');
+                        if (lastDeploymentId !== currentDeploymentId) {
+                            localStorage.setItem('lastDeploymentId', currentDeploymentId);
+                            
+                            // 1. Unregister all Service Workers
+                            if ('serviceWorker' in navigator) {
+                                navigator.serviceWorker.getRegistrations().then(function(registrations) {
+                                    for(var i=0; i<registrations.length; i++) {
+                                        registrations[i].unregister();
+                                    }
+                                });
+                            }
+                            
+                            // 2. Clear Cache Storage
+                            if ('caches' in window) {
+                                caches.keys().then(function(names) {
+                                    for (var i=0; i<names.length; i++) {
+                                        caches.delete(names[i]);
+                                    }
+                                });
+                            }
+                            
+                            // 3. Force reload with cache busting query param
+                            var url = new URL(window.location.href);
+                            url.searchParams.set('_forceReload', Date.now());
+                            window.location.replace(url.toString());
+                        }
+                    }
+                } catch(e) { console.error('Cache Busting Error:', e); }
+            })();
+
             // Immediate language detection to prevent flash of wrong language on loading screen
             const lang = (navigator.language || navigator.userLanguage).includes('ko')
                 ? 'ko'
@@ -323,6 +360,9 @@
                         data-i18n="tab_weekly">Weekly</button> -->
                         <button id="tab-all" class="leaderboard-tab" data-type="all">
                             <span data-i18n="tab_all">Overall</span>
+                        </button>
+                        <button id="tab-medals" class="leaderboard-tab" data-type="medals">
+                            <span data-i18n="tab_medals">Medals</span>
                         </button>
                     </div>
 

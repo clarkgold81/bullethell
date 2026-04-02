@@ -231,16 +231,42 @@ class SupabaseManager {
             }
 
             if (!profile) {
-                // 신규 유저 생성 (물리 테이블인 user_profiles에 직접 삽입)
+                // 신규 유저 생성 (isDev에 따른 테스트 플래그 설정)
+                const isTest = CONFIG.isDev;
                 const { data, error } = await this.client
                     .from('user_profiles')
-                    .insert([{ id: userId, device_id: deviceId }])
+                    .insert([{ id: userId, device_id: deviceId, is_test: isTest }])
                     .select()
                     .single();
 
                 if (error) throw error;
                 profile = data;
                 this.logger?.log('SYSTEM', 'USER_CREATED', { user_id: userId });
+            }
+
+            // [Fix] 기존 유저의 프로필인 경우 필수 정보 보강 (country, device_id 등)
+            if (profile) {
+                const updates = {};
+                if (!profile.country) {
+                    updates.country = this._detectCountry();
+                }
+                if (!profile.device_id && deviceId) {
+                    updates.device_id = deviceId;
+                }
+                if (Object.keys(updates).length > 0) {
+                    try {
+                        const { error: updateError } = await this.client
+                            .from('user_profiles')
+                            .update(updates)
+                            .eq('id', profile.id);
+                        if (!updateError) {
+                            Object.assign(profile, updates);
+                            this.logger?.log('SYSTEM', 'USER_PROFILE_AUGMENTED', { updates });
+                        }
+                    } catch (e) {
+                        console.warn('[Supabase] Profile augmentation failed:', e);
+                    }
+                }
             }
 
             this.profile = profile;
@@ -368,8 +394,8 @@ class SupabaseManager {
 
             return {
                 success: true,
-                rank: rank || 0,
-                dailyRank: dailyRank || 0,
+                rank: isNewRecord ? (rank || 0) : 0,
+                dailyRank: isDailyNewRecord ? (dailyRank || 0) : 0,
                 currentScoreRank: currentScoreRank || 0,
                 currentScoreDailyRank: currentScoreDailyRank || 0,
                 isNewRecord: isNewRecord,
@@ -482,40 +508,70 @@ class SupabaseManager {
     async getLeaderboard(limit = 20, mode = 'daily', currentUserId = null) {
         if (!this.client) return [];
         try {
-            // [Fix] profiles 뷰 대신 물리 테이블 user_stats를 기본으로 하고 user_profiles를 조인합니다.
-            const scoreField = mode === 'daily' ? 'daily_score' : 'score';
-            let query = this.client.from('user_stats').select(`
-                    user_id,
-                    ${scoreField},
-                    daily_updated_at,
-                    user_profiles(player_name, gold_medals, silver_medals, bronze_medals)
-                `);
+            let query;
+            let scoreField = 'score';
 
-            if (mode === 'daily') {
-                const resetTime = this._getKSTDailyResetTime();
-                query = query
-                    .filter('daily_updated_at', 'gte', resetTime)
-                    .gt('daily_score', 0)
-                    .order('daily_score', { ascending: false });
+            if (mode === 'medals') {
+                // [New] 메달 순위: user_profiles 테이블에서 직접 조회
+                query = this.client
+                    .from('user_profiles')
+                    .select('id, player_name, gold_medals, silver_medals, bronze_medals, user_stats(score)')
+                    .or('gold_medals.gt.0,silver_medals.gt.0,bronze_medals.gt.0')
+                    .order('gold_medals', { ascending: false })
+                    .order('silver_medals', { ascending: false })
+                    .order('bronze_medals', { ascending: false });
             } else {
-                query = query.gt('score', 0).order('score', { ascending: false });
+                scoreField = mode === 'daily' ? 'daily_score' : 'score';
+                query = this.client.from('user_stats').select(`
+                        user_id,
+                        ${scoreField},
+                        daily_updated_at,
+                        user_profiles(player_name, gold_medals, silver_medals, bronze_medals)
+                    `);
+
+                if (mode === 'daily') {
+                    const resetTime = this._getKSTDailyResetTime();
+                    query = query
+                        .filter('daily_updated_at', 'gte', resetTime)
+                        .gt('daily_score', 0)
+                        .order('daily_score', { ascending: false });
+                } else {
+                    query = query.gt('score', 0).order('score', { ascending: false });
+                }
             }
 
             const { data, error } = await query.limit(limit);
             if (error) throw error;
 
             return data.map((item, index) => {
-                const profileArr = item.user_profiles;
-                // [Fix] 타입 및 속성 누락 방지를 위해 구조화된 접근
-                const profile = (Array.isArray(profileArr) ? profileArr[0] : profileArr) || {};
+                let profile;
+                let userId;
+                let score;
+                let date;
+
+                if (mode === 'medals') {
+                    profile = item;
+                    userId = item.id;
+                    const stats = (Array.isArray(item.user_stats) ? item.user_stats[0] : item.user_stats) || {};
+                    score = stats.score || 0;
+                    date = '-';
+                } else {
+                    const profileArr = item.user_profiles;
+                    profile = (Array.isArray(profileArr) ? profileArr[0] : profileArr) || {};
+                    userId = item.user_id;
+                    score = item[scoreField];
+                    date = item.daily_updated_at
+                        ? new Date(item.daily_updated_at).toLocaleDateString()
+                        : '-';
+                }
 
                 // [Fix] ID 비교 시 대소문자 무시 및 형변환 적용 (isMe 판정 정확도 향상)
-                const itemUserId = String(item.user_id || '').toLowerCase();
+                const itemUserId = String(userId || '').toLowerCase();
                 const targetUserId = String(currentUserId || '').toLowerCase();
                 const isMe = targetUserId ? itemUserId === targetUserId : false;
 
                 // [Sync] player_name 결정 원칙: 메모리 캐시(최신) > 서버 조인 결과 > 유저 ID
-                let name = item.user_id; // 기본값
+                let name = userId; // 기본값
                 if (profile && profile['player_name']) {
                     name = profile['player_name'];
                 }
@@ -531,27 +587,15 @@ class SupabaseManager {
                 }
 
                 // 메달 정보 추출
-                const gold =
-                    profile && typeof profile === 'object' && 'gold_medals' in profile
-                        ? profile.gold_medals
-                        : 0;
-                const silver =
-                    profile && typeof profile === 'object' && 'silver_medals' in profile
-                        ? profile.silver_medals
-                        : 0;
-                const bronze =
-                    profile && typeof profile === 'object' && 'bronze_medals' in profile
-                        ? profile.bronze_medals
-                        : 0;
-
+                const gold = profile?.gold_medals || 0;
+                const silver = profile?.silver_medals || 0;
+                const bronze = profile?.bronze_medals || 0;
                 return {
-                    id: item.user_id,
+                    id: userId,
                     name: name,
-                    score: item[scoreField],
+                    score: score,
                     rank: index + 1,
-                    date: item.daily_updated_at
-                        ? new Date(item.daily_updated_at).toLocaleDateString()
-                        : '-',
+                    date: date,
                     isMe: isMe,
                     medals: {
                         gold: gold || 0,
@@ -577,19 +621,49 @@ class SupabaseManager {
             const profile = await this.getUserProfile(userId);
             if (!profile) return null;
 
-            const myScore = profile[scoreField];
-            let countQuery = this.client
-                .from('user_stats')
-                .select('*', { count: 'exact', head: true })
-                .gt(scoreField, myScore);
+            let rank = 0;
+            let scoreValue = profile[scoreField];
 
-            if (mode === 'daily') {
-                const resetTime = this._getKSTDailyResetTime();
-                countQuery = countQuery.filter('daily_updated_at', 'gte', resetTime);
+            if (mode === 'medals') {
+                // [New] 메달 순위 계산 (Gold > Silver > Bronze)
+                const g = profile.gold_medals || 0;
+                const s = profile.silver_medals || 0;
+                const b = profile.bronze_medals || 0;
+
+                if (g > 0 || s > 0 || b > 0) {
+                    const { count: c, error: e } = await this.client
+                        .from('user_profiles')
+                        .select('*', { count: 'exact', head: true })
+                        .or(
+                            `gold_medals.gt.${g},and(gold_medals.eq.${g},silver_medals.gt.${s}),and(gold_medals.eq.${g},silver_medals.eq.${s},bronze_medals.gt.${b})`
+                        );
+                    if (e) throw e;
+                    rank = (c || 0) + 1;
+                } else {
+                    rank = 0; // 메달이 없으면 순위 없음
+                }
+                scoreValue = profile.score; // 메달 탭에서는 전체 최고 점수를 표시
+            } else {
+                const { count, error } = await this.client
+                    .from('user_stats')
+                    .select('*', { count: 'exact', head: true })
+                    .gt(scoreField, scoreValue);
+
+                if (mode === 'daily') {
+                    const resetTime = this._getKSTDailyResetTime();
+                    // [Fix] countQuery 대신 직접 await 하여 필터 적용
+                    const { count: dc, error: de } = await this.client
+                        .from('user_stats')
+                        .select('*', { count: 'exact', head: true })
+                        .gt('daily_score', profile.daily_score)
+                        .filter('daily_updated_at', 'gte', resetTime);
+                    if (de) throw de;
+                    rank = (dc || 0) + 1;
+                } else {
+                    if (error) throw error;
+                    rank = (count || 0) + 1;
+                }
             }
-
-            const { count, error } = await countQuery;
-            if (error) throw error;
 
             let name = profile.player_name;
             // [Fix] getUserEntry에서도 본인인 경우 메모리 캐시 우선 사용
@@ -603,8 +677,8 @@ class SupabaseManager {
             return {
                 id: userId,
                 name: name,
-                score: myScore,
-                rank: (count || 0) + 1,
+                score: scoreValue,
+                rank: rank,
                 date: profile.daily_updated_at
                     ? new Date(profile.daily_updated_at).toLocaleDateString()
                     : '-',

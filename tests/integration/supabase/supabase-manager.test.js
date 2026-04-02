@@ -25,17 +25,30 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
     let manager;
     let mockClient;
 
+    // [Fixed] More robust mock for Supabase query chaining
+    const createMockChain = () => {
+        const chain = {
+            select: vi.fn().mockReturnThis(),
+            eq: vi.fn().mockReturnThis(),
+            gt: vi.fn().mockReturnThis(),
+            lt: vi.fn().mockReturnThis(),
+            order: vi.fn().mockReturnThis(),
+            limit: vi.fn().mockReturnThis(),
+            filter: vi.fn().mockReturnThis(),
+            or: vi.fn().mockReturnThis(),
+            insert: vi.fn().mockReturnThis(),
+            update: vi.fn().mockReturnThis(),
+            maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+            single: vi.fn().mockResolvedValue({ data: null, error: null }),
+            then: (resolve) => resolve({ data: [], error: null })
+        };
+        return chain;
+    };
+
     beforeEach(() => {
         mockClient = {
             rpc: vi.fn(),
-            // Profile 조회 Mock
-            from: vi.fn(() => ({
-                select: vi.fn(() => ({
-                    eq: vi.fn(() => ({
-                        maybeSingle: vi.fn()
-                    }))
-                }))
-            }))
+            from: vi.fn(() => createMockChain())
         };
         manager = new SupabaseManager();
         /** @type {any} */ (manager).client = mockClient;
@@ -142,22 +155,20 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
 
             const mockUser = { uid: 'test-user-id' };
 
-            const mockInsert = vi.fn().mockResolvedValue({ error: null });
-            const mockMaybeSingle = vi.fn().mockResolvedValue({ data: null, error: null });
-            const chain = {
-                select: vi.fn().mockReturnThis(),
-                eq: vi.fn().mockReturnThis(),
-                maybeSingle: mockMaybeSingle,
-                insert: mockInsert
-            };
-            mockClient.from.mockReturnValue(chain);
+            const mockInsertChain = createMockChain();
+            mockInsertChain.maybeSingle.mockResolvedValue({ data: null, error: null });
+            mockInsertChain.single.mockResolvedValue({ 
+                data: { id: mockUser.uid, device_id: 'test-device', is_test: true }, 
+                error: null 
+            });
+            mockClient.from.mockReturnValue(mockInsertChain);
 
             // When
             await manager.ensureUserInitialized(mockUser.uid);
 
             // Then
-            expect(mockInsert).toHaveBeenCalled();
-            const insertCall = mockInsert.mock.calls[0][0];
+            expect(mockInsertChain.insert).toHaveBeenCalled();
+            const insertCall = mockInsertChain.insert.mock.calls[0][0];
             expect(insertCall[0].is_test).toBe(true);
         });
 
@@ -167,22 +178,20 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
 
             const mockUser = { uid: 'real-user-id' };
 
-            const mockInsert = vi.fn().mockResolvedValue({ error: null });
-            const mockMaybeSingle = vi.fn().mockResolvedValue({ data: null, error: null });
-            const chain = {
-                select: vi.fn().mockReturnThis(),
-                eq: vi.fn().mockReturnThis(),
-                maybeSingle: mockMaybeSingle,
-                insert: mockInsert
-            };
-            mockClient.from.mockReturnValue(chain);
+            const mockInsertChain = createMockChain();
+            mockInsertChain.maybeSingle.mockResolvedValue({ data: null, error: null });
+            mockInsertChain.single.mockResolvedValue({ 
+                data: { id: mockUser.uid, device_id: 'test-device', is_test: false }, 
+                error: null 
+            });
+            mockClient.from.mockReturnValue(mockInsertChain);
 
             // When
             await manager.ensureUserInitialized(mockUser.uid);
 
             // Then
-            expect(mockInsert).toHaveBeenCalled();
-            const insertCall = mockInsert.mock.calls[0][0];
+            expect(mockInsertChain.insert).toHaveBeenCalled();
+            const insertCall = mockInsertChain.insert.mock.calls[0][0];
             expect(insertCall[0].is_test).toBe(false);
         });
     });
@@ -198,16 +207,15 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
             const mockProfile = { id: 'user1', device_id: 'dev1', country: null };
             manager.getUserProfile = vi.fn().mockResolvedValue(mockProfile);
 
-            mockClient.from.mockReturnValue({
-                update: vi.fn().mockReturnThis(),
-                eq: vi.fn().mockResolvedValue({ error: null })
-            });
+            const mockChain = createMockChain();
+            mockChain.eq.mockResolvedValue({ error: null });
+            mockClient.from.mockReturnValue(mockChain);
 
             // When
             await manager.ensureUserInitialized('user1', 'dev1');
 
             // Then
-            const updateCall = mockClient.from().update.mock.calls[0][0];
+            const updateCall = mockChain.update.mock.calls[0][0];
             expect(updateCall).toEqual({ country: 'KR' });
         });
 
@@ -216,16 +224,15 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
             const mockProfile = { id: 'user1', device_id: null, country: 'US' };
             manager.getUserProfile = vi.fn().mockResolvedValue(mockProfile);
 
-            mockClient.from.mockReturnValue({
-                update: vi.fn().mockReturnThis(),
-                eq: vi.fn().mockResolvedValue({ error: null })
-            });
+            const mockChain = createMockChain();
+            mockChain.eq.mockResolvedValue({ error: null });
+            mockClient.from.mockReturnValue(mockChain);
 
             // When
             await manager.ensureUserInitialized('user1', 'new_dev_id');
 
             // Then
-            const updateCall = mockClient.from().update.mock.calls[0][0];
+            const updateCall = mockChain.update.mock.calls[0][0];
             expect(updateCall).toEqual({ device_id: 'new_dev_id' });
         });
 
@@ -234,17 +241,14 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
             const mockProfile = { id: 'user1', device_id: 'dev1', country: 'KR' };
             manager.getUserProfile = vi.fn().mockResolvedValue(mockProfile);
 
-            const updateSpy = vi.fn();
-            mockClient.from.mockReturnValue({
-                update: updateSpy,
-                eq: vi.fn()
-            });
+            const mockChain = createMockChain();
+            mockClient.from.mockReturnValue(mockChain);
 
             // When
             await manager.ensureUserInitialized('user1', 'dev1');
 
             // Then
-            expect(updateSpy).not.toHaveBeenCalled();
+            expect(mockChain.update).not.toHaveBeenCalled();
         });
     });
 
@@ -268,4 +272,3 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
         });
     });
 });
-
