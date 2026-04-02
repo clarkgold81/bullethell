@@ -10,6 +10,8 @@ import { AuditManager } from './AuditManager.js';
 import BaseSingleton from '../core/BaseSingleton.js';
 import { LoggerFactory } from '../utils/LoggerFactory.js';
 import AdminContext from './AdminContext.js';
+import { persistenceService } from '../services/PersistenceService.js';
+import STORAGE_KEYS from '../utils/StorageKeys.js';
 
 // --- CONFIG ---
 
@@ -387,9 +389,10 @@ export class AdminApp extends BaseSingleton {
 
     // --- AUTHENTICATION ---
     async checkAuth() {
+        const bypassVal = persistenceService.getItem(STORAGE_KEYS.ADMIN_BYPASS);
         if (
             window.location.hostname === 'localhost' &&
-            localStorage.getItem('admin_bypass') === 'true'
+            (bypassVal === true || bypassVal === 'true')
         ) {
             this.onLoginSuccess({ email: 'dev@localhost', id: 'dev_user' });
             return;
@@ -420,7 +423,7 @@ export class AdminApp extends BaseSingleton {
     }
 
     async logout() {
-        localStorage.removeItem('admin_bypass');
+        persistenceService.setItem(STORAGE_KEYS.ADMIN_BYPASS, null);
         await this.state.client.auth.signOut();
         window.location.reload();
     }
@@ -438,7 +441,7 @@ export class AdminApp extends BaseSingleton {
                 bypassBtn.style.marginTop = '10px';
                 bypassBtn.textContent = '개발자 우회 (로컬 전용)';
                 bypassBtn.addEventListener('click', () => {
-                    localStorage.setItem('admin_bypass', 'true');
+                    persistenceService.setItem(STORAGE_KEYS.ADMIN_BYPASS, 'true');
                     window.location.reload();
                 });
                 document.querySelector('.login-box').appendChild(bypassBtn);

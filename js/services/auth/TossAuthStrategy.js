@@ -4,6 +4,7 @@ import { delay } from '../../utils/AsyncUtils.js';
 import CONFIG from '../../config/Config.js';
 import STORAGE_KEYS from '../../utils/StorageKeys.js';
 import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
+import { persistenceService } from '../../services/PersistenceService.js';
 
 /**
  * TossAuthStrategy.js
@@ -84,7 +85,7 @@ export class TossAuthStrategy extends AuthStrategy {
 
                     // [Added] 성공 시 로컬 스토리지에 백업
                     try {
-                        localStorage.setItem(STORAGE_KEYS.USER_ID, finalUserId);
+                        persistenceService.setItem(STORAGE_KEYS.USER_ID, finalUserId);
                     } catch (e) {
                         // ignore storage error
                     }
@@ -117,7 +118,7 @@ export class TossAuthStrategy extends AuthStrategy {
 
         try {
             // 1. 명시적으로 저장된 USER_ID 확인
-            const localUserId = localStorage.getItem(STORAGE_KEYS.USER_ID);
+            const localUserId = persistenceService.getItem(STORAGE_KEYS.USER_ID);
             if (localUserId) {
                 if (this._isValidId(localUserId)) {
                     this.logger.log(`Recovered userId from localStorage: ${localUserId}`);
@@ -125,37 +126,16 @@ export class TossAuthStrategy extends AuthStrategy {
                 } else {
                     // [Added] 오염된 데이터 발견 시 자동 삭제
                     this.logger.warn(`Deleting invalid userId from localStorage: ${localUserId}`);
-                    localStorage.removeItem(STORAGE_KEYS.USER_ID);
+                    persistenceService.setItem(STORAGE_KEYS.USER_ID, null);
                 }
             }
 
-            // 2. Supabase 세션에서 복구 시도 (sb-<project-id>-auth-token)
-            const sessionKeyPrefix = 'sb-';
-            const sessionKeySuffix = '-auth-token';
-            let recoveredIdFromSession = null;
-
-            for (let i = 0; i < localStorage.length; i++) {
-                const key = localStorage.key(i);
-                if (key && key.startsWith(sessionKeyPrefix) && key.endsWith(sessionKeySuffix)) {
-                    try {
-                        const sessionData = JSON.parse(localStorage.getItem(key));
-                        const sessionId = sessionData?.user?.id;
-                        if (sessionId && this._isValidId(sessionId)) {
-                            recoveredIdFromSession = sessionId;
-                            this.logger.log(
-                                `Recovered userId from Supabase session: ${recoveredIdFromSession}`
-                            );
-                            break;
-                        }
-                    } catch (e) {
-                        // ignore parsing error
-                    }
-                }
-            }
-
-            if (recoveredIdFromSession) {
+            // 2. Supabase 세션에서 복구 시도
+            const recoveredIdFromSession = persistenceService.recoverUserIdFromSession();
+            if (recoveredIdFromSession && this._isValidId(recoveredIdFromSession)) {
+                this.logger.log(`Recovered userId from Supabase session: ${recoveredIdFromSession}`);
                 // 복구된 ID를 다시 USER_ID 키에 저장해둠
-                localStorage.setItem(STORAGE_KEYS.USER_ID, recoveredIdFromSession);
+                persistenceService.setItem(STORAGE_KEYS.USER_ID, recoveredIdFromSession);
                 return { success: true, userId: recoveredIdFromSession, isRecovered: true };
             }
         } catch (recoveryError) {

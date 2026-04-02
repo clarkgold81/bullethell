@@ -1,4 +1,6 @@
 import { Logger } from './Logger.js';
+import STORAGE_KEYS from './StorageKeys.js';
+import { persistenceService } from '../services/PersistenceService.js';
 
 /**
  * StorageMigration.js
@@ -9,7 +11,7 @@ import { Logger } from './Logger.js';
 export class StorageMigration {
     constructor() {
         this.logger = new Logger('StorageMigration');
-        this.MIGRATION_VERSION_KEY = 'flash_dodge_storage_v2_migrated';
+        this.MIGRATION_VERSION_KEY = STORAGE_KEYS.MIGRATION_COMPLETE;
 
         // 제거할 구형 키 목록
         this.keysToRemove = [
@@ -28,7 +30,7 @@ export class StorageMigration {
      */
     migrate() {
         // 이미 마이그레이션이 완료되었는지 확인
-        if (localStorage.getItem(this.MIGRATION_VERSION_KEY)) {
+        if (persistenceService.getItem(this.MIGRATION_VERSION_KEY)) {
             return;
         }
 
@@ -44,7 +46,7 @@ export class StorageMigration {
             });
 
             // 마이그레이션 완료 표시
-            localStorage.setItem(this.MIGRATION_VERSION_KEY, 'true');
+            persistenceService.setItem(this.MIGRATION_VERSION_KEY, 'true');
             this.logger.log(`Finished migration. Removed ${removedCount} obsolete keys.`);
         } catch (e) {
             this.logger.error('Storage migration failed:', e);

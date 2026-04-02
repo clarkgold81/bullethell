@@ -2,6 +2,7 @@ import CONFIG from '../config/Config.js';
 import STORAGE_KEYS from '../utils/StorageKeys.js';
 import { delay } from '../utils/AsyncUtils.js';
 import BaseManager from '../core/BaseManager.js';
+import { persistenceService } from './PersistenceService.js';
 
 /**
  * 사운드 관리 클래스
@@ -22,9 +23,12 @@ export class SoundService extends BaseManager {
         this.buffers = {};
         this.bgmSource = null;
 
-        // Settings from LocalStorage
-        this.isBgmEnabled = localStorage.getItem(STORAGE_KEYS.BGM_ENABLED) !== 'false';
-        this.isSfxEnabled = localStorage.getItem(STORAGE_KEYS.SFX_ENABLED) !== 'false';
+        // Settings from Persistence (Local-only via PersistenceService)
+        const bgmVal = persistenceService.getItem(STORAGE_KEYS.BGM_ENABLED);
+        const sfxVal = persistenceService.getItem(STORAGE_KEYS.SFX_ENABLED);
+
+        this.isBgmEnabled = bgmVal !== false && bgmVal !== 'false';
+        this.isSfxEnabled = sfxVal !== false && sfxVal !== 'false';
 
         // 통합 사운드 상태 (둘 중 하나라도 켜져 있으면 ON으로 간주)
         this.isSoundEnabled = this.isBgmEnabled || this.isSfxEnabled;
@@ -218,7 +222,7 @@ export class SoundService extends BaseManager {
 
     toggleBGM() {
         this.isBgmEnabled = !this.isBgmEnabled;
-        localStorage.setItem(STORAGE_KEYS.BGM_ENABLED, this.isBgmEnabled.toString());
+        persistenceService.setItem(STORAGE_KEYS.BGM_ENABLED, this.isBgmEnabled.toString());
         this.isSoundEnabled = this.isBgmEnabled || this.isSfxEnabled;
         if (!this.isBgmEnabled) {
             this.stopBGM();
@@ -228,7 +232,7 @@ export class SoundService extends BaseManager {
 
     toggleSFX() {
         this.isSfxEnabled = !this.isSfxEnabled;
-        localStorage.setItem(STORAGE_KEYS.SFX_ENABLED, this.isSfxEnabled.toString());
+        persistenceService.setItem(STORAGE_KEYS.SFX_ENABLED, this.isSfxEnabled.toString());
         this.isSoundEnabled = this.isBgmEnabled || this.isSfxEnabled;
         return this.isSfxEnabled;
     }
@@ -237,8 +241,8 @@ export class SoundService extends BaseManager {
         this.isSoundEnabled = !this.isSoundEnabled;
         this.isBgmEnabled = this.isSoundEnabled;
         this.isSfxEnabled = this.isSoundEnabled;
-        localStorage.setItem(STORAGE_KEYS.BGM_ENABLED, this.isBgmEnabled.toString());
-        localStorage.setItem(STORAGE_KEYS.SFX_ENABLED, this.isSfxEnabled.toString());
+        persistenceService.setItem(STORAGE_KEYS.BGM_ENABLED, this.isBgmEnabled.toString());
+        persistenceService.setItem(STORAGE_KEYS.SFX_ENABLED, this.isSfxEnabled.toString());
         if (!this.isBgmEnabled) {
             this.stopBGM();
         }

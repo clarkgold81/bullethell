@@ -2,9 +2,11 @@
  * VersionChecker.js
  * Toss 플랫폼에서 _deploymentId 파라미터를 감지하고 변경 시 강제 새로고침
  */
+import STORAGE_KEYS from './StorageKeys.js';
+import { persistenceService } from '../services/PersistenceService.js';
 
 export class VersionChecker {
-    static STORAGE_KEY = 'toss_deployment_id';
+    static STORAGE_KEY = STORAGE_KEYS.DEPLOYMENT_ID;
 
     /**
      * _deploymentId 체크 및 필요 시 강제 새로고침
@@ -27,7 +29,7 @@ export class VersionChecker {
                 return;
             }
 
-            const storedDeploymentId = localStorage.getItem(this.STORAGE_KEY);
+            const storedDeploymentId = persistenceService.getItem(this.STORAGE_KEY);
 
             console.log('[VersionChecker] Current deployment:', currentDeploymentId);
             console.log('[VersionChecker] Stored deployment:', storedDeploymentId);
@@ -35,16 +37,16 @@ export class VersionChecker {
             // 처음 실행이거나 저장된 ID가 없으면 현재 ID 저장
             if (!storedDeploymentId) {
                 console.log('[VersionChecker] First run, storing deployment ID');
-                localStorage.setItem(this.STORAGE_KEY, currentDeploymentId);
+                persistenceService.setItem(this.STORAGE_KEY, currentDeploymentId);
                 return;
             }
 
             // _deploymentId가 변경되었으면 즉시 캐시 무효화 및 새로고침
             if (storedDeploymentId !== currentDeploymentId) {
                 console.log('[VersionChecker] NEW DEPLOYMENT DETECTED! Force reloading...');
-
+1
                 // 즉시 새 ID 저장
-                localStorage.setItem(this.STORAGE_KEY, currentDeploymentId);
+                persistenceService.setItem(this.STORAGE_KEY, currentDeploymentId);
 
                 // 모든 Service Worker 제거 (혹시 남아있을 경우 대비)
                 if ('serviceWorker' in navigator) {
@@ -85,7 +87,7 @@ export class VersionChecker {
         const urlParams = new URLSearchParams(window.location.search);
         return {
             current: urlParams.get('_deploymentId'),
-            stored: localStorage.getItem(this.STORAGE_KEY),
+            stored: persistenceService.getItem(this.STORAGE_KEY),
             platform: import.meta.env.VITE_PLATFORM
         };
     }

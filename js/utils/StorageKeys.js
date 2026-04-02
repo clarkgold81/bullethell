@@ -25,7 +25,16 @@ const STORAGE_KEYS = {
 
     // 시스템 및 오프라인 대기열
     PENDING_SCORES: 'flash_dodge_pending_scores',
-    MIGRATION_COMPLETE: 'flash_dodge_migration_complete'
+    MIGRATION_COMPLETE: 'flash_dodge_migration_complete',
+    DEPLOYMENT_ID: 'flash_dodge_deployment_id',
+    APP_VERSION: 'flash_dodge_app_version',
+
+    // 인증 및 복구
+    USER_ID: 'flash_dodge_user_id',
+    SKIP_RECOVERY: 'flash_dodge_skip_recovery',
+
+    // 관리 기능 (관리자 전용)
+    ADMIN_BYPASS: 'admin_bypass'
 };
 
 export default STORAGE_KEYS;

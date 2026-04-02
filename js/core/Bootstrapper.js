@@ -6,47 +6,8 @@ import TestManager from '../utils/dev/TestManager.js';
 import { LoggerFactory } from '../utils/LoggerFactory.js';
 import { uiSpriteManager } from '../managers/UISpriteManager.js';
 
-// [Modified] IIFE Removed (Service Worker Conflict Fix)
-// The manual version check and aggressive Service Worker unregistration here conflicts with
-// the standard PWA update logic in main.js (vite-plugin-pwa).
-// This race condition caused the app to freeze on loading screens.
-/*
-(async () => {
-    try {
-        const params = new URLSearchParams(window.location.search);
-        const deploymentId = params.get('_deploymentId');
-        const currentVersion = typeof CONFIG !== 'undefined' ? CONFIG.version : null;
+// [Removed legacy version check logic that conflicted with PWA update flows]
 
-        const storedDeployment = localStorage.getItem('flash_dodge_deployment_id');
-        const storedVersion = localStorage.getItem('flash_dodge_app_version');
-
-        const needsReloadDeployment = deploymentId && deploymentId !== storedDeployment;
-        const needsReloadVersion = currentVersion && currentVersion !== storedVersion;
-
-        if (needsReloadDeployment) localStorage.setItem('flash_dodge_deployment_id', deploymentId);
-        if (needsReloadVersion) localStorage.setItem('flash_dodge_app_version', currentVersion);
-
-        // [수정] 기존 데이터가 있을 때만(즉, 실제 업데이트일 때만) 팝업 표시. 신규 유저는 표시 안 함.
-        const isUpdate =
-            (needsReloadDeployment && storedDeployment) || (needsReloadVersion && storedVersion);
-
-        if (isUpdate && !sessionStorage.getItem('flash_dodge_reload_done')) {
-            sessionStorage.setItem('flash_dodge_reload_done', '1');
-
-            if ('serviceWorker' in navigator) {
-                const regs = await navigator.serviceWorker.getRegistrations();
-                await Promise.all(regs.map((r) => r.unregister().catch(() => {})));
-            }
-
-            // [변경] 이미 새 버전 코드가 로드된 상태이므로 다시 리로드하지 않음
-            console.log('[Bootstrapper] Version updated & caches cleared. System ready.');
-            return;
-        }
-    } catch (e) {
-        console.warn('startup cache/version check failed', e);
-    }
-})();
-*/
 /**
  * 부트스트래퍼
  * 게임 실행 전 초기화 및 에셋 로딩을 담당합니다.

@@ -1,4 +1,4 @@
-﻿import { createClient } from '@supabase/supabase-js';
+import { createClient } from '@supabase/supabase-js';
 import CONFIG from '../../config/Config.js';
 import { eventBus } from '../../core/EventEmitter.js';
 import { EVENTS } from '../../config/Events.js';
@@ -213,7 +213,8 @@ class SupabaseManager {
 
             // 2단계: 프로필이 없고 기기 ID가 있다면, 기기 ID로 기존 유저 검색 (계정 복구)
             // [Fix] 계정 삭제 직후 진입 플래그가 있다면 자동 복구 건너뜀
-            const skipRecovery = localStorage.getItem('flash_dodge_skip_recovery') === 'true';
+            const skipVal = persistenceService.getItem(STORAGE_KEYS.SKIP_RECOVERY);
+            const skipRecovery = skipVal === true || skipVal === 'true';
 
             if (!profile && (deviceId || legacyDeviceId) && !skipRecovery) {
                 // ... (이전 계정 복구 로직 유지)
@@ -226,7 +227,7 @@ class SupabaseManager {
 
             // 사용한 플래그 제거 (첫 진입 1회만 유효)
             if (skipRecovery) {
-                localStorage.removeItem('flash_dodge_skip_recovery');
+                persistenceService.setItem(STORAGE_KEYS.SKIP_RECOVERY, null);
             }
 
             if (!profile) {
@@ -249,7 +250,7 @@ class SupabaseManager {
             persistenceService.syncFromServer(profile);
 
             // 구 마이그레이션 플래그 정리
-            localStorage.removeItem('flash_dodge_migration_complete');
+            persistenceService.setItem(STORAGE_KEYS.MIGRATION_COMPLETE, null);
             this.logger?.log('SYSTEM', 'SERVER_SYNC_COMPLETE', { user_id: userId });
 
             // 4단계: 이벤트 전파 (UI 갱신용)
@@ -395,8 +396,7 @@ class SupabaseManager {
     _savePendingScore(userId, score, metadata) {
         try {
             const pendingKey = STORAGE_KEYS.PENDING_SCORES;
-            const pendingJson = localStorage.getItem(pendingKey);
-            let pendingScores = pendingJson ? JSON.parse(pendingJson) : [];
+            let pendingScores = persistenceService.getItem(pendingKey, []);
 
             pendingScores.push({
                 userId,
@@ -412,7 +412,7 @@ class SupabaseManager {
                 pendingScores = pendingScores.slice(0, 5);
             }
 
-            localStorage.setItem(pendingKey, JSON.stringify(pendingScores));
+            persistenceService.setItem(pendingKey, pendingScores);
             console.log('[Supabase] 점수 오프라인 저장 완료');
         } catch (e) {
             console.error('[Supabase] 로컬 저장 실패:', e);
@@ -425,18 +425,8 @@ class SupabaseManager {
     async processPendingScores(userId) {
         if (!userId) return;
         const pendingKey = STORAGE_KEYS.PENDING_SCORES;
-        const pendingJson = localStorage.getItem(pendingKey);
-        if (!pendingJson) return;
-
-        let pendingScores = [];
-        try {
-            pendingScores = JSON.parse(pendingJson);
-        } catch (e) {
-            localStorage.removeItem(pendingKey);
-            return;
-        }
-
-        if (pendingScores.length === 0) return;
+        let pendingScores = persistenceService.getItem(pendingKey, []);
+        if (!pendingScores || pendingScores.length === 0) return;
 
         console.log(`[Supabase] 오프라인 점수 동기화 시작 (${pendingScores.length}건)`);
 
@@ -479,9 +469,9 @@ class SupabaseManager {
         }
 
         if (remainingScores.length > 0) {
-            localStorage.setItem(pendingKey, JSON.stringify(remainingScores));
+            persistenceService.setItem(pendingKey, remainingScores);
         } else {
-            localStorage.removeItem(pendingKey);
+            persistenceService.setItem(pendingKey, null);
         }
 
         if (successCount > 0) {

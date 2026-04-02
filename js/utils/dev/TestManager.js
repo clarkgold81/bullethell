@@ -4,6 +4,7 @@ import { SupabaseApiTest } from './SupabaseApiTest.js';
 import { PopupScenarioTest } from './PopupScenarioTest.js';
 import CONFIG from '../../config/Config.js';
 import authService from '../../services/AuthService.js';
+import { persistenceService } from '../../services/PersistenceService.js';
 
 /**
  * TestManager
@@ -129,7 +130,7 @@ export default class TestManager {
         this.report('🧹 신규 유저 테스트 시작: 데이터 초기화...', '#ff7043');
         try {
             // 1. 로컬 스토리지 클리어
-            localStorage.clear();
+            persistenceService.clearAll();
 
             // 2. 계정 삭제 (이 과정에서 리로드됨)
             await authService.deleteAccount();

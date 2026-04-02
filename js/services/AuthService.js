@@ -3,6 +3,7 @@ import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
 import CONFIG from '../config/Config.js';
 import { AuthFactory } from './auth/AuthFactory.js';
 import { LoggerFactory } from '../utils/LoggerFactory.js';
+import { persistenceService } from './PersistenceService.js';
 
 /**
  * 인증 매니저
@@ -106,7 +107,7 @@ export class AuthService {
         if (!this.user) return;
         try {
             await this.strategy.deleteAccount(this.user.uid);
-            localStorage.clear();
+            persistenceService.clearAll();
             location.reload();
         } catch (error) {
             this.logger.error('Delete Account Failed:', error);

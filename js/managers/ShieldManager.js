@@ -13,6 +13,7 @@ import { EVENTS } from '../config/Events.js';
 import { delay } from '../utils/AsyncUtils.js';
 import { BaseManager } from '../core/BaseManager.js';
 import { debugLogger } from '../utils/DebugLogger.js';
+import STORAGE_KEYS from '../utils/StorageKeys.js';
 
 export default class ShieldManager extends BaseManager {
     constructor(game) {
@@ -137,7 +138,7 @@ export default class ShieldManager extends BaseManager {
         this.logger.log('[ShieldManager] Adding shield from ad locally');
         const { persistenceService } = await import('../services/PersistenceService.js');
         persistenceService.addShields(1);
-        this.count = persistenceService.getItem('flash_dodge_shield_count', 0);
+        this.count = persistenceService.getItem(STORAGE_KEYS.SHIELD_COUNT, 0);
         this.updateUI();
 
         // 서버에는 분석용 로그만 전송 (성공 여부 상관 없음)
@@ -169,7 +170,7 @@ export default class ShieldManager extends BaseManager {
 
         const { persistenceService } = await import('../services/PersistenceService.js');
         persistenceService.addShields(1);
-        this.count = persistenceService.getItem('flash_dodge_shield_count', 0);
+        this.count = persistenceService.getItem(STORAGE_KEYS.SHIELD_COUNT, 0);
         this.updateUI();
 
         return { success: true, shieldCount: this.count };
@@ -189,7 +190,7 @@ export default class ShieldManager extends BaseManager {
             if (result && result.rewardCount > 0) {
                 const { persistenceService } = await import('../services/PersistenceService.js');
                 persistenceService.addShields(result.rewardCount);
-                this.count = persistenceService.getItem('flash_dodge_shield_count', 0);
+                this.count = persistenceService.getItem(STORAGE_KEYS.SHIELD_COUNT, 0);
                 this.updateUI();
                 return { success: true, rewardCount: result.rewardCount };
             }
@@ -245,7 +246,7 @@ export default class ShieldManager extends BaseManager {
         if (this.isSelected && this.count > 0) {
             const { persistenceService } = await import('../services/PersistenceService.js');
             persistenceService.addShields(-1);
-            this.count = persistenceService.getItem('flash_dodge_shield_count', 0);
+            this.count = persistenceService.getItem(STORAGE_KEYS.SHIELD_COUNT, 0);
 
             this.isSelected = false;
             this.isActive = true;

@@ -5,6 +5,7 @@ import { AnalyticsEvents } from '../../config/Constants.js';
 import { soundService } from '../../services/SoundService.js';
 import CONFIG from '../../config/Config.js';
 import AnalyticsService from '../../services/AnalyticsService.js';
+import { persistenceService } from '../../services/PersistenceService.js';
 
 export default class ConsentPopup extends BasePopup {
     constructor(popupManager) {
@@ -95,7 +96,8 @@ export default class ConsentPopup extends BasePopup {
     }
 
     hasConsented() {
-        return localStorage.getItem(this.storageKey) === 'true';
+        const val = persistenceService.getItem(this.storageKey);
+        return val === true || val === 'true';
     }
 
     bindEvents() {
@@ -201,10 +203,10 @@ export default class ConsentPopup extends BasePopup {
         soundService.resumeContext(); // 사용자 제스처 시점에 사운드 컨텍스트 재개
 
         if (!CONFIG.testNewUserMode) {
-            localStorage.setItem(this.storageKey, 'true');
+            persistenceService.setItem(this.storageKey, 'true');
 
             if (this.chkMarketing) {
-                localStorage.setItem(
+                persistenceService.setItem(
                     STORAGE_KEYS.CONSENT_MARKETING,
                     this.chkMarketing.checked ? 'true' : 'false'
                 );
