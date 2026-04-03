@@ -5,7 +5,7 @@ export default defineConfig({
     brand: {
         displayName: '총알 피하기 NEXT',
         primaryColor: '#3182F6',
-        icon: 'icon512.png'
+        icon: 'https://static.toss.im/appsintoss/10679/e1c3d1c5-6b7a-4ccc-a773-6ba6f4af2af4.png'
     },
 
     web: {
