@@ -43,8 +43,7 @@ export const TEXTS = {
         hint_2: '리더보드 1위에 도전해보세요!',
         hint_3: '화면을 드래그하여 총알을 피하세요!',
         hint_4: '부활하면 3초간 무적 상태가 됩니다.',
-        hint_5: '매주 월요일 00:00, 주간 리더보드 TOP 3에게 영구 소장 메달을 드려요!',
-        hint_6: '랭킹 항목과 메인 화면 상단에서 획득한 메달을 확인해보세요!',
+
 
         item_coming_soon: 'Coming Soon',
 
@@ -189,8 +188,7 @@ export const TEXTS = {
         hint_2: 'Challenge yourself to top the Leaderboard!',
         hint_3: 'Drag to dodge bullets!',
         hint_4: 'Invincible for 3s after revive.',
-        hint_5: 'Every Monday at 00:00 (KST), Top 3 players get permanent Medals!',
-        hint_6: 'Check your Medals in the Leaderboard and at the top of the main screen!',
+
         item_coming_soon: 'Coming Soon',
 
         // Log/Leaderboard
