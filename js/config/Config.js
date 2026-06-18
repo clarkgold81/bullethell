@@ -1,10 +1,10 @@
-﻿const CONFIG = {
-    version: '1.5.1',
+const CONFIG = {
+    version: '1.5.2',
 
-    /** ?용쵌????뽮쉐????? (疫꿸퀡??첎? true) */
+    /** 광고 활성화 여부 (기본값: true) */
     ADS_ENABLED: import.meta.env.VITE_ADS_ENABLED !== 'false',
 
-    /** 揶쏆뮆而?筌뤴뫀諭???? 獄쏆꼹??- localhost ?癒?뮉 ??됱뒠???紐꾨뮞?紐꾨퓠??true */
+    /** 개발 모드 여부 반환 - localhost 또는 허용된 호스트에서 true */
     get isDev() {
         const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
         const isLocalhost =
@@ -12,35 +12,35 @@
 
         if (isLocalhost) return true;
 
-        // ??됱뒠???紐꾨뮞??Whitelist) 筌ｋ똾寃?
+        // 허용된 호스트(Whitelist) 체크
         return this.devAllowedHosts.some((h) => hostname === h || hostname.startsWith(h));
     },
 
-    /** 揶쏆뮆而?獄????뮞?紐? ?袁る립 ??됱뒠 ?紐꾨뮞??Whitelist) */
+    /** 개발 및 테스트를 위한 허용 호스트(Whitelist) */
     devAllowedHosts: [
         'localhost',
         '127.0.0.1',
-        '192.168.', // LAN ???뮞????됱뒠
-        '10.', // ??苑?IP ??됱뒠
-        '172.' // ??苑?IP ??됱뒠
+        '192.168.', // LAN 테스트 허용
+        '10.', // 사설 IP 허용
+        '172.' // 사설 IP 허용
     ],
     set isDev(v) {
-        // Runtime override 筌왖??(?醫뤾문 ??鍮?
+        // Runtime override 지원 (선택 사항)
         if (typeof window !== 'undefined') window['_isRuntimeDev'] = v;
     },
 
-    /** ?逾?Bullet Test 筌뤴뫀諭?- ?μ빘釉?10獄?+ ?얜똻??筌뤴뫀諭?(localhost?癒?퐣筌? */
+    /** 🔫 Bullet Test 모드 - 총알 10배 + 무적 모드 (localhost에서만) */
     get bulletTestMode() {
         return this.isDev && window['_bulletTestMode'] === true;
     },
     set bulletTestMode(v) {
         if (this.isDev && typeof window !== 'undefined') {
             window['_bulletTestMode'] = v;
-            console.log(`[Config] ?逾?Bullet Test Mode: ${v ? 'ON' : 'OFF'}`);
+            console.log(`[Config] 🔫 Bullet Test Mode: ${v ? 'ON' : 'OFF'}`);
         }
     },
 
-    /** ?維??醫됲뇣 ?醫? ???뮞??筌뤴뫀諭?- ??쇱젫 DB ?怨밸샨 ??곸뵠 ??ㅻ궖?????쨮?怨? ?????됱뵠??(?test_new_user=true) */
+    /** 👶 신규 유저 테스트 모드 - 실제 DB 영향 없이 온보딩 플로우를 시뮬레이션 (?test_new_user=true) */
     get testNewUserMode() {
         if (typeof window === 'undefined') return false;
         const params = new URLSearchParams(window.location.search);
@@ -49,7 +49,7 @@
     set testNewUserMode(v) {
         if (typeof window !== 'undefined') {
             window['_testNewUserMode'] = v;
-            console.log(`[Config] ?維?New User Test Mode: ${v ? 'ON' : 'OFF'}`);
+            console.log(`[Config] 👶 New User Test Mode: ${v ? 'ON' : 'OFF'}`);
         }
     },
 
@@ -109,17 +109,6 @@
         speedIncreasePerLevel: 0.08
     },
 
-    /** ?遺우뵬癰??μ빘釉???욱닊 ???쉘 (0: ?? 1: ?? ... 6: ?? */
-    bulletPatterns: {
-        0: { sequence: ['danger', 'homing', 'white'], isRandom: true }, // ?? 筌ｌ꼷?ч겫????袁⑷퍥 ??뺣쑁
-        1: { sequence: ['danger', 'homing', 'white'], isRandom: false }, // ?? Red > Purple > White
-        2: { sequence: ['danger', 'white', 'homing'], isRandom: false }, // ?? Red > White > Purple
-        3: { sequence: ['homing', 'danger', 'white'], isRandom: false }, // ?? Purple > Red > White
-        4: { sequence: ['white', 'danger', 'homing'], isRandom: false }, // 筌? White > Red > Purple
-        5: { sequence: ['homing', 'white', 'danger'], isRandom: false }, // 疫? Purple > White > Red
-        6: { sequence: ['white', 'homing', 'danger'], isRandom: false }  // ?? White > Purple > Red
-    },
-
     ads: {
         interstitialInterval: 3,
         toss: {
@@ -165,7 +154,7 @@
         cleanupDelay: 6000
     },
 
-    /** 嚥≪뮆諭띰쭕?疫꿸퀡??甕곌쑴???온??*/
+    /** 로드맵 기능 버전 관리 */
     features: {
         itemGauge: '1.1',
         skinSystem: '1.2'
@@ -176,73 +165,19 @@
         anonKey: import.meta.env.VITE_SUPABASE_ANON_KEY
     },
 
-    /** ??諭띈첋???뽯뮞????쇱젟 (Optional) */
-    admin: {},
-
-    /** ?袁⑹삺 ??쎈뻬 ???삸??揶쏅Ŋ? */
+    /** 현재 실행 플랫폼 감지 */
     get PLATFORM() {
         const ua = typeof navigator !== 'undefined' ? navigator.userAgent.toLowerCase() : '';
         const envPlatform = import.meta.env.VITE_PLATFORM;
 
-        // 1. TOSS ???삸??揶쏅Ŋ? (UA ?癒?뮉 ??띻펾癰궰??
+        // 1. TOSS 플랫폼 감지 (UA 또는 환경변수)
         if (ua.includes('toss') || envPlatform === 'TOSS') return 'TOSS';
 
-        // 2. GOOGLE ???삸??揶쏅Ŋ? (??띻펾癰궰???袁⑼폒)
+        // 2. GOOGLE 플랫폼 감지 (환경변수 위주)
         if (envPlatform === 'GOOGLE') return 'GOOGLE';
 
-        // 3. 域??紐꾨퓠??筌뤴뫀紐?揶쏆뮆而?WEB) 筌뤴뫀諭뜻에?揶쏄쑴竊?
+        // 3. 그 외에는 모두 개발(WEB) 모드로 간주
         return 'WEB';
-    },
-
-    log(...args) {
-        if (import.meta.env.DEV) console.log('[Dev]', ...args);
-    },
-
-    warn(...args) {
-        if (import.meta.env.DEV) console.warn('[Dev]', ...args);
-    },
-
-    error(...args) {
-        console.error('[Neon Reflex]', ...args);
-    }
-};
-
-/**
- * ??륁맄 ?紐낆넎?源놁뱽 ?袁る립 GameConfig 筌띲끋釉?
- * (Constants.js?癒?퐣 ??????꾨뗀諭??쇱뵠 筌〓챷???
- */
-export const GameConfig = {
-    Resolution: {
-        WIDTH: CONFIG.canvasWidth,
-        HEIGHT: CONFIG.canvasHeight
-    },
-    Animation: {
-        EXIT_WAIT: CONFIG.animation.exitWait,
-        FADE_DURATION: CONFIG.animation.fadeDuration,
-        REVIVE_COUNTDOWN: CONFIG.animation.reviveCountdown,
-        REVIVE_FADE: CONFIG.animation.reviveFade,
-        REVIVE_WAIT_ZERO: CONFIG.animation.reviveWaitZero,
-        SCORE_COUNT: CONFIG.animation.scoreCount,
-        REVIVE_PROCESS_WAIT: CONFIG.animation.reviveProcessWait,
-        START_MESSAGE_HOLD: CONFIG.animation.startMessageHold,
-        FLOATING_AMPLITUDE: CONFIG.animation.floatingAmplitude,
-        TOOLTIP_DURATION: CONFIG.animation.tooltipDuration
-    },
-    RankReward: {
-        LANDING_INTERVAL: CONFIG.rankReward.landingInterval,
-        INITIAL_DELAY: CONFIG.rankReward.initialDelay,
-        IMPACT_OFFSET: CONFIG.rankReward.impactOffset,
-        FINAL_BOOM_DELAY: CONFIG.rankReward.finalBoomDelay,
-        CONFETTI_COUNT_DEFAULT: CONFIG.rankReward.confettiCountDefault,
-        CONFETTI_COUNT_FINALE: CONFIG.rankReward.confettiCountFinale,
-        CLEANUP_DELAY: CONFIG.rankReward.cleanupDelay
-    },
-    Physics: {
-        PLAYER_INVINCIBLE_DURATION: CONFIG.physics.playerInvincibleDuration,
-        PLAYER_COLLISION_SIZE: CONFIG.physics.playerCollisionSize,
-        BULLET_SPAWN_OFFSET: CONFIG.physics.bulletSpawnOffset,
-        BULLET_BASE_SPEED_MIN: CONFIG.physics.bulletBaseSpeedMin,
-        BULLET_BASE_SPEED_RANGE: CONFIG.physics.bulletBaseSpeedRange
     }
 };
 

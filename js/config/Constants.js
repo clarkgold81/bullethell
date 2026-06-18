@@ -25,7 +25,7 @@ export const SoundKeys = {
     SCORE_COUNT: 'score_count'
 };
 
-// GameConfig는 Config.js로 이동되었습니다.
+
 
 /**
  * AnalyticsEvents
