@@ -1,10 +1,10 @@
-const CONFIG = {
+﻿const CONFIG = {
     version: '1.5.1',
 
-    /** 愿묎퀬 ?쒖꽦???щ? (湲곕낯媛? true) */
+    /** ?용쵌????뽮쉐????? (疫꿸퀡??첎? true) */
     ADS_ENABLED: import.meta.env.VITE_ADS_ENABLED !== 'false',
 
-    /** 媛쒕컻 紐⑤뱶 ?щ? 諛섑솚 - localhost ?먮뒗 ?덉슜???몄뒪?몄뿉??true */
+    /** 揶쏆뮆而?筌뤴뫀諭???? 獄쏆꼹??- localhost ?癒?뮉 ??됱뒠???紐꾨뮞?紐꾨퓠??true */
     get isDev() {
         const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
         const isLocalhost =
@@ -12,35 +12,35 @@ const CONFIG = {
 
         if (isLocalhost) return true;
 
-        // ?덉슜???몄뒪??Whitelist) 泥댄겕
+        // ??됱뒠???紐꾨뮞??Whitelist) 筌ｋ똾寃?
         return this.devAllowedHosts.some((h) => hostname === h || hostname.startsWith(h));
     },
 
-    /** 媛쒕컻 諛??뚯뒪?몃? ?꾪븳 ?덉슜 ?몄뒪??Whitelist) */
+    /** 揶쏆뮆而?獄????뮞?紐? ?袁る립 ??됱뒠 ?紐꾨뮞??Whitelist) */
     devAllowedHosts: [
         'localhost',
         '127.0.0.1',
-        '192.168.', // LAN ?뚯뒪???덉슜
-        '10.', // ?ъ꽕 IP ?덉슜
-        '172.' // ?ъ꽕 IP ?덉슜
+        '192.168.', // LAN ???뮞????됱뒠
+        '10.', // ??苑?IP ??됱뒠
+        '172.' // ??苑?IP ??됱뒠
     ],
     set isDev(v) {
-        // Runtime override 吏??(?좏깮 ?ы빆)
+        // Runtime override 筌왖??(?醫뤾문 ??鍮?
         if (typeof window !== 'undefined') window['_isRuntimeDev'] = v;
     },
 
-    /** ?뵭 Bullet Test 紐⑤뱶 - 珥앹븣 10諛?+ 臾댁쟻 紐⑤뱶 (localhost?먯꽌留? */
+    /** ?逾?Bullet Test 筌뤴뫀諭?- ?μ빘釉?10獄?+ ?얜똻??筌뤴뫀諭?(localhost?癒?퐣筌? */
     get bulletTestMode() {
         return this.isDev && window['_bulletTestMode'] === true;
     },
     set bulletTestMode(v) {
         if (this.isDev && typeof window !== 'undefined') {
             window['_bulletTestMode'] = v;
-            console.log(`[Config] ?뵭 Bullet Test Mode: ${v ? 'ON' : 'OFF'}`);
+            console.log(`[Config] ?逾?Bullet Test Mode: ${v ? 'ON' : 'OFF'}`);
         }
     },
 
-    /** ?뫔 ?좉퇋 ?좎? ?뚯뒪??紐⑤뱶 - ?ㅼ젣 DB ?곹뼢 ?놁씠 ?⑤낫???뚮줈?곕? ?쒕??덉씠??(?test_new_user=true) */
+    /** ?維??醫됲뇣 ?醫? ???뮞??筌뤴뫀諭?- ??쇱젫 DB ?怨밸샨 ??곸뵠 ??ㅻ궖?????쨮?怨? ?????됱뵠??(?test_new_user=true) */
     get testNewUserMode() {
         if (typeof window === 'undefined') return false;
         const params = new URLSearchParams(window.location.search);
@@ -49,7 +49,7 @@ const CONFIG = {
     set testNewUserMode(v) {
         if (typeof window !== 'undefined') {
             window['_testNewUserMode'] = v;
-            console.log(`[Config] ?뫔 New User Test Mode: ${v ? 'ON' : 'OFF'}`);
+            console.log(`[Config] ?維?New User Test Mode: ${v ? 'ON' : 'OFF'}`);
         }
     },
 
@@ -109,14 +109,14 @@ const CONFIG = {
         speedIncreasePerLevel: 0.08
     },
 
-    /** ?붿씪蹂?珥앹븣 ?닿툑 ?⑦꽩 (0: ?? 1: ?? ... 6: ?? */
+    /** ?遺우뵬癰??μ빘釉???욱닊 ???쉘 (0: ?? 1: ?? ... 6: ?? */
     bulletPatterns: {
-        0: { sequence: ['danger', 'homing', 'white'], isRandom: true }, // ?? 泥섏쓬遺???꾩껜 ?쒕뜡
+        0: { sequence: ['danger', 'homing', 'white'], isRandom: true }, // ?? 筌ｌ꼷?ч겫????袁⑷퍥 ??뺣쑁
         1: { sequence: ['danger', 'homing', 'white'], isRandom: false }, // ?? Red > Purple > White
         2: { sequence: ['danger', 'white', 'homing'], isRandom: false }, // ?? Red > White > Purple
         3: { sequence: ['homing', 'danger', 'white'], isRandom: false }, // ?? Purple > Red > White
-        4: { sequence: ['white', 'danger', 'homing'], isRandom: false }, // 紐? White > Red > Purple
-        5: { sequence: ['homing', 'white', 'danger'], isRandom: false }, // 湲? Purple > White > Red
+        4: { sequence: ['white', 'danger', 'homing'], isRandom: false }, // 筌? White > Red > Purple
+        5: { sequence: ['homing', 'white', 'danger'], isRandom: false }, // 疫? Purple > White > Red
         6: { sequence: ['white', 'homing', 'danger'], isRandom: false }  // ?? White > Purple > Red
     },
 
@@ -165,7 +165,7 @@ const CONFIG = {
         cleanupDelay: 6000
     },
 
-    /** 濡쒕뱶留?湲곕뒫 踰꾩쟾 愿由?*/
+    /** 嚥≪뮆諭띰쭕?疫꿸퀡??甕곌쑴???온??*/
     features: {
         itemGauge: '1.1',
         skinSystem: '1.2'
@@ -176,21 +176,21 @@ const CONFIG = {
         anonKey: import.meta.env.VITE_SUPABASE_ANON_KEY
     },
 
-    /** ?대뱶誘??쒖뒪???ㅼ젙 (Optional) */
+    /** ??諭띈첋???뽯뮞????쇱젟 (Optional) */
     admin: {},
 
-    /** ?꾩옱 ?ㅽ뻾 ?뚮옯??媛먯? */
+    /** ?袁⑹삺 ??쎈뻬 ???삸??揶쏅Ŋ? */
     get PLATFORM() {
         const ua = typeof navigator !== 'undefined' ? navigator.userAgent.toLowerCase() : '';
         const envPlatform = import.meta.env.VITE_PLATFORM;
 
-        // 1. TOSS ?뚮옯??媛먯? (UA ?먮뒗 ?섍꼍蹂??
+        // 1. TOSS ???삸??揶쏅Ŋ? (UA ?癒?뮉 ??띻펾癰궰??
         if (ua.includes('toss') || envPlatform === 'TOSS') return 'TOSS';
 
-        // 2. GOOGLE ?뚮옯??媛먯? (?섍꼍蹂???꾩＜)
+        // 2. GOOGLE ???삸??揶쏅Ŋ? (??띻펾癰궰???袁⑼폒)
         if (envPlatform === 'GOOGLE') return 'GOOGLE';
 
-        // 3. 洹??몄뿉??紐⑤몢 媛쒕컻(WEB) 紐⑤뱶濡?媛꾩＜
+        // 3. 域??紐꾨퓠??筌뤴뫀紐?揶쏆뮆而?WEB) 筌뤴뫀諭뜻에?揶쏄쑴竊?
         return 'WEB';
     },
 
@@ -208,8 +208,8 @@ const CONFIG = {
 };
 
 /**
- * ?섏쐞 ?명솚?깆쓣 ?꾪븳 GameConfig 留ㅽ븨
- * (Constants.js?먯꽌 ?닿???肄붾뱶?ㅼ씠 李몄“??
+ * ??륁맄 ?紐낆넎?源놁뱽 ?袁る립 GameConfig 筌띲끋釉?
+ * (Constants.js?癒?퐣 ??????꾨뗀諭??쇱뵠 筌〓챷???
  */
 export const GameConfig = {
     Resolution: {

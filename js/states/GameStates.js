@@ -23,6 +23,10 @@ export class StartState extends BaseState {
         this.game.screens.gameover.hide();
         this.game.screens.start.show();
 
+        if (this.game.adService) {
+            this.game.adService.showBanner();
+        }
+
         // 리더보드 등에서 돌아올 때 상호작용 잠금 해제 안전장치
         this.game.uiManager.setInteractionLocked(false);
 
@@ -64,6 +68,10 @@ export class IntroState extends BaseState {
         const { invincible = false } = data;
 
         this.logger.log('[IntroState] Initializing game setup');
+
+        if (this.game.adService) {
+            this.game.adService.hideBanner();
+        }
 
         // 광고 및 분석
         this.game.adService.updateContextualPreload('game_start');
