@@ -108,23 +108,40 @@ function resizeGame() {
     let offsetX = 0;
     let offsetY = 0;
 
-    if (windowRatio > TARGET_RATIO) {
-        targetHeight = windowHeight;
-        targetWidth = targetHeight * TARGET_RATIO;
-        scale = windowHeight / baseHeight;
-        offsetX = (windowWidth - targetWidth) / 2;
+    if (CONFIG.PLATFORM === 'TOSS') {
+        // [Toss App Fullscreen Fix] 토스 미니앱에서는 레터박스 없이 풀스크린으로 대응
+        if (windowRatio > TARGET_RATIO) {
+            // 태블릿 등의 넓은 화면 대응 (가로를 확장)
+            CONFIG.canvasWidth = Math.round(baseHeight * windowRatio);
+            CONFIG.canvasHeight = baseHeight;
+            scale = windowHeight / baseHeight;
+        } else {
+            // 세로가 긴 일반적인 모바일 폰 대응 (세로를 확장)
+            CONFIG.canvasWidth = baseWidth;
+            CONFIG.canvasHeight = Math.round(baseWidth / windowRatio);
+            scale = windowWidth / baseWidth;
+        }
+        offsetX = 0;
+        offsetY = 0;
     } else {
-        targetWidth = windowWidth;
-        targetHeight = targetWidth / TARGET_RATIO;
-        scale = windowWidth / baseWidth;
-        offsetY = (windowHeight - targetHeight) / 2;
+        // 기존 9:16 고정 비율 로직 (레터박스 생성)
+        if (windowRatio > TARGET_RATIO) {
+            targetHeight = windowHeight;
+            targetWidth = targetHeight * TARGET_RATIO;
+            scale = windowHeight / baseHeight;
+            offsetX = (windowWidth - targetWidth) / 2;
+        } else {
+            targetWidth = windowWidth;
+            targetHeight = targetWidth / TARGET_RATIO;
+            scale = windowWidth / baseWidth;
+            offsetY = (windowHeight - targetHeight) / 2;
+        }
+        CONFIG.canvasWidth = baseWidth;
+        CONFIG.canvasHeight = baseHeight;
     }
 
-    CONFIG.canvasWidth = baseWidth;
-    CONFIG.canvasHeight = baseHeight;
-
-    container.style.width = `${baseWidth}px`;
-    container.style.height = `${baseHeight}px`;
+    container.style.width = `${CONFIG.canvasWidth}px`;
+    container.style.height = `${CONFIG.canvasHeight}px`;
     container.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${scale})`;
     container.style.transformOrigin = '0 0';
     container.style.position = 'fixed';
@@ -134,8 +151,31 @@ function resizeGame() {
     container.dataset.offsetX = offsetX.toString();
     container.dataset.offsetY = offsetY.toString();
 
+    // 이미 초기화된 게임 인스턴스가 있다면 리사이즈된 크기를 실시간으로 반영
+    if (window.game) {
+        if (window.game.canvas) {
+            window.game.canvas.width = CONFIG.canvasWidth;
+            window.game.canvas.height = CONFIG.canvasHeight;
+        }
+        if (window.game.pixiApp && window.game.pixiApp.renderer) {
+            window.game.pixiApp.renderer.resize(CONFIG.canvasWidth, CONFIG.canvasHeight);
+        }
+        if (window.game.camera) {
+            window.game.camera.resize(CONFIG.canvasWidth, CONFIG.canvasHeight);
+        }
+        if (window.game.backgroundManager) {
+            window.game.backgroundManager.resize(CONFIG.canvasWidth, CONFIG.canvasHeight);
+        }
+        if (window.game.pixiNebula) {
+            window.game.pixiNebula.resize(CONFIG.canvasWidth, CONFIG.canvasHeight);
+        }
+        if (window.game.uiController) {
+            window.game.uiController.recalcStartScreenPosition();
+        }
+    }
+
     console.log(
-        `[Main] Resize event handled. New Resolution: ${window.innerWidth}x${window.innerHeight}, Scale: ${scale.toFixed(3)}`
+        `[Main] Resize event handled. New Resolution: ${window.innerWidth}x${window.innerHeight}, Canvas: ${CONFIG.canvasWidth}x${CONFIG.canvasHeight}, Scale: ${scale.toFixed(3)}`
     );
 
     updateDebugInfo();

@@ -1,10 +1,10 @@
-const CONFIG = {
+﻿const CONFIG = {
     version: '1.5.2',
 
-    /** 광고 활성화 여부 (기본값: true) */
+    /** 愿묎퀬 ?쒖꽦???щ? (湲곕낯媛? true) */
     ADS_ENABLED: import.meta.env.VITE_ADS_ENABLED !== 'false',
 
-    /** 개발 모드 여부 반환 - localhost 또는 허용된 호스트에서 true */
+    /** 媛쒕컻 紐⑤뱶 ?щ? 諛섑솚 - localhost ?먮뒗 ?덉슜???몄뒪?몄뿉??true */
     get isDev() {
         const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
         const isLocalhost =
@@ -12,35 +12,35 @@ const CONFIG = {
 
         if (isLocalhost) return true;
 
-        // 허용된 호스트(Whitelist) 체크
+        // ?덉슜???몄뒪??Whitelist) 泥댄겕
         return this.devAllowedHosts.some((h) => hostname === h || hostname.startsWith(h));
     },
 
-    /** 개발 및 테스트를 위한 허용 호스트(Whitelist) */
+    /** 媛쒕컻 諛??뚯뒪?몃? ?꾪븳 ?덉슜 ?몄뒪??Whitelist) */
     devAllowedHosts: [
         'localhost',
         '127.0.0.1',
-        '192.168.', // LAN 테스트 허용
-        '10.', // 사설 IP 허용
-        '172.' // 사설 IP 허용
+        '192.168.', // LAN ?뚯뒪???덉슜
+        '10.', // ?ъ꽕 IP ?덉슜
+        '172.' // ?ъ꽕 IP ?덉슜
     ],
     set isDev(v) {
-        // Runtime override 지원 (선택 사항)
+        // Runtime override 吏??(?좏깮 ?ы빆)
         if (typeof window !== 'undefined') window['_isRuntimeDev'] = v;
     },
 
-    /** 🔫 Bullet Test 모드 - 총알 10배 + 무적 모드 (localhost에서만) */
+    /** ?뵭 Bullet Test 紐⑤뱶 - 珥앹븣 10諛?+ 臾댁쟻 紐⑤뱶 (localhost?먯꽌留? */
     get bulletTestMode() {
         return this.isDev && window['_bulletTestMode'] === true;
     },
     set bulletTestMode(v) {
         if (this.isDev && typeof window !== 'undefined') {
             window['_bulletTestMode'] = v;
-            console.log(`[Config] 🔫 Bullet Test Mode: ${v ? 'ON' : 'OFF'}`);
+            console.log(`[Config] ?뵭 Bullet Test Mode: ${v ? 'ON' : 'OFF'}`);
         }
     },
 
-    /** 👶 신규 유저 테스트 모드 - 실제 DB 영향 없이 온보딩 플로우를 시뮬레이션 (?test_new_user=true) */
+    /** ?뫔 ?좉퇋 ?좎? ?뚯뒪??紐⑤뱶 - ?ㅼ젣 DB ?곹뼢 ?놁씠 ?⑤낫???뚮줈?곕? ?쒕??덉씠??(?test_new_user=true) */
     get testNewUserMode() {
         if (typeof window === 'undefined') return false;
         const params = new URLSearchParams(window.location.search);
@@ -49,7 +49,7 @@ const CONFIG = {
     set testNewUserMode(v) {
         if (typeof window !== 'undefined') {
             window['_testNewUserMode'] = v;
-            console.log(`[Config] 👶 New User Test Mode: ${v ? 'ON' : 'OFF'}`);
+            console.log(`[Config] ?뫔 New User Test Mode: ${v ? 'ON' : 'OFF'}`);
         }
     },
 
@@ -154,7 +154,7 @@ const CONFIG = {
         cleanupDelay: 6000
     },
 
-    /** 로드맵 기능 버전 관리 */
+    /** 濡쒕뱶留?湲곕뒫 踰꾩쟾 愿由?*/
     features: {
         itemGauge: '1.1',
         skinSystem: '1.2'
@@ -165,18 +165,26 @@ const CONFIG = {
         anonKey: import.meta.env.VITE_SUPABASE_ANON_KEY
     },
 
-    /** 현재 실행 플랫폼 감지 */
+    /** ?꾩옱 ?ㅽ뻾 ?뚮옯??媛먯? */
     get PLATFORM() {
+        if (typeof window !== 'undefined') {
+            const params = new URLSearchParams(window.location.search);
+            const queryPlatform = params.get('platform');
+            if (queryPlatform === 'toss') return 'TOSS';
+            if (queryPlatform === 'google') return 'GOOGLE';
+            if (queryPlatform === 'web') return 'WEB';
+        }
+
         const ua = typeof navigator !== 'undefined' ? navigator.userAgent.toLowerCase() : '';
         const envPlatform = import.meta.env.VITE_PLATFORM;
 
-        // 1. TOSS 플랫폼 감지 (UA 또는 환경변수)
+        // 1. TOSS ?뚮옯??媛먯? (UA ?먮뒗 ?섍꼍蹂??
         if (ua.includes('toss') || envPlatform === 'TOSS') return 'TOSS';
 
-        // 2. GOOGLE 플랫폼 감지 (환경변수 위주)
+        // 2. GOOGLE ?뚮옯??媛먯? (?섍꼍蹂???꾩＜)
         if (envPlatform === 'GOOGLE') return 'GOOGLE';
 
-        // 3. 그 외에는 모두 개발(WEB) 모드로 간주
+        // 3. 洹??몄뿉??紐⑤몢 媛쒕컻(WEB) 紐⑤뱶濡?媛꾩＜
         return 'WEB';
     }
 };

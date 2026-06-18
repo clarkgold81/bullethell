@@ -5,17 +5,15 @@
 <ko-KR>
 ### 주요 업데이트
 
-- **데일리 챌린지 패턴 시스템**: 매일 자정을 기준으로 요일별로 색다른 총알 웨이브 패턴과 난이도를 제공합니다 (일요일은 완전 랜덤 모드!).
-- **일일 리더보드 타이머 및 보상**: 리더보드 데일리 탭에 KST 기준 정확한 자정 리셋 카운트다운 타이머가 추가되었습니다.
-- **데일리 메달 지급**: 일일 리더보드 리셋 시 1~3위 유저에게 영구 소장 메달이 수여되도록 개편되었습니다.
+- **토스 미니앱 풀스크린 대응**: 토스 플랫폼 출시 심사 기준을 충족하기 위해, 레터박스(상/하단 검은 영역)를 완전히 제거하고 찌그러짐 없는 동적 해상도 확장 풀스크린 모드를 도입했습니다.
+- **다이나믹 총알 패턴 시스템**: 게임 플레이 시마다 매번 새로운 총알 패턴이 무작위로 적용되도록 개선하여, 매 플레이마다 색다른 난이도와 긴장감을 제공합니다.
 </ko-KR>
 
 <en-US>
 ### Major Updates
 
-- **Daily Challenge Patterns**: Experience a unique sequence of bullet waves and difficulty levels based on the day of the week (with a pure Chaos mode on Sundays!).
-- **Daily Leaderboard & Timer**: The Daily Leaderboard now correctly syncs to Midnight KST, complete with a live countdown timer.
-- **Daily Medal Rewards**: Top 3 players on the Daily Leaderboard will now be awarded permanent honor medals every day.
+- **Toss Mini-App Fullscreen Support**: Met Toss App Store review guidelines by eliminating all letterboxes (black margins) and implementing a dynamic-resolution, non-stretching fullscreen mode specifically for the Toss platform.
+- **Dynamic Bullet Wave Patterns**: Refined the game loop to apply diverse bullet wave patterns randomly each session, delivering a fresh and unpredictable challenge every run.
 </en-US>
 
 ---
@@ -30,7 +28,7 @@
 - **배포 자동화**: 원클릭 빌드 및 배포 스크립트(`toss.bat`)를 도입하여 업데이트 프로세스를 빠르고 정확하게 개선했습니다.
 - **리더보드 UI 개선**: 데일리, 전체 랭킹, 메달 정보를 탭 형식으로 분리하여 더욱 보기 편하게 개선했습니다.
 - **개발 환경 최적화**: Toss 전용 빌드 파이프라인과 환경 변수 관리 체계를 구축했습니다.
-</ko-KR>
+  </ko-KR>
 
 <en-US>
 ### Major Updates
@@ -40,7 +38,7 @@
 - **Deployment Automation**: Introduced a one-click build and deploy script (`toss.bat`) for a faster and more reliable update process.
 - **Leaderboard UI Refresh**: Refined the leaderboard with tabbed navigation for Daily, Overall, and Medal rankings.
 - **Environment Optimization**: Established a dedicated Toss build pipeline with automated environment management.
-</en-US>
+  </en-US>
 
 ---
 
