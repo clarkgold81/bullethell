@@ -66,7 +66,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
             this._log('Sequentially preloading ads... (2/2: Interstitial)');
             await this.preloadAd('interstitial');
 
-            // Note: 'shield' 광고 등은 버튼 클릭 시 로드 (JIT)
+
         } catch (e) {
             this._error('Initial preload sequence failed', e);
         }
@@ -106,14 +106,14 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
     /**
      * 용도별 보상형 광고 ID 반환
      */
-    getRewardedId(adUnitType = 'shield') {
+    getRewardedId(adUnitType = 'default') {
         return this.rewardedId;
     }
 
     /**
      * 광고 프리로드
      */
-    async preloadAd(type, adUnitType = 'shield') {
+    async preloadAd(type, adUnitType = 'default') {
         if (!this.isAndroid) return false;
 
         const adKey = this._getAdKey(type, adUnitType);
@@ -236,7 +236,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
     /**
      * 보상형 광고 표시
      */
-    async showRewardedAd(adUnitType = 'shield', onShow) {
+    async showRewardedAd(adUnitType = 'default', onShow) {
         await this._waitForBridge();
         const adUnitId = this.getRewardedId(adUnitType);
         const bridge = window[BRIDGE_NAME];

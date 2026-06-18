@@ -36,27 +36,6 @@ export class SupabaseApiTest {
                 throw new Error('프로필 초기화 실패 또는 ID 불일치');
             this.report('PASSED: ensureUserInitialized', '#00ff00');
 
-            // 2. 실드 개수 조회 및 증감 검증 (Consistency Check)
-            this.report('2. 실드 데이터 일관성 검증', 'gray');
-            const initialShield = await supabaseManager.getShieldCount(userId);
-            this.report(`현재 실드: ${initialShield}`, 'gray');
-
-            const grantRes = await supabaseManager.grantShield(userId, 1);
-            if (!grantRes.success || grantRes.shieldCount !== initialShield + 1) {
-                throw new Error(
-                    `실드 지급 검증 실패 (Expected: ${initialShield + 1}, Actual: ${grantRes.shieldCount})`
-                );
-            }
-            this.report('PASSED: grantShield (+1)', '#00ff00');
-
-            const useRes = await supabaseManager.useShield(userId);
-            if (!useRes.success || useRes.shieldCount !== initialShield) {
-                throw new Error(
-                    `실드 사용 검증 실패 (Expected: ${initialShield}, Actual: ${useRes.shieldCount})`
-                );
-            }
-            this.report('PASSED: useShield (-1)', '#00ff00');
-
             // 3. 점수 제출 및 신기록 로직 검증
             this.report('3. 점수 제출 기능 검증', 'gray');
             const dummyScore = Math.floor(Math.random() * 10) + 1;

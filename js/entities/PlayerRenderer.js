@@ -26,9 +26,8 @@ export default class PlayerRenderer {
      * @param {boolean} isInvincible - 무적 상태 여부
      * @param {number} blinkAlpha - 깜빡임 투명도 (0-1)
      * @param {number} scale - 스케일 배율
-     * @param {number|boolean} shieldAnimLevel - 쉴드 애니메이션 레벨 (0-1) 또는 boolean (하위 호환성)
      */
-    draw(ctx, x, y, isInvincible, blinkAlpha, scale = 1.0, shieldAnimLevel = 0.0) {
+    draw(ctx, x, y, isInvincible, blinkAlpha, scale = 1.0) {
         if (!this.visible) return;
 
         ctx.save();
@@ -78,39 +77,6 @@ export default class PlayerRenderer {
         ctx.beginPath();
         ctx.arc(0, 0, CONFIG.playerSize * 0.8, 0, Math.PI * 2);
         ctx.fill();
-
-        // 4. Shield Effect
-        let animValue = 0.0;
-        if (typeof shieldAnimLevel === 'boolean') {
-            animValue = shieldAnimLevel ? 1.0 : 0.0;
-        } else {
-            animValue = Math.max(0, Math.min(1, shieldAnimLevel));
-        }
-
-        if (animValue > 0.01) {
-            ctx.restore(); // Restore to identity
-            ctx.save();
-            ctx.translate(x, y);
-
-            ctx.scale(scale, scale);
-            ctx.globalAlpha = animValue;
-
-            ctx.beginPath();
-            ctx.arc(0, 0, CONFIG.playerSize * 1.8, 0, Math.PI * 2);
-            ctx.strokeStyle = color;
-            ctx.lineWidth = 3;
-            ctx.shadowBlur = 15;
-            ctx.shadowColor = color;
-            ctx.stroke();
-
-            ctx.fillStyle = `rgba(255, 215, 0, 0.1)`;
-            ctx.fill();
-
-            ctx.restore();
-            ctx.save();
-            ctx.translate(x, y);
-            ctx.scale(scale, scale);
-        }
 
         ctx.restore();
     }

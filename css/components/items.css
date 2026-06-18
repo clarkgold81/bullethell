@@ -66,7 +66,6 @@
 }
 
 /* Item Image Styles */
-.btn-square-item .icon-shield,
 .btn-square-item .icon-locked {
     width: 60px;
     height: 60px;
@@ -92,26 +91,6 @@
     border-color: var(--color-primary);
 }
 
-.btn-square-item.empty-shield {
-    border-color: var(--color-danger);
-    border-top-color: rgba(255, 100, 200, 0.8);
-    /* GSAP 마이그레이션 */
-}
-
-.btn-square-item.empty-shield.pressed {
-    transform: scale(0.92);
-    filter: brightness(1.7);
-    box-shadow:
-        0 0 30px rgba(var(--color-danger-rgb), 0.7),
-        inset 0 0 15px rgba(255, 255, 255, 0.3);
-    border-color: rgba(var(--color-danger-rgb), 0.9);
-    transition: none;
-}
-
-.btn-square-item.empty-shield .icon-shield {
-    display: inline-block;
-    /* animation: strongWiggle 0.8s infinite ease-in-out; -> GSAP 마이그레이션 */
-}
 
 /* .active-glow 제거 (사용자 요청: 글로우 삭제) */
 
@@ -211,28 +190,6 @@
     border-color: transparent transparent var(--color-primary) transparent;
 }
 
-/* Specific "Must Click" Style for Ad/Reward (Shield) */
-#shield-slot .tooltip {
-    /* Premium Attention Grabbing Style */
-    background: linear-gradient(135deg, rgba(0, 10, 20, 0.98) 0%, rgba(20, 0, 40, 0.98) 100%);
-    border: 2px solid var(--color-accent-gold);
-    /* Gold border for value/imperative */
-    font-weight: 800;
-    /* Extra bold */
-    box-shadow:
-        0 10px 30px rgba(0, 0, 0, 0.6),
-        0 0 20px rgba(255, 215, 0, 0.4),
-        inset 0 0 10px rgba(255, 215, 0, 0.1);
-    text-shadow: 0 0 5px rgba(0, 0, 0, 0.5);
-
-    /* Interactive: This one IS a button/trigger */
-    pointer-events: auto;
-    cursor: pointer;
-}
-
-#shield-slot .tooltip::after {
-    border-color: transparent transparent var(--color-accent-gold) transparent;
-}
 
 .item-slot.show-tooltip .tooltip {
     opacity: 1;

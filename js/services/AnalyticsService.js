@@ -99,18 +99,7 @@ export class AnalyticsService {
         this.setUserProperties({ user_rank: rank });
     }
 
-    /** 보유 실드량 구간 설정 (예: '0', '1-5', '5+') */
-    static setTotalShields(count) {
-        let range = '0';
-        if (count > 0 && count <= 5) range = '1-5';
-        else if (count > 5 && count <= 20) range = '6-20';
-        else if (count > 20) range = '20+';
 
-        this.setUserProperties({
-            total_shields: count, // 정확한 수치
-            shield_range: range // 분석용 구간
-        });
-    }
 
     // --- 6. 에러 추적 ---
 

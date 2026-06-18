@@ -108,18 +108,6 @@ export class BackButtonHandler {
             return true;
         }
 
-        // DailyReward 팝업 체크
-        const dailyRewardModal = document.getElementById('daily-reward-modal');
-        if (this.isPopupVisible(dailyRewardModal)) {
-            if (popupManager.dailyRewardPopup) {
-                popupManager.dailyRewardPopup.hide();
-            }
-            soundService.playSFX('click');
-            if (fromPopState) {
-                history.pushState(null, '', location.href);
-            }
-            return true;
-        }
 
         return false;
     }

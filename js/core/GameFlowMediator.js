@@ -4,8 +4,7 @@ import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
 import AnalyticsService from '../services/AnalyticsService.js';
 import { AnalyticsEvents, SoundKeys } from '../config/Constants.js';
 import { delay } from '../utils/AsyncUtils.js';
-import DailyRewardPopup from '../ui/popups/DailyRewardPopup.js';
-import RankRewardPopup from '../ui/popups/RankRewardPopup.js';
+
 
 /**
  * GameFlowMediator.js
@@ -22,14 +21,13 @@ export class GameFlowMediator extends BaseManager {
      * @param {import('./Game.js').default} game - Game 인스턴스
      * @param {import('../ui/managers/UIManager.js').default} uiManager - UIManager 인스턴스
      * @param {import('../services/AuthService.js').AuthService} authService - AuthService 인스턴스
-     * @param {import('../managers/ShieldManager.js').default} shieldManager - ShieldManager 인스턴스
      */
-    constructor(game, uiManager, authService, shieldManager) {
+    constructor(game, uiManager, authService) {
         super('GameFlowMediator');
         this.game = game;
         this.uiManager = uiManager;
         this.authService = authService;
-        this.shieldManager = shieldManager;
+
     }
 
     /**
@@ -56,8 +54,6 @@ export class GameFlowMediator extends BaseManager {
             await this.handleConsentFlow(loadingScreen);
         }
 
-        // 팝업 초기화 (DOM 기반 팝업으로 원복)
-        this.initializeRewardPopups();
 
         // 보상 팝업 자동 표시 (독립적으로 체크)
         const rewardsCheckConsented =
@@ -74,8 +70,7 @@ export class GameFlowMediator extends BaseManager {
                 // [NEW] 기존 유저 최초 이름 설정 (Toss/Google 기존 유저용)
                 await this.handleFirstTimeOnboarding();
 
-                // DailyReward와 RankReward를 독립적으로 체크
-                await this.handleRewardsAutoShow(500);
+
             } finally {
                 // [Sequence Lock] 자동 로그인 흐름 시퀀스 락 종료
                 this.uiManager.popupManager.setSequenceLock(false);
@@ -91,7 +86,6 @@ export class GameFlowMediator extends BaseManager {
         // 약관 동의 완료: 로그인 처리
         this.logger.log('Already consented. Performing auto-login.');
         await this.authService.login();
-        await this.shieldManager.loadFromStorage();
 
         loadingScreen.classList.remove('is-initial');
         loadingScreen.classList.add('hidden'); // 로딩창 즉시 숨기기
@@ -133,7 +127,6 @@ export class GameFlowMediator extends BaseManager {
                     // 약관 동의 후: 즉시 로그인 처리
                     this.logger.log('Consent approved. Performing auto-login.');
                     await this.authService.login();
-                    await this.shieldManager.loadFromStorage();
 
                     this.logger.log('Consent sequence: Step 3 (Start Screen Show)');
                     this.game.screens.start.show(false); // First show: No animation
@@ -145,9 +138,7 @@ export class GameFlowMediator extends BaseManager {
                     await this.handleFirstTimeOnboarding();
                     this.logger.log('Consent sequence: Step 5 (Rewards)');
 
-                    // 신규 유저도 약관 동의 후에는 보상을 확인해야 함
-                    this.logger.log('New user consented. Checking for rewards.');
-                    await this.handleRewardsAutoShow(800);
+
                 } catch (err) {
                     this.logger.error('CRITICAL: Error in consent callback sequence!', err);
                 } finally {
@@ -210,109 +201,7 @@ export class GameFlowMediator extends BaseManager {
         }
     }
 
-    /**
-     * 보상 팝업 자동 표시 처리 (DailyReward와 RankReward 독립적으로 체크)
-     * @param {number} delayTime - 지연 시간 (밀리초)
-     */
-    async handleRewardsAutoShow(delayTime = 0) {
-        await delay(delayTime);
 
-        this.logger.log('Checking both Daily and Rank rewards independently...');
-        // [Sequence Lock] 보상 체크 시퀀스 락
-        this.uiManager.popupManager.setSequenceLock(true);
-
-        try {
-            // DailyReward와 RankReward를 병렬로 체크
-            const [dailyShown, rankChecked] = await Promise.all([
-                this.checkAndShowDailyReward(),
-                this.checkAndShowRankReward()
-            ]);
-
-            this.logger.log(`Daily shown: ${dailyShown}, Rank checked: ${rankChecked}`);
-        } catch (e) {
-            this.logger.error('Reward auto-show failed', e);
-        } finally {
-            // [Sequence Lock] 보상 체크 시퀀스 락 해제
-            this.uiManager.popupManager.setSequenceLock(false);
-        }
-    }
-
-    /**
-     * DailyReward 체크 및 표시
-     * @returns {Promise<boolean>}
-     */
-    async checkAndShowDailyReward() {
-        if (!this.uiManager.popupManager.dailyRewardPopup) {
-            return false;
-        }
-
-        try {
-            const shown = await this.uiManager.popupManager.dailyRewardPopup.show();
-            return shown;
-        } catch (e) {
-            this.logger.error('Daily reward check failed', e);
-            return false;
-        }
-    }
-
-    /**
-     * RankReward 체크 및 표시
-     * @returns {Promise<boolean>}
-     */
-    async checkAndShowRankReward() {
-        const userId = this.authService.getUserId();
-        if (!userId) {
-            this.logger.log('No user ID for rank reward check');
-            return false;
-        }
-
-        try {
-            const status = await supabaseManager.getRankRewardStatus(userId);
-
-            if (
-                status &&
-                !status.alreadyClaimed &&
-                status.rewardCount > 0 &&
-                this.uiManager.popupManager.rankRewardPopup
-            ) {
-                this.logger.log(
-                    `Rank Reward found: rank ${status.rank}, count ${status.rewardCount}. Showing popup.`
-                );
-                this.uiManager.popupManager.rankRewardPopup.show(status.rank, status.rewardCount);
-                await this.shieldManager.loadFromStorage();
-                return true;
-            } else {
-                this.logger.log('No Rank Reward to show.');
-                return false;
-            }
-        } catch (e) {
-            this.logger.error('Rank reward check failed', e);
-            return false;
-        }
-    }
-
-    /**
-     * 보상 팝업 초기화
-     */
-    initializeRewardPopups() {
-        this.uiManager.popupManager.dailyRewardPopup = new DailyRewardPopup(
-            this.uiManager.popupManager,
-            this.shieldManager
-        );
-
-        this.uiManager.popupManager.rankRewardPopup = new RankRewardPopup(
-            this.uiManager.popupManager
-        );
-
-        // 팝업 닫힘 콜백 설정 (독립적으로 동작)
-        this.uiManager.popupManager.dailyRewardPopup.onHide = () => {
-            this.logger.log('DailyRewardPopup hidden.');
-        };
-
-        this.uiManager.popupManager.rankRewardPopup.onHide = () => {
-            this.logger.log('RankRewardPopup hidden.');
-        };
-    }
 }
 
 export default GameFlowMediator;

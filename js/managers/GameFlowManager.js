@@ -81,7 +81,7 @@ export default class GameFlowManager extends BaseManager {
             supabaseManager
                 .submitScore(userId, finalScore, {
                     duration_sec: elapsed.toFixed(2),
-                    used_shield: this.game.hasRevived
+                    used_revive: this.game.hasRevived
                 })
                 .then(() => {
                     // 리더보드 팝업 캐시 무효화

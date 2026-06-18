@@ -322,25 +322,3 @@
 .btn-edit-name:hover {
     background: rgba(255, 255, 255, 0.2);
 }
-
-/* Reward Shields for Top 3 */
-.reward-shields-container {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    margin-left: 5px;
-    margin-right: 5px;
-    vertical-align: middle;
-    padding: 3px 10px;
-    background: rgba(0, 0, 0, 0.4);
-    border-radius: 20px;
-    border: 1px solid rgba(0, 242, 255, 0.3);
-}
-
-.reward-shield-icon {
-    width: 26px;
-    height: 26px;
-    object-fit: contain;
-    filter: drop-shadow(0 0 8px rgba(0, 242, 255, 0.8));
-    /* animation: rewardPulse 1.5s infinite alternate ease-in-out; -> GSAP */
-}

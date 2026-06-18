@@ -3,14 +3,13 @@
  *
  * [원칙]
  * - localStorage를 단일 진실의 원천(Single Source of Truth)으로 사용
- * - 모든 사용자 진행 상태(점수, 실드)는 로컬에 우선 저장
+ * - 모든 사용자 진행 상태(점수)는 로컬에 우선 저장
  * - Supabase는 익명 로그인 및 시스템 로그 기록용으로만 활용
  */
 
 const STORAGE_KEYS = {
     // 사용자 진행 상태 (Single Source of Truth)
     BEST_SCORE: 'flash_dodge_best_score',
-    SHIELD_COUNT: 'flash_dodge_shield_count',
     PLAY_COUNT: 'flash_dodge_play_count',
     PLAYER_NAME: 'flash_dodge_player_name',
     LAST_DAILY_REWARD: 'flash_dodge_last_daily_reward',

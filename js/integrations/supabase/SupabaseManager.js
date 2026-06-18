@@ -126,10 +126,8 @@ class SupabaseManager {
                         high_score: stats.high_score || 0,
                         play_count: stats.play_count || 0,
                         // assets 필드
-                        shield_count: assets.shield_count || 0,
                         last_claim_time: assets.last_claim_time,
                         daily_current_day: assets.daily_current_day || 1,
-                        last_ad_shield_time: assets.last_ad_shield_time,
                         last_rank_reward_time: assets.last_rank_reward_time,
                         // profile 필드
                         gold_medals: data.gold_medals || 0,
@@ -189,8 +187,7 @@ class SupabaseManager {
                     ...data,
                     score: stats.score || 0,
                     high_score: stats.high_score || 0,
-                    play_count: stats.play_count || 0,
-                    shield_count: assets.shield_count || 0
+                    play_count: stats.play_count || 0
                 };
             }
             return null;
@@ -762,9 +759,6 @@ class SupabaseManager {
         this._claimingDailyReward = true;
 
         try {
-            const profile = await this.getUserProfile(userId);
-            const prevShields = profile?.shield_count || 0;
-
             const { data, error } = await this.client.rpc('claim_daily_reward', {
                 p_user_id: userId
             });
@@ -779,17 +773,12 @@ class SupabaseManager {
                 };
             }
 
-            const newShields = data.shieldCount;
             this.logger?.log('GAMEPLAY', 'DAILY_REWARD_CLAIMED', {
-                day_count: data.dayCount,
-                prev_shields: prevShields,
-                curr_shields: newShields,
-                reward_amount: newShields - prevShields
+                day_count: data.dayCount
             });
 
             return {
                 success: true,
-                shieldCount: data.shieldCount,
                 dayCount: data.dayCount
             };
         } catch (error) {
@@ -922,23 +911,27 @@ class SupabaseManager {
         }
     }
 
+
     /**
-     * 실드 개수 조회
+     * 순위 보상 수령 상태 조회
      */
-    async getShieldCount(userId) {
-        if (!this.client || !userId) return null;
+    async getRankRewardStatus(userId) {
+        if (!this.client || !userId) return { canClaim: false };
         try {
-            const { data, error } = await this.client
-                .from('profiles')
-                .select('shield_count')
-                .eq('id', userId)
-                .maybeSingle();
+            const { data, error } = await this.client.rpc('get_rank_reward_status', {
+                p_user_id: userId
+            });
 
             if (error) throw error;
-            return data?.shield_count ?? null;
+            return {
+                canClaim: data.canClaim,
+                alreadyClaimed: data.alreadyClaimed || false,
+                rank: data.rank || 0,
+                rewardCount: data.rewardCount || 0
+            };
         } catch (error) {
-            console.error('[Supabase] 실드 개수 조회 실패:', error);
-            return null;
+            console.error('[Supabase] 순위 보상 상태 조회 실패:', error);
+            return { canClaim: false };
         }
     }
 
@@ -968,16 +961,11 @@ class SupabaseManager {
     async incrementPlayCount(userId) {
         if (!this.client || !userId) return 0;
         try {
-            // RPC가 있다면 가장 좋지만, 없다면 rpc 호출 시도 후 catch에서 fallback
-            // 여기서는 안전하게 RPC 'increment_play_count'를 호출한다고 가정
-            // 만약 RPC가 없다면, 직접 update 방식을 사용 (concurrency 이슈 감수)
-
             const { data, error } = await this.client.rpc('increment_play_count', {
                 p_user_id: userId
             });
 
             if (error) {
-                // RPC가 없을 경우 Fallback: Get -> Update
                 if (
                     error.code === '42883' ||
                     error.message.includes('function') ||
@@ -1003,125 +991,24 @@ class SupabaseManager {
     }
 
     /**
-     * 실드 지급 (Secure RPC)
-     */
-    async grantShield(userId, amount = 1) {
-        if (!this.client || !userId) return { success: false };
-        try {
-            const { data, error } = await this.client.rpc('increment_shield', {
-                p_user_id: userId,
-                p_amount: amount
-            });
-
-            if (error) throw error;
-
-            this.logger?.log('GAMEPLAY', 'SHIELD_GRANT', {
-                amount: amount,
-                prev_total: data - amount,
-                curr_total: data
-            });
-
-            return { success: true, shieldCount: data };
-        } catch (error) {
-            console.error('[Supabase] 실드 지급 실패:', error);
-            this.logger?.logError('SHIELD_GRANT_FAIL', error, { amount });
-            return { success: false };
-        }
-    }
-
-    /**
-     * 실드 사용 (Secure RPC)
-     */
-    async useShield(userId) {
-        if (!this.client || !userId) return { success: false };
-        try {
-            const { data, error } = await this.client.rpc('use_shield', {
-                p_user_id: userId
-            });
-
-            if (error) throw error;
-
-            if (data && data.success === false) {
-                return { success: false, error: data.error };
-            }
-
-            return { success: true, shieldCount: data.shieldCount };
-        } catch (error) {
-            console.error('[Supabase] 실드 사용 실패:', error);
-            this.logger?.logError('SHIELD_USE_FAIL', error);
-            return { success: false };
-        }
-    }
-
-    /**
-     * 광고 시청 후 실드 수령 (6시간 윈도우 기반)
-     */
-    async claimAdShield(userId) {
-        if (!this.client || !userId) return { success: false };
-        try {
-            const { data, error } = await this.client.rpc('claim_ad_shield', {
-                p_user_id: userId
-            });
-
-            if (error) throw error;
-
-            return data; // { success, shieldCount, lastUpdateTime } OR { success, error, next_reset }
-        } catch (error) {
-            console.error('[Supabase] 광고 실드 수령 실패:', error);
-            this.logger?.logError('AD_SHIELD_CLAIM_FAIL', error);
-            return { success: false, error: 'SERVER_ERROR' };
-        }
-    }
-
-    /**
-     * 순위 보상 수령 상태 조회
-     */
-    async getRankRewardStatus(userId) {
-        if (!this.client || !userId) return { canClaim: false };
-        try {
-            const { data, error } = await this.client.rpc('get_rank_reward_status', {
-                p_user_id: userId
-            });
-
-            if (error) throw error;
-            return {
-                canClaim: data.canClaim,
-                alreadyClaimed: data.alreadyClaimed || false,
-                rank: data.rank || 0,
-                rewardCount: data.rewardCount || 0
-            };
-        } catch (error) {
-            console.error('[Supabase] 순위 보상 상태 조회 실패:', error);
-            return { canClaim: false };
-        }
-    }
-
-    /**
      * 순위 보상 수령
      */
     async claimRankReward(userId) {
         if (!this.client || !userId) return { success: false };
         try {
-            const profile = await this.getUserProfile(userId);
-            const prevShields = profile?.shield_count || 0;
-
             const { data, error } = await this.client.rpc('claim_rank_reward', {
                 p_user_id: userId
             });
 
             if (error) throw error;
 
-            const newShields = data.shieldCount || 0;
             this.logger?.log('GAMEPLAY', 'RANK_REWARD', {
-                reward_count: data.rewardCount || 0,
-                prev_shields: prevShields,
-                curr_shields: newShields
+                reward_count: data.rewardCount || 0
             });
 
             return {
                 success: data.success,
-                rewardCount: data.rewardCount || 0,
-                shieldCount: data.shieldCount || 0
+                rewardCount: data.rewardCount || 0
             };
         } catch (error) {
             console.error('[Supabase] 순위 보상 수령 실패:', error);

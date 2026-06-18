@@ -10,12 +10,6 @@ export const EVENTS = {
         NAME_CHANGED: 'user:name_changed'
     },
 
-    // 자산(에셋) 관련
-    ASSETS: {
-        SHIELD_COUNT_CHANGED: 'assets:shield_count_changed',
-        SHIELD_SELECTION_CHANGED: 'assets:shield_selection_changed'
-    },
-
     // 게임 흐름 관련
     GAME: {
         STATE_CHANGED: 'game:state_changed',

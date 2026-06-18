@@ -15,20 +15,9 @@ import { EVENTS } from '../config/Events.js';
 export default class StartScreen extends BaseComponent {
     constructor(elementId, callbacks, localization) {
         super(elementId);
-        this.callbacks = callbacks; // { onStart, onGodMode, onShieldCharge, onLeaderboard }
+        this.callbacks = callbacks; // { onStart, onGodMode, onLeaderboard }
         this.localization = localization;
         this._tooltipTimeouts = {};
-        this.isShieldActive = false;
-
-        // 실드 애니메이션 속성
-        this.shieldAnimValue = 0.0;
-        this.shieldTargetValue = 0.0;
-        this.lastFrameTime = performance.now();
-
-        // 쿨타임 상태
-        this._isShieldCooldown = false;
-        this._cooldownTicker = null;
-        this._shieldCount = 0;
 
         // 제거됨: virtualCanvas, virtualCtx, playerRenderer - Pixi.js 마이그레이션
 
@@ -54,16 +43,6 @@ export default class StartScreen extends BaseComponent {
      * 이벤트 버스 리스너 초기화
      */
     initEventListeners() {
-        // 실드 개수 변경 구독
-        this.subscribeEvent(EVENTS.ASSETS.SHIELD_COUNT_CHANGED, (data) => {
-            this.updateShieldCount(data);
-            this.setShieldActive(data.isSelected);
-        });
-
-        // 실드 선택 상태만 별도로 변경될 때 구독
-        this.subscribeEvent(EVENTS.ASSETS.SHIELD_SELECTION_CHANGED, (isActive) => {
-            this.setShieldActive(isActive);
-        });
 
         // 유저 이름 변경 시 타이틀 등 갱신이 필요할 경우 대비
         this.subscribeEvent(EVENTS.USER.NAME_CHANGED, () => {
@@ -74,9 +53,7 @@ export default class StartScreen extends BaseComponent {
     bindEvents() {
         const btnStart = this.qs('#btn-start');
         const btnGodMode = this.qs('#btn-god-mode');
-        const btnShieldToggle = this.qs('#btn-shield-toggle');
         const btnLeaderboard = this.qs('#btn-leaderboard');
-        const shieldTooltip = this.qs('#shield-tooltip');
         const lockedSlot = this.qs('#locked-item-slot');
 
         if (btnStart) {
@@ -100,44 +77,6 @@ export default class StartScreen extends BaseComponent {
             });
         }
 
-        if (btnShieldToggle) {
-            this.bindFastClick(btnShieldToggle, (e) => {
-                if (this.animState === 'exiting') return;
-                e.stopPropagation();
-                if (this.callbacks.onClick) this.callbacks.onClick();
-
-                // [Fix] 쿨타임 중이고 실드가 0개일 때만 안내 툴팁 표시
-                if (this._isShieldCooldown && this._shieldCount === 0) {
-                    this.showTooltip(
-                        'shield-slot',
-                        this.localization.get('shield_charge_limit_guide')
-                    );
-                    return; // 0개이면 토글 불가
-                }
-
-                if (this._shieldCount === 0 && !this._isShieldCooldown) {
-                    this.showTooltip('shield-slot', this.localization.get('shield_empty_guide'));
-                } else if (this.callbacks.onShieldToggle) {
-                    this.hideAllTooltips('shield-slot');
-                    this.callbacks.onShieldToggle();
-
-                    // Let's assume the callback handles state, so we log the intent.)
-                    const willTurnOn = !btnShieldToggle.classList.contains('active');
-                    AnalyticsService.logEvent(AnalyticsEvents.SHIELD_TOGGLE, {
-                        state: willTurnOn ? 'on' : 'off'
-                    });
-                }
-            });
-        }
-
-        if (shieldTooltip) {
-            this.bindFastClick(shieldTooltip, (e) => {
-                e.stopPropagation();
-                AnalyticsService.logEvent(AnalyticsEvents.SHIELD_CHARGE_CLICK); // [Analytics] Shield Charge/Tooltip Click
-                if (this.callbacks.onShieldCharge) this.callbacks.onShieldCharge();
-                this.hideAllTooltips();
-            });
-        }
 
         if (lockedSlot) {
             this.bindFastClick(lockedSlot, (e) => {
@@ -177,95 +116,6 @@ export default class StartScreen extends BaseComponent {
         });
     }
 
-    updateShieldCount(data) {
-        // data가 숫자일 수도 있고 객체({count, isCooldown})일 수도 있음
-        const count = typeof data === 'object' ? data.count : data;
-        const isCooldown = typeof data === 'object' ? !!data.isCooldown : false;
-        this._isShieldCooldown = isCooldown;
-        this._shieldCount = count;
-
-        const countSpan = this.qs('#shield-count-label');
-        const btnShield = this.qs('#btn-shield-toggle');
-
-        if (countSpan) {
-            // [Fix] 실드가 1개 이상 있다면 쿨타임 여부와 관계없이 개수를 우선 표시
-            if (isCooldown && count === 0) {
-                // 쿨타임 중이고 실드가 0개일 때만 시간 표시
-                countSpan.textContent = data.cooldownRemaining || '00:00:00';
-                countSpan.style.fontSize = '1.2em'; // 가독성을 위해 더욱 확대
-                countSpan.style.background = 'rgba(0, 0, 0, 0.7)'; // 글자가 잘 보이도록 배경을 더 어둡게
-                this._startCooldownTicker();
-            } else {
-                const suffix = this.localization.get('item_count_suffix') || '';
-                countSpan.textContent = `${count}${suffix}`;
-                countSpan.style.fontSize = ''; // 원복
-                countSpan.style.background = ''; // 원복
-                this._stopCooldownTicker();
-            }
-            countSpan.style.display = 'block';
-        }
-
-        if (btnShield) {
-            const wasEmpty = btnShield.classList.contains('empty-shield');
-            const isEmpty = count === 0 && !isCooldown; // 쿨타임 중이면 비어있는 연출 안 함 (시간이 보이므로)
-
-            btnShield.classList.toggle('empty-shield', isEmpty);
-
-            // Empty Shield Animation (Pink Glow & Wiggle)
-            if (isEmpty) {
-                this._startEmptyShieldAnimation(btnShield);
-            } else {
-                this._stopEmptyShieldAnimation(btnShield);
-            }
-        }
-    }
-
-    /**
-     * 쿨타임 실시간 갱신 티커
-     */
-    _startCooldownTicker() {
-        if (this._cooldownTicker) return;
-
-        this._cooldownTicker = setInterval(() => {
-            if (!this._isShieldCooldown || !this.qs('#btn-shield-toggle')) {
-                this._stopCooldownTicker();
-                return;
-            }
-
-            // ShieldManager에서 최신 시간을 가져와야 함.
-            // 여기서는 간단히 이벤트를 다시 요청하거나 Manager 접근이 필요.
-            // StartScreen.js 전반적으로 callbacks를 통해 Manager와 통신함.
-            if (this.callbacks.onGetCooldownText) {
-                const timeText = this.callbacks.onGetCooldownText();
-                const countSpan = this.qs('#shield-count-label');
-                if (countSpan) countSpan.textContent = timeText;
-            }
-        }, 1000);
-    }
-
-    _stopCooldownTicker() {
-        if (this._cooldownTicker) {
-            clearInterval(this._cooldownTicker);
-            this._cooldownTicker = null;
-        }
-    }
-
-    setShieldActive(isActive) {
-        this.isShieldActive = isActive;
-        this.shieldTargetValue = isActive ? 1.0 : 0.0;
-
-        const btnShield = this.qs('#btn-shield-toggle');
-        if (btnShield) {
-            btnShield.classList.toggle('active', isActive);
-
-            // Active Glow Animation (Pulse)
-            if (isActive) {
-                this._startActiveGlowAnimation(btnShield);
-            } else {
-                this._stopActiveGlowAnimation(btnShield);
-            }
-        }
-    }
 
     render() {
         if (!this.localization) return;
@@ -324,12 +174,7 @@ export default class StartScreen extends BaseComponent {
                 });
             }
 
-            // [Refactor] UI 상태 통합 동기화 호출
-            this.updateShieldCount({
-                count: this._shieldCount,
-                isCooldown: this._isShieldCooldown
-            });
-            this.setShieldActive(this.isShieldActive);
+
         }
         this.animState = 'idle';
     }
@@ -403,7 +248,6 @@ export default class StartScreen extends BaseComponent {
 
         // StartScreen이 완전히 숨겨질 때 모든 애니메이션 중단
         gsap.killTweensOf(this.qsa('*'));
-        this._stopCooldownTicker();
 
         // 페이드 아웃 배경 처리 (기존 로직 유지하되 GSAP로 제어 가능)
         // 여기서는 간단히 클래스 기반 페이드아웃이나 즉시 숨김을 처리합니다.
@@ -417,20 +261,6 @@ export default class StartScreen extends BaseComponent {
         gsap.set(this.qsa('*'), { clearProps: 'all' });
     }
 
-    updateShieldAnimation(dt) {
-        const speed = 10.0;
-        const diff = this.shieldTargetValue - this.shieldAnimValue;
-
-        if (Math.abs(diff) > 0.001) {
-            this.shieldAnimValue += diff * Math.min(1, dt * speed);
-        } else {
-            this.shieldAnimValue = this.shieldTargetValue;
-        }
-    }
-
-    getShieldAnimLevel() {
-        return this.shieldAnimValue;
-    }
 
     // drawVirtualPlayer 제거됨 (Pixi.js로 대체)
 
@@ -563,72 +393,4 @@ export default class StartScreen extends BaseComponent {
         });
     }
 
-    /**
-     * 빈 실드 버튼 애니메이션 시작 (Glow & Wiggle)
-     */
-    _startEmptyShieldAnimation(btn) {
-        this._stopEmptyShieldAnimation(btn);
-
-        // 1. 규칙적인 1초 주기의 네온 블링크 (색상 환원)
-        const glowTl = gsap.fromTo(
-            btn,
-            {
-                boxShadow: '0 0 0px rgba(255, 40, 100, 0)',
-                borderColor: 'rgba(var(--color-primary-rgb), 0.3)'
-            },
-            {
-                boxShadow: '0 0 15px rgba(255, 40, 100, 0.8), 0 0 30px rgba(255, 40, 100, 0.4)',
-                borderColor: 'rgba(255, 80, 130, 1)',
-                duration: 1,
-                repeat: -1,
-                yoyo: true,
-                ease: 'steps(1)'
-            }
-        );
-
-        // 2. 방패 흔들림 애니메이션 복구
-        const icon = btn.querySelector('.icon-shield');
-        const wiggleTl = icon
-            ? gsap.to(icon, {
-                  rotation: 20,
-                  duration: 0.4,
-                  repeat: -1,
-                  yoyo: true,
-                  ease: 'power1.inOut',
-                  startAt: { rotation: -20 }
-              })
-            : null;
-
-        this._itemAnimations['empty-shield-glow'] = glowTl;
-        this._itemAnimations['empty-shield-wiggle'] = wiggleTl;
-    }
-
-    _stopEmptyShieldAnimation(btn) {
-        if (this._itemAnimations['empty-shield-glow']) {
-            this._itemAnimations['empty-shield-glow'].kill();
-            delete this._itemAnimations['empty-shield-glow'];
-        }
-        if (this._itemAnimations['empty-shield-wiggle']) {
-            this._itemAnimations['empty-shield-wiggle'].kill();
-            delete this._itemAnimations['empty-shield-wiggle'];
-        }
-        gsap.set(btn, { clearProps: 'boxShadow,borderColor,background' });
-        const icon = btn.querySelector('.icon-shield');
-        if (icon) gsap.set(icon, { clearProps: 'rotation' });
-    }
-
-    /**
-     * 활성 상태 글로우 애니메이션 시작
-     */
-    _startActiveGlowAnimation(btn) {
-        // 사용자 요청으로 글로우 효과는 제거하고 클래스(아이템 배경색 강조)만 유지합니다.
-        this._stopActiveGlowAnimation(btn);
-    }
-
-    _stopActiveGlowAnimation(btn) {
-        if (this._itemAnimations['active-glow']) {
-            this._itemAnimations['active-glow'].kill();
-            delete this._itemAnimations['active-glow'];
-        }
-    }
 }

@@ -36,14 +36,13 @@ export class ServiceInitializer {
         registry.register('haptic', hapticService);
 
         // 2. 엔진 관련 매니저 생성 및 등록 (병렬 생성)
-        const [shieldManager, logManager, hintManager, uiManager] = await Promise.all([
-            ManagerFactory.createShieldManager(game),
+        const [logManager, hintManager, uiManager] = await Promise.all([
             ManagerFactory.createLogManager(game),
             ManagerFactory.createHintManager(localization),
             ManagerFactory.createUIManager()
         ]);
 
-        registry.register('shield', shieldManager);
+
         registry.register('logger', logManager);
         registry.register('hint', hintManager);
         registry.register('ui', uiManager);
@@ -152,7 +151,7 @@ export class ServiceInitializer {
 
         // 6. Game 인스턴스 멤버 변수 할당
         Object.assign(game, {
-            shieldManager,
+
             logManager,
             hintManager,
             uiManager,
@@ -200,12 +199,11 @@ export class ServiceInitializer {
         // 시스템 이벤트 바인딩
         eventHandler.bindEvents();
 
-        // FlowMediator 생성 (의존성: game, uiManager, authService, shieldManager)
+        // FlowMediator 생성 (의존성: game, uiManager, authService)
         const flowMediator = await ManagerFactory.createGameFlowMediator(
             game,
             uiManager,
-            authService,
-            shieldManager
+            authService
         );
         registry.register('flowMediator', flowMediator);
         game.flowMediator = flowMediator;
@@ -220,7 +218,7 @@ export class ServiceInitializer {
         }
 
         screens.start.updateButtonStatus(localization);
-        shieldManager.updateUI();
+
         hintManager.startCycle();
 
         ServiceInitializer.logger.log('초기화 완료.');

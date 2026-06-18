@@ -1,4 +1,4 @@
-﻿import BaseManager from '../core/BaseManager.js';
+import BaseManager from '../core/BaseManager.js';
 
 /**
  * 시스템 로그 관리자
@@ -247,7 +247,7 @@ export class LogManager extends BaseManager {
                     if (log.event_type.includes('START')) color = '#4caf50';
                     else if (log.event_type.includes('OVER') || log.event_type.includes('DEATH'))
                         color = '#f44336';
-                    else if (log.event_type.includes('ITEM') || log.event_type.includes('SHIELD'))
+                    else if (log.event_type.includes('ITEM'))
                         color = '#ffeb3b';
 
                     html += `

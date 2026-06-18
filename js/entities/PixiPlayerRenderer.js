@@ -27,12 +27,9 @@ export default class PixiPlayerRenderer {
         this.outerRing = new PIXI.Graphics();
         this.core = new PIXI.Graphics();
         this.pulse = new PIXI.Graphics();
-        this.shield = new PIXI.Graphics();
-
         this.container.addChild(this.outerRing);
         this.container.addChild(this.pulse);
         this.container.addChild(this.core);
-        this.container.addChild(this.shield);
 
         // 초기 가시성 명시적 설정
         this.setVisible(true);
@@ -45,7 +42,7 @@ export default class PixiPlayerRenderer {
     /**
      * 플레이어를 그립니다 (Transform 업데이트)
      */
-    draw(x, y, isInvincible, blinkAlpha, scale = 1.0, shieldAnimLevel = 0.0) {
+    draw(x, y, isInvincible, blinkAlpha, scale = 1.0) {
         if (!this.container.visible) this.container.visible = true;
         if (this.container.alpha !== 1) this.container.alpha = 1;
 
@@ -53,7 +50,7 @@ export default class PixiPlayerRenderer {
         this.container.position.set(x, y);
         this.container.scale.set(scale);
 
-        // 주의: container.alpha를 사용하면 shield도 함께 투명해지므로(Canvas 로직과 불일치),
+        // 주의: container.alpha를 사용하면 개별 요소가 함께 투명해지므로,
         // 개별 요소에 blinkAlpha를 적용합니다.
 
         const color = isInvincible ? CONFIG.colors.god : CONFIG.colors.primary;
@@ -80,16 +77,6 @@ export default class PixiPlayerRenderer {
         const pulseValue = (Math.sin(time * 10) + 1) / 2;
         this.pulse.alpha = (0.3 + pulseValue * 0.3) * blinkAlpha;
 
-        // Shield
-        let animValue = 0.0;
-        if (typeof shieldAnimLevel === 'boolean') {
-            animValue = shieldAnimLevel ? 1.0 : 0.0;
-        } else {
-            animValue = Math.max(0, Math.min(1, shieldAnimLevel));
-        }
-
-        this.shield.alpha = animValue;
-        this.shield.visible = animValue > 0.01;
     }
 
     /**
@@ -117,11 +104,6 @@ export default class PixiPlayerRenderer {
         this.pulse.circle(0, 0, size * 0.8);
         this.pulse.fill({ color: colorHex, alpha: 1 });
 
-        // 4. Shield
-        this.shield.clear();
-        this.shield.circle(0, 0, size * 1.8);
-        this.shield.fill({ color: 0xffd700, alpha: 0.1 });
-        this.shield.stroke({ width: 3, color: colorHex, alpha: 1 });
     }
 
     /**
@@ -148,7 +130,7 @@ export default class PixiPlayerRenderer {
         this.outerRing.destroy();
         this.core.destroy();
         this.pulse.destroy();
-        this.shield.destroy();
+
 
         if (this.container) {
             this.container.destroy({ children: true });

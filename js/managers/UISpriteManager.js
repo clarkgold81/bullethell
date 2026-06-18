@@ -75,15 +75,7 @@ class UISpriteManager {
             // 3. 메인 아이템 슬롯 (60x60 Contain)
             css += `.btn-square-item .ui-icon-${name} { ${getContainStyle(filename, 60, 60)} }\n`;
 
-            // 4. 일일 보상 (60, 48, 70px)
-            css += `.day-reward .ui-icon-${name} { ${getContainStyle(filename, 60, 60)} }\n`;
-            css += `.day-reward.multiple .ui-icon-${name} { ${getContainStyle(filename, 48, 48)} }\n`;
-            css += `.attendance-day.today .day-reward .ui-icon-${name} { ${getContainStyle(filename, 70, 70)} }\n`;
-
-            // 5. 랭킹 보상 (150x150)
-            css += `.rank-reward-shield-icon.ui-icon-${name} { ${getContainStyle(filename, 150, 150)} }\n`;
-
-            // 6. 툴팁 (48px)
+            // 5. 툴팁 (48px)
             css += `.item-slot .tooltip .ui-icon-${name} { ${getContainStyle(filename, 48, 48)} }\n\n`;
         }
 

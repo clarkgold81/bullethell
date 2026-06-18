@@ -86,7 +86,6 @@ export class UserManager extends BaseManager {
             const dailyScore = user.daily_score || 0;
             const score = user.score || 0;
             const playCount = user.play_count || 0;
-            const shields = user.shield_count || 0;
             const lastActive = user.updated_at ? new Date(user.updated_at).toLocaleString() : '-';
             const platform = user.platform || '-';
             const isTest = user.is_test === true;
@@ -112,12 +111,8 @@ export class UserManager extends BaseManager {
                 <td style="color:#ffd700">${dailyScore.toLocaleString()}</td>
                 <td>${score.toLocaleString()}</td>
                 <td style="color:#aaa">${playCount.toLocaleString()}</td>
-                <td>🛡️ ${shields}</td>
                 <td><span style="font-size:0.85rem; color:#888;">${lastActive}</span></td>
                 <td>
-                    <button class="neon-btn small" onclick="window.adminAction('gift', '${
-                        user.id
-                    }')">🎁 선물</button>
                     <button class="neon-btn small" onclick="window.adminAction('deleteUser', '${
                         user.id
                     }')" style="margin-left:5px; border-color:#ff3333; color:#ff3333; box-shadow: 0 0 5px #ff333355;">🗑️ 삭제</button>
@@ -177,7 +172,6 @@ export class UserManager extends BaseManager {
                         <h4 style="color:#888; margin-bottom:5px;">통계</h4>
                         <p><b>최고 점수:</b> ${user.score?.toLocaleString() || 0}</p>
                         <p><b>주간 점수:</b> ${user.weekly_score?.toLocaleString() || 0}</p>
-                        <p><b>보유 실드:</b> ${user.shield_count || 0}</p>
                     </div>
                 </div>
                 
@@ -247,38 +241,6 @@ export class UserManager extends BaseManager {
         }
     }
 
-    /**
-     * 실드 지급
-     * @param {string} userId - 실드를 지급할 유저 ID
-     */
-    async showGiftShield(userId) {
-        const amountStr = prompt('지급할 실드 개수를 입력하세요 (예: 10)');
-        if (!amountStr) return;
-
-        const amount = parseInt(amountStr);
-        if (isNaN(amount) || amount <= 0) {
-            alert('유효한 숫자를 입력해주세요.');
-            return;
-        }
-
-        if (!confirm(`유저(${userId})에게 실드 ${amount}개를 지급하시겠습니까?`)) return;
-
-        try {
-            const { error } = await this.client.rpc('admin_add_shields', {
-                target_user_id: userId,
-                amount: amount
-            });
-
-            if (error) throw error;
-
-            alert('성공적으로 지급되었습니다.');
-            this.app.audit.logAdminAction('GRANT_SHIELD', userId, { amount: amount });
-            this.loadUsers();
-        } catch (e) {
-            this.logger.error('Shield Grant Error:', e);
-            alert(`실패: ${e.message}`);
-        }
-    }
 
     /**
      * 유저 삭제

@@ -7,12 +7,6 @@ import CONFIG from '../config/Config.js';
  */
 
 export class ManagerFactory {
-    /**
-     * ShieldManager Factory
-     */
-    static createShieldManager(game) {
-        return import('../managers/ShieldManager.js').then((module) => new module.default(game));
-    }
 
     /**
      * LogManager Factory
@@ -197,9 +191,9 @@ export class ManagerFactory {
     /**
      * GameFlowMediator Factory
      */
-    static createGameFlowMediator(game, uiManager, authService, shieldManager) {
+    static createGameFlowMediator(game, uiManager, authService) {
         return import('./GameFlowMediator.js').then(
-            (module) => new module.default(game, uiManager, authService, shieldManager)
+            (module) => new module.default(game, uiManager, authService)
         );
     }
 

@@ -19,13 +19,10 @@ export const SoundKeys = {
     CLICK: 'click',
     START: 'start',
     REVIVE: 'revive',
-    SHIELD_EQUIP: 'shield_equip',
     TRANSITION: 'transition',
-    SHIELD_DROPED: 'shield_droped',
     CONGRATULATIONS: 'congraulations',
     BOOM: 'boom',
-    SCORE_COUNT: 'score_count',
-    SHIELD_SHATTER: 'shield_shatter'
+    SCORE_COUNT: 'score_count'
 };
 
 // GameConfig는 Config.js로 이동되었습니다.
@@ -63,8 +60,6 @@ export const AnalyticsEvents = {
     START_BUTTON_CLICK: 'start_button_click',
     SETTINGS_BUTTON_CLICK: 'settings_button_click',
     RANK_BUTTON_CLICK: 'rank_button_click',
-    SHIELD_TOGGLE: 'shield_toggle',
-    SHIELD_CHARGE_CLICK: 'shield_charge_click',
 
     // Settings Popup
     SETTINGS_NAME_EDIT_CLICK: 'settings_name_edit_click',
@@ -80,14 +75,6 @@ export const AnalyticsEvents = {
     LEADERBOARD_TAB_SWITCH: 'leaderboard_tab_switch',
     LEADERBOARD_CLOSE: 'leaderboard_close',
 
-    // Rewards
-    DAILY_REWARD_POPUP_OPEN: 'daily_reward_popup_open',
-    DAILY_REWARD_CLAIM: 'daily_reward_claim',
-    DAILY_REWARD_LATER_CLICK: 'daily_reward_later_click',
-    DAILY_REWARD_CLOSE: 'daily_reward_close',
-    RANK_REWARD_POPUP_OPEN: 'rank_reward_popup_open',
-    RANK_REWARD_CLAIM_CLICK: 'rank_reward_claim_click',
-
     // System & WebViews
     WEBVIEW_CLOSE: 'webview_close',
     MODAL_CONFIRM: 'modal_confirm',
@@ -102,5 +89,5 @@ export const AnalyticsEvents = {
  */
 export const AdPolicy = {
     // 광고 시청이 필수인 타입 (실패 시 보상 미지급)
-    STRICT_TYPES: ['shield', 'revive', 'daily', 'name']
+    STRICT_TYPES: ['revive', 'daily', 'name']
 };

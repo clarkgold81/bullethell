@@ -6,6 +6,7 @@ export const TEXTS = {
     ko: {
         title: '총알 피하기 NEXT',
         btn_start: '게임 시작',
+        btn_leaderboard: '리더보드',
         btn_god: '무적 모드',
         score_label: '생존 시간',
         btn_revive:
@@ -34,33 +35,17 @@ export const TEXTS = {
             '인공지능한테 지지 마세요...',
             '우주선 연료 채우는 중...'
         ],
-        shield_tooltip: '광고 시청 시 실드 획득!',
-        btn_leaderboard: "<span class='sprite-ui ui-icon-trophy icon-inline'></span> 리더보드",
-
-        // Modal
-        modal_shield_title: '실드 획득',
-        modal_shield_message: '광고를 시청하고 실드 아이템을 1개 획득하시겠습니까?',
-        shield_cooldown_msg: '방패 충전은 0, 6, 12, 18시에 가능합니다.\n다음 초기화까지: {time}',
         btn_confirm: '확인',
         btn_cancel: '취소',
 
         // Hints
         hint_1: '부활하게 되면 1번의 기회가 더 주어집니다.',
-        hint_2: '실드는 한 번의 실수를 막아줍니다.',
-        hint_3: '리더보드 1위에 도전해보세요!',
-        hint_4: '화면을 드래그하여 총알을 피하세요!',
-        hint_5: '부활하면 3초간 무적 상태가 됩니다.',
-        hint_6: '실드가 없나요? 광고를 보고 충전하세요!',
-        hint_7: '게임 시작 광고를 5번 보면 실드 아이템을 드려요!',
-        hint_8: '일일 랭킹 1~3위에게는 실드 아이템이 지급됩니다!',
-        hint_9: '매주 월요일 00:00, 주간 리더보드 TOP 3에게 영구 소장 메달을 드려요!',
-        hint_10: '랭킹 항목과 메인 화면 상단에서 획득한 메달을 확인해보세요!',
+        hint_2: '리더보드 1위에 도전해보세요!',
+        hint_3: '화면을 드래그하여 총알을 피하세요!',
+        hint_4: '부활하면 3초간 무적 상태가 됩니다.',
+        hint_5: '매주 월요일 00:00, 주간 리더보드 TOP 3에게 영구 소장 메달을 드려요!',
+        hint_6: '랭킹 항목과 메인 화면 상단에서 획득한 메달을 확인해보세요!',
 
-        // Tooltip
-        shield_empty_guide:
-            "<span class='sprite-ui ui-icon-play icon-inline'></span> 광고 보고 아이템 획득!",
-
-        shield_charge_limit_guide: '방패는 6시간마다 획득 가능합니다.',
         item_coming_soon: 'Coming Soon',
 
         // Log/Leaderboard
@@ -75,11 +60,6 @@ export const TEXTS = {
         tab_all: '전체',
         tab_medals: '메달',
 
-        rank_reward_title: '순위 달성 보상',
-        rank_reward_msg_1: '어제 데일리 리더보드 1위를 기록했습니다!',
-        rank_reward_msg_2: '어제 데일리 리더보드 2위를 기록했습니다!',
-        rank_reward_msg_3: '어제 데일리 리더보드 3위를 기록했습니다!',
-        rank_reward_payout: '실드 {count}개가 정비소에 지급되었습니다.',
         btn_congrats: '축하합니다!',
 
         // Consent Modal
@@ -142,7 +122,6 @@ export const TEXTS = {
         btn_claim_reward: '보상 받기',
         btn_later: '일단은 사양할께요',
         btn_confirm_daily: '확인이요!',
-        daily_reward_payout: '실드 {count}개',
         msg_ad_failed: '광고가 준비되지 않았습니다. 잠시 후 다시 시도해주세요.',
         day_1: '1일차',
         day_2: '2일차',
@@ -173,6 +152,7 @@ export const TEXTS = {
     en: {
         title: 'Bullet Hell: Neon Reflex',
         btn_start: 'Start Game',
+        btn_leaderboard: 'Leaderboard',
         btn_god: 'God Mode',
         score_label: 'SURVIVED FOR',
         btn_revive:
@@ -201,33 +181,16 @@ export const TEXTS = {
             "Don't let the AI win...",
             'Refueling the spaceship...'
         ],
-        shield_tooltip: 'Watch ad to get shield!',
-        btn_leaderboard: "<span class='sprite-ui ui-icon-trophy icon-inline'></span> LEADERBOARD",
-
-        // Modal
-        modal_shield_title: 'Get Shield',
-        modal_shield_message: 'Would you like to watch an ad and get 1 Shield item?',
-        shield_cooldown_msg: 'Charge resets at 0, 6, 12, 18.\nNext reset in: {time}',
         btn_confirm: 'Confirm',
         btn_cancel: 'Cancel',
 
         // Hints
         hint_1: 'Revive gives you one more chance!',
-        hint_2: 'A Shield protects you from one mistake.',
-        hint_3: 'Challenge yourself to top the Leaderboard!',
-        hint_4: 'Drag to dodge bullets!',
-        hint_5: 'Invincible for 3s after revive.',
-        hint_6: 'Out of shields? Watch an ad to charge!',
-        hint_7: 'Get a free shield every 5 start-ads!',
-        hint_8: 'Top 3 players in Daily Ranking get a Shield item!',
-        hint_9: 'Every Monday at 00:00 (KST), Top 3 players get permanent Medals!',
-        hint_10: 'Check your Medals in the Leaderboard and at the top of the main screen!',
-
-        // Tooltip
-        shield_empty_guide:
-            "<span class='sprite-ui ui-icon-play icon-inline'></span> Watch ad to get item!",
-
-        shield_charge_limit_guide: 'Shields can be claimed every 6 hours.',
+        hint_2: 'Challenge yourself to top the Leaderboard!',
+        hint_3: 'Drag to dodge bullets!',
+        hint_4: 'Invincible for 3s after revive.',
+        hint_5: 'Every Monday at 00:00 (KST), Top 3 players get permanent Medals!',
+        hint_6: 'Check your Medals in the Leaderboard and at the top of the main screen!',
         item_coming_soon: 'Coming Soon',
 
         // Log/Leaderboard
@@ -242,11 +205,6 @@ export const TEXTS = {
         tab_all: 'Overall',
         tab_medals: 'Medals',
 
-        rank_reward_title: 'Rank Achievement Reward',
-        rank_reward_msg_1: "You were 1st in yesterday's Daily Leaderboard!",
-        rank_reward_msg_2: "You were 2nd in yesterday's Daily Leaderboard!",
-        rank_reward_msg_3: "You were 3rd in yesterday's Daily Leaderboard!",
-        rank_reward_payout: '{count} Shields have been added to your inventory.',
         btn_congrats: 'Congratulations!',
 
         // Consent Modal
@@ -309,7 +267,6 @@ export const TEXTS = {
         btn_claim_reward: 'Claim Reward',
         btn_later: "I'm good for now",
         btn_confirm_daily: 'Got it!',
-        daily_reward_payout: '{count} Shield(s)',
         msg_ad_failed: 'Advertisement not ready. Please try again later.',
         day_1: 'Day 1',
         day_2: 'Day 2',

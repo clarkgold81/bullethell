@@ -35,8 +35,6 @@ export default class PopupManager extends BaseManager {
         this.consentPopup = new ConsentPopup(this);
         this.systemPopup = new SystemPopup(this);
         this.loginSelectionPopup = null;
-        this.dailyRewardPopup = null;
-        this.rankRewardPopup = null;
 
         this.uiManager = null;
         this.game = null;
@@ -405,9 +403,7 @@ export default class PopupManager extends BaseManager {
             this.leaderboardPopup,
             this.webViewPopup,
             this.consentPopup,
-            this.systemPopup,
-            this.dailyRewardPopup,
-            this.rankRewardPopup
+            this.systemPopup
         ];
 
         popups.forEach((popup) => {

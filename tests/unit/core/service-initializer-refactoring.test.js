@@ -54,11 +54,6 @@ vi.mock('../../../js/game/managers/PixiEffectManager.js', () => ({
 vi.mock('../../../js/game/managers/CameraManager.js', () => ({
     default: class MockCameraManager {}
 }));
-vi.mock('../../../js/game/managers/ShieldManager.js', () => ({
-    default: class MockShieldManager {
-        updateUI() {}
-    }
-}));
 vi.mock('../../../js/utils/LogManager.js', () => ({ default: class MockLogManager {} }));
 vi.mock('../../../js/ui/managers/HintManager.js', () => ({
     default: class MockHintManager {

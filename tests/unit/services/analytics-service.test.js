@@ -53,23 +53,6 @@ describe('AnalyticsService', () => {
         });
     });
 
-    describe('유저 속성 설정', () => {
-        it('setTotalShields 호출 시 shield_range가 올바르게 계산되어야 함', () => {
-            const spy = vi.spyOn(AnalyticsService, 'setUserProperties');
-
-            // Case 1: 0
-            AnalyticsService.setTotalShields(0);
-            expect(spy).toHaveBeenCalledWith(expect.objectContaining({ shield_range: '0' }));
-
-            // Case 2: 3 (1-5 range)
-            AnalyticsService.setTotalShields(3);
-            expect(spy).toHaveBeenCalledWith(expect.objectContaining({ shield_range: '1-5' }));
-
-            // Case 3: 25 (20+ range)
-            AnalyticsService.setTotalShields(25);
-            expect(spy).toHaveBeenCalledWith(expect.objectContaining({ shield_range: '20+' }));
-        });
-    });
 
     describe('에러 추적', () => {
         it('logErrorBoundary 호출 시 error_boundary 이벤트가 전송되어야 함', () => {

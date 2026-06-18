@@ -71,9 +71,7 @@ describe('GameLoopController Performance', () => {
                 gameover: { hide: vi.fn() },
                 start: {
                     show: vi.fn(),
-                    hide: vi.fn(),
-                    updateShieldAnimation: vi.fn(),
-                    getShieldAnimLevel: vi.fn()
+                    hide: vi.fn()
                 }
             },
             adsManager: {
@@ -83,7 +81,6 @@ describe('GameLoopController Performance', () => {
             },
             soundManager: { playBGM: vi.fn(), playSFX: vi.fn(), fadeOutBGM: vi.fn() },
             gameFlowManager: { showGameOverScreen: vi.fn() },
-            shieldManager: { useIfSelected: vi.fn() },
             bulletManager: { reset: vi.fn(), update: vi.fn() },
             bulletSpawner: { reset: vi.fn() },
             effectManager: mockEffectManager,

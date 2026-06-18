@@ -24,7 +24,7 @@ export default class Player {
         this.isInvincible = false;
         this.invincibleTimer = 0;
         this.blinkAlpha = 1;
-        this.isShieldActive = false;
+
         this.vx = 0;
         this.vy = 0;
         this.isLanding = false; // 리셋 시 플래그 초기화
@@ -133,9 +133,7 @@ export default class Player {
         this.renderer = renderer;
     }
 
-    draw(ctx, scale = 1.0, shieldOverride = null) {
-        const shieldValue = shieldOverride !== null ? shieldOverride : this.isShieldActive;
-
+    draw(ctx, scale = 1.0) {
         if (this.renderer.isPixi) {
             // Pixi 렌더러는 ctx를 사용하지 않음
             /** @type {any} */ (this.renderer).draw(
@@ -143,8 +141,7 @@ export default class Player {
                 this.y,
                 this.isInvincible,
                 this.blinkAlpha,
-                scale,
-                shieldValue
+                scale
             );
         } else {
             // Canvas 2D 렌더러
@@ -154,8 +151,7 @@ export default class Player {
                 this.y,
                 this.isInvincible,
                 this.blinkAlpha,
-                scale,
-                shieldValue
+                scale
             );
         }
     }

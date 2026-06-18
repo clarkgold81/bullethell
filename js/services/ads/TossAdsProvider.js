@@ -40,7 +40,6 @@ export class TossAdsProvider extends BaseAdsProvider {
 
         // 자주, 급하게 쓰이는 보상형 광고 프리로드 (부활, 실드)
         this.preloadAd('rewarded', 'revive');
-        this.preloadAd('rewarded', 'shield');
 
         // 일일 보상은 상대적으로 덜 급하므로 천천히
         setTimeout(() => this.preloadAd('rewarded', 'daily'), 2000);
@@ -150,7 +149,7 @@ export class TossAdsProvider extends BaseAdsProvider {
     /**
      * 광고 프리로드
      */
-    async preloadAd(type, adUnitType = 'shield') {
+    async preloadAd(type, adUnitType = 'default') {
         return this._loadAd(type, adUnitType);
     }
 
@@ -261,7 +260,7 @@ export class TossAdsProvider extends BaseAdsProvider {
         });
     }
 
-    async showRewardedAd(adUnitType = 'shield', onShow) {
+    async showRewardedAd(adUnitType = 'default', onShow) {
         const adId = this.rewardedId;
         const key = this._getAdKey('rewarded', adUnitType);
 

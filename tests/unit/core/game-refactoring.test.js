@@ -173,13 +173,6 @@ describe('Core/Game.js Refactoring', () => {
         game.logManager = { log: vi.fn() };
         game.camera = { resize: vi.fn() };
         game.backgroundManager = { resize: vi.fn() };
-        game.shieldManager = {
-            updateUI: vi.fn(),
-            loadFromStorage: vi.fn().mockResolvedValue(),
-            count: 0,
-            isActive: false,
-            isSelected: false
-        };
 
         // Screens Mock
         game.screens = {

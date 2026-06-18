@@ -24,45 +24,17 @@ export function createStartScreenCallbacks(game) {
         },
 
         onStart: async () => {
-            // 실드 사용 여부는 game.startGame() 내부의 shieldManager.useIfSelected()에서 통합 처리함.
-            // 여기서 미리 소모하거나 선택을 해제하면 startGame()에서 실드를 인지하지 못함.
+            // startGame()을 바로 호출합니다.
             game.startGame(false);
         },
 
         onGodMode: () => {
             game.soundManager.playSFX(SoundKeys.CLICK);
-            // 무적 모드에서는 실드를 소모하지 않도록 선택 해제
-            if (game.shieldManager) {
-                game.shieldManager.setSelected(false);
-            }
+
             game.startGame(true);
         },
 
-        onShieldCharge: async () => {
-            game.soundManager.playSFX(SoundKeys.CLICK);
-            if (!VersionManager.isFeatureEnabled('shieldItem')) return;
-            await game.uiController.handleShieldAdReward();
-        },
 
-        onShieldToggle: () => {
-            if (!VersionManager.isFeatureEnabled('shieldItem')) return;
-
-            const newStatus = !game.shieldManager.isSelected;
-
-            // 해제할 때만 클릭음 재생 (선택 시에는 setSelected 내부에서 shield_equip 재생됨)
-            if (!newStatus) {
-                game.soundManager.playSFX(SoundKeys.CLICK);
-            }
-
-            game.shieldManager.setSelected(newStatus);
-
-            // 레거시 상태 동기화
-            // Legacy sync removed
-        },
-
-        onZeroShieldTouch: () => {
-            // StartScreen에서 직접 처리
-        },
 
         onLeaderboard: async () => {
             game.soundManager.playSFX(SoundKeys.CLICK);
@@ -71,9 +43,6 @@ export function createStartScreenCallbacks(game) {
                 await game.uiManager.popupManager.leaderboardPopup.show(game);
             }
         },
-        onGetCooldownText: () => {
-            return game.shieldManager ? game.shieldManager.getCooldownRemainingText() : '00:00:00';
-        }
     };
 }
 
@@ -155,10 +124,7 @@ export function createGameOverCallbacks(game) {
             game.uiManager.setGameUI(false);
             game.stateManager.changeState(GameState.START);
 
-            // 홈으로 돌아올 때 실드가 있으면 자동 선택
-            if (game.shieldManager.count > 0) {
-                game.shieldManager.setSelected(true);
-            }
+
 
             if (game.screens.start) {
                 game.screens.start.updateButtonStatus(game.localization);

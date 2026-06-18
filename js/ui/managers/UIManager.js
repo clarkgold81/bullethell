@@ -161,16 +161,9 @@ export default class UIManager extends BaseManager {
     }
 
     applyVersionConstraints() {
-        const shieldSlot = document.getElementById('shield-slot');
-        if (shieldSlot) {
-            const isEnabled = VersionManager.isFeatureEnabled('shieldItem');
-            /** @type {any} */ (shieldSlot).style.display = isEnabled ? 'block' : 'none';
-        }
         const itemTray = document.querySelector('.item-tray');
         if (itemTray) {
-            const hasAnyItem =
-                VersionManager.isFeatureEnabled('shieldItem') ||
-                VersionManager.isFeatureEnabled('adSkipItem');
+            const hasAnyItem = VersionManager.isFeatureEnabled('adSkipItem');
             /** @type {any} */ (itemTray).style.display = hasAnyItem ? 'flex' : 'none';
         }
     }

@@ -43,8 +43,7 @@ async function analyze() {
                 topPlayers,
                 gameStats: recentGames.map((g) => ({
                     score: g.payload.score,
-                    time: g.payload.survival_time,
-                    shield: g.payload.with_shield
+                    time: g.payload.survival_time
                 })),
                 errors: recentErrors
             },

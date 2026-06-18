@@ -24,8 +24,7 @@
 @import 'css/components/popups/settings-popup.css';
 @import 'css/components/popups/webview-popup.css';
 @import 'css/components/popups/leaderboard-popup.css';
-@import 'css/components/popups/daily-reward-popup.css';
-@import 'css/components/popups/rank-reward-popup.css';
+
 @import 'css/components/popups/game-over-popup.css';
 
 /* 5. Pages (Screen-Specific Layouts) */

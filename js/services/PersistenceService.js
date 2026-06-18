@@ -13,7 +13,6 @@ class PersistenceService {
         // [Server-First] 핵심 데이터 메모리 캐시 (SSoT)
         this.cache = {
             bestScore: 0,
-            shieldCount: 0,
             playCount: 0,
             playerName: ''
         };
@@ -96,7 +95,6 @@ class PersistenceService {
     getUserStats() {
         return {
             bestScore: this.cache.bestScore,
-            shieldCount: this.cache.shieldCount,
             playCount: this.cache.playCount,
             playerName: this.cache.playerName
         };
@@ -117,17 +115,6 @@ class PersistenceService {
     }
 
     /**
-     * 실드 개수 업데이트
-     * @param {number} delta
-     */
-    addShields(delta) {
-        const current = parseInt(this.getItem(STORAGE_KEYS.SHIELD_COUNT, 0));
-        const next = Math.max(0, current + delta);
-        this.setItem(STORAGE_KEYS.SHIELD_COUNT, next);
-        return next;
-    }
-
-    /**
      * 서버 데이터를 로컬에 강제 동기화 (SSoT)
      * @param {Object} profile Supabase에서 받은 정규화된 프로필 데이터
      */
@@ -140,17 +127,12 @@ class PersistenceService {
 
         this.logger.log('Applying server data to memory cache...', {
             score: profile.high_score,
-            shields: profile.shield_count,
             plays: profile.play_count
         });
 
         // 2. 서버 데이터로 메모리 캐시 최신화
         if (typeof profile.high_score === 'number') {
             this.cache.bestScore = profile.high_score;
-        }
-
-        if (typeof profile.shield_count === 'number') {
-            this.cache.shieldCount = profile.shield_count;
         }
 
         if (typeof profile.play_count === 'number') {
@@ -176,7 +158,6 @@ class PersistenceService {
         // 1. 메모리 캐시 초기화
         this.cache = {
             bestScore: 0,
-            shieldCount: 0,
             playCount: 0,
             playerName: ''
         };
@@ -202,7 +183,6 @@ class PersistenceService {
     clearAll() {
         this.cache = {
             bestScore: 0,
-            shieldCount: 0,
             playCount: 0,
             playerName: ''
         };
@@ -245,8 +225,7 @@ class PersistenceService {
         switch (key) {
             case STORAGE_KEYS.BEST_SCORE:
                 return 'bestScore';
-            case STORAGE_KEYS.SHIELD_COUNT:
-                return 'shieldCount';
+
             case STORAGE_KEYS.PLAY_COUNT:
                 return 'playCount';
             case STORAGE_KEYS.PLAYER_NAME:

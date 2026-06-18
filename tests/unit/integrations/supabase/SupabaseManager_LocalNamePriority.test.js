@@ -147,9 +147,6 @@ describe('SupabaseManager - Local Name Priority', () => {
                 score: 1000,
                 daily_score: 500,
                 daily_updated_at: new Date().toISOString()
-            },
-            user_assets: {
-                shield_count: 5
             }
         };
 

@@ -235,27 +235,6 @@ export default class LeaderboardPopup extends BasePopup {
             this._animations.push(anim);
         });
 
-        // 2. 보상 실드 아이콘 펄스 애니메이션
-        const shieldIcons = scope.querySelectorAll('.reward-shield-icon');
-        shieldIcons.forEach((icon) => {
-            gsap.killTweensOf(icon);
-            const anim = gsap.fromTo(
-                icon,
-                {
-                    scale: 1,
-                    filter: 'drop-shadow(0 0 5px rgba(0, 242, 255, 0.6))'
-                },
-                {
-                    scale: 1.15,
-                    filter: 'drop-shadow(0 0 12px rgba(0, 242, 255, 1))',
-                    duration: 0.75, // infinite alternate이므로 총 주기는 1.5초
-                    repeat: -1,
-                    yoyo: true,
-                    ease: 'sine.inOut'
-                }
-            );
-            this._animations.push(anim);
-        });
     }
 
     createItem(item, isMyRankContainer) {

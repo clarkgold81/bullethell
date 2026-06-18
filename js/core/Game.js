@@ -24,8 +24,7 @@ export default class Game {
     localization;
     /** @type {Object.<string, any>} */
     screens;
-    /** @type {import('../managers/ShieldManager.js').default} */
-    shieldManager;
+
     /** @type {import('../managers/CameraManager.js').default} */
     camera;
     /** @type {import('../managers/BackgroundManager.js').default} */
@@ -244,10 +243,7 @@ export default class Game {
                 await this.flowMediator.handleInitializationFlow();
             }
 
-            // 로그인 완료 후 실드 개수 동기화
-            if (this.authService.isLoggedIn) {
-                await this.shieldManager.loadFromStorage();
-            }
+
 
             // [Refactor] Visibility event handled by GameEventHandler
             // document.addEventListener('visibilitychange', this.onVisibilityChange);
@@ -313,7 +309,6 @@ export default class Game {
             'bulletManager',
             'bulletSpawner',
             'effectManager',
-            'shieldManager',
 
             // 엔티티
             'player',
@@ -388,9 +383,7 @@ export default class Game {
      * 게임 시작 (인트로 상태로 진입)
      */
     startGame(invincible = false) {
-        this.logManager.log('GAMEPLAY', 'GAME_START', {
-            shield_used: this.shieldManager.isSelected
-        });
+        this.logManager.log('GAMEPLAY', 'GAME_START');
         this.stateManager.changeState(GameState.INTRO, { invincible });
     }
 

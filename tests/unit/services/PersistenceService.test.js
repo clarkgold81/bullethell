@@ -25,11 +25,9 @@ describe('PersistenceService', () => {
 
         it('getUserStats가 핵심 데이터들을 한 번에 반환해야 함', () => {
             persistenceService.setItem(STORAGE_KEYS.BEST_SCORE, 500);
-            persistenceService.setItem(STORAGE_KEYS.SHIELD_COUNT, 5);
 
             const stats = persistenceService.getUserStats();
             expect(stats.bestScore).toBe(500);
-            expect(stats.shieldCount).toBe(5);
             expect(stats.playCount).toBe(0); // 기본값
         });
     });
@@ -49,17 +47,6 @@ describe('PersistenceService', () => {
             expect(persistenceService.getItem(STORAGE_KEYS.BEST_SCORE)).toBe(200);
         });
 
-        it('addShields: 실드 개수가 음수가 되지 않아야 함 (0 미만 방지)', () => {
-            persistenceService.setItem(STORAGE_KEYS.SHIELD_COUNT, 1);
-
-            // 1개 차감
-            persistenceService.addShields(-1);
-            expect(persistenceService.getItem(STORAGE_KEYS.SHIELD_COUNT)).toBe(0);
-
-            // 추가 1개 차감 시도 (음수 방지)
-            persistenceService.addShields(-1);
-            expect(persistenceService.getItem(STORAGE_KEYS.SHIELD_COUNT)).toBe(0);
-        });
 
         it('incrementPlayCount: 호출 시마다 플레이 횟수가 1씩 증가해야 함', () => {
             persistenceService.incrementPlayCount();

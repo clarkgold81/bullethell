@@ -21,8 +21,7 @@ vi.mock('@/core/EventEmitter.js', () => ({
 
 vi.mock('@/config/Events.js', () => ({
     EVENTS: {
-        USER: { NAME_CHANGED: 'user:name_changed' },
-        ASSETS: { SHIELD_COUNT_CHANGED: 'assets:shield_count_changed' }
+        USER: { NAME_CHANGED: 'user:name_changed' }
     }
 }));
 

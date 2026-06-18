@@ -71,7 +71,6 @@ describe('GameFlowMediator', () => {
     let mockGame;
     let mockUIManager;
     let mockAuthService;
-    let mockShieldManager;
 
     beforeEach(() => {
         // Mock Game instance
@@ -120,10 +119,6 @@ describe('GameFlowMediator', () => {
             getNameChangeCount: vi.fn(() => Promise.resolve(0))
         };
 
-        // Mock ShieldManager
-        mockShieldManager = {
-            loadFromStorage: vi.fn(() => Promise.resolve())
-        };
 
         // Mock DOM
         document.getElementById = vi.fn((id) => {
@@ -141,8 +136,7 @@ describe('GameFlowMediator', () => {
         mediator = new GameFlowMediator(
             mockGame,
             mockUIManager,
-            mockAuthService,
-            mockShieldManager
+            mockAuthService
         );
     });
 
@@ -232,7 +226,6 @@ describe('GameFlowMediator', () => {
             await mediator.handleRewardsAutoShow(0);
 
             expect(mockUIManager.popupManager.rankRewardPopup.show).toHaveBeenCalledWith(5, 3);
-            expect(mockShieldManager.loadFromStorage).toHaveBeenCalled();
         });
 
         test('should release sequence lock even on error', async () => {
@@ -323,7 +316,6 @@ describe('GameFlowMediator', () => {
             await mediator.handleExistingUserFlow(mockLoadingScreen);
 
             expect(mockAuthService.login).toHaveBeenCalled();
-            expect(mockShieldManager.loadFromStorage).toHaveBeenCalled();
             expect(mockLoadingScreen.classList.add).toHaveBeenCalledWith('hidden');
             expect(mockGame.screens.start.show).toHaveBeenCalledWith(false);
             expect(mockGame.soundManager.playBGM).toHaveBeenCalled();

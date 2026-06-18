@@ -14,8 +14,6 @@
    UISpriteManager가 생성한 width/height가 컨테이너보다 작을 수 있음 (Contain 로직)
 */
 .btn-square-item,
-.day-reward,
-.rank-reward-shield-wrapper,
 .item-slot .tooltip {
     display: flex;
     align-items: center;
@@ -40,10 +38,6 @@
    Formula for % size: (SheetSize / FrameSize * 100)%
 */
 
-.ui-icon-shield {
-    background-position: 0 0;
-    background-size: 105.48% 352.63%; /* 231/219, 871/247 */
-}
 
 .ui-icon-trophy {
     background-position: 0 33.24%; /* 247 / (871 - 128) */

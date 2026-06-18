@@ -48,15 +48,11 @@ export class StartState extends BaseState {
         if (this.game.bulletManager) {
             this.game.bulletManager.update(dt, null, null, timeScale);
         }
-
-        // 쉴드 애니메이션 업데이트 (초 단위 dt 전달)
-        this.game.screens.start.updateShieldAnimation(dt / 1000);
     }
 
     draw(ctx) {
         // 시작 화면용 거대 플레이어 출력 (Pixi/Canvas 공용)
-        const shieldAnim = this.game.screens.start.getShieldAnimLevel();
-        this.game.player.draw(ctx, 2.0, shieldAnim);
+        this.game.player.draw(ctx, 2.0);
     }
 }
 
@@ -71,9 +67,7 @@ export class IntroState extends BaseState {
 
         // 광고 및 분석
         this.game.adService.updateContextualPreload('game_start');
-        AnalyticsService.logEvent(AnalyticsEvents.GAME_START, {
-            is_shield_active: this.game.shieldManager.isActive
-        });
+        AnalyticsService.logEvent(AnalyticsEvents.GAME_START);
 
         // 게임 시작 시 play_count 증가 (단순화)
         this.game.playCount++;
@@ -121,14 +115,8 @@ export class IntroState extends BaseState {
         const startX = this.game.player.x;
         const startY = this.game.player.y;
 
-        // 플레이어 리셋 및 실드 적용
+        // 플레이어 리셋
         this.game.player.reset();
-
-        // 초기화 (비동기 결과 대기)
-        this.game.player.isShieldActive = false;
-        this.game.shieldManager.useIfSelected().then((isActive) => {
-            this.game.player.isShieldActive = isActive;
-        });
 
         this.game.player.x = startX;
         this.game.player.y = startY;
@@ -235,19 +223,6 @@ export class PlayingState extends BaseState {
             dt,
             this.game.player,
             () => {
-                if (this.game.shieldManager.isActive) {
-                    this.game.shieldManager.isActive = false;
-                    this.game.player.isShieldActive = false; // [Fix] Visual sync
-                    this.game.player.setInvincible(true, 1500);
-                    this.game.soundManager.playSFX(SoundKeys.REVIVE);
-                    hapticService.medium();
-                    this.game.effectManager.createExplosion(
-                        this.game.player.x,
-                        this.game.player.y,
-                        CONFIG.colors.god
-                    );
-                    return;
-                }
                 if (this.game.player.isInvincible) return;
 
                 // 충돌 발생 -> 게임 오버 상태로 전환
@@ -318,8 +293,7 @@ export class GameOverState extends BaseState {
 
         AnalyticsService.logEvent(AnalyticsEvents.GAME_OVER, {
             score: this.game.score,
-            survival_time: parseFloat(finalElapsed.toFixed(2)),
-            with_shield: this.game.player.isShieldActive
+            survival_time: parseFloat(finalElapsed.toFixed(2))
         });
         // 팝업 표시 지연 실행 (GameFlowManager에서 수행하므로 여기서는 UI 상태만 정리)
     }

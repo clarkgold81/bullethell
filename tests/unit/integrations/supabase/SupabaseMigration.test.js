@@ -40,12 +40,11 @@ describe('Supabase Migration (Local SSoT)', () => {
         };
     });
 
-    it('기존 유저의 서버 데이터(score, shield, name, play_count)가 로컬로 마이그레이션되어야 함', async () => {
+    it('기존 유저의 서버 데이터(score, name, play_count)가 로컬로 마이그레이션되어야 함', async () => {
         // 서버에 존재하는 유저 데이터 설정
         const legacyProfile = {
             id: 'old-user-id',
             high_score: 777,
-            shield_count: 5,
             player_name: 'Hero',
             play_count: 50
         };
@@ -60,7 +59,6 @@ describe('Supabase Migration (Local SSoT)', () => {
 
         // 로컬 저장소 확인
         expect(persistenceService.getItem(STORAGE_KEYS.BEST_SCORE)).toBe(777);
-        expect(persistenceService.getItem(STORAGE_KEYS.SHIELD_COUNT)).toBe(5);
         expect(persistenceService.getItem(STORAGE_KEYS.PLAYER_NAME)).toBe('Hero');
         expect(persistenceService.getItem(STORAGE_KEYS.PLAY_COUNT)).toBe(50);
 
@@ -75,8 +73,7 @@ describe('Supabase Migration (Local SSoT)', () => {
 
         const legacyProfile = {
             id: 'test-user',
-            high_score: 500, // 서버는 낮은 점수
-            shield_count: 1
+            high_score: 500 // 서버는 낮은 점수
         };
         vi.spyOn(supabaseManager, 'getUserProfile').mockResolvedValue(legacyProfile);
 
@@ -84,7 +81,6 @@ describe('Supabase Migration (Local SSoT)', () => {
 
         // [Server-First 전략] 로컬 데이터(999)는 무시되고 서버 데이터(500)로 덮어씌워져야 함
         expect(persistenceService.getItem(STORAGE_KEYS.BEST_SCORE)).toBe(500);
-        expect(persistenceService.getItem(STORAGE_KEYS.SHIELD_COUNT)).toBe(1);
     });
 
     it('신규 유저인 경우 마이그레이션 로직이 작동하지만 기존 데이터가 없으므로 로컬은 기본값 유지', async () => {

@@ -84,11 +84,7 @@ export default class SettingsController {
         this.game.screens.start.updateTitle(this.game.localization);
         this.game.screens.start.updateButtonStatus(this.game.localization);
 
-        // ShieldManager는 이제 Registry나 별도 주입으로 관리되기를 권장하나,
-        // 현재는 Game 인스턴스를 통해 접근
-        if (this.game.shieldManager) {
-            this.game.shieldManager.updateUI();
-        }
+
 
         this.game.updateModalLocalization();
         this.game.uiManager.popupManager.settingsPopup.loadUserInfo();

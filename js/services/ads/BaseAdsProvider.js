@@ -18,7 +18,7 @@ export class BaseAdsProvider {
      * 광고 식별 키 생성
      */
     _getAdKey(type, adUnitType) {
-        return type === 'rewarded' ? `rewarded_${adUnitType || 'shield'}` : 'interstitial';
+        return type === 'rewarded' ? `rewarded_${adUnitType || 'default'}` : 'interstitial';
     }
 
     /**

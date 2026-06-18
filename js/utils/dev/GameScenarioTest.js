@@ -32,7 +32,6 @@ export class GameScenarioTest {
             await this.testInitialState();
             await this.testValidationFlow(); // 신규: 유효성 검사(이름 변경) 테스트
             await this.testEngineStability(); // 신규: 엔진 안정성 및 스트레스 테스트
-            await this.testShieldIntegrity(); // 신규: 실드 자산 정합성 테스트
             await this.testGameStartFlow();
             await this.testGameplayAndGameOver();
 
@@ -156,53 +155,6 @@ export class GameScenarioTest {
         this.log('--- 유효성 검사 테스트 통과 ---');
     }
 
-    /**
-     * 3. 실드 자산 무결성 및 정합성 테스트 (TDD 편집증적 테스트)
-     */
-    async testShieldIntegrity() {
-        this.log('--- 실드 자산 테스트 시작 ---');
-        const sm = this.game.shieldManager;
-
-        // 3-1. 수량 0일 때 선택 불가 테스트
-        sm.syncFromCount(0);
-        sm.setSelected(false);
-        this.log('실드 0개 설정 완료');
-
-        // UI를 통해 클릭 시뮬레이션
-        this.simulateClick('btn-shield-toggle');
-        await this.wait(500);
-        await this.log('수량 0일 때 실드 선택 불가 확인', sm.isSelected === false);
-
-        if (sm.isSelected) throw new Error('ShieldManager: 실드 0개인데 선택되었습니다.');
-
-        // 3-2. 실드 획득 및 선택 테스트
-        this.log('실드 1개 강제 지급...');
-        sm.addShields(1);
-        this.simulateClick('btn-shield-toggle');
-        await this.wait(500);
-        await this.log('실드 1개일 때 선택 가능 확인', sm.isSelected === true);
-
-        if (!sm.isSelected) throw new Error('ShieldManager: 실드 1개인데 선택되지 않았습니다.');
-
-        // 3-3. 게임 시작 시 소모 확인
-        this.log('실드 선택된 상태에서 게임 시작...');
-        this.game.startGame();
-        await this.wait(500);
-        await this.log(
-            '게임 시작 직후 실드 소모 확인',
-            sm.count === 0 && sm.isSelected === false && sm.isActive === true
-        );
-
-        if (sm.count !== 0 || sm.isActive === false) {
-            throw new Error('ShieldManager: 게임 시작 시 실드 소모 프로세스 오류');
-        }
-
-        // 테스트를 위해 다시 초기화 (이후 게임 시작 플로우를 위해)
-        this.game.stateManager.changeState(GameState.START);
-        sm.syncFromCount(1); // 다음 테스트를 위해 1개 복구
-        sm.setSelected(true);
-        this.log('--- 실드 자산 테스트 통과 ---');
-    }
 
     /**
      * 1. 초기 상태 및 시작 화면 검증

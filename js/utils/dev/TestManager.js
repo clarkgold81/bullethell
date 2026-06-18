@@ -79,9 +79,6 @@ export default class TestManager {
     bindGlobalCommands() {
         /** @type {any} */ (window).testE2E = {
             // 팝업 관련
-            runRankReward: (rank, count) => this.popupScenario.runRankRewardScenario(rank, count),
-            runDailyReward: (day, daysAgo) =>
-                this.popupScenario.runDailyRewardScenario(day, daysAgo),
             runGameOver: (s, r, a, d) => this.popupScenario.runGameOverScenario(s, r, a, d),
             runLeaderboard: () => this.popupScenario.runLeaderboardScenario(),
             runSystem: () => this.popupScenario.runSystemPopupScenario(),
@@ -171,8 +168,6 @@ export default class TestManager {
         list.style.display = 'none';
 
         const items = [
-            { key: 'daily', label: 'DailyReward' },
-            { key: 'rank', label: 'RankReward' },
             { key: 'consent', label: 'Consent' },
             { key: 'system', label: 'System Alert' },
             { key: 'gameover', label: 'GameOver' },
@@ -237,27 +232,6 @@ export default class TestManager {
                 else
                     pm.systemPopup &&
                         pm.systemPopup.showAlert('Leaderboard 팝업을 찾을 수 없습니다.');
-                break;
-            case 'daily':
-                if (pm.dailyRewardPopup && pm.dailyRewardPopup.show)
-                    await pm.dailyRewardPopup.show(true, true);
-                else
-                    pm.systemPopup &&
-                        pm.systemPopup.showAlert('DailyReward 팝업이 아직 초기화되지 않았습니다.');
-                break;
-            case 'rank':
-                if (pm.rankRewardPopup && pm.rankRewardPopup.show) pm.rankRewardPopup.show(1, 3);
-                else {
-                    try {
-                        const mod = await import('../../ui/popups/RankRewardPopup.js');
-                        const RankRewardPopupClass = mod.default;
-                        pm.rankRewardPopup = new RankRewardPopupClass(pm);
-                        pm.rankRewardPopup.show(1, 3);
-                    } catch (e) {
-                        pm.systemPopup &&
-                            pm.systemPopup.showAlert('RankReward 팝업을 생성할 수 없습니다.');
-                    }
-                }
                 break;
             case 'consent':
                 if (pm.consentPopup && pm.consentPopup.show) pm.consentPopup.show(() => {});

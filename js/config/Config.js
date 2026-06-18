@@ -1,4 +1,4 @@
-﻿const CONFIG = {
+const CONFIG = {
     version: '1.5.1',
 
     /** 愿묎퀬 ?쒖꽦???щ? (湲곕낯媛? true) */
@@ -92,9 +92,7 @@
         click: 'assets/sounds/sfx_click.ogg',
         start: 'assets/sounds/sfx_start.ogg',
         revive: 'assets/sounds/sfx_revive.ogg',
-        shield_equip: 'assets/sounds/sfx_shield_equip.ogg',
         transition: 'assets/sounds/sfx_transition.ogg',
-        shield_droped: 'assets/sounds/sfx_shield_droped.ogg',
         congraulations: 'assets/sounds/sfx_congraulations.ogg',
         boom: 'assets/sounds/sfx_boom.ogg'
     },
