@@ -19,7 +19,8 @@ vi.mock('../../../../js/utils/StorageKeys.js', () => ({
 vi.mock('../../../../js/services/PersistenceService.js', () => ({
     persistenceService: {
         setItem: vi.fn(),
-        getItem: vi.fn()
+        getItem: vi.fn(),
+        syncFromServer: vi.fn()
     }
 }));
 
@@ -28,12 +29,18 @@ describe('SupabaseManager - Local Name Priority', () => {
     let mockClient;
 
     beforeEach(() => {
-        // Setup Supabase Client Mock with method chaining
-        // 모든 체이닝 메서드가 자기 자신(builder)을 리턴하도록 설정해야 함
         const queryBuilder = {};
+        let isCountQuery = false;
 
         // 각 메서드를 queryBuilder에 할당하여 체이닝 및 결과 반환 가능하게 함
-        queryBuilder.select = vi.fn().mockReturnValue(queryBuilder);
+        queryBuilder.select = vi.fn().mockImplementation((projection, options) => {
+            if (options && options.count) {
+                isCountQuery = true;
+            } else {
+                isCountQuery = false;
+            }
+            return queryBuilder;
+        });
         queryBuilder.filter = vi.fn().mockReturnValue(queryBuilder);
         queryBuilder.gt = vi.fn().mockReturnValue(queryBuilder);
         queryBuilder.order = vi.fn().mockReturnValue(queryBuilder);
@@ -43,8 +50,11 @@ describe('SupabaseManager - Local Name Priority', () => {
 
         // Promise 인터페이스 흉내 (await 대응)
         queryBuilder.then = function (resolve, reject) {
-            // 기본값: 빈 데이터
-            resolve({ data: [], error: null });
+            if (isCountQuery) {
+                resolve({ count: 5, error: null });
+            } else {
+                resolve({ data: [], error: null });
+            }
         };
 
         mockClient = {
@@ -75,18 +85,22 @@ describe('SupabaseManager - Local Name Priority', () => {
         // Mock DB Response
         const mockData = [
             {
-                id: currentUserId,
-                player_name: dbName, // DB returns old name
+                user_id: currentUserId,
                 score: 1000,
                 daily_score: 500,
-                daily_updated_at: new Date().toISOString()
+                daily_updated_at: new Date().toISOString(),
+                user_profiles: {
+                    player_name: dbName
+                }
             },
             {
-                id: 'other-user',
-                player_name: 'Other User',
+                user_id: 'other-user',
                 score: 800,
                 daily_score: 400,
-                daily_updated_at: new Date().toISOString()
+                daily_updated_at: new Date().toISOString(),
+                user_profiles: {
+                    player_name: 'Other User'
+                }
             }
         ];
 
@@ -129,9 +143,14 @@ describe('SupabaseManager - Local Name Priority', () => {
         const mockProfileData = {
             id: userId,
             player_name: dbName, // DB returns old name
-            score: 1000,
-            daily_score: 500,
-            daily_updated_at: new Date().toISOString()
+            user_stats: {
+                score: 1000,
+                daily_score: 500,
+                daily_updated_at: new Date().toISOString()
+            },
+            user_assets: {
+                shield_count: 5
+            }
         };
 
         // getUserProfile 내부에서 호출되는 maybeSingle 결과 모킹
@@ -145,14 +164,6 @@ describe('SupabaseManager - Local Name Priority', () => {
 
         // maybeSingle 결과 (프로필 조회용)
         builder.maybeSingle.mockResolvedValue({ data: mockProfileData, error: null });
-
-        // count 결과 (순위 조회용) - filter()나 gt() 호출 후 바로 await 됨.
-        // 하지만 select('*', {count: 'exact'}) 반환 객체는 { count, error } 형태임.
-        builder.gt.mockImplementation(function () {
-            return {
-                then: (resolve) => resolve({ count: 5, error: null })
-            };
-        });
 
         // select 모킹: getUserEntry에서 select 두번째 인자로 옵션 들어감
         // select('*', { count: 'exact', head: true })
@@ -180,10 +191,13 @@ describe('SupabaseManager - Local Name Priority', () => {
         // Mock DB Response
         const mockData = [
             {
-                id: userId,
-                player_name: dbName,
+                user_id: userId,
                 score: 1000,
-                daily_score: 1000
+                daily_score: 1000,
+                daily_updated_at: new Date().toISOString(),
+                user_profiles: {
+                    player_name: dbName
+                }
             }
         ];
 

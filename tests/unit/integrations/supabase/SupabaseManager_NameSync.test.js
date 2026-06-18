@@ -29,7 +29,7 @@ vi.mock('@/config/Events.js', () => ({
 }));
 
 vi.mock('@/services/PersistenceService.js', () => ({
-    persistenceService: { setItem: vi.fn(), getItem: vi.fn() }
+    persistenceService: { setItem: vi.fn(), getItem: vi.fn(), syncFromServer: vi.fn() }
 }));
 
 vi.mock('@/utils/StorageKeys.js', () => ({

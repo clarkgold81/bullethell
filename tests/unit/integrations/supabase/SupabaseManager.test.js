@@ -75,11 +75,11 @@ describe('SupabaseManager Integration Tests', () => {
 
             const result = await supabaseManager.getUserByDeviceId(deviceId);
 
-            expect(result).toEqual(mockProfile);
+            expect(result).toEqual(expect.objectContaining(mockProfile));
 
             // Verification of the critical fix: order and limit must be called
-            expect(mockClient.from).toHaveBeenCalledWith('profiles');
-            expect(selectMock).toHaveBeenCalledWith('*');
+            expect(mockClient.from).toHaveBeenCalledWith('user_profiles');
+            expect(selectMock).toHaveBeenCalledWith('*, user_stats(*), user_assets(*)');
             expect(eqMock).toHaveBeenCalledWith('device_id', deviceId);
             expect(orderMock).toHaveBeenCalledWith('updated_at', { ascending: false });
             expect(limitMock).toHaveBeenCalledWith(1);

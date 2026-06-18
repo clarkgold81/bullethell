@@ -327,7 +327,7 @@ export default class LeaderboardPopup extends BasePopup {
         const userId = authService.getUserId();
         if (!userId) return;
 
-        const cachesToUpdate = [this.cachedDailyData].filter(Boolean);
+        const cachesToUpdate = [this.cachedData].filter(Boolean);
         cachesToUpdate.forEach(cache => {
             const targetId = String(userId || '').toLowerCase();
             if (cache.myEntry) cache.myEntry.name = newName;

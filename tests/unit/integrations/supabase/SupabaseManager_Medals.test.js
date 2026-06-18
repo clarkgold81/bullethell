@@ -55,12 +55,15 @@ describe('SupabaseManager - Medals Loading Verification', () => {
     it('should correctly parse medals in getLeaderboard', async () => {
         const mockData = [
             {
-                id: 'user1',
-                player_name: 'Player 1',
+                user_id: 'user1',
                 score: 100,
-                gold_medals: 2,
-                silver_medals: 1,
-                bronze_medals: 0
+                daily_updated_at: new Date().toISOString(),
+                user_profiles: {
+                    player_name: 'Player 1',
+                    gold_medals: 2,
+                    silver_medals: 1,
+                    bronze_medals: 0
+                }
             }
         ];
 
@@ -79,10 +82,12 @@ describe('SupabaseManager - Medals Loading Verification', () => {
     it('should handle missing medal columns gracefully for compatibility', async () => {
         const mockData = [
             {
-                id: 'user2',
-                player_name: 'Old User',
-                score: 50
-                // medals columns missing in response
+                user_id: 'user2',
+                score: 50,
+                daily_updated_at: new Date().toISOString(),
+                user_profiles: {
+                    player_name: 'Old User'
+                }
             }
         ];
 

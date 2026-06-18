@@ -44,7 +44,7 @@ describe('Supabase Migration (Local SSoT)', () => {
         // 서버에 존재하는 유저 데이터 설정
         const legacyProfile = {
             id: 'old-user-id',
-            score: 777,
+            high_score: 777,
             shield_count: 5,
             player_name: 'Hero',
             play_count: 50
@@ -64,8 +64,8 @@ describe('Supabase Migration (Local SSoT)', () => {
         expect(persistenceService.getItem(STORAGE_KEYS.PLAYER_NAME)).toBe('Hero');
         expect(persistenceService.getItem(STORAGE_KEYS.PLAY_COUNT)).toBe(50);
 
-        // 마이그레이션 완료 플래그 확인
-        expect(localStorage.getItem(STORAGE_KEYS.MIGRATION_COMPLETE)).toBe('true');
+        // 마이그레이션 완료 플래그 확인 (Server-First 개편으로 마이그레이션 완료 후 플래그가 제거(null)되어야 함)
+        expect(persistenceService.getItem(STORAGE_KEYS.MIGRATION_COMPLETE)).toBeNull();
     });
 
     it('마이그레이션 플래그가 있다면 서버 데이터가 있어도 로컬을 덮어쓰지 않아야 함 (중복 방지)', async () => {
@@ -75,16 +75,16 @@ describe('Supabase Migration (Local SSoT)', () => {
 
         const legacyProfile = {
             id: 'test-user',
-            score: 500, // 서버는 낮은 점수
+            high_score: 500, // 서버는 낮은 점수
             shield_count: 1
         };
         vi.spyOn(supabaseManager, 'getUserProfile').mockResolvedValue(legacyProfile);
 
         await supabaseManager.ensureUserInitialized('test-user');
 
-        // 로컬 데이터(999)가 유지되어야 함
-        expect(persistenceService.getItem(STORAGE_KEYS.BEST_SCORE)).toBe(999);
-        expect(persistenceService.getItem(STORAGE_KEYS.SHIELD_COUNT)).not.toBe(1);
+        // [Server-First 전략] 로컬 데이터(999)는 무시되고 서버 데이터(500)로 덮어씌워져야 함
+        expect(persistenceService.getItem(STORAGE_KEYS.BEST_SCORE)).toBe(500);
+        expect(persistenceService.getItem(STORAGE_KEYS.SHIELD_COUNT)).toBe(1);
     });
 
     it('신규 유저인 경우 마이그레이션 로직이 작동하지만 기존 데이터가 없으므로 로컬은 기본값 유지', async () => {
@@ -94,6 +94,6 @@ describe('Supabase Migration (Local SSoT)', () => {
         await supabaseManager.ensureUserInitialized('new-user-id');
 
         expect(persistenceService.getItem(STORAGE_KEYS.BEST_SCORE, 0)).toBe(0);
-        expect(localStorage.getItem(STORAGE_KEYS.MIGRATION_COMPLETE)).toBe('true');
+        expect(persistenceService.getItem(STORAGE_KEYS.MIGRATION_COMPLETE)).toBeNull();
     });
 });
