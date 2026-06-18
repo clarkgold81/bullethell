@@ -19,21 +19,17 @@ export default class LeaderboardPopup extends BasePopup {
         this.listContainer = this.qs('#log-list-container');
         this.myRankContainer = this.qs('#my-rank-container');
         this.btnClose = this.qs('#btn-leaderboard-close');
-        this.btnTabDaily = this.qs('#tab-daily');
-        this.timerEl = this.qs('#leaderboard-timer');
 
         this.logger.log('Constructed. Elements found:', {
-            timerEl: !!this.timerEl,
             element: !!this.element,
             closeBtn: !!this.btnClose
         });
 
         this.game = null;
         this.onLoaded = null;
-        this.timerInterval = null;
 
-        this.cachedDailyData = null;
-        this.lastDailyFetchTime = 0;
+        this.cachedData = null;
+        this.lastFetchTime = 0;
 
         this.FETCH_COOLDOWN = 5 * 60 * 1000;
 
@@ -80,65 +76,16 @@ export default class LeaderboardPopup extends BasePopup {
         }
     }
 
-    startTimer() {
-        if (!this.timerEl) return;
-
-        this.stopTimer(); // 기존 타이머 제거
-        this.timerEl.style.display = 'inline';
-        const update = () => {
-            const now = new Date();
-            const kstOffsetMs = 9 * 60 * 60 * 1000;
-            const currentKst = new Date(now.getTime() + kstOffsetMs);
-            
-            const y = currentKst.getUTCFullYear();
-            const m = currentKst.getUTCMonth();
-            const d = currentKst.getUTCDate();
-            
-            const tomorrow0000Kst = Date.UTC(y, m, d + 1, 0, 0, 0);
-            const tomorrowMidnightEpoch = tomorrow0000Kst - kstOffsetMs;
-            
-            const diff = tomorrowMidnightEpoch - now.getTime();
-
-            if (diff <= 0) {
-                // 자정이 넘어가면 리프레시 필요
-                this.timerEl.textContent = ' (00:00:00)';
-                setTimeout(() => this.fetchLeaderboard(this.game, true), 1000);
-                this.stopTimer();
-                return;
-            }
-
-            const h = Math.floor(diff / 3600000);
-            const m_rem = Math.floor((diff % 3600000) / 60000);
-            const s = Math.floor((diff % 60000) / 1000);
-
-            const hh = String(h).padStart(2, '0');
-            const mm = String(m_rem).padStart(2, '0');
-            const ss = String(s).padStart(2, '0');
-
-            this.timerEl.textContent = ` (${hh}:${mm}:${ss})`;
-        };
-
-        update(); // 즉시 실행
-        this.timerInterval = setInterval(update, 1000);
-    }
-
-    stopTimer() {
-        if (this.timerInterval) {
-            clearInterval(this.timerInterval);
-            this.timerInterval = null;
-        }
-    }
-
     async fetchLeaderboard(game, forceRefresh = false) {
         if (!this.listContainer) return;
         this.game = game;
         this.logAnalyticsEvent(AnalyticsEvents.LEADERBOARD_OPEN);
 
         const now = Date.now();
-        const canUseCache = !forceRefresh && this.cachedDailyData && now - this.lastDailyFetchTime < this.FETCH_COOLDOWN;
+        const canUseCache = !forceRefresh && this.cachedData && now - this.lastFetchTime < this.FETCH_COOLDOWN;
 
         if (canUseCache) {
-            this.render(this.cachedDailyData.topEntries, this.cachedDailyData.myEntry);
+            this.render(this.cachedData.topEntries, this.cachedData.myEntry);
             if (this.onLoaded) this.onLoaded(true);
             return;
         }
@@ -150,12 +97,12 @@ export default class LeaderboardPopup extends BasePopup {
 
         try {
             const userId = authService.getUserId();
-            const topEntries = await supabaseManager.getLeaderboard(20, 'daily', userId);
+            const topEntries = await supabaseManager.getLeaderboard(20, 'all', userId);
             const myEntryInTop = topEntries.find((entry) => entry.isMe);
 
             let myEntry = myEntryInTop;
             if (!myEntry && userId) {
-                const userEntry = await supabaseManager.getUserEntry(userId, 'daily');
+                const userEntry = await supabaseManager.getUserEntry(userId, 'all');
                 if (userEntry) {
                     myEntry = { ...userEntry, isMe: true };
                 } else {
@@ -170,8 +117,8 @@ export default class LeaderboardPopup extends BasePopup {
                 }
             }
 
-            this.cachedDailyData = { topEntries, myEntry };
-            this.lastDailyFetchTime = now;
+            this.cachedData = { topEntries, myEntry };
+            this.lastFetchTime = now;
 
             this.render(topEntries, myEntry);
             if (this.onLoaded) this.onLoaded(true);
@@ -188,8 +135,8 @@ export default class LeaderboardPopup extends BasePopup {
     }
 
     invalidateCache() {
-        this.lastDailyFetchTime = 0;
-        this.cachedDailyData = null;
+        this.lastFetchTime = 0;
+        this.cachedData = null;
     }
 
     async show(game) {
@@ -198,10 +145,7 @@ export default class LeaderboardPopup extends BasePopup {
             this.element = document.getElementById('leaderboard-modal');
             if (this.element) {
                 this.logger.log('Element found eagerly in show(). Re-initializing references.');
-                this.timerEl = this.qs('#leaderboard-timer');
                 this.btnClose = this.qs('#btn-leaderboard-close');
-                this.btnTabDaily = this.qs('#tab-daily');
-                // 필요한 경우 bindEvents는 super.show() -> mount() 내부에서 호출됨
             } else {
                 this.logger.error('Still cannot find #leaderboard-modal');
             }
@@ -210,19 +154,12 @@ export default class LeaderboardPopup extends BasePopup {
         console.log('[LeaderboardPopup] show called');
         this.game = game;
 
-        if (this.timerEl) this.timerEl.style.display = 'inline';
-
         super.show();
-
-        console.log('[LeaderboardPopup] super.show() called. this.element:', this.element);
-
-        this.startTimer();
 
         this.fetchLeaderboard(game);
     }
 
     hide() {
-        this.stopTimer(); // 타이머 정지
         this._animations.forEach((anim) => anim.kill());
         this._animations = [];
 
