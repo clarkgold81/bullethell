@@ -4,7 +4,6 @@ import AnalyticsService from '../services/AnalyticsService.js';
 
 import { UIUtils } from './utils/UIUtils.js';
 import { AnalyticsEvents } from '../config/Constants.js';
-import CONFIG from '../config/Config.js';
 import { hapticService } from '../services/HapticService.js';
 import { eventBus } from '../core/EventEmitter.js';
 import { EVENTS } from '../config/Events.js';
@@ -41,18 +40,6 @@ export default class StartScreen extends BaseComponent {
 
         // 초기 마운트 실행 (항상 상주하는 메인 화면이므로)
         this.mount();
-
-        // [Dev] 테스트용 메달 노출 메서드 전역 등록
-        if (import.meta.env.DEV || CONFIG.isDev) {
-            /** @type {any} */ (window).showDebugMedals = (gold = 3, silver = 7, bronze = 12) => {
-                this.setMedals({ gold, silver, bronze });
-                console.log('%c[Debug] Medals Updated:', 'color: #ffd700; font-weight: bold;', {
-                    gold,
-                    silver,
-                    bronze
-                });
-            };
-        }
     }
 
     /**
@@ -81,11 +68,6 @@ export default class StartScreen extends BaseComponent {
         // 유저 이름 변경 시 타이틀 등 갱신이 필요할 경우 대비
         this.subscribeEvent(EVENTS.USER.NAME_CHANGED, () => {
             if (this.localization) this.updateTitle(this.localization);
-        });
-
-        // 프로필 로드 또는 갱신 시 메달 정보 업데이트
-        this.subscribeEvent(EVENTS.USER.PROFILE_UPDATED, (profile) => {
-            this.setMedals(profile.medals);
         });
     }
 
@@ -274,7 +256,6 @@ export default class StartScreen extends BaseComponent {
 
         const btnShield = this.qs('#btn-shield-toggle');
         if (btnShield) {
-            const wasActive = btnShield.classList.contains('active');
             btnShield.classList.toggle('active', isActive);
 
             // Active Glow Animation (Pulse)
@@ -284,37 +265,6 @@ export default class StartScreen extends BaseComponent {
                 this._stopActiveGlowAnimation(btnShield);
             }
         }
-    }
-
-    /**
-     * 메달 개수 반영
-     * @param {Object} medals { gold, silver, bronze }
-     */
-    setMedals(medals) {
-        if (!medals) return;
-        const goldEl = this.qs('#medal-count-gold');
-        const silverEl = this.qs('#medal-count-silver');
-        const bronzeEl = this.qs('#medal-count-bronze');
-
-        if (goldEl) goldEl.textContent = medals.gold || 0;
-        if (silverEl) silverEl.textContent = medals.silver || 0;
-        if (bronzeEl) bronzeEl.textContent = medals.bronze || 0;
-
-        // 메달이 항상 보이도록 설정 (사용자 요청: 리더보드 버튼 내부)
-        const tray = this.qs('.medal-tray-inline');
-        if (tray) {
-            tray.style.display = 'flex';
-        }
-    }
-
-    /**
-     * [Debug] 메달 UI 테스트를 위한 강제 노출 메서드
-     * @param {number} gold
-     * @param {number} silver
-     * @param {number} bronze
-     */
-    showDebugMedals(gold = 1, silver = 1, bronze = 1) {
-        this.setMedals({ gold, silver, bronze });
     }
 
     render() {
