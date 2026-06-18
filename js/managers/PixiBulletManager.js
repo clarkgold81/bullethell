@@ -28,6 +28,7 @@ export default class PixiBulletManager extends BaseManager {
 
         // Object Data (Sparse/References)
         this.sprites = new Array(this.MAX_BULLETS);
+        this.types = new Array(this.MAX_BULLETS); // 총알 타입 추적용
         this.colors = new Uint32Array(this.MAX_BULLETS); // Optional: if we need to track color
 
         // Main Container
@@ -122,7 +123,7 @@ export default class PixiBulletManager extends BaseManager {
         return sprite;
     }
 
-    spawn(x, y, dx, dy, radius, color) {
+    spawn(x, y, dx, dy, radius, color, type = '') {
         if (this.count >= this.MAX_BULLETS) {
             // Pool overflow safety: ignore or expand (ignore is safer for perf)
             return;
@@ -137,6 +138,7 @@ export default class PixiBulletManager extends BaseManager {
         this.dx[i] = dx;
         this.dy[i] = dy;
         this.radius[i] = radius;
+        this.types[i] = type; // 타입 저장
 
         // 2. Visual Setup
         const colorHex = new PIXI.Color(color).toNumber();
@@ -175,6 +177,10 @@ export default class PixiBulletManager extends BaseManager {
             // Direct property access is faster than function call
             sprite.x = bx;
             sprite.y = by;
+
+            if (this.types[i] === 'blink') {
+                sprite.visible = (Date.now() % 400 >= 200);
+            }
 
             // 3. Collision Logic
             if (player && onHit && !bulletTestMode) {
@@ -227,6 +233,7 @@ export default class PixiBulletManager extends BaseManager {
             this.dy[index] = this.dy[lastIndex];
             this.radius[index] = this.radius[lastIndex];
             this.sprites[index] = this.sprites[lastIndex];
+            this.types[index] = this.types[lastIndex]; // 타입도 스왑
         }
 
         // 3. Clear Last Slot (to avoid holding references)

@@ -11,6 +11,7 @@ export default class BulletSpawner extends BaseManager {
         super('BulletSpawner');
         this.bulletManager = bulletManager;
         this.timer = 0;
+        this.typeSequence = [];
     }
 
     update(dt, elapsed, player) {
@@ -77,36 +78,29 @@ export default class BulletSpawner extends BaseManager {
             speedMult;
 
         const elapsedSec = this.totalElapsed || 0;
-        const day = new Date().getDay();
-        const pattern = CONFIG.bulletPatterns[day];
+        
+        // 매 게임마다 랜덤하게 결정된 순서 사용 (총 4가지)
+        const [p1, p2, p3, p4] = this.typeSequence.length ? this.typeSequence : ['danger', 'white', 'homing', 'blink'];
 
         let type;
-        if (pattern.isRandom) {
-            // [일요일] 완전 랜덤 모드
-            const rand = Math.random();
-            if (rand < 0.4) type = pattern.sequence[0]; // 보통 Red가 0번
-            else if (rand < 0.7) type = pattern.sequence[1];
-            else type = pattern.sequence[2];
+        if (elapsedSec < 10) {
+            type = p1;
+        } else if (elapsedSec < 20) {
+            type = Math.random() < 0.2 ? p2 : p1;
+        } else if (elapsedSec < 30) {
+            type = Math.random() < 0.3 ? p3 : (Math.random() < 0.5 ? p2 : p1);
         } else {
-            // [월~토] 단계별 해금 모드
-            const [p1, p2, p3] = pattern.sequence;
+            const baseProb = 0.1;
+            const timePast30 = elapsedSec - 30;
+            const increments = Math.floor(timePast30 / 5);
+            const addedProb = Math.min(increments * 0.01, 0.4);
+            const specialProb = baseProb + addedProb;
 
-            if (elapsedSec < 15) {
-                type = p1;
-            } else if (elapsedSec < 30) {
-                type = Math.random() < 0.1 ? p2 : p1;
-            } else {
-                const baseProb = 0.05;
-                const timePast30 = elapsedSec - 30;
-                const increments = Math.floor(timePast30 / 5);
-                const addedProb = Math.min(increments * 0.01, 0.45);
-                const specialProb = baseProb + addedProb;
-
-                const rand = Math.random();
-                if (rand < specialProb) type = p3;
-                else if (rand < specialProb * 2) type = p2;
-                else type = p1;
-            }
+            const rand = Math.random();
+            if (rand < specialProb) type = p4;
+            else if (rand < specialProb * 2) type = p3;
+            else if (rand < specialProb * 3) type = p2;
+            else type = p1;
         }
 
         let dx, dy, color, finalSpeed = baseSpeed;
@@ -127,6 +121,14 @@ export default class BulletSpawner extends BaseManager {
                 dy = Math.sin(angleW) * finalSpeed;
                 color = CONFIG.colors.white;
                 break;
+            case 'blink':
+                // 깜빡이는 총알이므로 속도를 빠르게(1.4배) 해서 회피 난이도를 높임
+                finalSpeed *= 1.4;
+                const angleB = this._getInwardAngle(side);
+                dx = Math.cos(angleB) * finalSpeed;
+                dy = Math.sin(angleB) * finalSpeed;
+                color = CONFIG.colors.blink;
+                break;
             case 'danger':
             default:
                 // Red는 Phase에 따라 속도 증가율 적용 (기존 로직 유지)
@@ -140,11 +142,23 @@ export default class BulletSpawner extends BaseManager {
                 break;
         }
 
-        this.bulletManager.spawn(x, y, dx, dy, CONFIG.bulletRadius, color);
+        this.bulletManager.spawn(x, y, dx, dy, CONFIG.bulletRadius, color, type);
     }
 
     reset() {
         this.timer = 0;
+        // 다른 세 가지 총알은 순서를 랜덤하게 섞고, 녹색(blink)은 항상 마지막(4번째) 페이즈에 나오도록 고정
+        this.typeSequence = this._shuffle(['danger', 'white', 'homing']);
+        this.typeSequence.push('blink');
+    }
+
+    _shuffle(array) {
+        const arr = [...array];
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
     }
 
     /**

@@ -62,6 +62,7 @@ const CONFIG = {
         homing: '#bf00ff', // Purple
         god: '#ffd700', // Gold
         white: '#ffffff',
+        blink: '#00ff66', // Lime Green
         bg: '#050510'
     },
 

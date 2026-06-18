@@ -18,8 +18,8 @@ export default class BulletManager extends BaseManager {
 
         // Initialize Object Pool
         this.pool = new ObjectPool(
-            () => ({ x: 0, y: 0, dx: 0, dy: 0, radius: 0, color: '' }), // Factory
-            (b, x, y, dx, dy, radius, color) => {
+            () => ({ x: 0, y: 0, dx: 0, dy: 0, radius: 0, color: '', type: '' }), // Factory
+            (b, x, y, dx, dy, radius, color, type) => {
                 // Reset
                 b.x = x;
                 b.y = y;
@@ -27,6 +27,7 @@ export default class BulletManager extends BaseManager {
                 b.dy = dy;
                 b.radius = radius;
                 b.color = color;
+                b.type = type;
             },
             200 // Initial Size
         );
@@ -50,8 +51,8 @@ export default class BulletManager extends BaseManager {
         this.bullets = [];
     }
 
-    spawn(x, y, dx, dy, radius, color) {
-        const bullet = this.pool.get(x, y, dx, dy, radius, color);
+    spawn(x, y, dx, dy, radius, color, type = '') {
+        const bullet = this.pool.get(x, y, dx, dy, radius, color, type);
         this.bullets.push(bullet);
     }
 
@@ -152,6 +153,15 @@ export default class BulletManager extends BaseManager {
 
             const spriteName = `bullet_${color}`;
             const scale = b.radius / this.BASE_RADIUS;
+
+            // Blink 효과 처리
+            // Blink 효과 처리 (b.type 뿐만 아니라 색상으로도 확인하여 HMR 등에서 속성이 누락되는 이슈 방지)
+            const isBlink = b.type === 'blink' || b.color === CONFIG.colors.blink;
+            
+            // 깜빡이는 총알은 400ms 주기로 200ms 동안은 아예 렌더링을 스킵하여 완전히 사라지게 함
+            if (isBlink && Date.now() % 400 < 200) {
+                continue;
+            }
 
             // TextureAtlasManager의 최적화된 drawSprite 호출 (angle=0)
             this.atlas.drawSprite(ctx, spriteName, b.x, b.y, scale);
