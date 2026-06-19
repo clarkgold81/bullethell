@@ -44,7 +44,6 @@ export const TEXTS = {
         hint_3: '화면을 드래그하여 총알을 피하세요!',
         hint_4: '부활하면 3초간 무적 상태가 됩니다.',
 
-
         item_coming_soon: 'Coming Soon',
 
         // Log/Leaderboard
@@ -54,10 +53,7 @@ export const TEXTS = {
         log_time: '초',
         btn_close: '닫기',
         link_privacy: '개인정보처리방침',
-        tab_daily: '데일리',
-        tab_weekly: '주간',
         tab_all: '전체',
-        tab_medals: '메달',
 
         btn_congrats: '축하합니다!',
 
@@ -198,10 +194,7 @@ export const TEXTS = {
         log_time: 's',
         btn_close: 'Close',
         link_privacy: 'Privacy Policy',
-        tab_daily: 'Daily',
-        tab_weekly: 'Weekly',
         tab_all: 'Overall',
-        tab_medals: 'Medals',
 
         btn_congrats: 'Congratulations!',
 
