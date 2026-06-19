@@ -42,7 +42,7 @@ class PersistenceService {
         // [Server-First] 핵심 데이터는 캐시에서 먼저 조회
         if (!this.LOCAL_ONLY_KEYS.includes(key)) {
             const cacheKey = this._getCacheKeyFromStorageKey(key);
-            if (cacheKey && this.cache[cacheKey] !== undefined) {
+            if (cacheKey && this.cache[cacheKey] !== undefined && this.cache[cacheKey] !== 0) {
                 return this.cache[cacheKey];
             }
         }

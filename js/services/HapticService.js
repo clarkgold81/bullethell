@@ -37,19 +37,9 @@ export class HapticService {
      * @param {number|number[]} duration 진동 시간 (ms) 또는 패턴 배열
      */
     vibrate(duration) {
-        if (!navigator.vibrate) return;
-
-        // 사용자 인터랙션 체크 (User Activation API or Custom Flag)
-        const isUserActive = navigator.userActivation
-            ? navigator.userActivation.hasBeenActive
-            : this.hasInteracted;
-
-        if (isUserActive) {
-            try {
-                navigator.vibrate(duration);
-            } catch (e) {
-                // 특정 브라우저/기기 오류 무시
-            }
+        if (!this.hasInteracted) return;
+        if (navigator.vibrate) {
+            navigator.vibrate(duration);
         }
     }
 

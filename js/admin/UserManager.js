@@ -83,7 +83,6 @@ export class UserManager extends BaseManager {
 
         data.forEach((user) => {
             const tr = document.createElement('tr');
-            const dailyScore = user.daily_score || 0;
             const score = user.score || 0;
             const playCount = user.play_count || 0;
             const lastActive = user.updated_at ? new Date(user.updated_at).toLocaleString() : '-';
@@ -108,7 +107,6 @@ export class UserManager extends BaseManager {
                        ${user.player_name}
                     </b>
                 </td>
-                <td style="color:#ffd700">${dailyScore.toLocaleString()}</td>
                 <td>${score.toLocaleString()}</td>
                 <td style="color:#aaa">${playCount.toLocaleString()}</td>
                 <td><span style="font-size:0.85rem; color:#888;">${lastActive}</span></td>
@@ -171,7 +169,7 @@ export class UserManager extends BaseManager {
                     <div>
                         <h4 style="color:#888; margin-bottom:5px;">통계</h4>
                         <p><b>최고 점수:</b> ${user.score?.toLocaleString() || 0}</p>
-                        <p><b>주간 점수:</b> ${user.weekly_score?.toLocaleString() || 0}</p>
+
                     </div>
                 </div>
                 
