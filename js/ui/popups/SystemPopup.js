@@ -125,7 +125,7 @@ export default class SystemPopup extends BasePopup {
 
             if (this.btnConfirm) {
                 if (options.useAdButton) {
-                    this.btnConfirm.innerHTML = `<span class='sprite-ui ui-icon-play icon-inline'></span> 확인`;
+                    this.btnConfirm.innerHTML = `📺 확인`;
                 } else {
                     this.btnConfirm.textContent = '확인';
                 }
@@ -177,7 +177,8 @@ export default class SystemPopup extends BasePopup {
         validator = undefined,
         keepOpen = false,
         maxLength = undefined,
-        hideCancelButton = false
+        hideCancelButton = false,
+        useAdButton = false
     ) {
         return new Promise((resolve) => {
             this.show({
@@ -189,6 +190,7 @@ export default class SystemPopup extends BasePopup {
                 keepOpen: keepOpen,
                 maxLength: maxLength,
                 hideCancelButton: hideCancelButton,
+                useAdButton: useAdButton,
                 onConfirm: (val) => resolve(val),
                 onCancel: () => resolve(null)
             });

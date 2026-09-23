@@ -19,7 +19,7 @@ async function checkRealScore() {
         // 1. 프로필 테이블에서 점수 보유자 확인
         const { data: topProfiles } = await supabase
             .from('profiles')
-            .select('player_name, score, daily_score')
+            .select('player_name, score')
             .gt('score', 0)
             .order('score', { ascending: false })
             .limit(10);

@@ -45,23 +45,6 @@ class SupabaseManager {
         );
     }
 
-    /**
-     * KST(한국 표준시) 기준으로 가장 최근 00:00의 UTC ISO 문자열 반환
-     */
-    _getKSTDailyResetTime() {
-        const now = new Date();
-        const kstOffset = 9 * 60; // minutes
-        // UTC 시간에서 9시간을 더해 KST 기준 날짜를 계산
-        const kstTime = new Date(now.getTime() + kstOffset * 60 * 1000);
-        const y = kstTime.getUTCFullYear();
-        const m = kstTime.getUTCMonth();
-        const d = kstTime.getUTCDate();
-
-        // KST 기준 오늘의 00:00:00 (UTC 타임스탬프로 생성 후 9시간 차감)
-        const kstMidnight = new Date(Date.UTC(y, m, d, 0, 0, 0));
-        const resetTime = new Date(kstMidnight.getTime() - kstOffset * 60 * 1000);
-        return resetTime.toISOString();
-    }
 
     /**
      * 브라우저 언어 설정을 기반으로 국가 코드 추정
@@ -366,9 +349,7 @@ class SupabaseManager {
             return {
                 success: false,
                 rank: 0,
-                dailyRank: 0,
                 currentScoreRank: 0,
-                currentScoreDailyRank: 0,
                 offline: true
             };
         }
@@ -486,19 +467,14 @@ class SupabaseManager {
                 let score;
                 let date;
 
-                if (mode === 'medals') {
-                    profile = item;
-                    userId = item.id;
-                    const stats = (Array.isArray(item.user_stats) ? item.user_stats[0] : item.user_stats) || {};
-                    score = stats.score || 0;
-                    date = '-';
-                } else {
-                    const profileArr = item.user_profiles;
-                    profile = (Array.isArray(profileArr) ? profileArr[0] : profileArr) || {};
-                    userId = item.user_id;
-                    score = item.score;
-                    date = '-';
-                }
+                // Medal mode removed – default to all scores
+                // Using standard fields: user_id, score, user_profiles
+                // No special handling needed.
+                const profileArr = item.user_profiles;
+                profile = (Array.isArray(profileArr) ? profileArr[0] : profileArr) || {};
+                userId = item.user_id;
+                score = item.score;
+                date = '-';
 
                 // [Fix] ID 비교 시 대소문자 무시 및 형변환 적용 (isMe 판정 정확도 향상)
                 const itemUserId = String(userId || '').toLowerCase();

@@ -70,64 +70,44 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
     /**
      * Helper to mock profile
      */
-    const mockProfile = (score, dailyScore, dailyUpdatedAt) => {
+    const mockProfile = (score) => {
         manager.profile = {
-            score: score,
-            daily_score: dailyScore,
-            daily_updated_at: dailyUpdatedAt || new Date().toISOString()
+            score: score
         };
     };
 
     it('전체 신기록(isNewRecord=true)인 경우 rank 값을 반환해야 한다', async () => {
         // Given
         mockClient.rpc.mockResolvedValue({
-            data: { isNewRecord: true, rank: 1, dailyRank: 5 },
+            data: { isNewRecord: true, rank: 1 },
             error: null
         });
-        mockProfile(50, 50); // Previous: 50
+        mockProfile(50); // Previous: 50
 
         // When
         const result = await manager.submitScore('user123', 100);
 
         // Then
         expect(result.success).toBe(true);
-        expect(result.rank).toBe(1); // 100 > 50 (Server checked) -> Client accepts
-        expect(result.dailyRank).toBe(5); // 100 > 50 -> Client accepts
+        expect(result.rank).toBe(1);
+        expect(result.isNewRecord).toBe(true);
     });
 
-    it('기록 갱신에 실패(isNewRecord=false)하고 개인 점수보다 낮으면 0을 반환해야 한다', async () => {
+    it('기록 갱신에 실패(isNewRecord=false)하고 개인 점수보다 낮으면 rank=0을 반환해야 한다', async () => {
         // Given
         mockClient.rpc.mockResolvedValue({
-            data: { isNewRecord: false, rank: 10, dailyRank: 20 },
+            data: { isNewRecord: false, rank: 10 },
             error: null
         });
-        mockProfile(200, 200); // Previous: 200
+        mockProfile(200); // Previous: 200
 
         // When
         const result = await manager.submitScore('user123', 100);
 
         // Then
         expect(result.success).toBe(true);
-        expect(result.rank).toBe(0); // 100 < 200 -> filtered to 0
-        expect(result.dailyRank).toBe(0); // 100 < 200 -> filtered to 0
-    });
-
-    it('전체 기록은 안 깼지만 데일리 기록을 깼을 경우 dailyRank를 반환해야 한다', async () => {
-        // Given
-        mockClient.rpc.mockResolvedValue({
-            data: { isNewRecord: false, rank: 10, dailyRank: 3 },
-            error: null
-        });
-        // Overall: 500, Daily: 0
-        mockProfile(500, 0);
-
-        // When
-        const result = await manager.submitScore('user123', 100);
-
-        // Then
-        expect(result.success).toBe(true);
-        expect(result.rank).toBe(0); // 100 < 500 -> 0
-        expect(result.dailyRank).toBe(3); // 100 > 0 -> Client accepts dailyRank
+        expect(result.rank).toBe(0);
+        expect(result.isNewRecord).toBe(false);
     });
 
     it('프로필이 null인 경우(초기화 안 됨)에도 서버 응답(isNewRecord)을 존중해야 한다', async () => {
@@ -135,7 +115,7 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
         manager.profile = null;
 
         mockClient.rpc.mockResolvedValue({
-            data: { isNewRecord: true, rank: 1, dailyRank: 1 },
+            data: { isNewRecord: true, rank: 1 },
             error: null
         });
 
@@ -145,7 +125,7 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
         // Then
         expect(result.success).toBe(true);
         expect(result.rank).toBe(1);
-        expect(result.dailyRank).toBe(1);
+        expect(result.isNewRecord).toBe(true);
     });
 
     describe('ensureUserInitialized (Localhost/Test Account)', () => {

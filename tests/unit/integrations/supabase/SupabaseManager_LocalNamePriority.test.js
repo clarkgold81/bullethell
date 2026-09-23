@@ -87,8 +87,6 @@ describe('SupabaseManager - Local Name Priority', () => {
             {
                 user_id: currentUserId,
                 score: 1000,
-                daily_score: 500,
-                daily_updated_at: new Date().toISOString(),
                 user_profiles: {
                     player_name: dbName
                 }
@@ -96,8 +94,6 @@ describe('SupabaseManager - Local Name Priority', () => {
             {
                 user_id: 'other-user',
                 score: 800,
-                daily_score: 400,
-                daily_updated_at: new Date().toISOString(),
                 user_profiles: {
                     player_name: 'Other User'
                 }
@@ -135,8 +131,7 @@ describe('SupabaseManager - Local Name Priority', () => {
         manager.profile = {
             id: userId,
             player_name: localName,
-            score: 1000,
-            daily_score: 500
+            score: 1000
         };
 
         // Mock getUserProfile (which calls from('profiles').select().eq().maybeSingle())
@@ -144,9 +139,7 @@ describe('SupabaseManager - Local Name Priority', () => {
             id: userId,
             player_name: dbName, // DB returns old name
             user_stats: {
-                score: 1000,
-                daily_score: 500,
-                daily_updated_at: new Date().toISOString()
+                score: 1000
             }
         };
 
@@ -190,8 +183,6 @@ describe('SupabaseManager - Local Name Priority', () => {
             {
                 user_id: userId,
                 score: 1000,
-                daily_score: 1000,
-                daily_updated_at: new Date().toISOString(),
                 user_profiles: {
                     player_name: dbName
                 }

@@ -249,9 +249,7 @@ export default class PopupManager extends BaseManager {
                 return null;
             }
 
-            // 0. 이름 변경 횟수 확인
-            const count = await authService.getNameChangeCount();
-            this.logger.log(`Change Count: ${count}`);
+
 
             // 1. 입력창 및 확인 루프
             let currentInput = currentName;
@@ -274,7 +272,8 @@ export default class PopupManager extends BaseManager {
                     validator,
                     false,
                     20,
-                    isFirstTime
+                    isFirstTime,
+                    true
                 );
                 this.logger.log(`Prompt Result: ${inputName}`);
 
@@ -306,24 +305,20 @@ export default class PopupManager extends BaseManager {
                         : `${trimmedName} 로 이름을 변경하시겠습니까?`;
                 }
 
-                let useAdButton = false;
-                if (!isFirstTime && count > 0) {
-                    const paidNotice =
-                        '<br><span style="color:#ffcc00; font-size:0.9em; display:block; margin-top:10px;">2회부터는 광고를 시청하고 닉네임을 수정할 수 있습니다.</span>';
-                    confirmMsg += paidNotice;
-                    useAdButton = true;
-                }
+                const paidNotice =
+                    '<br><span style="color:#ffcc00; font-size:0.9em; display:block; margin-top:10px;">광고를 시청하고 닉네임을 수정할 수 있습니다.</span>';
+                confirmMsg += paidNotice;
 
                 const isConfirmed = await this.systemPopup.showConfirm(
                     confirmMsg,
                     '확인',
-                    useAdButton
+                    true
                 );
                 this.logger.log(`Confirm Result: ${isConfirmed}`);
 
                 if (isConfirmed) {
                     // 3.5 광고 시청
-                    if (count > 0 && adService && !isFirstTime) {
+                    if (adService) {
                         const success = await adService.showRewardedAd('name');
                         if (!success) {
                             await this.systemPopup.showAlert(

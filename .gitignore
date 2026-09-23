@@ -7,6 +7,7 @@ temp/
 .idea/
 flash-dodge.ait
 .env
+.env.backup
 .firebase
 /supabase/
 docs/
