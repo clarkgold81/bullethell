@@ -481,11 +481,8 @@ class SupabaseManager {
                 const targetUserId = String(currentUserId || '').toLowerCase();
                 const isMe = targetUserId ? itemUserId === targetUserId : false;
 
-                // [Sync] player_name 결정 원칙: 메모리 캐시(최신) > 서버 조인 결과 > 유저 ID
-                let name = userId; // 기본값
-                if (profile && profile['player_name']) {
-                    name = profile['player_name'];
-                }
+                // [Sync] player_name 결정 원칙: 메모리 캐시(최신) > 서버 조인 결과 > 'Player'
+                let name = (profile && profile['player_name']) ? profile['player_name'] : 'Player';
 
                 // 본인인 경우 메모리 캐시(설정창과 동일한 데이터) 강제 적용
                 if (isMe) {
@@ -495,6 +492,10 @@ class SupabaseManager {
                     } else if (this.profile && this.profile.player_name) {
                         name = this.profile.player_name;
                     }
+                }
+
+                if (!name || name === userId) {
+                    name = 'Player';
                 }
 
                 // 메달 정보 추출
@@ -541,6 +542,10 @@ class SupabaseManager {
                 name = cachedName;
             } else if (this.profile && this.profile.id === userId && this.profile.player_name) {
                 name = this.profile.player_name;
+            }
+
+            if (!name || name === userId) {
+                name = 'Player';
             }
 
             return {

@@ -160,14 +160,24 @@ export class GameFlowMediator extends BaseManager {
         this.logger.log('[handleFirstTimeOnboarding] Entering onboarding flow...');
 
         try {
-            // 신규 유저 판별: name_change_count와 기존 이름 유무 확인
             const nameChangeCount = await this.authService.getNameChangeCount();
             const existingName = supabaseManager.profile?.player_name;
+            const currentUserId = this.authService.getUserId();
 
-            // 이름이 이미 설정되어 있고(널/Player가 아님) 변경 횟수가 0보다 크다면 스킵
+            // 이름이 userId 형태(전체 또는 8자리 이상 접두사)인 경우 유효한 닉네임이 아님
+            const isUserIdLike =
+                Boolean(currentUserId &&
+                existingName &&
+                (existingName === currentUserId ||
+                    (currentUserId.toLowerCase().startsWith(existingName.toLowerCase()) && existingName.length >= 8)));
+
+            // 이름이 이미 설정되어 있고(널/Player/userId가 아님) 변경 횟수가 0보다 크다면 스킵
             // 만약 변경 횟수가 0이라도 이미 유효한 태그가 있다면 스킵 로직 추가 (기존 유저 대응)
             const hasValidName =
-                existingName && existingName !== 'Player' && existingName.trim().length > 0;
+                existingName &&
+                existingName !== 'Player' &&
+                !isUserIdLike &&
+                existingName.trim().length > 0;
 
             this.logger.log(
                 `[handleFirstTimeOnboarding] Name change count: ${nameChangeCount}, ValidName: ${hasValidName}, TestMode: ${CONFIG.testNewUserMode}`
@@ -181,7 +191,10 @@ export class GameFlowMediator extends BaseManager {
             // 신규 유저: 이름 설정 필수 (취소 버튼 없음)
             this.logger.log('New user detected. Showing mandatory first-time name setup.');
 
-            const currentName = supabaseManager.profile?.player_name || 'Player';
+            const currentName =
+                (!existingName || existingName === 'Player' || isUserIdLike)
+                    ? 'Player'
+                    : existingName;
             const newName = await this.uiManager.popupManager.handleNameChangeFlow(
                 currentName,
                 null,

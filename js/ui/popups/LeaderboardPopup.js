@@ -8,6 +8,8 @@ import { KineticScroll } from '../utils/KineticScroll.js';
 import { eventBus } from '../../core/EventEmitter.js';
 import { EVENTS } from '../../config/Events.js';
 import { gsap } from 'gsap';
+import STORAGE_KEYS from '../../utils/StorageKeys.js';
+import { persistenceService } from '../../services/PersistenceService.js';
 
 /**
  * 리더보드 팝업 클래스
@@ -100,6 +102,11 @@ export default class LeaderboardPopup extends BasePopup {
             const topEntries = await supabaseManager.getLeaderboard(20, 'all', userId);
             const myEntryInTop = topEntries.find((entry) => entry.isMe);
 
+            const myName =
+                persistenceService.getItem(STORAGE_KEYS.PLAYER_NAME) ||
+                supabaseManager.profile?.player_name ||
+                'Player';
+
             let myEntry = myEntryInTop;
             if (!myEntry && userId) {
                 const userEntry = await supabaseManager.getUserEntry(userId, 'all');
@@ -109,12 +116,16 @@ export default class LeaderboardPopup extends BasePopup {
                     myEntry = /** @type {any} */ ({
                         id: userId,
                         rank: 0,
-                        name: userId,
+                        name: myName,
                         score: 0,
                         date: '-',
                         isMe: true
                     });
                 }
+            }
+
+            if (myEntry && (!myEntry.name || myEntry.name === userId)) {
+                myEntry.name = myName;
             }
 
             this.cachedData = { topEntries, myEntry };
@@ -257,7 +268,20 @@ export default class LeaderboardPopup extends BasePopup {
 
         const rankDisplay = item.rank > 0 ? item.rank : '-';
         const rankHtml = `<span class="rank ${rankClass}">${rankDisplay}</span>`;
-        const mainText = item.name;
+        let mainText = item.name;
+
+        if (item.isMe) {
+            const cachedName =
+                persistenceService.getItem(STORAGE_KEYS.PLAYER_NAME) ||
+                supabaseManager.profile?.player_name;
+            const currentUserId = authService.getUserId();
+            if (!mainText || mainText === item.id || (currentUserId && mainText === currentUserId)) {
+                mainText = cachedName || 'Player';
+            }
+        }
+        if (!mainText || mainText === item.id) {
+            mainText = 'Player';
+        }
 
         let editBtnHtml = '';
         if (item.isMe && isMyRankContainer) {

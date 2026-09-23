@@ -1,7 +1,15 @@
 @echo off
 setlocal
 
-:: Extract version and build code from package.json
+:: Automatically bump patch version (e.g. 1.5.3 -> 1.5.4)
+echo Bumping patch version...
+call npm version patch --no-git-tag-version > nul
+if errorlevel 1 (
+    echo [ERROR] Failed to bump version in package.json!
+    exit /b 1
+)
+
+:: Extract bumped version from package.json
 for /f "usebackq tokens=*" %%a in (`powershell -NoProfile -Command "(Get-Content package.json | ConvertFrom-Json).version"`) do set VERSION=%%a
 
 
