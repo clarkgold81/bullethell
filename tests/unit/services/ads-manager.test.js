@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { AdService } from '../../../js/services/AdService.js';
 import AdsProviderFactory from '../../../js/services/ads/AdsProviderFactory.js';
 import CONFIG from '../../../js/config/Config.js';
+import { eventBus } from '../../../js/core/EventEmitter.js';
+import { EVENTS } from '../../../js/config/Events.js';
 
 // Mock Config
 vi.mock('../../../js/config/Config.js', () => ({
@@ -70,6 +72,18 @@ describe('Services/AdService', () => {
 
         await adService.hideBanner();
         expect(adService.provider.hideBanner).not.toHaveBeenCalled();
+    });
+
+    it('보상형 광고를 표시하고 로딩 이벤트를 정상적으로 발행해야 한다', async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        const emitSpy = vi.spyOn(eventBus, 'emit');
+
+        await expect(adService.showRewardedAd('energy')).resolves.toBe(true);
+
+        expect(adService.provider.showRewardedAd).toHaveBeenCalledWith('energy', undefined);
+        expect(emitSpy).toHaveBeenCalledWith(EVENTS.UI.SHOW_LOADING);
+        expect(emitSpy).toHaveBeenCalledWith(EVENTS.UI.HIDE_LOADING);
+        emitSpy.mockRestore();
     });
 
     it('ADS_ENABLED가 false이면 provider 호출 안 함', async () => {

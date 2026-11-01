@@ -20,6 +20,10 @@ import authService from '../services/AuthService.js';
  */
 export class StartState extends BaseState {
     onEnter() {
+        supabaseManager.preloadRankSnapshot().catch((error) => {
+            this.logger.warn('Rank snapshot unavailable for this session:', error);
+        });
+
         this.game.screens.gameover.hide();
         this.game.screens.start.show();
 

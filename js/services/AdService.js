@@ -1,6 +1,8 @@
 import CONFIG from '../config/Config.js';
 import { BaseManager } from '../core/BaseManager.js';
 import AdsProviderFactory from './ads/AdsProviderFactory.js';
+import { eventBus } from '../core/EventEmitter.js';
+import { EVENTS } from '../config/Events.js';
 
 /**
  * AdService.js

@@ -245,10 +245,10 @@ h1 {
     justify-content: center;
     gap: 5px;
     color: var(--color-text-dim);
-    font-size: 16px;
+    font-size: 18px;
     font-weight: 600;
     letter-spacing: 0.04em;
-    min-height: 18px;
+    min-height: 20px;
 }
 
 .energy-recharge:empty {
@@ -256,13 +256,56 @@ h1 {
 }
 
 .energy-recharge svg {
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
     fill: none;
     stroke: currentColor;
     stroke-linecap: round;
     stroke-linejoin: round;
     stroke-width: 1.8;
+}
+
+.energy-feedback {
+    max-width: none;
+    white-space: nowrap;
+    text-align: center;
+    color: #ffd76b;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.35;
+    opacity: 0;
+    transform: translateY(-4px);
+    transition:
+        opacity 0.2s ease,
+        transform 0.2s ease;
+}
+
+.home-my-rank {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(255, 215, 0, 0.16);
+    border: 1px solid rgba(255, 215, 0, 0.5);
+    color: #ffe08a;
+    font-size: 18px;
+    font-weight: 900;
+    white-space: nowrap;
+}
+
+.home-my-rank.hidden {
+    display: none;
+}
+
+.energy-feedback.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.energy-panel.is-depleted {
+    filter: drop-shadow(0 0 12px rgba(255, 215, 0, 0.3));
 }
 
 #virtual-player-canvas {

@@ -10,6 +10,7 @@ vi.mock('../../../../js/integrations/supabase/SupabaseManager.js', () => ({
     supabaseManager: {
         getLeaderboard: vi.fn(),
         getUserEntry: vi.fn(),
+        preloadRankSnapshot: vi.fn().mockResolvedValue([]),
         profile: null
     }
 }));

@@ -4,6 +4,8 @@ import CONFIG from '../../config/Config.js';
 import { AnalyticsEvents } from '../../config/Constants.js';
 import { delay } from '../../utils/AsyncUtils.js';
 import { gsap } from 'gsap';
+import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
+import authService from '../../services/AuthService.js';
 
 /**
  * 게임 오버 팝업 클래스
@@ -125,7 +127,26 @@ export default class GameOverPopup extends BasePopup {
             if (badge) badge.classList.add('hidden');
 
             const rankEl = this.qs('#final-rank');
-            if (rankEl) rankEl.style.display = 'none';
+            if (rankEl) {
+                const rank = supabaseManager.getScoreRankFromSnapshot(
+                    points,
+                    authService.getUserId()
+                );
+                gsap.killTweensOf(rankEl);
+                if (rank !== null && points > 0) {
+                    rankEl.textContent = (
+                        this.localization.get('label_current_rank') || 'Rank #{rank}'
+                    ).replace('{rank}', rank.toLocaleString());
+                    rankEl.style.display = 'block';
+                    gsap.fromTo(
+                        rankEl,
+                        { opacity: 0, y: 10 },
+                        { opacity: 1, y: 0, duration: 0.5, delay: 0.7, ease: 'power2.out' }
+                    );
+                } else {
+                    rankEl.style.display = 'none';
+                }
+            }
 
             // 표시 전 불꽃 위치 랜덤화
             this.sparkles.forEach((s) => this.randomizeSparkle(s));

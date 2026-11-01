@@ -7,6 +7,8 @@ import { AnalyticsEvents } from '../config/Constants.js';
 import { hapticService } from '../services/HapticService.js';
 import { eventBus } from '../core/EventEmitter.js';
 import { EVENTS } from '../config/Events.js';
+import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
+import authService from '../services/AuthService.js';
 
 /**
  * 시작 화면 클래스
@@ -19,6 +21,7 @@ export default class StartScreen extends BaseComponent {
         this.localization = localization;
         this._tooltipTimeouts = {};
         this._energyAdPending = false;
+        this._energyFeedbackTimeout = null;
 
         // 제거됨: virtualCanvas, virtualCtx, playerRenderer - Pixi.js 마이그레이션
 
@@ -47,6 +50,8 @@ export default class StartScreen extends BaseComponent {
     initEventListeners() {
 
         // 유저 이름 변경 시 타이틀 등 갱신이 필요할 경우 대비
+        this.subscribeEvent(EVENTS.GAME.RANK_SNAPSHOT_UPDATED, () => this.updateMyRank());
+        this.subscribeEvent(EVENTS.USER.PROFILE_UPDATED, () => this.updateMyRank());
         this.subscribeEvent(EVENTS.USER.NAME_CHANGED, () => {
             if (this.localization) this.updateTitle(this.localization);
         });
@@ -62,13 +67,13 @@ export default class StartScreen extends BaseComponent {
         if (btnStart) {
             this.bindFastClick(btnStart, () => {
                 if (this.animState === 'exiting') return;
+                if (this.callbacks.onClick) this.callbacks.onClick();
                 if (this.callbacks.canStart && !this.callbacks.canStart()) {
-                    this.updateEnergyStatus();
+                    this.showEnergyRequiredFeedback();
                     return;
                 }
 
                 AnalyticsService.logEvent(AnalyticsEvents.START_BUTTON_CLICK); // [Analytics] Start Button Click
-                if (this.callbacks.onClick) this.callbacks.onClick();
 
                 // 애니메이션 Promise를 반환하여 bindFastClick이 완료를 기다리게 함
                 return this.playExitAnimations().then(() => {
@@ -147,6 +152,7 @@ export default class StartScreen extends BaseComponent {
 
     show(animate = true, onComplete = null) {
         this.updateEnergyStatus();
+        this.updateMyRank();
         if (this._energyRefreshInterval === null) {
             this._energyRefreshInterval = window.setInterval(
                 () => this.updateEnergyStatus(),
@@ -279,6 +285,10 @@ export default class StartScreen extends BaseComponent {
             window.clearInterval(this._energyRefreshInterval);
             this._energyRefreshInterval = null;
         }
+        if (this._energyFeedbackTimeout !== null) {
+            window.clearTimeout(this._energyFeedbackTimeout);
+            this._energyFeedbackTimeout = null;
+        }
 
         // StartScreen이 완전히 숨겨질 때 모든 애니메이션 중단
         gsap.killTweensOf(this.qsa('*'));
@@ -297,6 +307,20 @@ export default class StartScreen extends BaseComponent {
 
 
     // drawVirtualPlayer 제거됨 (Pixi.js로 대체)
+
+    updateMyRank() {
+        const wrap = this.qs('#home-my-rank');
+        if (!wrap) return;
+        const rank = supabaseManager.getUserRankFromSnapshot(authService.getUserId());
+        if (rank === null || !this.localization) {
+            wrap.classList.add('hidden');
+            return;
+        }
+        wrap.textContent = this.localization
+            .get('my_rank_value')
+            .replace('{rank}', rank.toLocaleString());
+        wrap.classList.remove('hidden');
+    }
 
     updateTitle(localization) {
         const h1 = this.qs('h1');
@@ -340,6 +364,8 @@ export default class StartScreen extends BaseComponent {
     updateEnergyStatus() {
         const statusElement = this.qs('#energy-status');
         const rechargeElement = this.qs('#energy-recharge');
+        const feedbackElement = this.qs('#energy-feedback');
+        const energyPanel = this.qs('#energy-panel');
         const adButton = /** @type {HTMLButtonElement | null} */ (this.qs('#btn-energy-ad'));
         const getStatus = this.callbacks.getEnergyStatus;
         if (!statusElement || !rechargeElement || !adButton || !getStatus || !this.localization) {
@@ -370,6 +396,60 @@ export default class StartScreen extends BaseComponent {
 
         adButton.disabled = status.energy >= status.maxEnergy || this._energyAdPending;
         adButton.setAttribute('aria-label', this.localization.get('btn_energy_ad'));
+
+        if (status.energy > 0) {
+            feedbackElement?.classList.remove('is-visible');
+            feedbackElement?.setAttribute('aria-hidden', 'true');
+            energyPanel?.classList.remove('is-depleted');
+            if (this._energyFeedbackTimeout !== null) {
+                window.clearTimeout(this._energyFeedbackTimeout);
+                this._energyFeedbackTimeout = null;
+            }
+        }
+    }
+
+    showEnergyRequiredFeedback() {
+        this.updateEnergyStatus();
+        const feedbackElement = this.qs('#energy-feedback');
+        const energyPanel = this.qs('#energy-panel');
+        const adButton = this.qs('#btn-energy-ad');
+        const startButton = this.qs('#btn-start');
+        if (!feedbackElement || !energyPanel) return;
+
+        feedbackElement.textContent = this.localization.get('energy_empty_message');
+        feedbackElement.classList.add('is-visible');
+        feedbackElement.setAttribute('aria-hidden', 'false');
+        energyPanel.classList.add('is-depleted');
+
+        gsap.fromTo(
+            energyPanel,
+            { x: -7 },
+            { x: 0, duration: 0.08, repeat: 5, yoyo: true, clearProps: 'x' }
+        );
+        if (adButton && !adButton.disabled) {
+            gsap.fromTo(
+                adButton,
+                { scale: 1 },
+                { scale: 1.16, duration: 0.2, repeat: 3, yoyo: true, clearProps: 'scale' }
+            );
+        }
+        if (startButton) {
+            gsap.fromTo(
+                startButton,
+                { x: -4 },
+                { x: 0, duration: 0.06, repeat: 5, yoyo: true, clearProps: 'x' }
+            );
+        }
+
+        if (this._energyFeedbackTimeout !== null) {
+            window.clearTimeout(this._energyFeedbackTimeout);
+        }
+        this._energyFeedbackTimeout = window.setTimeout(() => {
+            feedbackElement.classList.remove('is-visible');
+            feedbackElement.setAttribute('aria-hidden', 'true');
+            energyPanel.classList.remove('is-depleted');
+            this._energyFeedbackTimeout = null;
+        }, 4000);
     }
 
     showTooltip(slotId, message, duration = 3000) {

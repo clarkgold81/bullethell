@@ -82,6 +82,9 @@ export default class LeaderboardPopup extends BasePopup {
         if (!this.listContainer) return;
         this.game = game;
         this.logAnalyticsEvent(AnalyticsEvents.LEADERBOARD_OPEN);
+        supabaseManager.preloadRankSnapshot(forceRefresh).catch((error) => {
+            console.warn('순위 스냅샷을 불러오지 못했습니다:', error);
+        });
 
         const now = Date.now();
         const canUseCache = !forceRefresh && this.cachedData && now - this.lastFetchTime < this.FETCH_COOLDOWN;

@@ -14,6 +14,7 @@ export const EVENTS = {
     GAME: {
         STATE_CHANGED: 'game:state_changed',
         SCORE_UPDATED: 'game:score_updated',
+        RANK_SNAPSHOT_UPDATED: 'game:rank_snapshot_updated',
         GAME_OVER: 'game:game_over',
         REVIVED: 'game:revived'
     },

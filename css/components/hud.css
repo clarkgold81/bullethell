@@ -29,6 +29,214 @@
     text-align: center;
 }
 
+#rank-tracker {
+    position: absolute;
+    top: 50%;
+    margin-top: -60px;
+    right: max(12px, env(safe-area-inset-right));
+    display: grid;
+    justify-items: center;
+    justify-content: center;
+    gap: 5px;
+    width: 82px;
+    min-height: 104px;
+    padding: 12px 8px 10px;
+    overflow: hidden;
+    border: 1px solid rgba(125, 255, 244, 0.32);
+    border-radius: 22px;
+    background:
+        linear-gradient(155deg, rgba(28, 78, 93, 0.78), rgba(7, 13, 30, 0.88) 65%),
+        rgba(5, 5, 16, 0.9);
+    box-shadow:
+        0 12px 30px rgba(0, 0, 0, 0.3),
+        inset 0 1px 0 rgba(255, 255, 255, 0.18),
+        0 0 22px rgba(var(--color-primary-rgb), 0.1);
+    color: var(--color-text-main);
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate3d(0, 12px, 0) scale(0.94);
+    transition:
+        opacity 0.25s ease,
+        transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+    z-index: var(--z-hud);
+}
+
+#rank-tracker.is-visible {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+}
+
+.rank-tracker-label {
+    color: rgba(211, 255, 249, 0.72);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+}
+
+.rank-tracker-score {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 40px;
+    overflow: hidden;
+}
+
+.rank-tracker-trails {
+    position: absolute;
+    inset: -8px 4px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.rank-tracker-trails span {
+    position: absolute;
+    bottom: -34px;
+    width: 2px;
+    height: 24px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, transparent, #8affed 55%, #fff);
+    box-shadow: 0 0 8px rgba(106, 255, 232, 0.9);
+    filter: blur(0.7px);
+}
+
+.rank-tracker-trails span:nth-child(1) {
+    left: 18%;
+}
+
+.rank-tracker-trails span:nth-child(2) {
+    left: 34%;
+    height: 34px;
+}
+
+.rank-tracker-trails span:nth-child(3) {
+    left: 52%;
+    height: 28px;
+}
+
+.rank-tracker-trails span:nth-child(4) {
+    left: 70%;
+    height: 38px;
+}
+
+.rank-tracker-trails span:nth-child(5) {
+    left: 84%;
+    height: 22px;
+}
+
+#rank-tracker.is-surging .rank-tracker-trails {
+    opacity: 1;
+}
+
+#rank-tracker.is-surging .rank-tracker-trails span {
+    animation: rank-speed-line 0.42s cubic-bezier(0.15, 0.7, 0.25, 1) both;
+}
+
+#rank-tracker.is-surging .rank-tracker-trails span:nth-child(2) {
+    animation-delay: 35ms;
+}
+
+#rank-tracker.is-surging .rank-tracker-trails span:nth-child(3) {
+    animation-delay: 70ms;
+}
+
+#rank-tracker.is-surging .rank-tracker-trails span:nth-child(4) {
+    animation-delay: 20ms;
+}
+
+#rank-tracker.is-surging .rank-tracker-trails span:nth-child(5) {
+    animation-delay: 90ms;
+}
+
+#rank-tracker-value {
+    position: relative;
+    z-index: 1;
+    color: #dcfffb;
+    font-size: 26px;
+    font-weight: 900;
+    letter-spacing: -1px;
+    line-height: 1;
+    text-shadow:
+        0 0 8px rgba(97, 255, 233, 0.75),
+        0 0 22px rgba(0, 242, 255, 0.35);
+}
+
+.rank-tracker-value-ghost {
+    position: absolute;
+    z-index: 2;
+    color: rgba(209, 255, 250, 0.72);
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: -1px;
+    line-height: 1;
+    pointer-events: none;
+    text-shadow: 0 0 12px rgba(97, 255, 233, 0.8);
+}
+
+#rank-tracker-change {
+    min-height: 18px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    opacity: 0;
+}
+
+#rank-tracker-change.rank-up {
+    color: #89ffce;
+    background: rgba(37, 220, 151, 0.16);
+}
+
+#rank-tracker-change.rank-down {
+    color: #ff9aaf;
+    background: rgba(255, 0, 85, 0.14);
+}
+
+#rank-tracker-change.rank-up,
+#rank-tracker-change.rank-down {
+    animation: rank-change-lift 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes rank-change-lift {
+    0% {
+        opacity: 0;
+        transform: translateY(8px) scale(0.86);
+    }
+
+    45% {
+        opacity: 1;
+        transform: translateY(-4px) scale(1.08);
+    }
+
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes rank-speed-line {
+    0% {
+        opacity: 0;
+        transform: translateY(0) scaleY(0.4);
+    }
+
+    18% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0;
+        transform: translateY(-98px) scaleY(1.25);
+    }
+}
+
 /* Bullet Count (Dev Mode) */
 #bullet-count {
     position: absolute;

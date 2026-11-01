@@ -20,7 +20,10 @@ vi.mock('@/core/EventEmitter.js', () => ({
 }));
 
 vi.mock('@/config/Events.js', () => ({
-    EVENTS: { USER: { NAME_CHANGED: 'user:name_changed' } }
+    EVENTS: {
+        USER: { NAME_CHANGED: 'user:name_changed' },
+        GAME: { RANK_SNAPSHOT_UPDATED: 'game:rank_snapshot_updated' }
+    }
 }));
 
 vi.mock('@/utils/AsyncUtils.js', () => ({
@@ -54,6 +57,54 @@ describe('SupabaseManager Integration Tests', () => {
         // Re-instantiate
         supabaseManager = new SupabaseManager();
         mockClient = supabaseManager.client;
+    });
+
+    describe('getScoreRankFromSnapshot', () => {
+        it('loads the score snapshot once and reuses it for rank calculations', async () => {
+            const rows = [
+                { user_id: 'player-1', score: 900 },
+                { user_id: 'player-2', score: 800 },
+                { user_id: 'player-3', score: 500 }
+            ];
+            const query = {
+                order: vi.fn(),
+                range: vi.fn().mockResolvedValue({ data: rows, error: null })
+            };
+            query.order.mockReturnValue(query);
+
+            const selectMock = vi.fn(() => ({
+                gt: vi.fn(() => query)
+            }));
+            mockClient.from = vi.fn(() => ({ select: selectMock }));
+
+            await supabaseManager.preloadRankSnapshot();
+            expect(supabaseManager.getScoreRankFromSnapshot(750, 'player-1')).toBe(2);
+            await supabaseManager.preloadRankSnapshot();
+
+            expect(mockClient.from).toHaveBeenCalledTimes(1);
+            expect(query.range).toHaveBeenCalledWith(0, 999);
+        });
+
+        it("calculates the current score rank locally and excludes the player's saved score", () => {
+            supabaseManager.rankSnapshot = [
+                { user_id: 'player-1', score: 900 },
+                { user_id: 'player-2', score: 800 },
+                { user_id: 'player-3', score: 500 }
+            ];
+            supabaseManager.rankSnapshotUserScores = new Map([
+                ['player-1', 900],
+                ['player-2', 800],
+                ['player-3', 500]
+            ]);
+
+            expect(supabaseManager.getScoreRankFromSnapshot(750, 'player-1')).toBe(2);
+            expect(supabaseManager.getScoreRankFromSnapshot(400, 'player-1')).toBe(3);
+            expect(supabaseManager.getScoreRankFromSnapshot(400, 'player-2')).toBe(3);
+        });
+
+        it('returns null until a score snapshot has been loaded', () => {
+            expect(supabaseManager.getScoreRankFromSnapshot(100)).toBeNull();
+        });
     });
 
     describe('getUserByDeviceId', () => {

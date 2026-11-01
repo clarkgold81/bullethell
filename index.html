@@ -98,6 +98,18 @@
                 <!-- UI Overlay Layer -->
                 <div id="ui-layer">
                     <div id="hud">0.0s</div>
+                    <div id="rank-tracker" aria-live="polite" aria-atomic="true">
+                        <span class="rank-tracker-label" data-i18n="rank_tracker_label"
+                            >예상 순위</span
+                        >
+                        <div class="rank-tracker-score">
+                            <span class="rank-tracker-trails" aria-hidden="true">
+                                <span></span><span></span><span></span><span></span><span></span>
+                            </span>
+                            <span id="rank-tracker-value">--</span>
+                        </div>
+                        <span id="rank-tracker-change"></span>
+                    </div>
                     <div id="bullet-count" style="display: none">Bullets: 0</div>
                     <!-- Start Screen -->
                     <div id="start-screen" class="modal-overlay hidden">
@@ -176,6 +188,7 @@
                                     </svg>
                                     <span></span>
                                 </div>
+                                <div id="energy-feedback" class="energy-feedback" role="status" aria-hidden="true"></div>
                             </div>
 
                             <div class="button-group">
@@ -191,6 +204,7 @@
                                     class="game-btn theme-gold"
                                 >
                                     <span data-i18n="btn_leaderboard">리더보드</span>
+                                    <span id="home-my-rank" class="home-my-rank hidden" aria-live="polite"></span>
                                 </button>
 
                                 </div>

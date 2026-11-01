@@ -18,6 +18,11 @@ class SupabaseManager {
         this._claimingDailyReward = false;
         this._claimingRankReward = false;
         this._hasLoggedAccess = false; // 세션 당 1회 로깅 제한
+        this.rankSnapshot = null;
+        this.rankSnapshotFetchedAt = 0;
+        this.rankSnapshotUserScores = new Map();
+        this.rankSnapshotPromise = null;
+        this.RANK_SNAPSHOT_TTL = 5 * 60 * 1000;
     }
 
     setLogger(logger) {
@@ -187,17 +192,20 @@ class SupabaseManager {
             // 1단계: 현재 UID로 프로필이 있는지 확인
             let profile = await this.getUserProfile(userId);
 
-            // 2단계: 프로필이 없고 기기 ID가 있다면, 기기 ID로 기존 유저 검색 (계정 복구)
-            // [Fix] 계정 삭제 직후 진입 플래그가 있다면 자동 복구 건너뜀
+            // 2단계: 기기 ID로 기존 프로필이 있어도 로그인 ID와 다르면 그 프로필은 사용하지 않는다.
+            // (복구된 프로필을 쓰면 로그인 ID에는 프로필이 없어 점수/이름이 저장되지 않음)
             const skipVal = persistenceService.getItem(STORAGE_KEYS.SKIP_RECOVERY);
             const skipRecovery = skipVal === true || skipVal === 'true';
+            let deviceIdTaken = false;
 
             if (!profile && (deviceId || legacyDeviceId) && !skipRecovery) {
-                // ... (이전 계정 복구 로직 유지)
-                let oldProfile = await this.getUserByDeviceId(deviceId || legacyDeviceId);
+                const oldProfile = await this.getUserByDeviceId(deviceId || legacyDeviceId);
                 if (oldProfile) {
-                    profile = oldProfile;
-                    this.logger?.log('SYSTEM', 'USER_RECOVERED_BY_DEVICE', { user_id: profile.id });
+                    deviceIdTaken = true;
+                    this.logger?.log('SYSTEM', 'USER_DEVICE_ALREADY_REGISTERED', {
+                        user_id: userId,
+                        existing_id: oldProfile.id
+                    });
                 }
             }
 
@@ -211,7 +219,7 @@ class SupabaseManager {
                 const isTest = CONFIG.isDev;
                 const { data, error } = await this.client
                     .from('user_profiles')
-                    .insert([{ id: userId, device_id: deviceId, is_test: isTest }])
+                    .insert([{ id: userId, device_id: deviceIdTaken ? null : deviceId, is_test: isTest }])
                     .select()
                     .single();
 
@@ -326,7 +334,10 @@ class SupabaseManager {
             }
 
             if (this.profile) {
-                if (isNewRecord) this.profile.score = safeScore;
+                if (isNewRecord) {
+                    this.profile.score = safeScore;
+                    this.preloadRankSnapshot(true).catch(() => {});
+                }
             }
 
             this.logger?.log('GAMEPLAY', 'SCORE_SUBMIT', {
@@ -582,6 +593,102 @@ class SupabaseManager {
             console.error('[Supabase] 점수 순위 계산 실패:', error);
             return 0;
         }
+    }
+
+    /**
+     * 게임 중 순위를 로컬에서 계산할 수 있도록 전체 점수 스냅샷을 캐시합니다.
+     */
+    async preloadRankSnapshot(forceRefresh = false) {
+        const isFresh =
+            this.rankSnapshot !== null &&
+            Date.now() - this.rankSnapshotFetchedAt < this.RANK_SNAPSHOT_TTL;
+        if (!forceRefresh && isFresh) return this.rankSnapshot;
+        if (this.rankSnapshotPromise) return this.rankSnapshotPromise;
+
+        const pageSize = 1000;
+        const fetchSnapshot = async () => {
+            const scores = [];
+            let offset = 0;
+
+            while (true) {
+                const { data, error } = await this.client
+                    .from('user_stats')
+                    .select('user_id, score')
+                    .gt('score', 0)
+                    .order('score', { ascending: false })
+                    .order('user_id', { ascending: true })
+                    .range(offset, offset + pageSize - 1);
+
+                if (error) throw error;
+
+                const page = data || [];
+                scores.push(
+                    ...page.filter(
+                        (entry) =>
+                            typeof entry.score === 'number' &&
+                            Number.isFinite(entry.score) &&
+                            entry.user_id
+                    )
+                );
+
+                if (page.length < pageSize) break;
+                offset += pageSize;
+            }
+
+            this.rankSnapshot = scores;
+            this.rankSnapshotFetchedAt = Date.now();
+            this.rankSnapshotUserScores = new Map(
+                scores.map((entry) => [String(entry.user_id), entry.score])
+            );
+            eventBus.emit(EVENTS.GAME.RANK_SNAPSHOT_UPDATED);
+            return scores;
+        };
+
+        this.rankSnapshotPromise = fetchSnapshot();
+        try {
+            return await this.rankSnapshotPromise;
+        } catch (error) {
+            console.error('[Supabase] 순위 스냅샷 조회 실패:', error);
+            this.logger?.logError('RANK_SNAPSHOT_FETCH_FAIL', error);
+            throw error;
+        } finally {
+            this.rankSnapshotPromise = null;
+        }
+    }
+
+    /**
+     * 캐시된 점수 목록으로 현재 점수의 순위를 계산합니다.
+     * 스냅샷이 아직 없다면 null을 반환합니다.
+     */
+    getScoreRankFromSnapshot(score, userId = null) {
+        if (!this.rankSnapshot || !Number.isFinite(score)) return null;
+
+        let low = 0;
+        let high = this.rankSnapshot.length;
+        while (low < high) {
+            const mid = Math.floor((low + high) / 2);
+            if (this.rankSnapshot[mid].score > score) {
+                low = mid + 1;
+            } else {
+                high = mid;
+            }
+        }
+
+        let playersAhead = low;
+        if (userId && (this.rankSnapshotUserScores.get(String(userId)) || 0) > score) {
+            playersAhead -= 1;
+        }
+        return playersAhead + 1;
+    }
+
+    getUserRankFromSnapshot(userId) {
+        if (!this.rankSnapshot || !userId) return null;
+        // 스냅샷 이후에 기록된 최고 점수는 로컬 프로필 값을 사용
+        const profileScore =
+            this.profile && this.profile.id === userId ? this.profile.score || 0 : 0;
+        const score = Math.max(this.rankSnapshotUserScores.get(String(userId)) || 0, profileScore);
+        if (!score) return null;
+        return this.getScoreRankFromSnapshot(score, userId);
     }
 
     /**
