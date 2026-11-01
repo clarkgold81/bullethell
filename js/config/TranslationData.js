@@ -6,6 +6,9 @@ export const TEXTS = {
     ko: {
         title: '총알 피하기 NEXT',
         btn_start: '게임 시작',
+        energy_accessibility: '에너지 {energy}/{max}',
+        energy_recharge: '다음 충전까지 {time}',
+        btn_energy_ad: '에너지가 모두 소진되었습니다. 광고를 보고 1개 충전',
         btn_leaderboard: '리더보드',
         btn_god: '무적 모드',
         score_label: '생존 시간',
@@ -147,6 +150,9 @@ export const TEXTS = {
     en: {
         title: 'Bullet Hell: Neon Reflex',
         btn_start: 'Start Game',
+        energy_accessibility: 'Energy {energy}/{max}',
+        energy_recharge: 'Next energy in {time}',
+        btn_energy_ad: 'Energy depleted. Watch an ad to recharge one',
         btn_leaderboard: 'Leaderboard',
         btn_god: 'God Mode',
         score_label: 'SURVIVED FOR',

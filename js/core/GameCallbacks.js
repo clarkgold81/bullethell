@@ -3,7 +3,6 @@
  * Game.js constructor에서 분리된 화면별 콜백 팩토리 함수들
  */
 import CONFIG from '../config/Config.js';
-import VersionManager from '../config/VersionManager.js';
 import GameState from '../states/GameState.js';
 import { SoundKeys } from '../config/Constants.js';
 import { delay } from '../utils/AsyncUtils.js';
@@ -18,20 +17,37 @@ import { delay } from '../utils/AsyncUtils.js';
  * @returns {Object} StartScreen에 전달할 콜백 객체
  */
 export function createStartScreenCallbacks(game) {
+    const startGame = (invincible = false) => {
+        if (!game.energyService.consume()) {
+            game.screens.start.updateEnergyStatus();
+            return false;
+        }
+        game.screens.start.updateEnergyStatus();
+        game.startGame(invincible);
+        return true;
+    };
+
     return {
         onClick: () => {
             game.soundManager.playSFX(SoundKeys.CLICK);
         },
 
         onStart: async () => {
-            // startGame()을 바로 호출합니다.
-            game.startGame(false);
+            startGame(false);
+        },
+
+        canStart: () => game.energyService.getStatus().energy > 0,
+        getEnergyStatus: () => game.energyService.getStatus(),
+        onEnergyAd: async () => {
+            const rewarded = await game.adService.showRewardedAd('energy');
+            if (rewarded) game.energyService.grantOne();
+            game.screens.start.updateEnergyStatus();
+            return rewarded;
         },
 
         onGodMode: () => {
             game.soundManager.playSFX(SoundKeys.CLICK);
-
-            game.startGame(true);
+            startGame(true);
         },
 
 
@@ -58,21 +74,11 @@ export function createGameOverCallbacks(game) {
             game.soundManager.playSFX(SoundKeys.TRANSITION, 0.8);
             game.soundManager.fadeOutBGM(0.5);
 
-            // 홈으로 돌아올 때 전면 광고 조건부 노출
-            console.log(`[GameCallbacks] Home Clicked - PlayCount: ${game.persistentPlayCount}`);
-
-            let shouldShowAd = false;
-            if (game.persistentPlayCount && game.persistentPlayCount > 0) {
-                shouldShowAd = game.persistentPlayCount % CONFIG.ads.interstitialInterval === 0;
-            } else {
-                shouldShowAd = game.interstitialCounter >= CONFIG.ads.interstitialInterval;
-            }
-
             // [수정] 카메라 및 플레이어 상태 리셋
             game.camera.reset();
             game.player.reset();
 
-            // [Fix] 플레이어 랜딩 로직을 함수화하여 광고 유무에 따라 호출 시점 조절
+            // 화면 전환이 끝난 뒤 플레이어 위치를 다시 계산합니다.
             const triggerLanding = (delayMs = 100) => {
                 delay(delayMs).then(() => {
                     /** @type {any} */
@@ -102,22 +108,9 @@ export function createGameOverCallbacks(game) {
                 });
             };
 
-            // [Fix] 광고보다 화면 전환을 먼저 처리하여 사용자 경험 개선
-            // StartScreen 애니메이션이 끝난 후(Transition completion) 시점에 광고를 노출하거나 위치를 잡습니다.
             game.screens.gameover.hide();
             game.screens.start.show(true, async () => {
-                if (shouldShowAd) {
-                    // [Fix] 화면 전환 애니메이션이 완전히 끝난 후(콜백 시점) 전면 광고 노출
-                    await game.adService.showInterstitial();
-
-                    // 로컬 카운터 리셋 (광고 시도 성공/실패 무관하게 카운트 소비)
-                    game.interstitialCounter = 0;
-                    // 광고 창이 닫힌 후 웹뷰 레이아웃 재계산 및 플레이어 배치 (200ms 여유)
-                    triggerLanding(200);
-                } else {
-                    // 광고가 없는 경우 즉시 위치 갱신
-                    triggerLanding(0);
-                }
+                triggerLanding(0);
             });
 
             game.uiManager.initSafeArea();
@@ -129,14 +122,19 @@ export function createGameOverCallbacks(game) {
             if (game.screens.start) {
                 game.screens.start.updateButtonStatus(game.localization);
             }
-
-            // 다음 게임을 위한 광고 미리 준비
-            game.adService.updateContextualPreload('home');
         },
 
         onRestart: async () => {
             game.soundManager.playSFX(SoundKeys.CLICK);
-            game.startGame(false);
+            if (!game.energyService.consume()) {
+                game.screens.gameover.hide();
+                game.screens.start.show();
+                game.uiManager.setGameUI(false);
+                game.stateManager.changeState(GameState.START);
+            } else {
+                game.screens.start.updateEnergyStatus();
+                game.startGame(false);
+            }
         },
 
         onRevive: () => {

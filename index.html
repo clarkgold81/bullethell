@@ -142,6 +142,42 @@
                                 <!-- Pixi Player가 이 위치에 렌더링됩니다 -->
                             </div>
 
+                            <div id="energy-panel" class="energy-panel" aria-live="polite">
+                                <div id="energy-controls">
+                                    <div id="energy-status" class="energy-status" aria-label="Energy">
+                                        <span class="energy-unit" aria-hidden="true">
+                                            <svg viewBox="0 0 24 24" focusable="false">
+                                                <path d="M13.2 2.5 5.8 13h5l-.8 8.5L18.2 11h-5.1l.1-8.5Z" />
+                                            </svg>
+                                        </span>
+                                        <span class="energy-unit" aria-hidden="true">
+                                            <svg viewBox="0 0 24 24" focusable="false">
+                                                <path d="M13.2 2.5 5.8 13h5l-.8 8.5L18.2 11h-5.1l.1-8.5Z" />
+                                            </svg>
+                                        </span>
+                                        <span class="energy-unit" aria-hidden="true">
+                                            <svg viewBox="0 0 24 24" focusable="false">
+                                                <path d="M13.2 2.5 5.8 13h5l-.8 8.5L18.2 11h-5.1l.1-8.5Z" />
+                                            </svg>
+                                        </span>
+                                    </div>
+                                    <button
+                                        id="btn-energy-ad"
+                                        class="energy-ad-button"
+                                        type="button"
+                                        aria-label="Watch an ad to recharge energy"
+                                        disabled
+                                    >+</button>
+                                </div>
+                                <div id="energy-recharge" class="energy-recharge" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" focusable="false">
+                                        <circle cx="12" cy="12" r="8.5" />
+                                        <path d="M12 7v5l3 2" />
+                                    </svg>
+                                    <span></span>
+                                </div>
+                            </div>
+
                             <div class="button-group">
                                 <button
                                     id="btn-start"

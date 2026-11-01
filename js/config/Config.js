@@ -1,5 +1,5 @@
 ﻿const CONFIG = {
-    version: '1.5.4',
+    version: '1.5.6',
 
     /** 愿묎퀬 ?쒖꽦???щ? (湲곕낯媛? true) */
     ADS_ENABLED: import.meta.env.VITE_ADS_ENABLED !== 'false',
@@ -110,13 +110,10 @@
     },
 
     ads: {
-        interstitialInterval: 3,
         toss: {
-            interstitialId: import.meta.env.VITE_TOSS_INTERSTITIAL_ID,
             rewardedId: import.meta.env.VITE_TOSS_REWARDED_ID
         },
         google: {
-            interstitialId: import.meta.env.VITE_GOOGLE_INTERSTITIAL_ID,
             bannerId: import.meta.env.VITE_GOOGLE_BANNER_ID,
             rewardedId: import.meta.env.VITE_GOOGLE_REWARDED_ID
         }

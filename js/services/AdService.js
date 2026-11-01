@@ -1,8 +1,6 @@
 import CONFIG from '../config/Config.js';
 import { BaseManager } from '../core/BaseManager.js';
 import AdsProviderFactory from './ads/AdsProviderFactory.js';
-import { eventBus } from '../core/EventEmitter.js';
-import { EVENTS } from '../config/Events.js';
 
 /**
  * AdService.js
@@ -13,6 +11,7 @@ export class AdService extends BaseManager {
     constructor() {
         super('AdService');
         this.provider = null;
+        this.logManager = null;
 
         // 초기화 프로미스 저장 (Race Condition 방지)
         this._initPromise = this._initProvider();
@@ -27,6 +26,19 @@ export class AdService extends BaseManager {
             this.logger.error('Failed to initialize AdsProvider:', e);
             // Fallback to Mock
             this.provider = await AdsProviderFactory.create('WEB');
+        }
+    }
+
+    setLogManager(logManager) {
+        this.logManager = logManager;
+    }
+
+    // 관리자 대시보드가 조회하는 ECONOMY / AD_* 형식으로 기록
+    _logAd(type, payload) {
+        try {
+            this.logManager?.log('ECONOMY', type, { platform: CONFIG.PLATFORM, ...payload });
+        } catch (e) {
+            this.logger.warn('Ad log failed:', e);
         }
     }
 
@@ -65,27 +77,6 @@ export class AdService extends BaseManager {
     }
 
     /**
-     * 전면 광고 표시
-     * @returns {Promise<boolean>} 표시 성공 여부
-     */
-    async showInterstitial() {
-        if (!CONFIG.ADS_ENABLED) return true;
-
-        await this._initPromise;
-        if (!this.provider) return true;
-
-        try {
-            eventBus.emit(EVENTS.UI.SHOW_LOADING);
-            return await this.provider.showInterstitial();
-        } catch (e) {
-            this.logger.error('Show Interstitial failed:', e);
-            return false;
-        } finally {
-            eventBus.emit(EVENTS.UI.HIDE_LOADING);
-        }
-    }
-
-    /**
      * 보상형 광고 표시
      * @param {string} placement - 광고 위치 식별자 ('revive', 'shop' 등)
      * @returns {Promise<boolean>} 보상 지급 여부
@@ -106,9 +97,13 @@ export class AdService extends BaseManager {
 
         try {
             eventBus.emit(EVENTS.UI.SHOW_LOADING);
-            return await this.provider.showRewardedAd(placement, onAdShow);
+            this._logAd('AD_REQUEST', { ad_type: 'rewarded', placement });
+            const rewarded = await this.provider.showRewardedAd(placement, onAdShow);
+            this._logAd(rewarded ? 'AD_COMPLETE' : 'AD_FAIL', { ad_type: 'rewarded', placement });
+            return rewarded;
         } catch (e) {
             this.logger.error(`Show Rewarded Ad (${placement}) failed:`, e);
+            this._logAd('AD_FAIL', { ad_type: 'rewarded', placement });
             return false;
         } finally {
             eventBus.emit(EVENTS.UI.HIDE_LOADING);

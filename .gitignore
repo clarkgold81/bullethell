@@ -10,5 +10,10 @@ flash-dodge.ait
 .env.backup
 .firebase
 /supabase/
+!/supabase/
+/supabase/*
+!/supabase/migrations/
+/supabase/migrations/*
+!/supabase/migrations/20261101170000_restrict_log_select.sql
 docs/
 dev-dist/

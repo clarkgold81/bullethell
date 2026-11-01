@@ -14,9 +14,6 @@ import { localization } from '../../config/Localization.js';
 export class TossAdsProvider extends BaseAdsProvider {
     constructor() {
         super();
-        // 인터스티셜 ID 설정
-        this.interstitialId = CONFIG.ads.toss.interstitialId;
-
         // 보상형 광고는 모든 타입에서 동일한 ID 사용
         this.rewardedId = CONFIG.ads.toss.rewardedId;
 
@@ -24,7 +21,7 @@ export class TossAdsProvider extends BaseAdsProvider {
         this._lastFailTimes = new Map();
         this.RETRY_DELAY_MS = 30 * 1000; // 로드 실패 시 재시도 대기 시간 30초
 
-        this._log(`Initializing Provider - I:${this.interstitialId}, R:${this.rewardedId}`);
+        this._log('Initializing provider with rewarded ads');
     }
 
     /**
@@ -35,11 +32,9 @@ export class TossAdsProvider extends BaseAdsProvider {
         // SDK 안정화를 위해 약간의 지연 후 로드
         await delay(100);
 
-        // 전면 광고 프리로드
-        this.preloadAd('interstitial');
-
-        // 자주, 급하게 쓰이는 보상형 광고 프리로드 (부활, 실드)
+        // 게임 진행과 에너지 충전에 사용하는 보상형 광고를 미리 준비
         this.preloadAd('rewarded', 'revive');
+        this.preloadAd('rewarded', 'energy');
 
         // 일일 보상은 상대적으로 덜 급하므로 천천히
         setTimeout(() => this.preloadAd('rewarded', 'daily'), 2000);
@@ -48,9 +43,9 @@ export class TossAdsProvider extends BaseAdsProvider {
     /**
      * 광고 로드 (공통)
      */
-    _loadAd(type, adUnitType) {
-        const adGroupId = type === 'interstitial' ? this.interstitialId : this.rewardedId;
-        const key = this._getAdKey(type, adUnitType);
+    _loadAd(adUnitType) {
+        const adGroupId = this.rewardedId;
+        const key = this._getAdKey(adUnitType);
 
         if (!adGroupId) {
             this._error(`adGroupId is empty for ${key}!`);
@@ -150,20 +145,19 @@ export class TossAdsProvider extends BaseAdsProvider {
      * 광고 프리로드
      */
     async preloadAd(type, adUnitType = 'default') {
-        return this._loadAd(type, adUnitType);
+        if (type !== 'rewarded') return false;
+        return this._loadAd(adUnitType);
     }
 
     /**
      * 광고 실행 (Show)
      */
-    _executeShowAd(adGroupId, type, adUnitType, onShow) {
+    _executeShowAd(adGroupId, adUnitType, onShow) {
         return new Promise((resolve) => {
             let resolved = false;
             let rewardEarned = false; // 보상 획득 여부 추적용
 
-            const isStrict =
-                type === 'interstitial' ||
-                (type === 'rewarded' && AdPolicy.STRICT_TYPES.includes(adUnitType));
+            const isStrict = AdPolicy.STRICT_TYPES.includes(adUnitType);
 
             soundService.mute();
 
@@ -173,7 +167,7 @@ export class TossAdsProvider extends BaseAdsProvider {
                         adGroupId: adGroupId
                     },
                     onEvent: (event) => {
-                        this._log(`${type} Show Event - ${event.type}`);
+                        this._log(`rewarded Show Event - ${event.type}`);
 
                         switch (event.type) {
                             case 'requested':
@@ -187,7 +181,7 @@ export class TossAdsProvider extends BaseAdsProvider {
                                 break;
                             case 'show':
                                 this._log('광고 컨텐츠 보여졌음 -> 캐시 무효화');
-                                this.invalidateAd(type, adUnitType);
+                                this.invalidateAd(adUnitType);
                                 UIHelper.hideLoadingOverlay();
                                 if (onShow) onShow(); // [추가] 광고 표시 시작 콜백
                                 break;
@@ -229,7 +223,7 @@ export class TossAdsProvider extends BaseAdsProvider {
                     },
                     onError: (error) => {
                         this._error(
-                            `${type} Show Failed (${adUnitType}) -> ${
+                            `rewarded Show Failed (${adUnitType}) -> ${
                                 isStrict ? 'Failure' : 'Success (Free Pass)'
                             }`,
                             error
@@ -262,16 +256,16 @@ export class TossAdsProvider extends BaseAdsProvider {
 
     async showRewardedAd(adUnitType = 'default', onShow) {
         const adId = this.rewardedId;
-        const key = this._getAdKey('rewarded', adUnitType);
+        const key = this._getAdKey(adUnitType);
 
         // 광고가 만료되었거나 로딩 중이 아니면 새로 로드
-        if (this._isAdExpired('rewarded', adUnitType)) {
+        if (this._isAdExpired(adUnitType)) {
             this._log(`Rewarded ad (${adUnitType}) expired or not loaded. Preloading first...`);
             this.adLoadPromises.delete(key); // 만료된 기존 약속 제거
         }
 
         // 현재 해당 ID의 로드 프로미스 대기
-        let loaded = await this._loadAd('rewarded', adUnitType);
+        let loaded = await this._loadAd(adUnitType);
 
         // 500ms 안전 지연 (SDK 안정성)
         await delay(500);
@@ -283,13 +277,13 @@ export class TossAdsProvider extends BaseAdsProvider {
 
             // JIT 로드 시도: 로딩 오버레이 유지한 채로 재시도
             // 기존 툴팁 표시 로직 제거하고 로드 시도
-            loaded = await this._loadAd('rewarded', adUnitType);
+            loaded = await this._loadAd(adUnitType);
 
             // 두 번째 시도 결과 확인
             if (loaded) {
                 this._log(`JIT Load Success for '${adUnitType}'. Showing ad now.`);
                 await delay(500); // SDK 안정화 대기
-                result = await this._executeShowAd(adId, 'rewarded', adUnitType, onShow);
+                result = await this._executeShowAd(adId, adUnitType, onShow);
             } else {
                 // 두 번째 시도도 실패한 경우 -> 진짜 실패
                 const isStrict = AdPolicy.STRICT_TYPES.includes(adUnitType);
@@ -309,43 +303,13 @@ export class TossAdsProvider extends BaseAdsProvider {
             }
         } else {
             // 이미 로드되어 있는 경우 바로 표시
-            result = await this._executeShowAd(adId, 'rewarded', adUnitType, onShow);
+            result = await this._executeShowAd(adId, adUnitType, onShow);
         }
 
         // 사용이 완료되었으므로 해당 ID의 로드 프로미스 캐시 삭제 (다음에 새로 로드하기 위함)
         this.adLoadPromises.delete(key);
         // 다음 광고를 위해 다시 프리로드 시작
         this.preloadAd('rewarded', adUnitType);
-
-        return result;
-    }
-
-    async showInterstitial() {
-        const key = this._getAdKey('interstitial');
-
-        // 광고가 만료되었으면 새로 로드
-        if (this._isAdExpired('interstitial')) {
-            this._log('Interstitial ad expired or not loaded. Preloading first...');
-            this.adLoadPromises.delete(key);
-        }
-
-        const loaded = await this._loadAd('interstitial');
-        await delay(500);
-
-        let result = false;
-        if (loaded) {
-            result = await this._executeShowAd(this.interstitialId, 'interstitial');
-        } else {
-            UIHelper.hideLoadingOverlay();
-            // SDK는 있지만 로드에 실패한 경우 (진짜 광고 없음) -> false 반환하여 나중에 재시도
-            // (SDK가 아예 없는 환경은 BaseAdsProvider 등에서 처리되거나,
-            // TossAdsProvider는 UA 체크를 하므로 여기서는 loaded=false면 진짜 광고가 없는 상황임)
-            result = false;
-        }
-
-        // 사용 완료 후 캐시 삭제 및 새로 프리로드
-        this.adLoadPromises.delete(key);
-        this.preloadAd('interstitial');
 
         return result;
     }

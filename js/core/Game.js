@@ -49,6 +49,8 @@ export default class Game {
     authService;
     /** @type {import('../services/AdService.js').AdService} */
     adService;
+    /** @type {import('../services/EnergyService.js').EnergyService} */
+    energyService;
     /** @type {import('./InputHandler.js').default} */
     inputHandler;
     /** @type {import('../managers/LogManager.js').default} */
@@ -63,8 +65,6 @@ export default class Game {
     playCount = 0;
     /** @type {number} */
     persistentPlayCount = 0;
-    /** @type {number} */
-    interstitialCounter = 0;
     /** @type {import('./GameFlowMediator.js').default | null} */
     flowMediator = null;
     /** @type {any} */
@@ -102,7 +102,6 @@ export default class Game {
         this.pauseStartTime = 0;
         this.playCount = 0;
         this.persistentPlayCount = 0;
-        this.interstitialCounter = 0;
         this.consecutiveRestartCount = 0;
         this.hasRevived = false;
         this.deathTime = 0;

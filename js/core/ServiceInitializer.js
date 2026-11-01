@@ -11,6 +11,7 @@ import { adService } from '../services/AdService.js';
 import authService from '../services/AuthService.js';
 import { localization } from '../config/Localization.js';
 import themeManager from '../ui/managers/ThemeManager.js';
+import { energyService } from '../services/EnergyService.js';
 
 /**
  * ServiceInitializer.js
@@ -28,6 +29,8 @@ export class ServiceInitializer {
 
         // 1. 기본 인프라 및 싱글톤 등록
         registry.register('game', game);
+        registry.register('energy', energyService);
+        game.energyService = energyService;
         registry.register('localization', localization);
         registry.register('sound', soundService);
         registry.register('ads', adService);
@@ -50,6 +53,7 @@ export class ServiceInitializer {
         // Supabase 및 Auth 로거 설정
         supabaseManager.setLogger(logManager);
         authService.setLogManager(logManager);
+        adService.setLogManager(logManager);
 
         // 의존성 수동 연결 (기존 구조 호환)
         uiManager.setGame(game);
@@ -168,6 +172,7 @@ export class ServiceInitializer {
             screens,
             soundManager: soundService,
             adService,
+            energyService,
             authService,
             localization,
             consentManager: uiManager.popupManager.consentPopup

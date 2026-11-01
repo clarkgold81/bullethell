@@ -18,7 +18,6 @@ vi.mock('../../../js/services/ads/AdsProviderFactory.js', () => ({
                 init: vi.fn().mockResolvedValue(),
                 showBanner: vi.fn(),
                 hideBanner: vi.fn(),
-                showInterstitial: vi.fn().mockResolvedValue(true),
                 showRewardedAd: vi.fn().mockResolvedValue(true),
                 preloadAd: vi.fn()
             })

@@ -23,6 +23,7 @@ class PersistenceService {
             STORAGE_KEYS.SFX_ENABLED,
             STORAGE_KEYS.CONSENT,
             STORAGE_KEYS.CONSENT_MARKETING,
+            STORAGE_KEYS.ENERGY,
             STORAGE_KEYS.PENDING_SCORES,
             STORAGE_KEYS.DEPLOYMENT_ID,
             STORAGE_KEYS.APP_VERSION,

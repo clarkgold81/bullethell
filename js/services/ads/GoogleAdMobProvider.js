@@ -29,7 +29,6 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
     constructor() {
         super();
         this.bannerId = CONFIG.ads.google.bannerId;
-        this.interstitialId = CONFIG.ads.google.interstitialId;
         this.rewardedId = CONFIG.ads.google.rewardedId;
 
         // Concurrent Event Handling
@@ -56,17 +55,9 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
         await this._waitForBridge(3000);
 
         try {
-            // [Fix] MediaCodec 리소스 절약을 위해 최소한의 필수 광고만 프리로드
-            // 1. 가장 급하고 중요한 '부활(revive)' 광고 우선 로드
-            this._log('Sequentially preloading ads... (1/2: Revive)');
+            // 모든 보상형 광고 placement가 같은 AdMob 유닛을 공유합니다.
+            this._log('Preloading shared rewarded ad unit...');
             await this.preloadAd('rewarded', 'revive');
-            await delay(1000); // 리소스 안정화 대기
-
-            // 2. 전면 광고 로드 (게임 오버 시점)
-            this._log('Sequentially preloading ads... (2/2: Interstitial)');
-            await this.preloadAd('interstitial');
-
-
         } catch (e) {
             this._error('Initial preload sequence failed', e);
         }
@@ -115,8 +106,12 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
      */
     async preloadAd(type, adUnitType = 'default') {
         if (!this.isAndroid) return false;
+        if (type !== 'rewarded') {
+            this._log(`Unsupported ad type for preload: ${type}`);
+            return false;
+        }
 
-        const adKey = this._getAdKey(type, adUnitType);
+        const adKey = this._getAdKey(adUnitType);
 
         if (this._loadingPromises.has(adKey)) {
             this._log(`Preload already in progress: ${adKey}. Waiting for existing promise...`);
@@ -129,8 +124,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
         await this._waitForBridge();
 
         const loadPromise = new Promise((resolve) => {
-            const adUnitId =
-                type === 'rewarded' ? this.getRewardedId(adUnitType) : this.interstitialId;
+            const adUnitId = this.getRewardedId(adUnitType);
             const bridge = window[BRIDGE_NAME];
 
             if (!bridge) {
@@ -202,8 +196,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
             };
 
             this._log(`Calling Native Bridge [${BRIDGE_NAME}] load: ${type}`);
-            if (type === 'rewarded') bridge.loadRewarded(adUnitId);
-            else bridge.loadInterstitial(adUnitId);
+            bridge.loadRewarded(adUnitId);
         });
 
         this._loadingPromises.set(adKey, loadPromise);
@@ -248,7 +241,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
         }
 
         // 광고가 만료되었다면 새로 로드 후 표시
-        if (this._isAdExpired('rewarded', adUnitType)) {
+        if (this._isAdExpired(adUnitType)) {
             this._log(`Rewarded ad (${adUnitType}) expired or not loaded. Preloading first...`);
             let loaded = await this.preloadAd('rewarded', adUnitType); // use let
             const isStrict = AdPolicy.STRICT_TYPES.includes(adUnitType);
@@ -300,7 +293,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
                     // 광고 실제 표시됨 -> 캐시 무효화
                     debugLogger.log('[GoogleAdMob] Ad SHOWED event received', 'success');
                     UIHelper.hideLoadingOverlay();
-                    this.invalidateAd('rewarded', adUnitType);
+                    this.invalidateAd(adUnitType);
                     if (onShow) onShow(); // [추가] 광고 표시 시작 콜백
                 } else if (event === NATIVE_EVENTS.EARNED_REWARD) {
                     this._log(`[Reward Success] User earned reward for ${adUnitType}`);
@@ -359,99 +352,6 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
         // 다음 광고 프리로드 (지연 실행)
         delay(this.PRELOAD_DELAY_MS).then(() => {
             this.preloadAd('rewarded', adUnitType);
-        });
-
-        return result;
-    }
-
-    /**
-     * 전면 광고 표시
-     */
-    async showInterstitial() {
-        await this._waitForBridge();
-        const bridge = window[BRIDGE_NAME];
-
-        if (!bridge) {
-            UIHelper.hideLoadingOverlay();
-            return this.showMockAd('전면 광고');
-        }
-
-        // 광고가 만료되었다면 새로 로드 후 표시
-        if (this._isAdExpired('interstitial')) {
-            this._log('Interstitial ad expired or not loaded. Preloading first...');
-            const loaded = await this.preloadAd('interstitial');
-            if (!loaded) {
-                UIHelper.hideLoadingOverlay();
-                return false;
-            }
-        }
-
-        soundService.mute();
-
-        const result = await new Promise((resolve) => {
-            let resolved = false;
-
-            // 실행 타임아웃 (30초)
-            const timeoutId = setTimeout(() => {
-                if (!resolved) {
-                    this._log('Interstitial Show Timeout');
-                    resolved = true;
-                    soundService.unmute();
-                    UIHelper.hideLoadingOverlay();
-                    this._globalEventHandler = null;
-                    resolve(false);
-                }
-            }, 30000);
-
-            this._globalEventHandler = (event, adType) => {
-                if (adType !== 'interstitial' || resolved) return;
-
-                this._log(`Interstitial Event: ${event}`);
-
-                if (event === NATIVE_EVENTS.SHOWED) {
-                    // 광고 표시됨 -> 캐시 무효화
-                    UIHelper.hideLoadingOverlay();
-                    this.invalidateAd('interstitial');
-                    AnalyticsService.logEvent(AnalyticsEvents.AD_COMPLETE, {
-                        ad_type: 'interstitial',
-                        placement: 'game_over'
-                    });
-                } else if (event === NATIVE_EVENTS.DISMISSED) {
-                    resolved = true;
-                    clearTimeout(timeoutId);
-                    soundService.unmute();
-                    this._globalEventHandler = null;
-                    resolve(true);
-                } else if (event === NATIVE_EVENTS.FAILED_TO_SHOW) {
-                    resolved = true;
-                    clearTimeout(timeoutId);
-                    soundService.unmute();
-                    UIHelper.hideLoadingOverlay();
-
-                    this._globalEventHandler = null;
-                    resolve(false);
-                }
-            };
-
-            try {
-                AnalyticsService.logEvent(AnalyticsEvents.AD_REQUEST, {
-                    ad_type: 'interstitial',
-                    placement: 'game_over'
-                });
-                bridge.showInterstitial();
-            } catch (e) {
-                this._error('Native Bridge Error', e);
-                soundService.unmute();
-
-                this._globalEventHandler = null; // 핸들러 해제
-                resolve(false);
-            }
-        });
-
-        // 다음 광고 프리로드 (지연 실행)
-        // 리소스 충돌 방지
-        delay(this.PRELOAD_DELAY_MS).then(() => {
-            this.preloadAd('interstitial');
         });
 
         return result;

@@ -18,11 +18,13 @@ export default class StartScreen extends BaseComponent {
         this.callbacks = callbacks; // { onStart, onGodMode, onLeaderboard }
         this.localization = localization;
         this._tooltipTimeouts = {};
+        this._energyAdPending = false;
 
         // 제거됨: virtualCanvas, virtualCtx, playerRenderer - Pixi.js 마이그레이션
 
         this.animState = 'idle'; // 'idle' | 'exiting'
         this.exitStartTime = 0;
+        this._energyRefreshInterval = null;
 
         // 아이템 관련 GSAP 애니메이션 저장소
         this._itemAnimations = {};
@@ -54,11 +56,16 @@ export default class StartScreen extends BaseComponent {
         const btnStart = this.qs('#btn-start');
         const btnGodMode = this.qs('#btn-god-mode');
         const btnLeaderboard = this.qs('#btn-leaderboard');
+        const btnEnergyAd = /** @type {HTMLButtonElement | null} */ (this.qs('#btn-energy-ad'));
         const lockedSlot = this.qs('#locked-item-slot');
 
         if (btnStart) {
             this.bindFastClick(btnStart, () => {
                 if (this.animState === 'exiting') return;
+                if (this.callbacks.canStart && !this.callbacks.canStart()) {
+                    this.updateEnergyStatus();
+                    return;
+                }
 
                 AnalyticsService.logEvent(AnalyticsEvents.START_BUTTON_CLICK); // [Analytics] Start Button Click
                 if (this.callbacks.onClick) this.callbacks.onClick();
@@ -67,6 +74,21 @@ export default class StartScreen extends BaseComponent {
                 return this.playExitAnimations().then(() => {
                     if (this.callbacks.onStart) this.callbacks.onStart();
                 });
+            });
+        }
+
+        if (btnEnergyAd) {
+            this.bindFastClick(btnEnergyAd, async () => {
+                if (this.animState === 'exiting' || btnEnergyAd.disabled) return;
+                this._energyAdPending = true;
+                btnEnergyAd.disabled = true;
+                try {
+                    await this.callbacks.onEnergyAd?.();
+                } finally {
+                    this._energyAdPending = false;
+                    btnEnergyAd.disabled = false;
+                    this.updateEnergyStatus();
+                }
             });
         }
 
@@ -124,6 +146,14 @@ export default class StartScreen extends BaseComponent {
     }
 
     show(animate = true, onComplete = null) {
+        this.updateEnergyStatus();
+        if (this._energyRefreshInterval === null) {
+            this._energyRefreshInterval = window.setInterval(
+                () => this.updateEnergyStatus(),
+                1000
+            );
+        }
+
         if (this.element) {
             const el = this.element;
             el.classList.remove('hidden');
@@ -245,6 +275,10 @@ export default class StartScreen extends BaseComponent {
 
         const el = this.element;
         if (!el) return;
+        if (this._energyRefreshInterval !== null) {
+            window.clearInterval(this._energyRefreshInterval);
+            this._energyRefreshInterval = null;
+        }
 
         // StartScreen이 완전히 숨겨질 때 모든 애니메이션 중단
         gsap.killTweensOf(this.qsa('*'));
@@ -300,6 +334,42 @@ export default class StartScreen extends BaseComponent {
         if (btnLeaderboardLabel && localization) {
             btnLeaderboardLabel.innerHTML = localization.get('btn_leaderboard');
         }
+        this.updateEnergyStatus();
+    }
+
+    updateEnergyStatus() {
+        const statusElement = this.qs('#energy-status');
+        const rechargeElement = this.qs('#energy-recharge');
+        const adButton = /** @type {HTMLButtonElement | null} */ (this.qs('#btn-energy-ad'));
+        const getStatus = this.callbacks.getEnergyStatus;
+        if (!statusElement || !rechargeElement || !adButton || !getStatus || !this.localization) {
+            return;
+        }
+
+        const status = getStatus();
+        statusElement.setAttribute('aria-label', this.localization
+            .get('energy_accessibility')
+            .replace('{energy}', status.energy)
+            .replace('{max}', status.maxEnergy));
+        statusElement.querySelectorAll('.energy-unit').forEach((unit, index) => {
+            unit.classList.toggle('is-empty', index >= status.energy);
+        });
+
+        if (status.energy === status.maxEnergy) {
+            rechargeElement.querySelector('span').textContent = '';
+        } else {
+            const minutes = Math.floor(status.secondsUntilRecharge / 60)
+                .toString()
+                .padStart(2, '0');
+            const seconds = (status.secondsUntilRecharge % 60).toString().padStart(2, '0');
+            rechargeElement.querySelector('span').textContent = this.localization
+                .get('energy_recharge')
+                .replace('{time}', `${minutes}:${seconds}`);
+        }
+        rechargeElement.classList.toggle('hidden', status.energy === status.maxEnergy);
+
+        adButton.disabled = status.energy >= status.maxEnergy || this._energyAdPending;
+        adButton.setAttribute('aria-label', this.localization.get('btn_energy_ad'));
     }
 
     showTooltip(slotId, message, duration = 3000) {

@@ -73,14 +73,11 @@ export class IntroState extends BaseState {
             this.game.adService.hideBanner();
         }
 
-        // 광고 및 분석
-        this.game.adService.updateContextualPreload('game_start');
+        // 분석
         AnalyticsService.logEvent(AnalyticsEvents.GAME_START);
 
         // 게임 시작 시 play_count 증가 (단순화)
         this.game.playCount++;
-        this.game.interstitialCounter++;
-
         // 서버에 play_count 동기화
         const userId = authService.getUserId();
         if (userId) {

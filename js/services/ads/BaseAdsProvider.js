@@ -17,15 +17,15 @@ export class BaseAdsProvider {
     /**
      * 광고 식별 키 생성
      */
-    _getAdKey(type, adUnitType) {
-        return type === 'rewarded' ? `rewarded_${adUnitType || 'default'}` : 'interstitial';
+    _getAdKey(adUnitType) {
+        return `rewarded_${adUnitType || 'default'}`;
     }
 
     /**
      * 광고가 만료되었는지 확인
      */
-    _isAdExpired(type, adUnitType) {
-        const key = this._getAdKey(type, adUnitType);
+    _isAdExpired(adUnitType) {
+        const key = this._getAdKey(adUnitType);
         const timestamp = this._preloadTimestamps.get(key);
         if (!timestamp) return true;
 
@@ -35,8 +35,8 @@ export class BaseAdsProvider {
     /**
      * 광고 캐시 무효화 (사용됨 처리)
      */
-    invalidateAd(type, adUnitType) {
-        const key = this._getAdKey(type, adUnitType);
+    invalidateAd(adUnitType) {
+        const key = this._getAdKey(adUnitType);
         if (this._preloadTimestamps.has(key)) {
             this._log(`Invalidating ad cache: ${key}`);
             this._preloadTimestamps.delete(key);
@@ -58,9 +58,7 @@ export class BaseAdsProvider {
                     )} min passed). Refreshing...`
                 );
 
-                if (key === 'interstitial') {
-                    await this.preloadAd('interstitial');
-                } else if (key.startsWith('rewarded_')) {
+                if (key.startsWith('rewarded_')) {
                     const adUnitType = key.replace('rewarded_', '');
                     await this.preloadAd('rewarded', adUnitType);
                 }
@@ -184,13 +182,6 @@ export class BaseAdsProvider {
      */
     async hideBanner() {
         return Promise.resolve();
-    }
-
-    /**
-     * 전면 광고 표시 (필요 시 서브클래스에서 구현)
-     */
-    async showInterstitial() {
-        return Promise.resolve(true);
     }
 
     /**
