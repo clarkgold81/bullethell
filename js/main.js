@@ -3,7 +3,6 @@ import CONFIG from './config/Config.js';
 import './core/Bootstrapper.js';
 import { platformService } from './services/PlatformService.js';
 import { migrateStorage } from './utils/StorageMigration.js';
-import './integrations/firebase/FirebaseManager.js';
 import { registerSW } from 'virtual:pwa-register';
 import AnalyticsService from './services/AnalyticsService.js';
 import { AnalyticsEvents } from './config/Constants.js';

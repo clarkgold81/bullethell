@@ -59,6 +59,7 @@ export class AuthService {
                 this.logger.log(`Auth Strategy success. ID: ${result.userId}`);
 
                 // Supabase 유저 초기화
+                await this.strategy.ensureBackendSession?.();
                 const deviceId = await this.fetchDeviceId();
                 await supabaseManager.ensureUserInitialized(result.userId, deviceId);
 

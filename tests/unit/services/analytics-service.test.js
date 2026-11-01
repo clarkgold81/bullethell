@@ -1,66 +1,54 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { AnalyticsService } from '@/services/AnalyticsService.js';
 import authService from '@/services/AuthService.js';
-import { firebaseManager } from '@/integrations/firebase/FirebaseManager.js';
 
-// Mock Config
-vi.mock('@/config/Config.js', () => ({
-    default: {
-        PLATFORM: 'WEB'
-    }
+const { graniteEvent, config } = vi.hoisted(() => ({
+    graniteEvent: vi.fn(),
+    config: { PLATFORM: 'TOSS' }
 }));
 
-// Mock AuthService
+vi.mock('@apps-in-toss/web-framework', () => ({ graniteEvent }));
+
+vi.mock('@/config/Config.js', () => ({
+    default: config
+}));
+
 vi.mock('@/services/AuthService.js', () => ({
     default: {
         isTestUser: vi.fn().mockReturnValue(false)
     }
 }));
 
-// Mock FirebaseManager
-vi.mock('@/integrations/firebase/FirebaseManager.js', () => ({
-    firebaseManager: {
-        analytics: {}
-    }
-}));
-
-// Mock Firebase Analytics
-vi.mock('firebase/analytics', () => ({
-    logEvent: vi.fn(),
-    setUserProperties: vi.fn()
-}));
-
-import { logEvent as firebaseLogEvent } from 'firebase/analytics';
-
 describe('AnalyticsService', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        config.PLATFORM = 'TOSS';
     });
 
     describe('logEvent', () => {
-        it('테스트 유저가 아닐 때 Firebase logEvent가 호출되어야 함 (WEB 플랫폼)', () => {
+        it('TOSS 플랫폼에서 graniteEvent가 호출되어야 함', () => {
             AnalyticsService.logEvent('test_event', { foo: 'bar' });
-            expect(firebaseLogEvent).toHaveBeenCalledWith(expect.anything(), 'test_event', {
-                foo: 'bar'
-            });
+            expect(graniteEvent).toHaveBeenCalledWith('test_event', { foo: 'bar' });
+        });
+
+        it('TOSS가 아닌 플랫폼에서는 전송하지 않아야 함', () => {
+            config.PLATFORM = 'GOOGLE';
+            AnalyticsService.logEvent('test_event');
+            expect(graniteEvent).not.toHaveBeenCalled();
         });
 
         it('테스트 유저일 경우 로그를 중단해야 함', () => {
             authService.isTestUser.mockReturnValue(true);
             AnalyticsService.logEvent('hidden_event');
-            expect(firebaseLogEvent).not.toHaveBeenCalled();
-            authService.isTestUser.mockReturnValue(false); // 원상복구
+            expect(graniteEvent).not.toHaveBeenCalled();
+            authService.isTestUser.mockReturnValue(false);
         });
     });
-
 
     describe('에러 추적', () => {
         it('logErrorBoundary 호출 시 error_boundary 이벤트가 전송되어야 함', () => {
             const logSpy = vi.spyOn(AnalyticsService, 'logEvent');
-            const error = new Error('Test Error');
-
-            AnalyticsService.logErrorBoundary(error, 'MainComponent');
-
+            AnalyticsService.logErrorBoundary(new Error('Test Error'), 'MainComponent');
             expect(logSpy).toHaveBeenCalledWith(
                 'error_boundary',
                 expect.objectContaining({

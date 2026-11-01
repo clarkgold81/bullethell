@@ -147,6 +147,26 @@ export class TossAuthStrategy extends AuthStrategy {
     }
 
     /**
+     * 보안 정책상 RPC(submit_score 등)는 authenticated 롤만 실행 가능하므로
+     * 토스 유저 ID와 별개로 Supabase 익명 세션을 확보한다.
+     */
+    async ensureBackendSession() {
+        try {
+            const client = supabaseManager.supabase.auth;
+            const { data } = await client.getSession();
+            if (data?.session) return true;
+
+            const { error } = await client.signInAnonymously();
+            if (error) throw error;
+            return true;
+        } catch (error) {
+            this.logger.error('Failed to establish Supabase session for Toss', error);
+            this.logManager?.logError('TOSS_BACKEND_SESSION_FAIL', error);
+            return false;
+        }
+    }
+
+    /**
      * 사용자 이름 업데이트 (Toss는 Supabase 사용)
      */
     async updateUserName(userId, newName) {

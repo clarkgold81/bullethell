@@ -42,12 +42,6 @@ vi.mock('@/integrations/supabase/SupabaseManager.js', () => ({
     }
 }));
 
-vi.mock('@/integrations/firebase/FirebaseManager.js', () => ({
-    firebaseManager: {
-        analytics: {}
-    }
-}));
-
 vi.mock('@/config/Config.js', () => ({
     default: {
         PLATFORM: 'WEB',

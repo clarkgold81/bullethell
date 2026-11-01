@@ -1,11 +1,6 @@
 import CONFIG from '../config/Config.js';
 import { AnalyticsEvents } from '../config/Constants.js';
 import { graniteEvent } from '@apps-in-toss/web-framework';
-import {
-    logEvent as firebaseLogEvent,
-    setUserProperties as firebaseSetUserProperties
-} from 'firebase/analytics';
-import { firebaseManager } from '../integrations/firebase/FirebaseManager.js';
 import authService from './AuthService.js';
 
 /**
@@ -28,24 +23,15 @@ export class AnalyticsService {
 
         // 개발 모드에서는 콘솔에 출력하여 확인
         if (import.meta.env.DEV) {
-            console.log(`[Analytics][${isToss ? 'TOSS' : 'FIREBASE'}] ${eventName}`, params);
+            console.log(`[Analytics][${isToss ? 'TOSS' : 'NONE'}] ${eventName}`, params);
         }
 
+        // Toss 플랫폼 - 프레임워크 이벤트 전송 (그 외 플랫폼은 전송 없음)
         if (isToss) {
-            // 1. Toss 플랫폼 - 프레임워크 이벤트 전송
             try {
                 const globalGraniteEvent = /** @type {any} */ (window).graniteEvent || graniteEvent;
                 if (typeof globalGraniteEvent === 'function') {
                     globalGraniteEvent(eventName, params);
-                }
-            } catch (e) {
-                // 에러 방지
-            }
-        } else {
-            // 2. 그 외(Web, Google 등) - Firebase Analytics 전송
-            try {
-                if (firebaseManager.analytics) {
-                    firebaseLogEvent(firebaseManager.analytics, eventName, params);
                 }
             } catch (e) {
                 // 에러 방지
@@ -76,21 +62,9 @@ export class AnalyticsService {
             return;
         }
 
-        const isToss = CONFIG.PLATFORM === 'TOSS';
-
         // 개발 모드 로깅
         if (import.meta.env.DEV) {
             console.log(`[Analytics][UserProperty]`, properties);
-        }
-
-        if (!isToss) {
-            try {
-                if (firebaseManager.analytics) {
-                    firebaseSetUserProperties(firebaseManager.analytics, properties);
-                }
-            } catch (e) {
-                console.warn('[Analytics] User Property Error:', e);
-            }
         }
     }
 

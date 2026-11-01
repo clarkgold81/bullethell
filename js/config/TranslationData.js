@@ -27,7 +27,6 @@ export const TEXTS = {
 
         // Dynamic / JS
         points_suffix: ' 점',
-        medal_score_suffix: ' 점',
         item_count_suffix: '개',
         leaderboard_best_score: '나의 최고 기록',
         rank_prefix: '전체 ',
@@ -176,7 +175,6 @@ export const TEXTS = {
 
         // Dynamic / JS
         points_suffix: ' Pts',
-        medal_score_suffix: ' Pts',
         item_count_suffix: ' ea',
         leaderboard_best_score: 'My Best Score',
         rank_prefix: 'Rank: ',

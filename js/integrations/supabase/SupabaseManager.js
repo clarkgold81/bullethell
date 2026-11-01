@@ -116,7 +116,6 @@ class SupabaseManager {
                         daily_current_day: assets.daily_current_day || 1,
                         last_rank_reward_time: assets.last_rank_reward_time,
                         // profile field
-// medal fields removed
                     };
 
                     // [Sync] 로그인된 본인 프로필이면 로컬 스토리지 강제 동기화 (SSoT)
@@ -266,8 +265,7 @@ class SupabaseManager {
             // 4단계: 이벤트 전파 (UI 갱신용)
             if (profile) {
                 eventBus.emit(EVENTS.USER.PROFILE_UPDATED, {
-                    ...profile,
-// medals object removed
+                    ...profile
                 });
             }
 
@@ -458,18 +456,18 @@ class SupabaseManager {
     async getLeaderboard(limit = 20, mode = 'all', currentUserId = null) {
         if (!this.client) return [];
         try {
-            let query;
-            let scoreField = 'score';
-
-// medals mode removed; default to all scores
-        query = this.client.from('user_stats').select(`
+            const { data, error } = await this.client
+                .from('user_stats')
+                .select(
+                    `
             user_id,
             score,
             user_profiles(player_name)
-        `);
-        query = query.gt('score', 0).order('score', { ascending: false });
-
-            const { data, error } = await query.limit(limit);
+        `
+        )
+        .gt('score', 0)
+        .order('score', { ascending: false })
+        .limit(limit);
             if (error) throw error;
 
             return data.map((item, index) => {
@@ -478,9 +476,6 @@ class SupabaseManager {
                 let score;
                 let date;
 
-                // Medal mode removed – default to all scores
-                // Using standard fields: user_id, score, user_profiles
-                // No special handling needed.
                 const profileArr = item.user_profiles;
                 profile = (Array.isArray(profileArr) ? profileArr[0] : profileArr) || {};
                 userId = item.user_id;
@@ -509,7 +504,6 @@ class SupabaseManager {
                     name = 'Player';
                 }
 
-                // 메달 정보 추출
                 return {
                     id: userId,
                     name: name,
@@ -538,7 +532,6 @@ class SupabaseManager {
             let rank = 0;
             let scoreValue = profile.score;
 
-            // medals mode removed; use all mode ranking
             const { count, error } = await this.client
                 .from('user_stats')
                 .select('*', { count: 'exact', head: true })
@@ -565,8 +558,7 @@ class SupabaseManager {
                 score: scoreValue,
                 rank: rank,
                 date: '-',
-                isMe: true,
-// medals removed
+                isMe: true
             };
         } catch (error) {
             console.error('[Supabase] 자신의 순위 조회 실패:', error);
@@ -603,7 +595,12 @@ class SupabaseManager {
             this.rankSnapshot !== null &&
             Date.now() - this.rankSnapshotFetchedAt < this.RANK_SNAPSHOT_TTL;
         if (!forceRefresh && isFresh) return this.rankSnapshot;
-        if (this.rankSnapshotPromise) return this.rankSnapshotPromise;
+        if (this.rankSnapshotPromise) {
+            if (!forceRefresh) return this.rankSnapshotPromise;
+            // 진행 중인 조회는 점수 제출 이전 데이터일 수 있으므로 끝난 뒤 다시 조회
+            await this.rankSnapshotPromise.catch(() => {});
+            if (this.rankSnapshotPromise) return this.rankSnapshotPromise;
+        }
 
         const pageSize = 1000;
         const fetchSnapshot = async () => {

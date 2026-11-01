@@ -1,41 +1,40 @@
 {
-    "name": "flash-dodge",
-    "version": "1.5.9",
-    "description": "",
-    "main": "index.js",
-    "type": "module",
-    "scripts": {
-        "test": "vitest run",
-        "dev": "npm run dev:google",
-        "dev:toss": "copy .env.toss .env /y && granite dev --host 0.0.0.0",
-        "dev:google": "copy .env.google .env /y && vite --host --mode google",
-        "deploy:toss": "npx ait deploy",
-        "deploy:google": "google-deploy.bat",
-        "toss": "toss.bat",
-        "build": "granite build",
-        "preview": "vite preview",
-        "typecheck": "tsc --noEmit"
-    },
-    "keywords": [],
-    "author": "",
-    "license": "ISC",
-    "dependencies": {
-        "@apps-in-toss/web-framework": "^2.4.1",
-        "@supabase/supabase-js": "^2.89.0",
-        "dotenv": "^17.4.2",
-        "firebase": "^11.1.0",
-        "gsap": "^3.14.2",
-        "pixi.js": "^8.15.0"
-    },
-    "devDependencies": {
-        "@types/node": "^20.0.0",
-        "firebase-tools": "^15.12.0",
-        "jsdom": "^27.4.0",
-        "prettier": "^3.7.4",
-        "typescript": "^5.3.0",
-        "vite": "latest",
-        "vite-plugin-pwa": "^1.2.0",
-        "vite-plugin-static-copy": "^3.1.4",
-        "vitest": "^4.0.16"
-    }
+  "name": "flash-dodge",
+  "version": "1.5.11",
+  "description": "",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite --host",
+    "dev:google": "copy .env.google .env /y && vite --host --mode google",
+    "deploy:toss": "npx ait deploy",
+    "deploy:google": "google-deploy.bat",
+    "toss": "toss.bat",
+    "build": "vite build && ait build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@apps-in-toss/web-framework": "^3.9.0",
+    "@supabase/supabase-js": "^2.89.0",
+    "dotenv": "^17.4.2",
+    "gsap": "^3.14.2",
+    "pixi.js": "^8.15.0"
+  },
+  "devDependencies": {
+    "@apps-in-toss/devtools": "^3.9.0",
+    "@types/node": "^20.0.0",
+    "firebase-tools": "^15.12.0",
+    "jsdom": "^27.4.0",
+    "prettier": "^3.7.4",
+    "typescript": "^5.3.0",
+    "vite": "latest",
+    "vite-plugin-pwa": "^1.2.0",
+    "vite-plugin-static-copy": "^3.1.4",
+    "vitest": "^4.0.16"
+  }
 }

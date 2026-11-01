@@ -81,6 +81,8 @@ export default class LeaderboardPopup extends BasePopup {
     async fetchLeaderboard(game, forceRefresh = false) {
         if (!this.listContainer) return;
         this.game = game;
+        // 직전 게임의 점수 제출이 끝나기 전에 열면 이전 순위가 보이므로 대기
+        if (game?.scoreSyncPromise) await game.scoreSyncPromise;
         this.logAnalyticsEvent(AnalyticsEvents.LEADERBOARD_OPEN);
         supabaseManager.preloadRankSnapshot(forceRefresh).catch((error) => {
             console.warn('순위 스냅샷을 불러오지 못했습니다:', error);

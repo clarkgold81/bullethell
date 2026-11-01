@@ -78,16 +78,15 @@ export default class GameFlowManager extends BaseManager {
         // 리더보드 점수 제출 (로깅용)
         const userId = authService.getUserId();
         if (userId) {
-            supabaseManager
+            this.game.scoreSyncPromise = supabaseManager
                 .submitScore(userId, finalScore, {
                     duration_sec: elapsed.toFixed(2),
                     used_revive: this.game.hasRevived
                 })
                 .then(() => {
-                    // 리더보드 팝업 캐시 무효화
-                    if (this.game.uiManager.popupManager.leaderboardPopup) {
-                        this.game.uiManager.popupManager.leaderboardPopup.invalidateCache();
-                    }
+                    // 리더보드 팝업 캐시 무효화 및 순위 스냅샷 갱신
+                    this.game.uiManager.popupManager.leaderboardPopup?.invalidateCache();
+                    return supabaseManager.preloadRankSnapshot(true);
                 })
                 .catch((e) => {
                     console.warn('Leaderboard submission logic error:', e);

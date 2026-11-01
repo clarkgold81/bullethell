@@ -27,6 +27,15 @@ export class StartState extends BaseState {
         this.game.screens.gameover.hide();
         this.game.screens.start.show();
 
+        // 게임 종료 후 제출한 점수가 반영되면 순위 뱃지와 리더보드를 갱신
+        const pendingSync = this.game.scoreSyncPromise;
+        if (pendingSync) {
+            pendingSync.finally(() => {
+                this.game.uiManager.popupManager.leaderboardPopup?.invalidateCache();
+                this.game.screens.start.updateMyRank();
+            });
+        }
+
         if (this.game.adService) {
             this.game.adService.showBanner();
         }

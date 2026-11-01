@@ -30,8 +30,12 @@ for /f "usebackq tokens=1,2 delims==" %%i in (`type .env ^| findstr /v "^#"`) do
 )
 
 echo [2/3] Building Web (TOSS Mode)...
-call npx ait build
+call npx vite build
 set BUILD_STATUS=%errorlevel%
+if %BUILD_STATUS% equ 0 (
+    call npx ait build
+    set BUILD_STATUS=%errorlevel%
+)
 
 :: Restore .env
 if exist .env.backup (
@@ -50,7 +54,7 @@ if exist flash-dodge.ait (
 )
 
 echo [3/3] Deploying to TOSS (AIT)...
-powershell -NoProfile -Command "$ErrorActionPreference = 'SilentlyContinue'; $k = (Get-Content .env | Select-String '^AIT_API_KEY=' | ForEach-Object { $_.ToString().Split('=', 2)[1].Trim() }); if ($k) { npx ait deploy --api-key $k } else { npx ait deploy }"
+powershell -NoProfile -Command "$ErrorActionPreference = 'SilentlyContinue'; $k = (Get-Content .env.toss | Select-String '^AIT_API_KEY=' | ForEach-Object { $_.ToString().Split('=', 2)[1].Trim() }); if ($k) { npx ait deploy --api-key $k } else { npx ait deploy }"
 set DEPLOY_STATUS=%errorlevel%
 
 if %DEPLOY_STATUS% neq 0 goto :error_deploy
