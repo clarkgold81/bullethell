@@ -23,6 +23,13 @@ export default class HUD extends BaseComponent {
         this.currentScore = null;
         this.lastRankRenderAt = 0;
         this.isActive = false;
+
+        // Proximity 캐시 변수
+        this._lastRectCacheTime = 0;
+        this._canvasRect = null;
+        this._hudRect = null;
+        this._rankRect = null;
+
         this.mount();
 
         // 초기 상태: 숨김
@@ -101,13 +108,68 @@ export default class HUD extends BaseComponent {
      * HUD를 화면에서 숨김 (애니메이션 포함)
      */
     hide() {
-        if (!this.element) return;
-        gsap.to(this.element, {
-            y: -50,
-            opacity: 0,
-            duration: 0.4,
-            ease: 'power2.in'
-        });
+        if (this.element) {
+            this.element.classList.remove('is-dimmed');
+            gsap.to(this.element, {
+                y: -50,
+                opacity: 0,
+                duration: 0.4,
+                ease: 'power2.in'
+            });
+        }
+        if (this.rankTrackerEl) {
+            this.rankTrackerEl.classList.remove('is-dimmed');
+        }
+    }
+
+    /**
+     * 플레이어 위치에 따른 HUD 희미화 (Proximity Dimming)
+     * 플레이어가 HUD 요소와 겹치면 시야 확보를 위해 opacity를 0.15로 페이드
+     * @param {number} playerX
+     * @param {number} playerY
+     * @param {HTMLCanvasElement} canvas
+     */
+    updateProximity(playerX, playerY, canvas) {
+        if (!this.isActive || !this.element || !canvas) return;
+
+        const now = performance.now();
+        // 200ms마다 DOM Rect 갱신 (Layout Thrashing 방지)
+        if (now - this._lastRectCacheTime > 200) {
+            this._lastRectCacheTime = now;
+            this._canvasRect = canvas.getBoundingClientRect();
+            this._hudRect = this.element.getBoundingClientRect();
+            this._rankRect = this.rankTrackerEl ? this.rankTrackerEl.getBoundingClientRect() : null;
+        }
+
+        if (!this._canvasRect || this._canvasRect.width === 0) return;
+
+        const scaleX = this._canvasRect.width / CONFIG.canvasWidth;
+        const scaleY = this._canvasRect.height / CONFIG.canvasHeight;
+        const screenPx = this._canvasRect.left + playerX * scaleX;
+        const screenPy = this._canvasRect.top + playerY * scaleY;
+        const margin = 35 * scaleX;
+
+        // 1. HUD 타이머 겹침 체크
+        if (this._hudRect) {
+            const overlapHud =
+                screenPx >= this._hudRect.left - margin &&
+                screenPx <= this._hudRect.right + margin &&
+                screenPy >= this._hudRect.top - margin &&
+                screenPy <= this._hudRect.bottom + margin;
+
+            this.element.classList.toggle('is-dimmed', overlapHud);
+        }
+
+        // 2. Rank Tracker 겹침 체크
+        if (this._rankRect && this.rankTrackerEl) {
+            const overlapRank =
+                screenPx >= this._rankRect.left - margin &&
+                screenPx <= this._rankRect.right + margin &&
+                screenPy >= this._rankRect.top - margin &&
+                screenPy <= this._rankRect.bottom + margin;
+
+            this.rankTrackerEl.classList.toggle('is-dimmed', overlapRank);
+        }
     }
 
     setActive(visible) {

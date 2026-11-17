@@ -87,6 +87,15 @@ export class GameLoopController {
         // 상태별 업데이트 위임
         this.stateManager.update(dt, timeScale);
 
+        // 플레이어-HUD 근접 오버랩 체크 (겹칠 시 HUD 희미화)
+        if (this.game.player && this.game.uiManager?.hud) {
+            this.game.uiManager.hud.updateProximity(
+                this.game.player.x,
+                this.game.player.y,
+                this.game.canvas
+            );
+        }
+
         // 공통 요소 업데이트
         this.game.effectManager.update(timeScale);
     }

@@ -1,31 +1,27 @@
 /* --- Modals and Overlays --- */
 
-/* Modal Content (Generic) */
+/* Modal Content (Generic - Unslop Crafted Arcade Style) */
 .modal-content {
-    /* Rich Dark Gradient Background */
-    background: linear-gradient(135deg, rgba(25, 35, 60, 0.97) 0%, rgba(5, 8, 15, 0.99) 100%);
-    /* High opacity for legibility */
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid rgba(var(--color-primary-rgb), 0.15);
-    border-radius: var(--radius-lg);
+    /* Solid High-Density Obsidian Background (No muddy blur) */
+    background: linear-gradient(180deg, #111520 0%, #07090e 100%);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
     padding: 0;
     /* Padding removed for full-width headers */
     text-align: center;
     width: 90%;
     /* Default width for mobile */
     max-width: 520px;
-    /* Reverted to 520px as per user request */
     box-shadow:
-        0 20px 50px rgba(0, 0, 0, 0.5),
-        inset 0 0 20px rgba(255, 255, 255, 0.05);
-    /* animation: fadeInScale 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; */
+        0 24px 60px rgba(0, 0, 0, 0.75),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 /* Modal Title Standardization */
 .modal-content h2 {
-    font-size: 28px;
-    font-weight: 700;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: 1px;
     color: var(--color-primary);
     text-align: center;
     margin: 0;
@@ -35,20 +31,18 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 70px;
+    min-height: 64px;
     padding: 10px var(--spacing-lg);
     line-height: 1.1;
     box-sizing: border-box;
 
-    /* Aesthetics Decoration */
-    background: linear-gradient(180deg, rgba(25, 35, 55, 1) 0%, rgba(8, 12, 22, 1) 100%);
-    border-bottom: 1px solid rgba(var(--color-primary-rgb), 0.3);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
-    /* Shadow for depth */
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    /* Match modal corners */
-    text-shadow: 0 0 15px rgba(var(--color-primary-rgb), 0.4);
-    /* Enhanced text glow */
+    /* Crisp Tactical Header Bar */
+    background: #0b0f17;
+    border-top: 2px solid var(--color-primary);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+    border-radius: 8px 8px 0 0;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
 }
 
 /* Gray Theme for Modal Buttons (Close/Cancel) */
@@ -122,7 +116,7 @@
     width: 240px;
     height: 60px;
     font-size: 20px;
-    border-radius: 16px;
+    border-radius: 8px;
     margin-top: 10px;
     box-shadow: none;
     text-shadow: none;

@@ -1,32 +1,48 @@
 /* --- HUD (Heads-Up Display) --- */
 
-/* Timer */
+/* Timer (Technical Arcade HUD) */
 #hud {
     position: absolute;
     top: calc(var(--spacing-xl) + var(--spacing-hud-offset));
     left: 50%;
     transform: translateX(-50%);
 
-    /* Typography */
+    /* Typography: Crisp, High-Legibility Numbers */
     font-family: var(--font-display);
-    font-size: var(--font-size-xxl);
+    font-size: 34px;
     font-weight: 800;
-    font-style: italic;
+    font-style: normal;
     font-variant-numeric: tabular-nums;
-    letter-spacing: 2px;
+    letter-spacing: 1.5px;
 
-    /* Neon Text Style */
-    color: var(--color-text-main);
-    text-shadow: var(--shadow-neon-cyan);
+    /* Crisp High-Contrast Text (No Muddy Glow) */
+    color: #ffffff;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
 
-    /* Minimal Background */
-    background: linear-gradient(90deg, transparent, rgba(0, 242, 255, 0.1), transparent);
-    border-bottom: 2px solid var(--color-primary);
-    padding: var(--spacing-sm) var(--spacing-xxl);
-    border-radius: 0;
+    /* Tactical HUD Frame (Semi-Transparent for Gameplay Visibility) */
+    background: rgba(6, 9, 16, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-top: 2px solid rgba(var(--color-primary-rgb), 0.75);
+    padding: 6px 24px;
+    border-radius: 6px;
+    box-shadow:
+        0 4px 16px rgba(0, 0, 0, 0.4),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
 
     /* JS toggles .active class for visibility */
     text-align: center;
+    z-index: var(--z-hud);
+    pointer-events: none; /* 조작 방해 방지 */
+    transition: opacity 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Proximity Dimming: 플레이어가 HUD와 겹칠 때 시야 확보를 위해 아주 희미하게 페이드 */
+#hud.is-dimmed {
+    opacity: 0.15 !important;
+}
+
+#rank-tracker.is-dimmed {
+    opacity: 0.15 !important;
 }
 
 #rank-tracker {
@@ -37,26 +53,24 @@
     display: grid;
     justify-items: center;
     justify-content: center;
-    gap: 5px;
-    width: 82px;
-    min-height: 104px;
-    padding: 12px 8px 10px;
+    gap: 4px;
+    width: 80px;
+    min-height: 98px;
+    padding: 10px 8px 8px;
     overflow: hidden;
-    border: 1px solid rgba(125, 255, 244, 0.32);
-    border-radius: 22px;
-    background:
-        linear-gradient(155deg, rgba(28, 78, 93, 0.78), rgba(7, 13, 30, 0.88) 65%),
-        rgba(5, 5, 16, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-left: 2px solid rgba(var(--color-primary-rgb), 0.75);
+    border-radius: 6px;
+    background: rgba(6, 9, 16, 0.4);
     box-shadow:
-        0 12px 30px rgba(0, 0, 0, 0.3),
-        inset 0 1px 0 rgba(255, 255, 255, 0.18),
-        0 0 22px rgba(var(--color-primary-rgb), 0.1);
+        0 6px 16px rgba(0, 0, 0, 0.4),
+        inset 0 1px 0 rgba(255, 255, 255, 0.1);
     color: var(--color-text-main);
     font-family: var(--font-display);
     font-variant-numeric: tabular-nums;
     opacity: 0;
     pointer-events: none;
-    transform: translate3d(0, 12px, 0) scale(0.94);
+    transform: translate3d(0, 12px, 0) scale(0.96);
     transition:
         opacity 0.25s ease,
         transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -156,14 +170,12 @@
 #rank-tracker-value {
     position: relative;
     z-index: 1;
-    color: #dcfffb;
+    color: #ffffff;
     font-size: 26px;
     font-weight: 900;
-    letter-spacing: -1px;
+    letter-spacing: -0.5px;
     line-height: 1;
-    text-shadow:
-        0 0 8px rgba(97, 255, 233, 0.75),
-        0 0 22px rgba(0, 242, 255, 0.35);
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
 }
 
 .rank-tracker-value-ghost {
@@ -181,7 +193,7 @@
 #rank-tracker-change {
     min-height: 18px;
     padding: 2px 7px;
-    border-radius: 999px;
+    border-radius: 4px;
     background: rgba(255, 255, 255, 0.08);
     font-size: 11px;
     font-weight: 700;

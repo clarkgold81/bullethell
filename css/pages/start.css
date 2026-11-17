@@ -92,27 +92,33 @@ h1 {
 .flash-title-main {
     font-family: var(--font-display);
     font-size: 80px;
-    letter-spacing: -2px;
+    letter-spacing: -1.5px;
     white-space: nowrap;
     line-height: 1;
-    font-weight: 800;
-    color: var(--color-primary);
-    text-shadow: var(--shadow-neon-cyan);
+    font-weight: 900;
+    background: linear-gradient(180deg, #ffffff 40%, var(--color-primary) 100%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 8px rgba(0, 242, 255, 0.4));
 }
 
 .next-title {
     display: block;
-    font-size: 80px;
+    font-size: 78px;
     letter-spacing: 2px;
     font-weight: 900;
     margin-top: -15px;
     text-transform: uppercase;
-    color: var(--color-accent-pink);
-    text-shadow: var(--shadow-neon-pink);
+    background: linear-gradient(180deg, #ffffff 30%, var(--color-danger) 100%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 8px rgba(255, 0, 85, 0.4));
 }
 
 .next-title.en-sub {
-    font-size: 60px;
+    font-size: 58px;
     letter-spacing: 4px;
     margin-top: 5px;
 }
@@ -168,15 +174,15 @@ h1 {
 
 .energy-unit {
     display: grid;
-    width: 46px;
-    height: 46px;
+    width: 44px;
+    height: 44px;
     place-items: center;
-    border: 2px solid rgba(var(--color-primary-rgb), 0.8);
-    border-radius: 13px;
-    background: linear-gradient(145deg, rgba(0, 242, 255, 0.24), rgba(0, 242, 255, 0.06));
+    border: 1.5px solid rgba(var(--color-primary-rgb), 0.75);
+    border-radius: 6px;
+    background: linear-gradient(180deg, #121926 0%, #090d14 100%);
     box-shadow:
-        inset 0 0 10px rgba(0, 242, 255, 0.12),
-        0 0 16px rgba(0, 242, 255, 0.32);
+        0 4px 12px rgba(0, 0, 0, 0.5),
+        inset 0 1px 0 rgba(255, 255, 255, 0.2);
     transition:
         opacity 0.2s ease,
         filter 0.2s ease,
@@ -184,59 +190,61 @@ h1 {
 }
 
 .energy-unit svg {
-    width: 31px;
-    height: 31px;
+    width: 28px;
+    height: 28px;
     fill: var(--color-primary);
-    filter: drop-shadow(0 0 5px rgba(0, 242, 255, 0.75));
 }
 
 .energy-unit.is-empty {
-    border-color: rgba(255, 255, 255, 0.2);
-    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.03);
     filter: grayscale(1);
     opacity: 0.35;
     box-shadow: none;
 }
 
 .energy-unit.is-empty svg {
-    fill: rgba(255, 255, 255, 0.48);
+    fill: rgba(255, 255, 255, 0.35);
     filter: none;
 }
 
 .energy-ad-button {
     display: grid;
-    width: 46px;
-    height: 46px;
+    width: 44px;
+    height: 44px;
     padding: 0;
     place-items: center;
-    border: 2px solid var(--color-accent-gold);
-    border-radius: 50%;
-    background: rgba(255, 215, 0, 0.14);
+    border: 1.5px solid rgba(255, 215, 0, 0.8);
+    border-radius: 6px;
+    background: linear-gradient(180deg, #1e1a10 0%, #0c0b06 100%);
     color: var(--color-accent-gold);
-    font-size: 30px;
-    font-weight: 500;
+    font-size: 26px;
+    font-weight: 600;
     line-height: 1;
     cursor: pointer;
+    box-shadow:
+        0 4px 12px rgba(0, 0, 0, 0.5),
+        inset 0 1px 0 rgba(255, 255, 255, 0.2);
     transition:
-        transform 0.15s ease,
+        transform 0.1s ease,
         opacity 0.2s ease,
         box-shadow 0.2s ease;
 }
 
-.energy-ad-button:not(:disabled) {
-    box-shadow: 0 0 16px rgba(255, 215, 0, 0.36);
-}
-
 .energy-ad-button:not(:disabled):active {
-    transform: scale(0.92);
+    transform: translateY(2px);
+    box-shadow:
+        0 2px 6px rgba(0, 0, 0, 0.7),
+        0 0 12px rgba(255, 215, 0, 0.4);
 }
 
 .energy-ad-button:disabled {
-    border-color: rgba(255, 255, 255, 0.2);
-    background: rgba(255, 255, 255, 0.04);
-    color: rgba(255, 255, 255, 0.28);
+    border-color: rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.03);
+    color: rgba(255, 255, 255, 0.25);
     cursor: default;
-    opacity: 0.55;
+    opacity: 0.45;
+    box-shadow: none;
 }
 
 .energy-recharge {
@@ -285,13 +293,14 @@ h1 {
     right: 14px;
     top: 50%;
     transform: translateY(-50%);
-    padding: 6px 14px;
-    border-radius: 999px;
-    background: rgba(255, 215, 0, 0.16);
-    border: 1px solid rgba(255, 215, 0, 0.5);
+    padding: 4px 10px;
+    border-radius: 4px;
+    background: rgba(255, 215, 0, 0.14);
+    border: 1px solid rgba(255, 215, 0, 0.6);
     color: #ffe08a;
-    font-size: 18px;
-    font-weight: 900;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
     white-space: nowrap;
 }
 
@@ -336,39 +345,15 @@ h1 {
 }
 
 .studio-brand {
-    font-family: 'Outfit', sans-serif;
-    font-weight: 900;
-    font-style: italic;
-    font-size: 18px;
-    letter-spacing: 0.3em;
-    color: rgba(255, 255, 255, 0.3); /* 기본 불투명도 */
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-style: normal;
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    color: rgba(255, 255, 255, 0.3);
     user-select: none;
     pointer-events: none;
     text-transform: uppercase;
-    transition: opacity 0.3s ease;
-
-    /* Shine effect */
-    background: linear-gradient(
-        90deg,
-        rgba(255, 255, 255, 0) 0%,
-        rgba(0, 242, 255, 0) 20%,
-        rgba(0, 242, 255, 0.8) 50%,
-        rgba(0, 242, 255, 0) 80%,
-        rgba(255, 255, 255, 0) 100%
-    );
-    background-size: 200% auto;
-    background-clip: text;
-    -webkit-background-clip: text;
-    animation: shine-sweep 4s linear infinite;
-}
-
-@keyframes shine-sweep {
-    0% {
-        background-position: 200% center;
-    }
-    100% {
-        background-position: -200% center;
-    }
 }
 
 #start-screen .privacy-link {
@@ -398,9 +383,6 @@ h1 {
 
 /* User Request: Subtle Glow Pulse for Start Button - Migrated to GSAP */
 #btn-start {
-    /* animation: pulse-scale 2s infinite ease-in-out; -> GSAP */
-    box-shadow: 0 0 15px rgba(0, 242, 255, 0.4);
-
     /* 플리커링 방지 */
     transform: translateZ(0);
     will-change: transform;
