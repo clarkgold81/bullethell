@@ -68,19 +68,42 @@ export class SoundService extends BaseManager {
     }
 
     async loadSounds() {
-        const promises = Object.entries(CONFIG.sounds).map(async ([key, path]) => {
+        const priorityKeys = ['bgm_lobby', 'bgm', 'click', 'start'];
+
+        // 1단계: 초기 화면 진입 및 시작에 필수적인 사운드 우선 디코딩
+        const priorityPromises = priorityKeys.map(async (key) => {
+            const path = CONFIG.sounds[key];
+            if (!path) return;
             try {
-                const response = await fetch(path, { cache: 'no-store' });
+                const response = await fetch(path);
                 if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
                 const arrayBuffer = await response.arrayBuffer();
                 const audioBuffer = await this.context.decodeAudioData(arrayBuffer);
                 this.buffers[key] = audioBuffer;
             } catch (error) {
-                this.logger.warn(`Sound loading failed for ${key}:`, error);
+                this.logger.warn(`Priority sound loading failed for ${key}:`, error);
             }
         });
 
-        await Promise.all(promises);
+        await Promise.all(priorityPromises);
+
+        // 2단계: 인게임 SFX(폭발, 임플로전 등)는 백그라운드 지연 로딩하여 초기 부팅 지연 방지
+        const deferredKeys = Object.keys(CONFIG.sounds).filter((k) => !priorityKeys.includes(k));
+        setTimeout(() => {
+            deferredKeys.forEach(async (key) => {
+                const path = CONFIG.sounds[key];
+                if (!path || this.buffers[key]) return;
+                try {
+                    const response = await fetch(path);
+                    if (!response.ok) return;
+                    const arrayBuffer = await response.arrayBuffer();
+                    const audioBuffer = await this.context.decodeAudioData(arrayBuffer);
+                    this.buffers[key] = audioBuffer;
+                } catch (error) {
+                    this.logger.warn(`Deferred sound loading failed for ${key}:`, error);
+                }
+            });
+        }, 300);
     }
 
     resumeContext() {

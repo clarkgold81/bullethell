@@ -25,10 +25,13 @@ export class LogManager extends BaseManager {
             .from('game_logs')
             .select('*, user_profiles(player_name, platform)', { count: 'exact' });
 
-        // 에러 로그(ERROR 카테고리) 제외 (단, ECONOMY 카테고리의 AD_FAIL은 비즈니스 로그이므로 일반 로그에 표시)
+        // ERROR 카테고리 제외
+        // _fail 타입 중 ECONOMY(광고) 카테고리가 아닌 것도 제외 (에러 탭 대상)
+        // → event_category != ERROR AND NOT (event_type ILIKE '%_fail%' AND event_category != 'ECONOMY')
+        // Supabase JS: .or()로 역방향 표현 — "_fail이 아니거나, ECONOMY 카테고리인" 로그만 허용
         query = query
             .neq('event_category', 'ERROR')
-            .not('and(event_type.ilike.%_fail%,event_category.neq.ECONOMY)');
+            .or('event_type.not.ilike.%_fail%,event_category.eq.ECONOMY');
 
         // [Type Filter]
         if (type && type !== 'all') {

@@ -155,12 +155,9 @@ export default class Game {
             this.pixiUILayer.isRenderGroup = true; // [Opt] v8 Render Group Optimization
             this.pixiApp.stage.addChild(this.pixiUILayer);
 
-            // Bloom 필터 (글로우) 효과 적용 (PixiJS v8 내장 BlurFilter 활용)
-            // 전용 BloomFilter 유틸이 없으므로 가벼운 블러로 글로우 효과 미세 적용
-            const blurFilter = new PIXI.BlurFilter();
-            blurFilter.strength = 1; // 아주 미세한 글로우 (Pixi 8.3+: use strength not blur)
-            blurFilter.quality = 2;
-            this.pixiGameLayer.filters = [blurFilter];
+            // [Perf Opt] 레이어 레벨 전역 BlurFilter 제거
+            // 총알/파티클 텍스처 자체에 글로우가 베이킹되어 있어 필터 없이도 네온 비주얼이 유지되며,
+            // 매 프레임 GPU 오프스크린 FBO 렌더 패스를 없애 모바일/웹뷰 프레임 드랍을 방지합니다.
 
             // Pixi canvas를 기존 canvas 위에 배치
             const gameContent = document.getElementById('game-content');

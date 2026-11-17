@@ -1,5 +1,6 @@
 import * as PIXI from 'pixi.js';
 import CONFIG from '../config/Config.js';
+import { parseColorToNumber } from '../utils/ColorUtils.js';
 
 /**
  * Pixi.js 기반 플레이어 렌더러 (최적화 버전)
@@ -54,7 +55,7 @@ export default class PixiPlayerRenderer {
         // 개별 요소에 blinkAlpha를 적용합니다.
 
         const color = isInvincible ? CONFIG.colors.god : CONFIG.colors.primary;
-        const colorHex = new PIXI.Color(color).toNumber();
+        const colorHex = parseColorToNumber(color);
         const currentSize = CONFIG.playerSize;
 
         // 2. 색상이나 크기가 변경되었을 때만 다시 그리기 (Re-draw)

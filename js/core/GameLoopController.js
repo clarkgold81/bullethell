@@ -31,7 +31,8 @@ export class GameLoopController {
         this.lastFrameTime = 0;
         this.accumulator = 0;
 
-        // [Optimization] Loop Binding
+        // [Zero-Allocation] GC 방지용 재사용 객체
+        this._playerPos = { x: 0, y: 0 };
         this.boundLoop = this.loop.bind(this);
         this.rafId = null;
         this.isRunning = false;
@@ -70,10 +71,13 @@ export class GameLoopController {
         // dt는 항상 고정된 fpsInterval(16.66ms)이 들어오므로 timeScale은 1.0에 수렴함
         const timeScale = dt / (1000 / 60);
 
-        this.game.backgroundManager.update(0.1, timeScale, {
-            x: this.game.player.x,
-            y: this.game.player.y
-        });
+        if (this.game.player) {
+            this._playerPos.x = this.game.player.x;
+            this._playerPos.y = this.game.player.y;
+            this.game.backgroundManager.update(0.1, timeScale, this._playerPos);
+        } else {
+            this.game.backgroundManager.update(0.1, timeScale, null);
+        }
 
         const cameraEvent = this.game.camera.update();
         if (cameraEvent === 'show_gameover') {

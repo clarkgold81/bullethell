@@ -3,6 +3,7 @@ import CONFIG from '../../config/Config.js';
 import ObjectPool from '../../utils/ObjectPool.js';
 import { delay } from '../../utils/AsyncUtils.js';
 import { BaseManager } from '../../core/BaseManager.js';
+import { parseColorToNumber } from '../../utils/ColorUtils.js';
 
 /**
  * Pixi.js 기반 이펙트(파티클) 매니저
@@ -60,8 +61,6 @@ export default class PixiEffectManager extends BaseManager {
      * 색상별 텍스처 생성 및 캐싱
      */
     getTexture(color) {
-        const hexColor = new PIXI.Color(color).toNumber();
-
         const key = color;
         if (this.textures.has(key)) {
             return this.textures.get(key);
@@ -114,7 +113,7 @@ export default class PixiEffectManager extends BaseManager {
         }
         sprite.texture = this.commonTexture;
 
-        const tint = new PIXI.Color(color).toNumber();
+        const tint = parseColorToNumber(color);
         sprite.targetTint = tint;
         sprite.tint = isGlow ? 0xffffff : tint;
 
@@ -404,7 +403,7 @@ export default class PixiEffectManager extends BaseManager {
             sw.visible = true;
         }
 
-        const tint = new PIXI.Color(color).toNumber();
+        const tint = parseColorToNumber(color);
 
         sw.clear();
         sw.circle(0, 0, 40);

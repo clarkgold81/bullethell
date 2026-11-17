@@ -1,6 +1,7 @@
 import * as PIXI from 'pixi.js';
 import CONFIG from '../config/Config.js';
 import { BaseManager } from '../core/BaseManager.js';
+import { parseColorToNumber } from '../utils/ColorUtils.js';
 
 /**
  * Pixi.js 기반 총알 관리 클래스 (DOD 최적화 버전)
@@ -97,12 +98,11 @@ export default class PixiBulletManager extends BaseManager {
     }
 
     reset() {
-        // 모든 활성 스프라이트 반환
+        // 모든 활성 스프라이트 반환 (씬그래프 유지, 가시성만 해제)
         for (let i = 0; i < this.count; i++) {
             const sprite = this.sprites[i];
             if (sprite) {
                 sprite.visible = false;
-                this.container.removeChild(sprite);
                 this.spritePool.push(sprite);
                 this.sprites[i] = null;
             }
@@ -119,6 +119,8 @@ export default class PixiBulletManager extends BaseManager {
         } else {
             sprite = new PIXI.Sprite(texture);
             sprite.anchor.set(0.5);
+            // 최초 생성 시 한 번만 컨테이너에 추가 (이후 visible만 토글하여 씬그래프 변이 제거)
+            this.container.addChild(sprite);
         }
         return sprite;
     }
@@ -141,7 +143,7 @@ export default class PixiBulletManager extends BaseManager {
         this.types[i] = type; // 타입 저장
 
         // 2. Visual Setup
-        const colorHex = new PIXI.Color(color).toNumber();
+        const colorHex = parseColorToNumber(color);
         const texture = this._createBulletTexture(colorHex);
         const sprite = this._getSprite(texture);
 
@@ -149,7 +151,6 @@ export default class PixiBulletManager extends BaseManager {
         const scale = radius / this.BASE_RADIUS;
         sprite.scale.set(scale);
 
-        this.container.addChild(sprite);
         this.sprites[i] = sprite; // Store reference
     }
 
@@ -218,10 +219,9 @@ export default class PixiBulletManager extends BaseManager {
         const lastIndex = this.count - 1;
         const spriteToRemove = this.sprites[index];
 
-        // 1. Cleanup Sprite
+        // 1. Cleanup Sprite (가시성만 끄고 풀에 보관, 씬그래프 자식 유지)
         if (spriteToRemove) {
             spriteToRemove.visible = false;
-            this.container.removeChild(spriteToRemove);
             this.spritePool.push(spriteToRemove);
         }
 
