@@ -15,5 +15,6 @@ flash-dodge.ait
 !/supabase/migrations/
 /supabase/migrations/*
 !/supabase/migrations/20261101170000_restrict_log_select.sql
+!/supabase/migrations/20261117234800_restore_profiles_view_columns.sql
 docs/
 dev-dist/

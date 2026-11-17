@@ -1,5 +1,4 @@
 import CONFIG from '../config/Config.js';
-import PlayerRenderer from './PlayerRenderer.js';
 import { LoggerFactory } from '../utils/LoggerFactory.js';
 
 /**
@@ -7,9 +6,9 @@ import { LoggerFactory } from '../utils/LoggerFactory.js';
  * 플레이어의 위치, 상태, 업데이트 로직을 관리합니다.
  */
 export default class Player {
-    constructor() {
+    constructor(renderer = null) {
         this.logger = LoggerFactory.create('Player');
-        this.renderer = new PlayerRenderer();
+        this.renderer = renderer;
         this.isLanding = false; // [추가] 랜딩 애니메이션 진행 여부
         this.reset();
     }
@@ -134,6 +133,7 @@ export default class Player {
     }
 
     draw(ctx, scale = 1.0) {
+        if (!this.renderer) return;
         if (this.renderer.isPixi) {
             // Pixi 렌더러는 ctx를 사용하지 않음
             /** @type {any} */ (this.renderer).draw(

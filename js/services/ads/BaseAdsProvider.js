@@ -9,9 +9,17 @@ export class BaseAdsProvider {
     constructor() {
         this._preloadTimestamps = new Map();
         this.AD_EXPIRATION_MS = 10 * 60 * 1000; // 10분
+        this.lastFailReason = null;
 
         // 주기적인 광고 만료 체크 (1분마다)
         setInterval(() => this._checkAndRefreshAds(), 60 * 1000);
+    }
+
+    /**
+     * 마지막 광고 실패 사유 반환
+     */
+    getLastFailReason() {
+        return this.lastFailReason;
     }
 
     /**

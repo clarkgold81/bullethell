@@ -49,6 +49,7 @@ export class TossAdsProvider extends BaseAdsProvider {
 
         if (!adGroupId) {
             this._error(`adGroupId is empty for ${key}!`);
+            this.lastFailReason = 'no_ad_unit_id';
             return Promise.resolve(false);
         }
 
@@ -63,6 +64,7 @@ export class TossAdsProvider extends BaseAdsProvider {
         if (now - lastFail < this.RETRY_DELAY_MS) {
             const waitSec = Math.ceil((this.RETRY_DELAY_MS - (now - lastFail)) / 1000);
             this._log(`Load failed recently for ${key}. Retrying in ${waitSec}s.`);
+            this.lastFailReason = 'cooldown_active';
             return Promise.resolve(false);
         }
 
@@ -74,6 +76,7 @@ export class TossAdsProvider extends BaseAdsProvider {
             const timeoutId = setTimeout(() => {
                 if (!resolved) {
                     this._log(`Load Timeout for ${key}`);
+                    this.lastFailReason = 'load_timeout';
                     resolved = true;
                     resolve(false);
                 }
@@ -98,6 +101,7 @@ export class TossAdsProvider extends BaseAdsProvider {
 
             if (supported !== true) {
                 this._log(`SDK not supported in this environment (ID: ${key})`);
+                this.lastFailReason = 'sdk_unsupported';
                 resolve(false);
                 return;
             }
@@ -122,6 +126,7 @@ export class TossAdsProvider extends BaseAdsProvider {
                     onError: (error) => {
                         this._error(`Load Failed for ${key}`, error);
                         this._lastFailTimes.set(key, Date.now());
+                        this.lastFailReason = error?.message || 'load_error';
                         if (typeof cleanup === 'function') cleanup();
                         if (!resolved) {
                             resolved = true;
@@ -132,6 +137,7 @@ export class TossAdsProvider extends BaseAdsProvider {
                 });
             } catch (e) {
                 this._error('SDK Error during load', e.message);
+                this.lastFailReason = 'sdk_load_exception';
                 resolve(false);
             }
         });
@@ -197,11 +203,14 @@ export class TossAdsProvider extends BaseAdsProvider {
                                 );
 
                                 if (isFailure) {
+                                    this.lastFailReason = 'failed_to_show';
                                     this._log(
                                         `광고 보여주기 실패 (${event.type}) [Strict: ${isStrict}] -> ${
                                             isStrict ? '보상 미지급' : 'Free Pass 보상 지급'
                                         }`
                                     );
+                                } else if (!rewardEarned) {
+                                    this.lastFailReason = 'user_dismissed';
                                 }
 
                                 if (typeof cleanup === 'function') cleanup();
@@ -213,6 +222,7 @@ export class TossAdsProvider extends BaseAdsProvider {
 
                                     // [Fix] 비록 isFailure(failedToShow)라 하더라도 이미 rewardEarned가 true라면 (매우 드문 경우) 보상을 지급함
                                     const finalResult = rewardEarned || (isFailure && !isStrict);
+                                    if (finalResult) this.lastFailReason = null;
                                     this._log(
                                         `Final Ad Result: ${finalResult} (Earned: ${rewardEarned}, Failure: ${isFailure}, Strict: ${isStrict})`
                                     );
@@ -222,6 +232,7 @@ export class TossAdsProvider extends BaseAdsProvider {
                         }
                     },
                     onError: (error) => {
+                        this.lastFailReason = error?.message || 'show_error';
                         this._error(
                             `rewarded Show Failed (${adUnitType}) -> ${
                                 isStrict ? 'Failure' : 'Success (Free Pass)'
@@ -233,11 +244,14 @@ export class TossAdsProvider extends BaseAdsProvider {
                         UIHelper.hideLoadingOverlay();
                         if (!resolved) {
                             resolved = true;
-                            resolve(!isStrict || CONFIG.isDev);
+                            const finalResult = !isStrict || CONFIG.isDev;
+                            if (finalResult) this.lastFailReason = null;
+                            resolve(finalResult);
                         }
                     }
                 });
             } catch (e) {
+                this.lastFailReason = e?.message || 'show_exception';
                 this._error(
                     `SDK Error during show (${adUnitType}) -> ${
                         isStrict ? 'Failure' : 'Success (Free Pass)'
@@ -248,7 +262,9 @@ export class TossAdsProvider extends BaseAdsProvider {
                 UIHelper.hideLoadingOverlay();
                 if (!resolved) {
                     resolved = true;
-                    resolve(!isStrict || CONFIG.isDev);
+                    const finalResult = !isStrict || CONFIG.isDev;
+                    if (finalResult) this.lastFailReason = null;
+                    resolve(finalResult);
                 }
             }
         });
@@ -286,6 +302,7 @@ export class TossAdsProvider extends BaseAdsProvider {
                 result = await this._executeShowAd(adId, adUnitType, onShow);
             } else {
                 // 두 번째 시도도 실패한 경우 -> 진짜 실패
+                this.lastFailReason = this.lastFailReason || 'no_fill_or_timeout';
                 const isStrict = AdPolicy.STRICT_TYPES.includes(adUnitType);
                 if (isStrict && !CONFIG.isDev) {
                     this._log(`JIT Load Failed for strict type (${adUnitType}). Informing user.`);
@@ -297,6 +314,7 @@ export class TossAdsProvider extends BaseAdsProvider {
                 } else {
                     // 비엄격 모드거나 개발 모드면 Mock 광고
                     this._log(`JIT Load Failed but non-strict/dev. Showing Mock.`);
+                    this.lastFailReason = null;
                     UIHelper.hideLoadingOverlay();
                     result = await this.showMockAd(`보상형 광고(${adUnitType})`, onShow);
                 }
@@ -304,6 +322,10 @@ export class TossAdsProvider extends BaseAdsProvider {
         } else {
             // 이미 로드되어 있는 경우 바로 표시
             result = await this._executeShowAd(adId, adUnitType, onShow);
+        }
+
+        if (result) {
+            this.lastFailReason = null;
         }
 
         // 사용이 완료되었으므로 해당 ID의 로드 프로미스 캐시 삭제 (다음에 새로 로드하기 위함)

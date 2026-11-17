@@ -25,8 +25,10 @@ export class LogManager extends BaseManager {
             .from('game_logs')
             .select('*, user_profiles(player_name, platform)', { count: 'exact' });
 
-        // 에러 로그(ERROR 카테고리 또는 _fail 포함) 제외
-        query = query.neq('event_category', 'ERROR').not('event_type', 'ilike', '%_fail%');
+        // 에러 로그(ERROR 카테고리) 제외 (단, ECONOMY 카테고리의 AD_FAIL은 비즈니스 로그이므로 일반 로그에 표시)
+        query = query
+            .neq('event_category', 'ERROR')
+            .not('and(event_type.ilike.%_fail%,event_category.neq.ECONOMY)');
 
         // [Type Filter]
         if (type && type !== 'all') {
@@ -281,10 +283,11 @@ export class LogManager extends BaseManager {
 
         this.logger.log(`[LogManager] Loading Errors Page ${page}, search: ${search}`);
 
-        // ERROR 카테고리이거나 event_type에 '_fail'이 포함된 로그 필터링
+        // ERROR 카테고리이거나 event_type에 '_fail'이 포함된 시스템 에러 필터링 (비즈니스/광고 ECONOMY 카테고리 제외)
         let query = this.client
             .from('game_logs')
             .select('*, user_profiles(player_name, platform)', { count: 'exact' })
+            .neq('event_category', 'ECONOMY')
             .or('event_category.eq.ERROR,event_type.ilike.%_fail%');
 
         if (search) {

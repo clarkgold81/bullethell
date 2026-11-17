@@ -60,12 +60,16 @@ export class ServiceInitializer {
         uiManager.popupManager.setGame(game);
 
         // 3. 그래픽 및 입력 매니저
-        const [textureAtlasManager, backgroundManager] = await Promise.all([
-            ManagerFactory.createTextureAtlasManager(),
-            ManagerFactory.createBackgroundManager(game.canvas.width, game.canvas.height)
-        ]);
+        let textureAtlasManager = null;
+        if (!game.pixiReady) {
+            textureAtlasManager = await ManagerFactory.createTextureAtlasManager();
+            registry.register('atlas', textureAtlasManager);
+        }
 
-        registry.register('atlas', textureAtlasManager);
+        const backgroundManager = await ManagerFactory.createBackgroundManager(
+            game.canvas.width,
+            game.canvas.height
+        );
         registry.register('background', backgroundManager);
 
         // Pixi Nebula Manager (Pixi가 준비되었을 때만)
@@ -105,6 +109,11 @@ export class ServiceInitializer {
         if (game.pixiReady) {
             const pixiPlayerRenderer = await ManagerFactory.createPixiPlayerRenderer(game.pixiApp);
             player.setRenderer(pixiPlayerRenderer);
+        } else {
+            const canvasPlayerRenderer = await import('../entities/PlayerRenderer.js').then(
+                (m) => new m.default()
+            );
+            player.setRenderer(canvasPlayerRenderer);
         }
 
         // BulletManager: Pixi.js가 준비되었으면 WebGL 버전 사용

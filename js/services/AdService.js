@@ -95,17 +95,33 @@ export class AdService extends BaseManager {
         }
 
         await this._initPromise;
-        if (!this.provider) return false;
+        if (!this.provider) {
+            this._logAd('AD_FAIL', { ad_type: 'rewarded', placement, reason: 'no_provider' });
+            return false;
+        }
 
         try {
             eventBus.emit(EVENTS.UI.SHOW_LOADING);
             this._logAd('AD_REQUEST', { ad_type: 'rewarded', placement });
             const rewarded = await this.provider.showRewardedAd(placement, onAdShow);
-            this._logAd(rewarded ? 'AD_COMPLETE' : 'AD_FAIL', { ad_type: 'rewarded', placement });
+            const failReason = !rewarded
+                ? this.provider.getLastFailReason?.() || 'unrewarded'
+                : null;
+
+            this._logAd(rewarded ? 'AD_COMPLETE' : 'AD_FAIL', {
+                ad_type: 'rewarded',
+                placement,
+                ...(failReason ? { reason: failReason } : {})
+            });
             return rewarded;
         } catch (e) {
             this.logger.error(`Show Rewarded Ad (${placement}) failed:`, e);
-            this._logAd('AD_FAIL', { ad_type: 'rewarded', placement });
+            this._logAd('AD_FAIL', {
+                ad_type: 'rewarded',
+                placement,
+                reason: 'exception',
+                error_message: e?.message || String(e)
+            });
             return false;
         } finally {
             eventBus.emit(EVENTS.UI.HIDE_LOADING);
