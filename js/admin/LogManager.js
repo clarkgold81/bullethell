@@ -78,9 +78,14 @@ export class LogManager extends BaseManager {
             const time = new Date(log.created_at).toLocaleString();
             const payloadHtml = this.formatPayload(log.payload);
             const userProfile = log.user_profiles || {};
+            const fallbackName = log.user_id
+                ? log.user_id.slice(0, 6)
+                : log.payload?.anonymous_id
+                  ? log.payload.anonymous_id.slice(0, 10)
+                  : 'ANONYMOUS';
             const userInfo = {
-                name: userProfile.player_name || log.user_id.slice(0, 6),
-                platform: userProfile.platform || 'UNKNOWN',
+                name: userProfile.player_name || fallbackName,
+                platform: userProfile.platform || log.payload?.platform || 'UNKNOWN',
                 country: log.country || '-'
             };
             const tr = document.createElement('tr');
@@ -90,7 +95,7 @@ export class LogManager extends BaseManager {
                     log.client_version || '-'
                 }</span></td>
                 <td>${log.event_type}</td>
-                <td><span title="${log.user_id}">${userInfo.name}</span></td>
+                <td><span title="${log.user_id || '-'}">${userInfo.name}</span></td>
                 <td><span style="font-size:0.8rem; color:#aaa;">${userInfo.country}</span></td>
                 <td>${payloadHtml}</td>
                 <td>
@@ -327,9 +332,14 @@ export class LogManager extends BaseManager {
         data.forEach((log) => {
             const time = new Date(log.created_at).toLocaleString();
             const userProfile = log.user_profiles || {};
+            const fallbackName = log.user_id
+                ? log.user_id.slice(0, 6)
+                : log.payload?.anonymous_id
+                  ? log.payload.anonymous_id.slice(0, 10)
+                  : 'ANONYMOUS';
             const userInfo = {
-                name: userProfile.player_name || log.user_id.slice(0, 6),
-                platform: userProfile.platform || 'UNKNOWN'
+                name: userProfile.player_name || fallbackName,
+                platform: userProfile.platform || log.payload?.platform || 'UNKNOWN'
             };
             const errMsg = log.payload?.error_message || '-';
             const stack =
@@ -350,7 +360,7 @@ export class LogManager extends BaseManager {
                 }</span></td>
                 <td style="color:#ff3333; font-weight:bold;">${log.event_type}</td>
                 <td style="max-width:300px; overflow:hidden; text-overflow:ellipsis;">${errMsg}</td>
-                <td><span title="${log.user_id}">${userInfo.name}</span></td>
+                <td><span title="${log.user_id || '-'}">${userInfo.name}</span></td>
                 <td style="max-width:400px; overflow:hidden; text-overflow:ellipsis; color:#888; font-family:monospace; font-size:0.8rem;">${stack}</td>
                 <td>
                     <button class="icon-btn delete-btn" onclick="/** @type {any} */ (window).adminAction('deleteLog', '${

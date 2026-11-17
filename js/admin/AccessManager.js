@@ -59,8 +59,9 @@ export class AccessManager extends BaseManager {
         data.forEach((log) => {
             const time = new Date(log.visited_at).toLocaleString();
             const userProfile = log.user_profiles || {};
+            const fallbackName = log.user_id ? log.user_id.slice(0, 8) : 'ANONYMOUS';
             const userInfo = {
-                name: userProfile.player_name || log.user_id.slice(0, 8),
+                name: userProfile.player_name || fallbackName,
                 platform: userProfile.platform || 'UNKNOWN'
             };
 
@@ -69,11 +70,11 @@ export class AccessManager extends BaseManager {
                 <td><span style="font-size:0.85rem; color:#888;">${time}</span></td>
                 <td>
                     <span class="user-link" style="color:#00f2ff; cursor:pointer;" onclick="window.adminAction('user', '${
-                        log.user_id
+                        log.user_id || ''
                     }')">
                         ${userInfo.name}
                     </span>
-                    <br><small style="color:#444; font-size:0.7rem;">${log.user_id}</small>
+                    <br><small style="color:#444; font-size:0.7rem;">${log.user_id || '-'}</small>
                 </td>
                 <td><span class="env-badge ${userInfo.platform === 'TOSS' ? 'prod' : 'dev'}">${
                     userInfo.platform
