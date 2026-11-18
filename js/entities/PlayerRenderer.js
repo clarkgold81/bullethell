@@ -27,7 +27,7 @@ export default class PlayerRenderer {
      * @param {number} blinkAlpha - 깜빡임 투명도 (0-1)
      * @param {number} scale - 스케일 배율
      */
-    draw(ctx, x, y, isInvincible, blinkAlpha, scale = 1.0) {
+    draw(ctx, x, y, isInvincible, blinkAlpha, scale = 1.0, hasShield = false) {
         if (!this.visible) return;
 
         ctx.save();
@@ -42,6 +42,33 @@ export default class PlayerRenderer {
         ctx.shadowColor = color;
 
         const time = performance.now() / 1000;
+
+        // Shield Barrier Ring (Pure White Sci-Fi Energy Dome)
+        if (hasShield) {
+            ctx.save();
+            ctx.rotate(-time * 0.4);
+            ctx.strokeStyle = '#ffffff';
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+            ctx.lineWidth = 2.5;
+            ctx.shadowColor = '#ffffff';
+            ctx.shadowBlur = 14;
+            ctx.beginPath();
+            ctx.arc(0, 0, CONFIG.playerSize * 1.55, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fill();
+
+            // Accent Arcs
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+            ctx.beginPath();
+            ctx.arc(0, 0, CONFIG.playerSize * 1.55 + 4, 0, Math.PI * 0.7);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(0, 0, CONFIG.playerSize * 1.55 + 4, Math.PI, Math.PI * 1.7);
+            ctx.stroke();
+
+            ctx.restore();
+        }
 
         // 1. Rotating Outer Ring (Drone Style)
         ctx.rotate(time); // Slow rotation for the ring

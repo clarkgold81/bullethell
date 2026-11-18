@@ -104,6 +104,7 @@ export default class Game {
         this.persistentPlayCount = 0;
         this.consecutiveRestartCount = 0;
         this.hasRevived = false;
+        this.isShieldEquipped = false;
         this.deathTime = 0;
         this.lastTime = 0;
         this.backEventCleanup = null;
@@ -380,6 +381,16 @@ export default class Game {
      */
     startGame(invincible = false) {
         this.logManager.log('GAMEPLAY', 'GAME_START');
+        // 스타트 실드 적용 및 리셋
+        if (this.isShieldEquipped) {
+            this.player.hasShield = true;
+            this.isShieldEquipped = false;
+        } else {
+            this.player.hasShield = false;
+        }
+        if (this.screens && this.screens.start) {
+            this.screens.start.updateShieldStatus();
+        }
         this.stateManager.changeState(GameState.INTRO, { invincible });
     }
 

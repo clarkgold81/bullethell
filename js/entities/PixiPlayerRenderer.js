@@ -28,9 +28,12 @@ export default class PixiPlayerRenderer {
         this.outerRing = new PIXI.Graphics();
         this.core = new PIXI.Graphics();
         this.pulse = new PIXI.Graphics();
+        this.shieldRing = new PIXI.Graphics();
         this.container.addChild(this.outerRing);
         this.container.addChild(this.pulse);
         this.container.addChild(this.core);
+        this.container.addChild(this.shieldRing);
+        this.shieldRing.visible = false;
 
         // 초기 가시성 명시적 설정
         this.setVisible(true);
@@ -43,7 +46,7 @@ export default class PixiPlayerRenderer {
     /**
      * 플레이어를 그립니다 (Transform 업데이트)
      */
-    draw(x, y, isInvincible, blinkAlpha, scale = 1.0) {
+    draw(x, y, isInvincible, blinkAlpha, scale = 1.0, hasShield = false) {
         if (!this.container.visible) this.container.visible = true;
         if (this.container.alpha !== 1) this.container.alpha = 1;
 
@@ -78,6 +81,17 @@ export default class PixiPlayerRenderer {
         const pulseValue = (Math.sin(time * 10) + 1) / 2;
         this.pulse.alpha = (0.3 + pulseValue * 0.3) * blinkAlpha;
 
+        // Shield Barrier
+        if (hasShield) {
+            this.shieldRing.visible = true;
+            this.shieldRing.rotation = -time * 0.4;
+            const shieldPulse = (Math.sin(time * 3) + 1) / 2;
+            this.shieldRing.alpha = (0.75 + shieldPulse * 0.25) * blinkAlpha;
+            const shieldScale = 1 + shieldPulse * 0.03;
+            this.shieldRing.scale.set(shieldScale);
+        } else {
+            this.shieldRing.visible = false;
+        }
     }
 
     /**
@@ -105,6 +119,24 @@ export default class PixiPlayerRenderer {
         this.pulse.circle(0, 0, size * 0.8);
         this.pulse.fill({ color: colorHex, alpha: 1 });
 
+        // 4. Shield Barrier Ring (Pure White Sci-Fi Energy Dome)
+        this.shieldRing.clear();
+        const shieldRadius = size * 1.55;
+
+        // Outer glow rim
+        this.shieldRing.circle(0, 0, shieldRadius);
+        this.shieldRing.stroke({ width: 2.5, color: 0xffffff, alpha: 0.95 });
+
+        // Subtle tech arc segments (orbit accents)
+        this.shieldRing.arc(0, 0, shieldRadius + 4, 0, Math.PI * 0.7);
+        this.shieldRing.stroke({ width: 1.5, color: 0xffffff, alpha: 0.6 });
+        this.shieldRing.arc(0, 0, shieldRadius + 4, Math.PI, Math.PI * 1.7);
+        this.shieldRing.stroke({ width: 1.5, color: 0xffffff, alpha: 0.6 });
+
+        // Translucent energy dome fill
+        this.shieldRing.circle(0, 0, shieldRadius);
+        this.shieldRing.fill({ color: 0xffffff, alpha: 0.14 });
+
     }
 
     /**
@@ -131,6 +163,7 @@ export default class PixiPlayerRenderer {
         this.outerRing.destroy();
         this.core.destroy();
         this.pulse.destroy();
+        if (this.shieldRing) this.shieldRing.destroy();
 
 
         if (this.container) {

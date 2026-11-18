@@ -50,7 +50,9 @@ export class StartState extends BaseState {
         this.game.camera.reset();
 
         // [Fix] 플레이어 상태 리셋 (가시성, 알파, 위치 초기화 보장)
+        const savedShield = !!(this.game.isShieldEquipped || this.game.player.hasShield);
         this.game.player.reset();
+        this.game.player.hasShield = savedShield;
         if (this.game.player.renderer) {
             this.game.player.renderer.setVisible(true);
         }
@@ -132,9 +134,12 @@ export class IntroState extends BaseState {
 
         const startX = this.game.player.x;
         const startY = this.game.player.y;
+        const savedShield = !!(this.game.isShieldEquipped || this.game.player.hasShield);
 
         // 플레이어 리셋
         this.game.player.reset();
+        this.game.player.hasShield = savedShield;
+        this.game.isShieldEquipped = false;
 
         this.game.player.x = startX;
         this.game.player.y = startY;
@@ -242,6 +247,23 @@ export class PlayingState extends BaseState {
             this.game.player,
             () => {
                 if (this.game.player.isInvincible) return;
+
+                // 🛡️ 실드가 있는 경우: 1회 피격 방어
+                if (this.game.player.hasShield) {
+                    this.game.player.hasShield = false;
+                    this.game.soundManager.playSFX(SoundKeys.IMPLOSION);
+                    this.game.effectManager.createExplosion(
+                        this.game.player.x,
+                        this.game.player.y,
+                        CONFIG.colors.god,
+                        25,
+                        2.0
+                    );
+                    this.game.effectManager.shakeScreen();
+                    // 1.5초(1500ms) 무적 부여 (연속 피격 방지)
+                    this.game.player.setInvincible(true, 1500);
+                    return;
+                }
 
                 // 충돌 발생 -> 게임 오버 상태로 전환
                 this.game.stateManager.changeState(GameState.GAME_OVER);

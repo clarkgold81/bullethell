@@ -89,5 +89,5 @@ export const AnalyticsEvents = {
  */
 export const AdPolicy = {
     // 광고 시청이 필수인 타입 (실패 시 보상 미지급)
-    STRICT_TYPES: ['revive', 'daily', 'name', 'energy']
+    STRICT_TYPES: ['shield', 'daily', 'name', 'energy']
 };

@@ -42,7 +42,6 @@ describe('StartScreen energy feedback', () => {
                     <div id="energy-status">
                         <span class="energy-unit"></span>
                         <span class="energy-unit"></span>
-                        <span class="energy-unit"></span>
                     </div>
                     <button id="btn-energy-ad"></button>
                     <div id="energy-recharge"><span></span></div>

@@ -57,7 +57,7 @@ export class GoogleAdMobProvider extends BaseAdsProvider {
         try {
             // 모든 보상형 광고 placement가 같은 AdMob 유닛을 공유합니다.
             this._log('Preloading shared rewarded ad unit...');
-            await this.preloadAd('rewarded', 'revive');
+            await this.preloadAd('rewarded', 'shield');
         } catch (e) {
             this._error('Initial preload sequence failed', e);
         }

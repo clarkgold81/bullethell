@@ -17,57 +17,26 @@ export default class GameOverPopup extends BasePopup {
         this.game = game;
         this.localization = localization;
         this.callbacks = callbacks;
-        this.homeTimer = null;
-        this.reviveCountdownTimer = null;
-        this.reviveTimeLeft = 0;
-        this.revivePausedAt = 0; // 타이머 일시정지 시점 기록
 
         this.sparkles = this.qsa('.sparkle');
         this.titleElement = this.qs('h2');
-        this.timerElement = this.qs('.virtual-timer');
 
-        // 게임 오버 팝업은 부활/홈 이동 선택이 필수적이므로 바깥 클릭으로 닫히지 않게 설정
+        // 게임 오버 팝업은 홈 이동 선택이 필수적이므로 바깥 클릭으로 닫히지 않게 설정
         this.closeOnOutsideClick = false;
 
         this.mount();
     }
 
     onUnmount() {
-        if (this.homeTimer) {
-            clearTimeout(this.homeTimer);
-            this.homeTimer = null;
-        }
-        if (this.reviveCountdownTimer) {
-            clearInterval(this.reviveCountdownTimer);
-            this.reviveCountdownTimer = null;
-        }
     }
 
     bindEvents() {
         const btnHome = this.qs('#btn-home');
-        const btnRevive = this.qs('#btn-revive');
 
         if (btnHome) {
             this.bindFastClick(btnHome, () => {
                 this.logAnalyticsEvent(AnalyticsEvents.GAMEOVER_HOME_CLICK); // [Analytics] Home Click
                 if (this.callbacks.onHome) this.callbacks.onHome();
-            });
-        }
-
-        if (btnRevive) {
-            this.bindFastClick(btnRevive, () => {
-                this.logAnalyticsEvent(AnalyticsEvents.GAMEOVER_REVIVE_CLICK); // [Analytics] Revive Click
-
-                // 부활 버튼 클릭 시 타이머 즉시 정지 및 UI 처리
-                this.pauseReviveTimer();
-                btnRevive.style.opacity = '0.5';
-                btnRevive.style.pointerEvents = 'none';
-
-                if (this.homeTimer) {
-                    // clearTimeout(this.homeTimer); // Replaced by delay().then()
-                    this.homeTimer = null;
-                }
-                if (this.callbacks.onRevive) this.callbacks.onRevive();
             });
         }
 
@@ -88,32 +57,10 @@ export default class GameOverPopup extends BasePopup {
         sparkle.style.height = `${size}px`;
     }
 
-    onReviveFailed() {
-        const btnHome = this.qs('#btn-home');
-        const btnRevive = this.qs('#btn-revive');
-
-        if (btnHome) {
-            btnHome.classList.remove('visually-hidden');
-        }
-
-        if (btnRevive) {
-            btnRevive.style.opacity = '';
-            btnRevive.style.pointerEvents = 'auto';
-        }
-    }
-
-    /**
-     * @param {Object} data
-     * @param {number} data.points
-     * @param {number} data.time
-     * @param {boolean} data.hasRevived
-     */
     show(data) {
-        const { points, time, hasRevived } = data;
-        this.hasRevived = hasRevived;
+        const { points, time } = data;
 
         if (this.element) {
-            // [Fix] 부활 후 재생성 시 가시성 강제 복구 (이전 트윈이나 상태가 남아있을 수 있음)
             gsap.killTweensOf(this.element);
             gsap.set(this.element, {
                 opacity: 1,
@@ -154,26 +101,8 @@ export default class GameOverPopup extends BasePopup {
             // 1. 데이터 렌더링
             this.render(data);
 
-            // 2. 초기 상태 즉시 숨김
-            const reviveBtn = this.qs('#btn-revive');
-
-            // 3. 팝업 매니저를 통한 표준 등장 애니메이션 실행 (DOM 이동 포함)
+            // 2. 팝업 매니저를 통한 표준 등장 애니메이션 실행 (DOM 이동 포함)
             super.show(data);
-
-            // 4. 커스텀 요소 애니메이션
-            requestAnimationFrame(() => {
-                // 부활 버튼 후광 효과만 유지 (나타나는 애니메이션 삭제)
-                if (reviveBtn && !this.hasRevived) {
-                    gsap.to(reviveBtn, {
-                        boxShadow: '0 0 25px rgba(255, 215, 0, 0.8)',
-                        duration: 0.8,
-                        repeat: -1,
-                        yoyo: true,
-                        ease: 'sine.inOut',
-                        delay: 0.5 // 팝업이 뜨고 나서 자연스럽게 시작
-                    });
-                }
-            });
 
             // Sparkles Loop (작아질 때마다 위치 이동)
             if (this.sparkles.length > 0) {
@@ -266,144 +195,12 @@ export default class GameOverPopup extends BasePopup {
     }
 
     updateButtons() {
-        const btnRevive = this.qs('#btn-revive');
         const btnHome = this.qs('#btn-home');
-
-        if (this.homeTimer) {
-            // clearTimeout(this.homeTimer); // Replaced by delay().then()
-            this.homeTimer = null;
-        }
-
         if (btnHome) {
             btnHome.style.display = 'block';
-            btnHome.classList.add('visually-hidden');
+            btnHome.classList.remove('visually-hidden');
         }
-
-        this.updateTitle(!this.hasRevived);
-
-        if (btnRevive) {
-            if (this.reviveCountdownTimer) {
-                clearInterval(this.reviveCountdownTimer);
-                this.reviveCountdownTimer = null;
-            }
-
-            if (!this.hasRevived) {
-                btnRevive.style.display = 'block';
-                btnRevive.classList.remove('revive-fade-out');
-                btnRevive.style.opacity = '1'; // Force reset opacity
-                btnRevive.style.pointerEvents = 'auto'; // Force reset pointer events
-                if (this.timerElement) {
-                    this.timerElement.classList.remove('timer-fade-out');
-                    this.timerElement.style.opacity = '';
-                }
-
-                this.reviveTimeLeft = CONFIG.animation.reviveCountdown;
-                const questionText = this.localization.get('revive_question') || '';
-
-                this.updateReviveTimerDisplay(questionText);
-
-                this.startReviveTimer(questionText);
-            } else {
-                btnRevive.style.display = 'none';
-                if (this.timerElement) this.timerElement.textContent = '';
-            }
-        }
-
-        if (btnHome) {
-            this.homeTimer = delay(2000).then(() => {
-                if (btnHome) btnHome.classList.remove('visually-hidden');
-                this.homeTimer = null; // Clear the timer reference after it resolves
-            });
-        }
-    }
-
-    startReviveTimer(questionText) {
-        if (this.reviveCountdownTimer) clearInterval(this.reviveCountdownTimer);
-
-        this.reviveCountdownTimer = setInterval(() => {
-            this.reviveTimeLeft--;
-            this.updateReviveTimerDisplay(questionText);
-
-            if (this.reviveTimeLeft <= 0) {
-                this.stopReviveTimer();
-
-                const btnRevive = this.qs('#btn-revive');
-                delay(CONFIG.animation.reviveWaitZero).then(() => {
-                    const duration = CONFIG.animation.reviveFade / 1000;
-
-                    const tl = gsap.timeline({
-                        onComplete: () => {
-                            if (btnRevive) btnRevive.style.display = 'none';
-                            if (this.timerElement) this.timerElement.textContent = '';
-                            this.updateTitle(false);
-                        }
-                    });
-
-                    if (btnRevive) tl.to(btnRevive, { opacity: 0, duration: duration }, 0);
-                    if (this.timerElement) {
-                        tl.to(this.timerElement, { opacity: 0, duration: duration }, 0);
-                    }
-                });
-            }
-        }, 1000);
-    }
-
-    stopReviveTimer() {
-        if (this.reviveCountdownTimer) {
-            clearInterval(this.reviveCountdownTimer);
-            this.reviveCountdownTimer = null;
-        }
-    }
-
-    pauseReviveTimer() {
-        this.stopReviveTimer();
-        this.revivePausedAt = Date.now(); // 일시정지 시점 기록
-    }
-
-    resumeReviveTimer() {
-        if (this.reviveTimeLeft > 0 && this.revivePausedAt > 0) {
-            // 경과 시간 계산 (초 단위)
-            const elapsedSeconds = Math.floor((Date.now() - this.revivePausedAt) / 1000);
-            this.reviveTimeLeft -= elapsedSeconds;
-            this.revivePausedAt = 0;
-
-            // 남은 시간이 0 이하면 즉시 버튼 페이드아웃
-            if (this.reviveTimeLeft <= 0) {
-                this.reviveTimeLeft = 0;
-                const btnRevive = this.qs('#btn-revive');
-
-                delay(CONFIG.animation.reviveWaitZero).then(() => {
-                    const duration = CONFIG.animation.reviveFade / 1000;
-
-                    const tl = gsap.timeline({
-                        onComplete: () => {
-                            if (btnRevive) btnRevive.style.display = 'none';
-                            if (this.timerElement) this.timerElement.textContent = '';
-                            this.updateTitle(false);
-                        }
-                    });
-
-                    if (btnRevive) tl.to(btnRevive, { opacity: 0, duration: duration }, 0);
-                    if (this.timerElement) {
-                        tl.to(this.timerElement, { opacity: 0, duration: duration }, 0);
-                    }
-                });
-            } else {
-                // 남은 시간이 있으면 타이머 재개
-                const questionText = this.localization.get('revive_question') || '';
-                this.updateReviveTimerDisplay(questionText);
-                this.startReviveTimer(questionText);
-            }
-        }
-    }
-
-    updateReviveTimerDisplay(questionText) {
-        if (this.timerElement) {
-            this.timerElement.innerHTML =
-                this.reviveTimeLeft > 0
-                    ? `<span class="timer-text">${questionText}</span><span class="timer-count">${this.reviveTimeLeft}</span>`
-                    : '';
-        }
+        this.updateTitle();
     }
 
     showNewRecordBadge(result) {
@@ -508,18 +305,12 @@ export default class GameOverPopup extends BasePopup {
         }
     }
 
-    updateTitle(hasReviveButton) {
+    updateTitle() {
         if (!this.titleElement || !this.localization) return;
-        const key = hasReviveButton ? 'game_over_title' : 'game_over_title_no_revive';
-        this.titleElement.innerText = this.localization.get(key) || '';
+        this.titleElement.innerText = this.localization.get('game_over_title') || '';
     }
 
     updateLocalization() {
-        const btnRevive = this.qs('#btn-revive');
-        const isReviveVisible =
-            btnRevive &&
-            btnRevive.style.display !== 'none' &&
-            !btnRevive.classList.contains('revive-fade-out');
-        this.updateTitle(isReviveVisible);
+        this.updateTitle();
     }
 }

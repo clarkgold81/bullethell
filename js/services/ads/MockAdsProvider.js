@@ -69,9 +69,8 @@ export class MockAdsProvider extends BaseAdsProvider {
     /**
      * Mock 보상형 광고 표시
      */
-    async showRewardedAd(adUnitType) {
-        const result = await this.showAd('rewarded');
-        return result.success;
+    async showRewardedAd(adUnitType, onShow) {
+        return this.showMockAd(`보상형 광고(${adUnitType})`, onShow);
     }
 }
 

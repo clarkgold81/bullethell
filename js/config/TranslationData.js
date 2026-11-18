@@ -20,6 +20,11 @@ export const TEXTS = {
         btn_revive:
             "<span class='revive-inner'><span class='sprite-ui ui-icon-play icon-inline'></span> 부활하기</span>",
         btn_home: '처음 화면으로',
+        btn_shield_equip: '실드 장착 (광고)',
+        shield_equipped: '실드 장착 완료!',
+        shield_already_equipped: '이미 실드가 장착되었습니다.',
+        shield_equipped_toast: '실드가 장착되었습니다! (다음 게임에서 1회 피격 방어)',
+        hint_shield_active: '실드가 1회 피격을 방어합니다!',
         btn_ad_charge: '광고 보고 충전!',
         btn_welcome_gift: '🎁 환영 선물 받기', // [New]
         game_over_title: '앗, 내 우주선!',
@@ -46,10 +51,10 @@ export const TEXTS = {
         btn_cancel: '취소',
 
         // Hints
-        hint_1: '부활하게 되면 1번의 기회가 더 주어집니다.',
+        hint_1: '실드를 장착하면 1회 피격을 방어할 수 있습니다.',
         hint_2: '리더보드 1위에 도전해보세요!',
         hint_3: '화면을 드래그하여 총알을 피하세요!',
-        hint_4: '부활하면 3초간 무적 상태가 됩니다.',
+        hint_4: '실드가 깨지면 1.5초간 무적 상태가 됩니다.',
 
         item_coming_soon: 'Coming Soon',
 
@@ -168,6 +173,11 @@ export const TEXTS = {
         btn_revive:
             "<span class='revive-inner'><span class='sprite-ui ui-icon-play icon-inline'></span> Revive</span>",
         btn_home: 'Home',
+        btn_shield_equip: 'Equip Shield (Ad)',
+        shield_equipped: 'Shield Equipped!',
+        shield_already_equipped: 'Shield is already equipped.',
+        shield_equipped_toast: 'Shield equipped! (Protects against 1 hit in next game)',
+        hint_shield_active: 'Shield protects against 1 hit!',
         btn_ad_charge: 'Watch ad to recharge!',
         btn_welcome_gift: '🎁 Claim Welcome Gift',
         game_over_title: 'Oops, my ship!',
@@ -194,10 +204,10 @@ export const TEXTS = {
         btn_cancel: 'Cancel',
 
         // Hints
-        hint_1: 'Revive gives you one more chance!',
+        hint_1: 'Equipping a shield protects you from 1 hit.',
         hint_2: 'Challenge yourself to top the Leaderboard!',
         hint_3: 'Drag to dodge bullets!',
-        hint_4: 'Invincible for 3s after revive.',
+        hint_4: 'When shield breaks, you gain 1.5s invincibility.',
 
         item_coming_soon: 'Coming Soon',
 

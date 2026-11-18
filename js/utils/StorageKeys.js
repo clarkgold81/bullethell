@@ -14,6 +14,7 @@ const STORAGE_KEYS = {
     PLAYER_NAME: 'flash_dodge_player_name',
     LAST_DAILY_REWARD: 'flash_dodge_last_daily_reward',
     ENERGY: 'flash_dodge_energy',
+    SHIELD_EQUIPPED: 'flash_dodge_shield_equipped',
 
     // 설정 (로컬 전용)
     BGM_ENABLED: 'bgm_enabled',

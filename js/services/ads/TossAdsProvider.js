@@ -33,7 +33,7 @@ export class TossAdsProvider extends BaseAdsProvider {
         await delay(100);
 
         // 게임 진행과 에너지 충전에 사용하는 보상형 광고를 미리 준비
-        this.preloadAd('rewarded', 'revive');
+        this.preloadAd('rewarded', 'shield');
         this.preloadAd('rewarded', 'energy');
 
         // 일일 보상은 상대적으로 덜 급하므로 천천히

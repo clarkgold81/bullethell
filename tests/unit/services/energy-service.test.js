@@ -17,16 +17,15 @@ describe('EnergyService', () => {
         expect(service.getStatus().energy).toBe(MAX_ENERGY);
         expect(service.consume()).toBe(true);
         expect(service.getStatus()).toMatchObject({
-            energy: 2,
+            energy: 1,
             nextRechargeAt: 1_000 + ENERGY_RECHARGE_MS
         });
     });
 
-    it('recharges one energy every 30 minutes and preserves elapsed progress', () => {
+    it('recharges one energy every 60 minutes and preserves elapsed progress', () => {
         const storage = createStorage();
         let now = 1_000;
         const service = new EnergyService({ storage, now: () => now });
-        service.consume();
         service.consume();
         service.consume();
 
@@ -34,7 +33,7 @@ describe('EnergyService', () => {
         expect(service.getStatus().energy).toBe(1);
         expect(service.getStatus().nextRechargeAt).toBe(1_000 + ENERGY_RECHARGE_MS * 2);
 
-        now += ENERGY_RECHARGE_MS * 2;
+        now += ENERGY_RECHARGE_MS;
         expect(service.getStatus()).toMatchObject({ energy: MAX_ENERGY, nextRechargeAt: null });
     });
 
@@ -44,13 +43,12 @@ describe('EnergyService', () => {
         const service = new EnergyService({ storage, now: () => now });
         service.consume();
 
-        expect(service.getStatus().energy).toBe(2);
+        expect(service.getStatus().energy).toBe(1);
         expect(service.grantOne()).toBe(true);
-        expect(service.getStatus().energy).toBe(3);
-        expect(JSON.parse(storage.getItem(STORAGE_KEYS.ENERGY)).energy).toBe(3);
+        expect(service.getStatus().energy).toBe(2);
+        expect(JSON.parse(storage.getItem(STORAGE_KEYS.ENERGY)).energy).toBe(2);
         expect(service.grantOne()).toBe(false);
 
-        service.consume();
         service.consume();
         service.consume();
         expect(service.consume()).toBe(false);

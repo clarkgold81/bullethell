@@ -23,6 +23,7 @@ export default class Player {
         this.isInvincible = false;
         this.invincibleTimer = 0;
         this.blinkAlpha = 1;
+        this.hasShield = false;
 
         this.vx = 0;
         this.vy = 0;
@@ -141,7 +142,8 @@ export default class Player {
                 this.y,
                 this.isInvincible,
                 this.blinkAlpha,
-                scale
+                scale,
+                this.hasShield
             );
         } else {
             // Canvas 2D 렌더러
@@ -151,7 +153,8 @@ export default class Player {
                 this.y,
                 this.isInvincible,
                 this.blinkAlpha,
-                scale
+                scale,
+                this.hasShield
             );
         }
     }

@@ -15,11 +15,15 @@ vi.mock('gsap', () => ({
     }
 }));
 
-vi.mock('@/services/SoundManager.js', () => ({
-    soundManager: {
+vi.mock('@/services/SoundService.js', () => ({
+    soundService: {
         playSFX: vi.fn(),
         playBGM: vi.fn(),
         stopBGM: vi.fn(),
+        fadeOutBGM: vi.fn(),
+        stopAllSFX: vi.fn(),
+        mute: vi.fn(),
+        unmute: vi.fn(),
         loadSounds: vi.fn().mockResolvedValue(),
         resumeContext: vi.fn(),
         suspendContext: vi.fn()
@@ -150,18 +154,15 @@ describe('GameOverPopup', () => {
         expect(popup.game.uiManager.popupManager.showPopup).toHaveBeenCalled();
     });
 
-    describe('부활 버튼 클릭', () => {
+    describe('홈 버튼 클릭', () => {
         beforeEach(() => {
-            // Mock DOM 구조 추가
             document.body.innerHTML = `
                 <div id="game-over-screen">
                     <h2>GAME OVER</h2>
                     <div id="final-rank"></div>
                     <div id="new-best-badge" class="hidden"></div>
                     <div id="final-points"></div>
-                    <button id="btn-revive" style="display: block;">부활하기</button>
                     <button id="btn-home" style="display: block;">홈으로</button>
-                    <div class="virtual-timer"></div>
                 </div>
             `;
 
@@ -176,7 +177,7 @@ describe('GameOverPopup', () => {
             };
 
             const mockCallbacks = {
-                onRevive: vi.fn()
+                onHome: vi.fn()
             };
 
             popup = new GameOverPopup(
@@ -188,55 +189,15 @@ describe('GameOverPopup', () => {
             );
         });
 
-        it('부활 버튼 클릭 시 카운트다운 타이머를 멈춰야 한다', () => {
-            // Given: 팝업이 표시되고 카운트다운이 시작됨
-            const data = { points: 100, time: 10, hasRevived: false };
+        it('홈 버튼 클릭 시 onHome 콜백이 호출되어야 한다', () => {
+            const data = { points: 100, time: 10 };
             popup.show(data);
 
-            // 카운트다운 타이머가 실행 중임을 확인
-            expect(popup.reviveCountdownTimer).not.toBeNull();
-
-            // When: 부활 버튼 클릭 (bindFastClick은 mousedown 이벤트 사용)
-            const btnRevive = document.getElementById('btn-revive');
+            const btnHome = document.getElementById('btn-home');
             const mousedownEvent = new MouseEvent('mousedown', { bubbles: true });
-            btnRevive.dispatchEvent(mousedownEvent);
+            btnHome.dispatchEvent(mousedownEvent);
 
-            // Then: 카운트다운 타이머가 멈춰야 함
-            expect(popup.reviveCountdownTimer).toBeNull();
-        });
-
-        it('부활 버튼 클릭 시 타이머 텍스트가 즉시 사라지고 버튼이 반투명해져야 한다', () => {
-            // Given: 팝업이 표시됨
-            const data = { points: 100, time: 10, hasRevived: false };
-            popup.show(data);
-
-            const timerEl = document.querySelector('.virtual-timer');
-            const btnRevive = document.getElementById('btn-revive');
-
-            expect(timerEl.innerHTML).not.toBe('');
-
-            // When: 부활 버튼 클릭
-            const mousedownEvent = new MouseEvent('mousedown', { bubbles: true });
-            btnRevive.dispatchEvent(mousedownEvent);
-
-            // Then: 타이머 텍스트가 사라지고 버튼 스타일이 변경되어야 함
-            expect(timerEl.innerHTML).toBe('');
-            expect(btnRevive.style.opacity).toBe('0.5');
-            expect(btnRevive.style.pointerEvents).toBe('none');
-        });
-
-        it('부활 버튼 클릭 시 onRevive 콜백이 호출되어야 한다', () => {
-            // Given: 팝업이 표시됨
-            const data = { points: 100, time: 10, hasRevived: false };
-            popup.show(data);
-
-            // When: 부활 버튼 클릭 (bindFastClick은 mousedown 이벤트 사용)
-            const btnRevive = document.getElementById('btn-revive');
-            const mousedownEvent = new MouseEvent('mousedown', { bubbles: true });
-            btnRevive.dispatchEvent(mousedownEvent);
-
-            // Then: onRevive 콜백이 호출되어야 함
-            expect(popup.callbacks.onRevive).toHaveBeenCalled();
+            expect(popup.callbacks.onHome).toHaveBeenCalled();
         });
     });
 });

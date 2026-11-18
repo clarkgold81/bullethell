@@ -1,7 +1,7 @@
 import STORAGE_KEYS from '../utils/StorageKeys.js';
 
-export const MAX_ENERGY = 3;
-export const ENERGY_RECHARGE_MS = 30 * 60 * 1000;
+export const MAX_ENERGY = 2;
+export const ENERGY_RECHARGE_MS = 60 * 60 * 1000;
 
 export class EnergyService {
     constructor({ storage = globalThis.localStorage, now = () => Date.now() } = {}) {

@@ -1,6 +1,7 @@
 import BaseComponent from './BaseComponent.js';
 import { gsap } from 'gsap';
 import AnalyticsService from '../services/AnalyticsService.js';
+import UIHelper from './utils/UIHelper.js';
 
 import { UIUtils } from './utils/UIUtils.js';
 import { AnalyticsEvents } from '../config/Constants.js';
@@ -59,6 +60,7 @@ export default class StartScreen extends BaseComponent {
 
     bindEvents() {
         const btnStart = this.qs('#btn-start');
+        const btnShield = /** @type {HTMLButtonElement | null} */ (this.qs('#btn-shield-booster'));
         const btnGodMode = this.qs('#btn-god-mode');
         const btnLeaderboard = this.qs('#btn-leaderboard');
         const btnEnergyAd = /** @type {HTMLButtonElement | null} */ (this.qs('#btn-energy-ad'));
@@ -79,6 +81,26 @@ export default class StartScreen extends BaseComponent {
                 return this.playExitAnimations().then(() => {
                     if (this.callbacks.onStart) this.callbacks.onStart();
                 });
+            });
+        }
+
+        if (btnShield) {
+            this.bindFastClick(btnShield, async () => {
+                if (this.animState === 'exiting' || btnShield.disabled) return;
+                if (this.callbacks.isShieldEquipped && this.callbacks.isShieldEquipped()) {
+                    UIHelper.showToast(this.localization.get('shield_already_equipped'));
+                    return;
+                }
+                btnShield.disabled = true;
+                try {
+                    const rewarded = await this.callbacks.onShieldAd?.();
+                    if (rewarded) {
+                        UIHelper.showToast(this.localization.get('shield_equipped_toast'));
+                    }
+                } finally {
+                    btnShield.disabled = false;
+                    this.updateShieldStatus();
+                }
             });
         }
 
@@ -152,6 +174,7 @@ export default class StartScreen extends BaseComponent {
 
     show(animate = true, onComplete = null) {
         this.updateEnergyStatus();
+        this.updateShieldStatus();
         this.updateMyRank();
         if (this._energyRefreshInterval === null) {
             this._energyRefreshInterval = window.setInterval(
@@ -248,10 +271,11 @@ export default class StartScreen extends BaseComponent {
                 resolve();
             }
 
-            // 3. RIGHT: NEXT 타이틀, 리더보드
+            // 3. RIGHT: NEXT 타이틀, 실드 부스터, 리더보드
             const nextTitle = this.qs('.next-title');
+            const btnShield = this.qs('#btn-shield-booster');
             const btnLeaderboard = this.qs('#btn-leaderboard');
-            const rightElements = [nextTitle, btnLeaderboard].filter((el) => el);
+            const rightElements = [nextTitle, btnShield, btnLeaderboard].filter((el) => el);
             if (rightElements.length) {
                 gsap.to(rightElements, {
                     x: '100vw',
@@ -359,6 +383,31 @@ export default class StartScreen extends BaseComponent {
             btnLeaderboardLabel.innerHTML = localization.get('btn_leaderboard');
         }
         this.updateEnergyStatus();
+        this.updateShieldStatus();
+    }
+
+    updateShieldStatus() {
+        const btnShield = this.qs('#btn-shield-booster');
+        if (!btnShield || !this.localization) return;
+
+        const isEquipped = this.callbacks.isShieldEquipped ? this.callbacks.isShieldEquipped() : false;
+        const textSpan = btnShield.querySelector('.shield-booster-text');
+
+        if (isEquipped) {
+            btnShield.classList.add('is-equipped');
+            btnShield.classList.remove('theme-neon-green');
+            btnShield.classList.remove('theme-gold');
+            if (textSpan) {
+                textSpan.textContent = this.localization.get('shield_equipped');
+            }
+        } else {
+            btnShield.classList.remove('is-equipped');
+            btnShield.classList.remove('theme-gold');
+            btnShield.classList.add('theme-neon-green');
+            if (textSpan) {
+                textSpan.textContent = this.localization.get('btn_shield_equip');
+            }
+        }
     }
 
     updateEnergyStatus() {

@@ -6,7 +6,7 @@ import registry from '../../core/Registry.js';
 import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
 import authService from '../../services/AuthService.js';
 
-const RANK_UPDATE_INTERVAL_MS = 1000;
+const RANK_UPDATE_INTERVAL_MS = 500;
 
 /**
  * 게임 중 시간을 표시하는 HUD 컴포넌트

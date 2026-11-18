@@ -127,7 +127,7 @@ export class BaseAdsProvider {
 
             document.body.appendChild(overlay);
 
-            let timeLeft = 3;
+            let timeLeft = 1;
             const updateText = () => {
                 text.innerHTML = `광고 시청 중... <span style="color: #00f2ff">${timeLeft}s</span>`;
             };

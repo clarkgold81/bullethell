@@ -66,8 +66,7 @@ export default class GameFlowManager extends BaseManager {
 
         this.game.screens.gameover.show({
             points: finalScore,
-            time: elapsed.toFixed(2),
-            hasRevived: this.game.hasRevived
+            time: elapsed.toFixed(2)
         });
 
         // 신기록 뱃지 표시 (로컬 데이터 기준)
@@ -81,7 +80,7 @@ export default class GameFlowManager extends BaseManager {
             this.game.scoreSyncPromise = supabaseManager
                 .submitScore(userId, finalScore, {
                     duration_sec: elapsed.toFixed(2),
-                    used_revive: this.game.hasRevived
+                    used_revive: false
                 })
                 .then(() => {
                     // 리더보드 팝업 캐시 무효화 및 순위 스냅샷 갱신
@@ -106,165 +105,5 @@ export default class GameFlowManager extends BaseManager {
             sparkleEl.style.left = `${randomLeft}%`;
             sparkleEl.style.animationDelay = `${randomDelay}s`;
         });
-    }
-
-    async handleRevive() {
-        // Prevent concurrent/re-entrant revive attempts
-        if (this.game.hasRevived) return;
-        if (this._reviveInProgress) return;
-        this._reviveInProgress = true;
-
-        if (this.game.uiManager && this.game.uiManager.popupManager) {
-            this.game.uiManager.popupManager.setSequenceLock(true);
-        }
-
-        // Safety Unlock Timer (20s) - prevents permanent lock if ad hangs
-        const safetyTimer = setTimeout(() => {
-            if (this._reviveInProgress) {
-                this.logger.error('Revive Safety Timer triggered: Forcing Sequence Unlock.');
-                this._reviveInProgress = false;
-                if (this.game.uiManager && this.game.uiManager.popupManager) {
-                    this.game.uiManager.popupManager.setSequenceLock(false);
-                }
-                this.game.screens.gameover.onReviveFailed();
-            }
-        }, 20000);
-
-        try {
-            // 부활 버튼 클릭 시 잔여 SFX(폭발음 등) 즉시 중단
-            this.game.soundManager.stopAllSFX();
-            // AnalyticsManager.logReviveClick(); // Moved to UI layer (GameOverPopup)
-
-            this.logger.log('[handleRevive] 광고 표시 시작...');
-            const success = await this.game.adService.showRewardedAd('revive');
-            this.logger.log(`[handleRevive] 광고 결과 (보상 획득 여부): ${success}`);
-
-            if (success) {
-                // Ensure only applied once
-                if (!this.game.hasRevived) {
-                    this.logger.log('[handleRevive] 부활 처리 시작...');
-                    this.game.hasRevived = true;
-
-                    // Camera & UI
-                    this.game.camera.startZoomSequence(
-                        'revive',
-                        this.game.player.x,
-                        this.game.player.y
-                    );
-                    this.game.screens.gameover.hide();
-
-                    // Reset Field
-                    this.game.bulletManager.reset();
-                    this.game.bulletSpawner.reset();
-                    this.game.effectManager.reset();
-
-                    // Effects
-                    this.game.soundManager.playSFX(SoundKeys.REVIVE);
-                    await this.game.effectManager.createImplosion(
-                        this.game.player.x,
-                        this.game.player.y,
-                        CONFIG.colors.god, // Gold에서 Cyan으로 변경
-                        CONFIG.effects.explosionCount * 2,
-                        2.5
-                    );
-
-                    this.game.soundManager.playSFX(SoundKeys.IMPLOSION);
-                    AnalyticsService.logEvent(AnalyticsEvents.GAME_REVIVE_SUCCESS); // [Analytics] Revive Success
-                    this.logger.log('[handleRevive] resumeGameAfterRevive 호출...');
-                    this.resumeGameAfterRevive();
-                    this.logger.log('[handleRevive] 부활 완료!');
-                } else {
-                    this.logger.warn('[handleRevive] 이미 부활했으므로 무시');
-                }
-            } else {
-                this.logger.error('[handleRevive] 광고 보상 획득 실패 혹은 취소됨');
-                // 사용자에게 시각적 피드백 제공 (광고는 시청했으나 SDK 이슈로 보상이 전달되지 않았을 가능성 대비)
-                if (this.game.uiManager && this.game.localization) {
-                    const msg =
-                        this.game.localization.get('msg_ad_failed') ||
-                        '광고 보상 획득에 실패했습니다.';
-                    import('../ui/utils/UIHelper.js').then((m) => m.default.showToast(msg));
-                }
-
-                // 광고 실패 시 타이머 재개
-                if (this.game.screens.gameover) {
-                    this.game.screens.gameover.resumeReviveTimer();
-                }
-                this.game.screens.gameover.onReviveFailed();
-            }
-        } catch (e) {
-            this.logger.error('[handleRevive] Error during revive process:', e);
-            if (this.game.uiManager && this.game.localization) {
-                import('../ui/utils/UIHelper.js').then((m) =>
-                    m.default.showToast('Error: ' + (e.message || 'Unknown'))
-                );
-            }
-            this.game.screens.gameover.onReviveFailed();
-        } finally {
-            clearTimeout(safetyTimer);
-            this._reviveInProgress = false;
-            if (this.game.uiManager && this.game.uiManager.popupManager) {
-                this.game.uiManager.popupManager.setSequenceLock(false);
-            }
-        }
-    }
-
-    resumeGameAfterRevive() {
-        // Adjust Start Time to account for pause first
-        // (Before changing state to PLAYING to avoid double-adjustment by visibility handler)
-        const now = performance.now();
-        const survivalTimeMs = this.game.deathTime - this.game.startTime;
-        const oldStartTime = this.game.startTime;
-
-        // New startTime should be (now - what we already survived)
-        this.game.startTime = now - survivalTimeMs;
-
-        this.logger.log(
-            `[Revive] DeathTime: ${this.game.deathTime.toFixed(0)}, Now: ${now.toFixed(0)}`
-        );
-        this.logger.log(`[Revive] SurvivalTime: ${survivalTimeMs.toFixed(0)}ms`);
-        this.logger.log(
-            `[Revive] StartTime Adjusted: ${oldStartTime.toFixed(0)} -> ${this.game.startTime.toFixed(0)}`
-        );
-
-        // UI & State
-        this.game.uiManager.setGameUI(true);
-
-        // [Pixi.js] 부활 시 플레이어 다시 표시
-        if (this.game.player.renderer.isPixi) {
-            this.game.player.renderer.setVisible(true);
-        }
-
-        this.game.player.targetY = this.game.player.y;
-        this.game.player.setInvincible(true, CONFIG.physics.playerInvincibleDuration);
-
-        // Finally change state to PLAYING
-        this.game.stateManager.changeState(GameState.PLAYING);
-        this.game.soundManager.playBGM();
-
-        // BulletSpawner의 시간도 동기화 (패턴이 갑자기 건너뛰지 않도록)
-
-        // BulletSpawner의 시간도 동기화 (패턴이 갑자기 건너뛰지 않도록)
-        if (this.game.bulletSpawner) {
-            const pauseDuration = now - this.game.deathTime;
-
-            if (typeof this.game.bulletSpawner.lastSpawnTime === 'number') {
-                const oldSpawnTime = this.game.bulletSpawner.lastSpawnTime;
-                this.game.bulletSpawner.lastSpawnTime += pauseDuration;
-                this.logger.log(
-                    `[Revive] BulletSpawner logic adjusted: ${oldSpawnTime.toFixed(0)} -> ${this.game.bulletSpawner.lastSpawnTime.toFixed(0)}`
-                );
-            } else {
-                this.logger.log(
-                    '[Revive] BulletSpawner.lastSpawnTime not present - resetting timer and adjusting totalElapsed.'
-                );
-                if (typeof this.game.bulletSpawner.timer === 'number') {
-                    this.game.bulletSpawner.timer = 0;
-                }
-                if (typeof this.game.bulletSpawner.totalElapsed === 'number') {
-                    this.game.bulletSpawner.totalElapsed += pauseDuration / 1000;
-                }
-            }
-        }
     }
 }

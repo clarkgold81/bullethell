@@ -178,3 +178,35 @@
     height: 36px;
     margin-right: 8px;
 }
+
+/* Shield Booster Button */
+.shield-booster-btn {
+    height: 84px;
+    font-size: 26px;
+    letter-spacing: 2px;
+}
+
+.shield-booster-btn .shield-booster-icon {
+    font-size: 28px;
+    display: inline-block;
+    transition: transform 0.2s ease;
+}
+
+.shield-booster-btn.is-equipped {
+    --btn-rgb: 255, 255, 255;
+    --btn-primary: #ffffff;
+    border-color: rgba(255, 255, 255, 0.95);
+    box-shadow:
+        0 0 24px rgba(255, 255, 255, 0.5),
+        inset 0 0 16px rgba(255, 255, 255, 0.3);
+    animation: shield-pulse 1.8s infinite alternate ease-in-out;
+}
+
+@keyframes shield-pulse {
+    0% {
+        box-shadow: 0 0 14px rgba(255, 255, 255, 0.35), inset 0 0 8px rgba(255, 255, 255, 0.15);
+    }
+    100% {
+        box-shadow: 0 0 28px rgba(255, 255, 255, 0.75), inset 0 0 18px rgba(255, 255, 255, 0.4);
+    }
+}

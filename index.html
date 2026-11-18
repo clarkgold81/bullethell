@@ -167,11 +167,6 @@
                                                 <path d="M13.2 2.5 5.8 13h5l-.8 8.5L18.2 11h-5.1l.1-8.5Z" />
                                             </svg>
                                         </span>
-                                        <span class="energy-unit" aria-hidden="true">
-                                            <svg viewBox="0 0 24 24" focusable="false">
-                                                <path d="M13.2 2.5 5.8 13h5l-.8 8.5L18.2 11h-5.1l.1-8.5Z" />
-                                            </svg>
-                                        </span>
                                     </div>
                                     <button
                                         id="btn-energy-ad"
@@ -200,14 +195,21 @@
                                     Start Game
                                 </button>
                                 <button
+                                    id="btn-shield-booster"
+                                    class="game-btn theme-neon-green shield-booster-btn"
+                                    type="button"
+                                >
+                                    <span class="shield-booster-icon">🛡️</span>
+                                    <span class="shield-booster-text" data-i18n="btn_shield_equip">실드 장착 (광고)</span>
+                                </button>
+                                <button
                                     id="btn-leaderboard"
                                     class="game-btn theme-gold"
                                 >
                                     <span data-i18n="btn_leaderboard">리더보드</span>
                                     <span id="home-my-rank" class="home-my-rank hidden" aria-live="polite"></span>
                                 </button>
-
-                                </div>
+                            </div>
                             </div>
                         </div>
 
@@ -317,15 +319,6 @@
                     <div id="final-rank" class="final-rank"></div>
 
                     <div class="modal-buttons vertical">
-                        <div class="virtual-timer"></div>
-                        <button
-                            id="btn-revive"
-                            class="game-btn theme-gold"
-                            style="display: none"
-                            data-i18n="btn_revive"
-                        >
-                            부활하기
-                        </button>
                         <button id="btn-home" class="game-btn theme-cyan" data-i18n="btn_home">
                             처음 화면으로
                         </button>

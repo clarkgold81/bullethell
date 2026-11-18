@@ -143,16 +143,7 @@ export class BackButtonHandler {
             return true;
         }
 
-        // 부활 버튼이 표시되어있는지 확인
-        if (this.isReviveButtonVisible()) {
-            // 부활 기회가 남아있음 - 뒤로가기 무시
-            if (fromPopState) {
-                history.pushState(null, '', location.href);
-            }
-            return true;
-        }
-
-        // 부활 버튼이 없음 - 시작 화면으로 복귀
+        // 시작 화면으로 복귀
         this.game.screens.gameover.hide();
         this.game.screens.start.show();
         this.game.state = GameState.START;
@@ -161,19 +152,6 @@ export class BackButtonHandler {
             history.pushState(null, '', location.href);
         }
         return true;
-    }
-
-    /**
-     * 부활 버튼 가시성 체크
-     */
-    isReviveButtonVisible() {
-        const reviveButton = document.getElementById('btn-revive');
-        if (!reviveButton) return false;
-
-        const reviveDisplay = window.getComputedStyle(reviveButton).display;
-        const reviveOpacity = parseFloat(window.getComputedStyle(reviveButton).opacity);
-
-        return reviveDisplay !== 'none' && reviveOpacity > 0;
     }
 
     /**

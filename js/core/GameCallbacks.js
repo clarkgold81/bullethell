@@ -6,6 +6,8 @@ import CONFIG from '../config/Config.js';
 import GameState from '../states/GameState.js';
 import { SoundKeys } from '../config/Constants.js';
 import { delay } from '../utils/AsyncUtils.js';
+import { persistenceService } from '../services/PersistenceService.js';
+import STORAGE_KEYS from '../utils/StorageKeys.js';
 
 /**
  * @typedef {import('./Game.js').default} Game
@@ -42,6 +44,31 @@ export function createStartScreenCallbacks(game) {
             const rewarded = await game.adService.showRewardedAd('energy');
             if (rewarded) game.energyService.grantOne();
             game.screens.start.updateEnergyStatus();
+            return rewarded;
+        },
+
+        isShieldEquipped: () => game.isShieldEquipped || game.player.hasShield,
+        onShieldAd: async () => {
+            if (game.isShieldEquipped || game.player.hasShield) return false;
+            const rewarded = await game.adService.showRewardedAd('shield');
+            if (rewarded) {
+                game.isShieldEquipped = true;
+                game.player.hasShield = true;
+                persistenceService.setItem(STORAGE_KEYS.SHIELD_EQUIPPED, true);
+                game.soundManager.playSFX(SoundKeys.CONGRATULATIONS);
+                if (game.effectManager) {
+                    game.effectManager.createExplosion(
+                        game.player.x,
+                        game.player.y,
+                        CONFIG.colors.god,
+                        20,
+                        1.5
+                    );
+                }
+            }
+            if (game.screens && game.screens.start) {
+                game.screens.start.updateShieldStatus();
+            }
             return rewarded;
         },
 
@@ -135,11 +162,6 @@ export function createGameOverCallbacks(game) {
                 game.screens.start.updateEnergyStatus();
                 game.startGame(false);
             }
-        },
-
-        onRevive: () => {
-            game.soundManager.playSFX(SoundKeys.CLICK);
-            game.gameFlowManager.handleRevive();
         }
     };
 }
