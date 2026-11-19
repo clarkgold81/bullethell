@@ -14,6 +14,8 @@ import { SoundKeys, AnalyticsEvents } from '../config/Constants.js';
 import { gsap } from 'gsap';
 import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
 import authService from '../services/AuthService.js';
+import { persistenceService } from '../services/PersistenceService.js';
+import { STORAGE_KEYS } from '../utils/StorageKeys.js';
 
 /**
  * START: 시작 화면 상태
@@ -140,6 +142,7 @@ export class IntroState extends BaseState {
         this.game.player.reset();
         this.game.player.hasShield = savedShield;
         this.game.isShieldEquipped = false;
+        persistenceService.setItem(STORAGE_KEYS.SHIELD_EQUIPPED, false);
 
         this.game.player.x = startX;
         this.game.player.y = startY;

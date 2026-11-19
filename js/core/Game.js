@@ -10,6 +10,8 @@ import { delay } from '../utils/AsyncUtils.js';
 import { gsap } from 'gsap';
 import { AnalyticsEvents } from '../config/Constants.js';
 import { LoggerFactory } from '../utils/LoggerFactory.js';
+import { persistenceService } from '../services/PersistenceService.js';
+import { STORAGE_KEYS } from '../utils/StorageKeys.js';
 
 /**
  * Game.js
@@ -104,7 +106,11 @@ export default class Game {
         this.persistentPlayCount = 0;
         this.consecutiveRestartCount = 0;
         this.hasRevived = false;
-        this.isShieldEquipped = false;
+        const savedShield = Boolean(persistenceService.getItem(STORAGE_KEYS.SHIELD_EQUIPPED));
+        this.isShieldEquipped = savedShield;
+        if (savedShield && this.player) {
+            this.player.hasShield = true;
+        }
         this.deathTime = 0;
         this.lastTime = 0;
         this.backEventCleanup = null;
@@ -234,6 +240,13 @@ export default class Game {
 
             // [Refactor] Game Loop Start - 리워드/온보딩 팝업 표시 전 루프를 시작하여 배경 렌더링 유지
             this.loopController.start();
+
+            if (this.isShieldEquipped && this.player) {
+                this.player.hasShield = true;
+                if (this.screens && this.screens.start) {
+                    this.screens.start.updateShieldStatus();
+                }
+            }
 
             // 약관 동의, 온보딩, 보상 팝업 시퀀스를 Mediator에 위임
             if (this.flowMediator) {
@@ -388,6 +401,7 @@ export default class Game {
         } else {
             this.player.hasShield = false;
         }
+        persistenceService.setItem(STORAGE_KEYS.SHIELD_EQUIPPED, false);
         if (this.screens && this.screens.start) {
             this.screens.start.updateShieldStatus();
         }

@@ -254,11 +254,12 @@ export default class StartScreen extends BaseComponent {
                 });
             }
 
-            // 2. LEFT: 타이틀, 시작 버튼
+            // 2. LEFT: 타이틀, 에너지 패널, 시작 버튼
             const titleMain = this.qs('.flash-title-main');
+            const energyPanel = this.qs('.energy-panel');
             const btnStart = this.qs('#btn-start');
 
-            const leftElements = [titleMain, btnStart].filter((el) => el);
+            const leftElements = [titleMain, energyPanel, btnStart].filter((el) => el);
             if (leftElements.length) {
                 gsap.to(leftElements, {
                     x: '-100vw',
@@ -355,18 +356,17 @@ export default class StartScreen extends BaseComponent {
         const isEn = localization.lang === 'en';
         const lines = titleText.split('\n');
 
-        if (isEn && lines.length >= 2) {
+        if (lines.length >= 2) {
             h1.innerHTML = `
                 <div class="flash-title-container">
                     <div class="flash-title-main">${lines[0]}</div>
-                    <span class="next-title en-sub">${lines[1]}</span>
+                    <span class="next-title${isEn ? ' en-sub' : ''}">${lines[1]}</span>
                 </div>
             `;
         } else {
             h1.innerHTML = `
                 <div class="flash-title-container">
                     <div class="flash-title-main">${titleText}</div>
-                    <span class="next-title">NEXT</span>
                 </div>
             `;
         }

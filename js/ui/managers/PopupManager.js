@@ -273,7 +273,7 @@ export default class PopupManager extends BaseManager {
                     false,
                     20,
                     isFirstTime,
-                    true
+                    !isFirstTime
                 );
                 this.logger.log(`Prompt Result: ${inputName}`);
 
@@ -303,22 +303,21 @@ export default class PopupManager extends BaseManager {
                     confirmMsg = localization
                         ? `${trimmedName}(으)로 이름을 변경하시겠습니까?`
                         : `${trimmedName} 로 이름을 변경하시겠습니까?`;
+                    const paidNotice =
+                        '<br><span style="color:#ffcc00; font-size:0.9em; display:block; margin-top:10px;">광고를 시청하고 닉네임을 수정할 수 있습니다.</span>';
+                    confirmMsg += paidNotice;
                 }
-
-                const paidNotice =
-                    '<br><span style="color:#ffcc00; font-size:0.9em; display:block; margin-top:10px;">광고를 시청하고 닉네임을 수정할 수 있습니다.</span>';
-                confirmMsg += paidNotice;
 
                 const isConfirmed = await this.systemPopup.showConfirm(
                     confirmMsg,
                     '확인',
-                    true
+                    !isFirstTime
                 );
                 this.logger.log(`Confirm Result: ${isConfirmed}`);
 
                 if (isConfirmed) {
-                    // 3.5 광고 시청
-                    if (adService) {
+                    // 3.5 광고 시청 (최초 설정이 아닌 경우에만)
+                    if (!isFirstTime && adService) {
                         const success = await adService.showRewardedAd('name');
                         if (!success) {
                             await this.systemPopup.showAlert(
@@ -353,11 +352,14 @@ export default class PopupManager extends BaseManager {
                             console.log('이름 변경 성공');
                             await new Promise((resolve) => setTimeout(resolve, 300));
 
-                            await this.systemPopup.showAlert(
-                                localization
-                                    ? localization.get('name_change_success')
-                                    : '이름이 변경되었습니다!'
-                            );
+                            // 최초 이름 설정이 아닌 경우에만 "이름이 변경되었습니다!" 안내 팝업 표시
+                            if (!isFirstTime) {
+                                await this.systemPopup.showAlert(
+                                    localization
+                                        ? localization.get('name_change_success')
+                                        : '이름이 변경되었습니다!'
+                                );
+                            }
 
                             if (onSuccessCallback) onSuccessCallback(trimmedName);
 

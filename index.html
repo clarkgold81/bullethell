@@ -6,7 +6,7 @@
             name="viewport"
             content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
         />
-        <title>Bullet Hell: Neon Reflex (총알 피하기 NEXT)</title>
+        <title>피해라! 총알을!</title>
         <!-- Prevent Caching -->
         <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
         <meta http-equiv="Pragma" content="no-cache" />
@@ -68,18 +68,13 @@
     <body>
         <div id="loading-screen" class="screen loading is-initial">
             <div class="loader-container">
-                <div class="loader-core"></div>
-                <div class="loader-orbit">
-                    <div class="loader-bullet"></div>
-                    <div class="loader-bullet"></div>
-                    <div class="loader-bullet"></div>
-                    <div class="loader-bullet"></div>
-                </div>
-                <div class="loader-orbit loader-orbit-inner">
-                    <div class="loader-bullet"></div>
-                    <div class="loader-bullet"></div>
-                    <div class="loader-bullet"></div>
-                    <div class="loader-bullet"></div>
+                <div class="loader-shield"></div>
+                <div class="loader-player"></div>
+                <div class="loader-bullets">
+                    <span class="bullet bullet-t"></span>
+                    <span class="bullet bullet-r"></span>
+                    <span class="bullet bullet-b"></span>
+                    <span class="bullet bullet-l"></span>
                 </div>
             </div>
             <div class="loading-text">

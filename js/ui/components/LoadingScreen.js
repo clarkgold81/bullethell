@@ -19,48 +19,7 @@ export default class LoadingScreen extends BaseComponent {
         // 기존 애니메이션 정리
         this.stopAnimations();
 
-        const core = this.qs('.loader-core');
-        const orbit = this.qs('.loader-orbit:not(.loader-orbit-inner)');
-        const orbitInner = this.qs('.loader-orbit-inner');
-
-        // Core: 부드러운 펄스 효과
-        if (core) {
-            this.animations.push(
-                gsap.to(core, {
-                    scale: 1.1,
-                    opacity: 1,
-                    duration: 1,
-                    repeat: -1,
-                    yoyo: true,
-                    ease: 'power1.inOut'
-                })
-            );
-        }
-
-        // Outer Ring (Cyan): 1s rotation (CSS spin과 일치)
-        if (orbit) {
-            this.animations.push(
-                gsap.to(orbit, {
-                    rotation: 360,
-                    duration: 1, // CSS의 1s와 일치
-                    repeat: -1,
-                    ease: 'none' // linear
-                })
-            );
-        }
-
-        // Inner Ring (Pink): 1.5s reverse rotation (CSS spin-reverse와 일치)
-        if (orbitInner) {
-            this.animations.push(
-                gsap.to(orbitInner, {
-                    rotation: -360,
-                    duration: 1.5, // CSS의 1.5s와 일치
-                    repeat: -1,
-                    ease: 'none' // linear
-                })
-            );
-        }
-
+        // 말줄임표(...) 애니메이션
         if (this.dotsSpan) {
             const dotsAnim = { count: 0 };
             this.animations.push(

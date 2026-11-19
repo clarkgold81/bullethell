@@ -38,4 +38,5 @@ const STORAGE_KEYS = {
     ADMIN_BYPASS: 'admin_bypass'
 };
 
+export { STORAGE_KEYS };
 export default STORAGE_KEYS;

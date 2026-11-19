@@ -11,12 +11,7 @@ export default class WebViewPopup extends BasePopup {
         return `
             <div id="webview-modal" class="modal-overlay" style="display: none">
                 <div class="modal-content webview-content">
-                    <div class="webview-header">
-                        <h2 id="webview-title">Terms</h2>
-                        <button id="btn-webview-close" class="btn-rect-utility" data-i18n="btn_close" style="width: auto; min-width: 80px; padding: 10px">
-                            닫기
-                        </button>
-                    </div>
+                    <h2 id="webview-title">Terms</h2>
                     <div class="webview-body">
                         <iframe id="webview-frame" src="about:blank" frameborder="0" style="width: 100%; height: 100%; border: none"></iframe>
                     </div>
@@ -28,7 +23,6 @@ export default class WebViewPopup extends BasePopup {
     onMount() {
         this.frame = /** @type {HTMLIFrameElement | null} */ (this.qs('#webview-frame'));
         this.infoTitle = this.qs('#webview-title');
-        this.btnClose = this.qs('#btn-webview-close');
 
         if (localization) {
             localization.apply(this.element);
@@ -38,12 +32,7 @@ export default class WebViewPopup extends BasePopup {
     }
 
     bindEvents() {
-        if (this.btnClose) {
-            this.bindFastClick(this.btnClose, () => {
-                this.playClickSound();
-                this.hide();
-            });
-        }
+        // 닫기 버튼 제거됨 - 바깥 영역 클릭 및 뒤로가기로 닫기
     }
 
     render(data) {

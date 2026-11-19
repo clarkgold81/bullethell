@@ -1,6 +1,5 @@
 /* --- WebView Modal Styles --- */
 
-/* WebView는 .modal-content와 .webview-content 두 클래스를 모두 가짐 */
 .modal-content.webview-content {
     width: 90% !important;
     max-width: 576px !important;
@@ -8,24 +7,29 @@
     display: flex !important;
     flex-direction: column !important;
     padding: 0 !important;
-    background: #121212 !important;
     overflow: hidden !important;
 }
 
-.webview-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 15px 20px;
-    background: rgba(255, 255, 255, 0.05);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+/* WebView에서는 h2 아래 여백(margin-bottom)을 없애고 바로 body와 연결 */
+.modal-content.webview-content > h2 {
+    margin-bottom: 0 !important;
     flex-shrink: 0;
 }
 
-.webview-header h2 {
-    margin: 0;
-    font-size: 1.5rem;
-    color: var(--color-white);
+.webview-body {
+    flex: 1;
+    width: 100%;
+    overflow: hidden;
+    background: #fff;
+    position: relative;
+    border-radius: 0 0 8px 8px;
+}
+
+#webview-frame {
+    width: 100%;
+    height: 100%;
+    border: none;
+    display: block;
 }
 
 .webview-body {

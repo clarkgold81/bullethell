@@ -50,31 +50,15 @@ export class GameFlowMediator extends BaseManager {
 
         if (alreadyConsented) {
             await this.handleExistingUserFlow(loadingScreen);
-        } else {
-            await this.handleConsentFlow(loadingScreen);
-        }
-
-
-        // 보상 팝업 자동 표시 (독립적으로 체크)
-        const rewardsCheckConsented =
-            !CONFIG.testNewUserMode &&
-            (CONFIG.PLATFORM === 'TOSS' || this.uiManager.popupManager.consentPopup.hasConsented());
-
-        if (rewardsCheckConsented) {
-            this.logger.log('Consent checked, triggering first-time onboarding and rewards');
-
-            // [Sequence Lock] 자동 로그인 흐름 시퀀스 락 시작
+            // 기존 유저 최초 이름 설정 체크 (Toss 등 기존 유저 대응)
             this.uiManager.popupManager.setSequenceLock(true);
-
             try {
-                // [NEW] 기존 유저 최초 이름 설정 (Toss/Google 기존 유저용)
                 await this.handleFirstTimeOnboarding();
-
-
             } finally {
-                // [Sequence Lock] 자동 로그인 흐름 시퀀스 락 종료
                 this.uiManager.popupManager.setSequenceLock(false);
             }
+        } else {
+            await this.handleConsentFlow(loadingScreen);
         }
     }
 
@@ -204,6 +188,18 @@ export class GameFlowMediator extends BaseManager {
             if (newName) {
                 this.logger.log(`First name set: ${newName}`);
                 AnalyticsService.logEvent(AnalyticsEvents.FIRST_NAME_SET, { name: newName });
+
+                // 팝업 닫힘 애니메이션 완료 후 가이드 팝업을 안전하게 띄우기 위한 딜레이
+                await new Promise((resolve) => setTimeout(resolve, 350));
+
+                // 신규 유저 게임 가이드 온보딩 팝업 표시
+                const guideTitle = this.localization
+                    ? this.localization.get('onboarding_guide_title')
+                    : '게임 안내';
+                const guideMsg = this.localization
+                    ? this.localization.get('onboarding_guide_msg')
+                    : '🚀 화면을 드래그하여 쏟아지는 총알을 피하세요!<br><br>🛡️ 로비에서 실드를 장착하면 1회 피격을 방어합니다.<br><br>⚡ 에너지는 최대 2개이며 1시간마다 충전됩니다.';
+                await this.uiManager.popupManager.systemPopup.showAlert(guideMsg, guideTitle);
             } else {
                 // isFirstTime일 때는 취소 버튼이 없으므로 이 경우는 발생하지 않아야 함
                 this.logger.warn('First-time name setup returned null (unexpected)');

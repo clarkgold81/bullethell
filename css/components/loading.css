@@ -38,65 +38,210 @@
     visibility: hidden;
 }
 
-/* --- The Spinner --- */
+/* --- The Shield & Bullet Evade Loader --- */
 .loader-container {
     position: relative;
-    width: 60px;
-    height: 60px;
+    width: 80px;
+    height: 80px;
     display: flex;
     justify-content: center;
     align-items: center;
 }
 
-/* 1. Core (Player Representation) - Subtle Center Dot */
-.loader-core {
+/* 1. Player: Glowing Cyan Hexagon */
+.loader-player {
     position: absolute;
-    width: 12px;
-    height: 12px;
-    background: var(--color-primary);
-    /* Cyan */
-    border-radius: 50%;
-    box-shadow: 0 0 10px var(--color-primary);
+    width: 22px;
+    height: 24px;
+    background: linear-gradient(135deg, #ffffff 0%, var(--color-primary) 100%);
+    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+    box-shadow: 0 0 12px var(--color-primary);
     z-index: 10;
-    clip-path: none;
-    /* Reset distinct shapes */
+    animation: player-pulse 1.8s ease-in-out infinite alternate;
 }
 
-/* 2. Outer Ring (Cyan) - Standard Arc loading style */
-.loader-orbit {
+@keyframes player-pulse {
+    0% {
+        transform: scale(0.92);
+        filter: drop-shadow(0 0 6px rgba(0, 242, 255, 0.6));
+    }
+    100% {
+        transform: scale(1.08);
+        filter: drop-shadow(0 0 14px rgba(0, 242, 255, 0.95));
+    }
+}
+
+/* 2. Shield: Translucent White Barrier with Pulse */
+.loader-shield {
     position: absolute;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0, 242, 255, 0.05) 0%, rgba(255, 255, 255, 0.15) 80%, rgba(255, 255, 255, 0.45) 100%);
+    border: 1.5px solid rgba(255, 255, 255, 0.85);
+    box-shadow: 0 0 16px rgba(255, 255, 255, 0.4), inset 0 0 10px rgba(0, 242, 255, 0.3);
+    z-index: 5;
+    animation: shield-vibrate 2.2s ease-in-out infinite alternate;
+}
+
+@keyframes shield-vibrate {
+    0% {
+        transform: scale(0.96);
+        box-shadow: 0 0 10px rgba(255, 255, 255, 0.3), inset 0 0 6px rgba(0, 242, 255, 0.2);
+    }
+    100% {
+        transform: scale(1.04);
+        box-shadow: 0 0 20px rgba(255, 255, 255, 0.65), inset 0 0 12px rgba(0, 242, 255, 0.45);
+    }
+}
+
+/* 3. Incoming Bullets Deflecting from 4 Directions */
+.loader-bullets {
+    position: absolute;
+    top: 0;
+    left: 0;
     width: 100%;
     height: 100%;
-    border-radius: 50%;
-    border: 3px solid transparent;
-    border-top-color: var(--color-primary);
-    border-left-color: var(--color-primary);
-    opacity: 0.8;
-    box-shadow: none;
-    /* Animation handled by GSAP */
+    pointer-events: none;
+    z-index: 20;
 }
 
-/* Hide extra bullets/decorations */
-#loading-screen .loader-orbit::before,
-#loading-screen .loader-orbit::after,
-#loading-screen .loader-orbit-inner::before,
-#loading-screen .loader-orbit-inner::after,
-#loading-screen .loader-bullet {
-    display: none;
-}
-
-/* 3. Inner Ring (Pink) - Accenting the Game Colors */
-.loader-orbit-inner {
+.loader-bullets .bullet {
     position: absolute;
-    width: 70%;
-    height: 70%;
     border-radius: 50%;
-    border: 3px solid transparent;
-    border-bottom-color: var(--color-accent-pink);
-    border-right-color: var(--color-accent-pink);
-    opacity: 0.8;
-    box-shadow: none;
-    /* Animation handled by GSAP */
+    opacity: 0; /* 애니메이션 시작 전 기본 비표시 */
+}
+
+/* Bullet: Top (Pink) */
+.bullet.bullet-t {
+    top: 50%;
+    left: 50%;
+    width: 8px;
+    height: 8px;
+    background: #ff0055;
+    box-shadow: 0 0 10px #ff0055, 0 -8px 12px rgba(255, 0, 85, 0.5);
+    animation: deflect-t 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+
+@keyframes deflect-t {
+    0% {
+        transform: translate(-50%, -46px) scale(0.8);
+        opacity: 0;
+    }
+    20% {
+        opacity: 1;
+    }
+    55% {
+        transform: translate(-50%, -24px) scale(1.1); /* 실드 표면 충돌 */
+        opacity: 1;
+    }
+    70% {
+        transform: translate(-50%, -27px) scale(1.4); /* 튕겨나감 & 스파크 */
+        opacity: 0.8;
+    }
+    100% {
+        transform: translate(-50%, -36px) scale(0);
+        opacity: 0;
+    }
+}
+
+/* Bullet: Right (Orange/Yellow) */
+.bullet.bullet-r {
+    top: 50%;
+    left: 50%;
+    width: 8px;
+    height: 8px;
+    background: #ff9900;
+    box-shadow: 0 0 10px #ff9900, 8px 0 12px rgba(255, 153, 0, 0.5);
+    animation: deflect-r 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.35s infinite;
+}
+
+@keyframes deflect-r {
+    0% {
+        transform: translate(38px, -50%) scale(0.8);
+        opacity: 0;
+    }
+    20% {
+        opacity: 1;
+    }
+    55% {
+        transform: translate(16px, -50%) scale(1.1);
+        opacity: 1;
+    }
+    70% {
+        transform: translate(19px, -50%) scale(1.4);
+        opacity: 0.8;
+    }
+    100% {
+        transform: translate(28px, -50%) scale(0);
+        opacity: 0;
+    }
+}
+
+/* Bullet: Bottom (Magenta/Purple) */
+.bullet.bullet-b {
+    top: 50%;
+    left: 50%;
+    width: 8px;
+    height: 8px;
+    background: #bf00ff;
+    box-shadow: 0 0 10px #bf00ff, 0 8px 12px rgba(191, 0, 255, 0.5);
+    animation: deflect-b 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.7s infinite;
+}
+
+@keyframes deflect-b {
+    0% {
+        transform: translate(-50%, 38px) scale(0.8);
+        opacity: 0;
+    }
+    20% {
+        opacity: 1;
+    }
+    55% {
+        transform: translate(-50%, 16px) scale(1.1);
+        opacity: 1;
+    }
+    70% {
+        transform: translate(-50%, 19px) scale(1.4);
+        opacity: 0.8;
+    }
+    100% {
+        transform: translate(-50%, 28px) scale(0);
+        opacity: 0;
+    }
+}
+
+/* Bullet: Left (Hot Orange) */
+.bullet.bullet-l {
+    top: 50%;
+    left: 50%;
+    width: 8px;
+    height: 8px;
+    background: #ff5500;
+    box-shadow: 0 0 10px #ff5500, -8px 0 12px rgba(255, 85, 0, 0.5);
+    animation: deflect-l 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) 1.05s infinite;
+}
+
+@keyframes deflect-l {
+    0% {
+        transform: translate(-46px, -50%) scale(0.8);
+        opacity: 0;
+    }
+    20% {
+        opacity: 1;
+    }
+    55% {
+        transform: translate(-24px, -50%) scale(1.1);
+        opacity: 1;
+    }
+    70% {
+        transform: translate(-27px, -50%) scale(1.4);
+        opacity: 0.8;
+    }
+    100% {
+        transform: translate(-36px, -50%) scale(0);
+        opacity: 0;
+    }
 }
 
 /* @keyframes removed - All animations now handled by GSAP */

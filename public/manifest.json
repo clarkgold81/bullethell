@@ -1,7 +1,7 @@
 {
-    "short_name": "Neon Reflex",
-    "name": "Bullet Hell: Neon Reflex",
-    "description": "Test your reflexes! Dodge the endless storm of bullets and survive the chaos!",
+    "short_name": "피해라!",
+    "name": "피해라! 총알을!",
+    "description": "탄막을 피하고 살아남아라! 실드를 장착하고 도전하세요.",
     "icons": [
         {
             "src": "icon512.png",

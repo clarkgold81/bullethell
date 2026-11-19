@@ -4,7 +4,7 @@
 
 export const TEXTS = {
     ko: {
-        title: '총알 피하기 NEXT',
+        title: '피해라! 총알을!',
         btn_start: '게임 시작',
         energy_accessibility: '에너지 {energy}/{max}',
         energy_recharge: '다음 충전까지 {time}',
@@ -40,12 +40,16 @@ export const TEXTS = {
         survived_prefix: '',
         survived_suffix: '초 버팀',
         start_message: '시작!',
-        main_title: '총알 피하기',
+        main_title: '피해라!\n총알을!',
         loading_messages: [
-            '총알 닦는 중...',
-            '회피 각 계산 중...',
-            '인공지능한테 지지 마세요...',
-            '우주선 연료 채우는 중...'
+            '살아남을 수 있겠어?',
+            '이번엔 얼마나 버틸 수 있을까...',
+            '총알은 기다려주지 않는다',
+            '지금 이 순간, 집중해',
+            '1위는 단 한 명뿐이야',
+            '방어막이 있어도 방심은 금물',
+            '다음엔 더 오래 버텨봐',
+            '오늘의 1위가 될 준비됐어?'
         ],
         btn_confirm: '확인',
         btn_cancel: '취소',
@@ -105,6 +109,8 @@ export const TEXTS = {
         name_change_title: '이름 변경',
         name_change_desc: '새로운 이름을 입력해주세요 (최대 20자)',
         first_name_setup_desc: '게임에 사용할 이름을 입력해주세요 (최대 20자)',
+        onboarding_guide_title: '게임 안내',
+        onboarding_guide_msg: '🚀 <b>화면을 드래그</b>하여 쏟아지는 총알을 피하세요!<br><br>🛡️ 로비에서 <b>실드를 장착</b>하면 1회 피격을 방어하고 1.5초간 무적이 됩니다.<br><br>⚡ 에너지는 <b>최대 2개</b>이며 1시간마다 1개씩 충전됩니다.',
         name_change_confirm: '이름을 변경하시겠습니까?',
         name_change_success: '이름이 변경되었습니다!',
         name_change_error: '이름 변경에 실패했습니다. 다시 시도해주세요.',
@@ -157,7 +163,7 @@ export const TEXTS = {
         update_available_msg: '새로운 업데이트가 있습니다.'
     },
     en: {
-        title: 'Bullet Hell: Neon Reflex',
+        title: 'Dodge the Bullets!',
         btn_start: 'Start Game',
         energy_accessibility: 'Energy {energy}/{max}',
         energy_recharge: 'Next energy in {time}',
@@ -193,12 +199,16 @@ export const TEXTS = {
         survived_prefix: 'survived for ',
         survived_suffix: 's',
         start_message: 'START!',
-        main_title: 'Bullet Hell\nNeon Reflex',
+        main_title: 'Dodge!\nthe Bullets!',
         loading_messages: [
-            'Polishing bullets...',
-            'Calculating dodge angles...',
-            "Don't let the AI win...",
-            'Refueling the spaceship...'
+            'Think you can survive?',
+            'How long will you last this time...',
+            'Bullets won\'t wait for you',
+            'Stay focused. Right now.',
+            'Only one can reach the top',
+            'Even a shield won\'t save a reckless dodge',
+            'Next time, go further',
+            'Ready to claim #1 today?'
         ],
         btn_confirm: 'Confirm',
         btn_cancel: 'Cancel',
@@ -258,6 +268,8 @@ export const TEXTS = {
         name_change_title: 'Change Name',
         name_change_desc: 'Please enter a new name (max 20 chars)',
         first_name_setup_desc: 'Please enter a name for the game (max 20 chars)',
+        onboarding_guide_title: 'Game Guide',
+        onboarding_guide_msg: '🚀 <b>Drag the screen</b> to dodge the incoming bullets!<br><br>🛡️ Equip a <b>Shield</b> in the lobby to block 1 hit and gain 1.5s invincibility.<br><br>⚡ Energy holds <b>up to 2 units</b> and recharges 1 unit every hour.',
         name_change_confirm: 'Do you want to change your name?',
         name_change_success: 'Name changed successfully!',
         name_change_error: 'Failed to change name. Please try again.',
