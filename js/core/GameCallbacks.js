@@ -72,6 +72,17 @@ export function createStartScreenCallbacks(game) {
         isShieldEquipped: () => game.isShieldEquipped || game.player.hasShield,
         onShieldAd: async () => {
             if (game.isShieldEquipped || game.player.hasShield) return false;
+
+            const popup = game.uiManager?.popupManager?.systemPopup;
+            if (popup) {
+                const localization = game.localization;
+                const title = localization?.get('shield_recharge_title') || '실드 장착';
+                const message = localization?.get('shield_recharge_confirm') || '광고를 보고 실드를 장착하시겠습니까?\n(다음 게임에서 1회 피격 방어)';
+
+                const confirmed = await popup.showConfirm(message, title, true);
+                if (!confirmed) return false;
+            }
+
             const rewarded = await game.adService.showRewardedAd('shield');
             if (rewarded) {
                 game.isShieldEquipped = true;
