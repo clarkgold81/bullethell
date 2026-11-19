@@ -47,6 +47,28 @@ export function createStartScreenCallbacks(game) {
             return rewarded;
         },
 
+        /**
+         * 에너지 0 상태에서 게임 시작 버튼 클릭 시:
+         * confirm → 광고 시청 → 에너지 1개 충전 (자동 시작하지 않고 대기)
+         */
+        onEnergyAdAndStart: async () => {
+            const popup = game.uiManager?.popupManager?.systemPopup;
+            if (!popup) return;
+
+            const localization = game.localization;
+            const title = localization?.get('energy_recharge_title') || '에너지 부족';
+            const message = localization?.get('energy_recharge_confirm') || '에너지가 없습니다.\n광고를 보고 충전하시겠습니까?';
+
+            const confirmed = await popup.showConfirm(message, title, true);
+            if (!confirmed) return;
+
+            const rewarded = await game.adService.showRewardedAd('energy');
+            if (!rewarded) return;
+
+            game.energyService.grantOne();
+            game.screens.start.updateEnergyStatus();
+        },
+
         isShieldEquipped: () => game.isShieldEquipped || game.player.hasShield,
         onShieldAd: async () => {
             if (game.isShieldEquipped || game.player.hasShield) return false;

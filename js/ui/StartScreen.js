@@ -63,15 +63,19 @@ export default class StartScreen extends BaseComponent {
         const btnShield = /** @type {HTMLButtonElement | null} */ (this.qs('#btn-shield-booster'));
         const btnGodMode = this.qs('#btn-god-mode');
         const btnLeaderboard = this.qs('#btn-leaderboard');
-        const btnEnergyAd = /** @type {HTMLButtonElement | null} */ (this.qs('#btn-energy-ad'));
         const lockedSlot = this.qs('#locked-item-slot');
 
         if (btnStart) {
-            this.bindFastClick(btnStart, () => {
+            this.bindFastClick(btnStart, async () => {
                 if (this.animState === 'exiting') return;
                 if (this.callbacks.onClick) this.callbacks.onClick();
+
+                // 에너지 부족 시: 광고 보고 충전 후 게임 시작 흐름
                 if (this.callbacks.canStart && !this.callbacks.canStart()) {
                     this.showEnergyRequiredFeedback();
+                    if (this.callbacks.onEnergyAdAndStart) {
+                        await this.callbacks.onEnergyAdAndStart();
+                    }
                     return;
                 }
 
@@ -100,21 +104,6 @@ export default class StartScreen extends BaseComponent {
                 } finally {
                     btnShield.disabled = false;
                     this.updateShieldStatus();
-                }
-            });
-        }
-
-        if (btnEnergyAd) {
-            this.bindFastClick(btnEnergyAd, async () => {
-                if (this.animState === 'exiting' || btnEnergyAd.disabled) return;
-                this._energyAdPending = true;
-                btnEnergyAd.disabled = true;
-                try {
-                    await this.callbacks.onEnergyAd?.();
-                } finally {
-                    this._energyAdPending = false;
-                    btnEnergyAd.disabled = false;
-                    this.updateEnergyStatus();
                 }
             });
         }
@@ -391,33 +380,30 @@ export default class StartScreen extends BaseComponent {
         if (!btnShield || !this.localization) return;
 
         const isEquipped = this.callbacks.isShieldEquipped ? this.callbacks.isShieldEquipped() : false;
-        const textSpan = btnShield.querySelector('.shield-booster-text');
+        const tagSpan = btnShield.querySelector('.shield-badge-tag');
 
         if (isEquipped) {
             btnShield.classList.add('is-equipped');
-            btnShield.classList.remove('theme-neon-green');
-            btnShield.classList.remove('theme-gold');
-            if (textSpan) {
-                textSpan.textContent = this.localization.get('shield_equipped');
+            btnShield.setAttribute('aria-label', this.localization.get('shield_equipped') || '실드 장착됨');
+            if (tagSpan) {
+                tagSpan.textContent = 'ON';
             }
         } else {
             btnShield.classList.remove('is-equipped');
-            btnShield.classList.remove('theme-gold');
-            btnShield.classList.add('theme-neon-green');
-            if (textSpan) {
-                textSpan.textContent = this.localization.get('btn_shield_equip');
+            btnShield.setAttribute('aria-label', this.localization.get('btn_shield_equip') || '실드 장착 (광고)');
+            if (tagSpan) {
+                tagSpan.textContent = 'AD';
             }
         }
     }
 
     updateEnergyStatus() {
-        const statusElement = this.qs('#energy-status');
+        const statusElement = /** @type {HTMLButtonElement | null} */ (this.qs('#energy-status'));
         const rechargeElement = this.qs('#energy-recharge');
         const feedbackElement = this.qs('#energy-feedback');
         const energyPanel = this.qs('#energy-panel');
-        const adButton = /** @type {HTMLButtonElement | null} */ (this.qs('#btn-energy-ad'));
         const getStatus = this.callbacks.getEnergyStatus;
-        if (!statusElement || !rechargeElement || !adButton || !getStatus || !this.localization) {
+        if (!statusElement || !rechargeElement || !getStatus || !this.localization) {
             return;
         }
 
@@ -443,9 +429,6 @@ export default class StartScreen extends BaseComponent {
         }
         rechargeElement.classList.toggle('hidden', status.energy === status.maxEnergy);
 
-        adButton.disabled = status.energy >= status.maxEnergy || this._energyAdPending;
-        adButton.setAttribute('aria-label', this.localization.get('btn_energy_ad'));
-
         if (status.energy > 0) {
             feedbackElement?.classList.remove('is-visible');
             feedbackElement?.setAttribute('aria-hidden', 'true');
@@ -461,7 +444,7 @@ export default class StartScreen extends BaseComponent {
         this.updateEnergyStatus();
         const feedbackElement = this.qs('#energy-feedback');
         const energyPanel = this.qs('#energy-panel');
-        const adButton = this.qs('#btn-energy-ad');
+        const energyStatus = this.qs('#energy-status');
         const startButton = this.qs('#btn-start');
         if (!feedbackElement || !energyPanel) return;
 
@@ -475,11 +458,11 @@ export default class StartScreen extends BaseComponent {
             { x: -7 },
             { x: 0, duration: 0.08, repeat: 5, yoyo: true, clearProps: 'x' }
         );
-        if (adButton && !adButton.disabled) {
+        if (energyStatus) {
             gsap.fromTo(
-                adButton,
+                energyStatus,
                 { scale: 1 },
-                { scale: 1.16, duration: 0.2, repeat: 3, yoyo: true, clearProps: 'scale' }
+                { scale: 1.1, duration: 0.2, repeat: 3, yoyo: true, clearProps: 'scale' }
             );
         }
         if (startButton) {

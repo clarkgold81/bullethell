@@ -149,36 +149,48 @@
                                 <!-- Pixi Player가 이 위치에 렌더링됩니다 -->
                             </div>
 
-                            <div id="energy-panel" class="energy-panel" aria-live="polite">
-                                <div id="energy-controls">
-                                    <div id="energy-status" class="energy-status" aria-label="Energy">
-                                        <span class="energy-unit" aria-hidden="true">
-                                            <svg viewBox="0 0 24 24" focusable="false">
-                                                <path d="M13.2 2.5 5.8 13h5l-.8 8.5L18.2 11h-5.1l.1-8.5Z" />
-                                            </svg>
-                                        </span>
-                                        <span class="energy-unit" aria-hidden="true">
-                                            <svg viewBox="0 0 24 24" focusable="false">
-                                                <path d="M13.2 2.5 5.8 13h5l-.8 8.5L18.2 11h-5.1l.1-8.5Z" />
-                                            </svg>
-                                        </span>
+                            <!-- Energy & Shield Status Bar (Between Player and Buttons) -->
+                            <div class="status-bar-container">
+                                <div id="energy-panel" class="energy-panel" aria-live="polite">
+                                    <div id="energy-controls">
+                                        <div
+                                            id="energy-status"
+                                            class="energy-status"
+                                            aria-label="Energy"
+                                        >
+                                            <span class="energy-unit" aria-hidden="true">
+                                                <svg viewBox="0 0 24 24" focusable="false">
+                                                    <path d="M13.2 2.5 5.8 13h5l-.8 8.5L18.2 11h-5.1l.1-8.5Z" />
+                                                </svg>
+                                            </span>
+                                            <span class="energy-unit" aria-hidden="true">
+                                                <svg viewBox="0 0 24 24" focusable="false">
+                                                    <path d="M13.2 2.5 5.8 13h5l-.8 8.5L18.2 11h-5.1l.1-8.5Z" />
+                                                </svg>
+                                            </span>
+                                        </div>
                                     </div>
+                                    <div id="energy-recharge" class="energy-recharge" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" focusable="false">
+                                            <circle cx="12" cy="12" r="8.5" />
+                                            <path d="M12 7v5l3 2" />
+                                        </svg>
+                                        <span></span>
+                                    </div>
+                                    <div id="energy-feedback" class="energy-feedback" role="status" aria-hidden="true"></div>
+                                </div>
+
+                                <div class="shield-slot-wrapper">
                                     <button
-                                        id="btn-energy-ad"
-                                        class="energy-ad-button"
+                                        id="btn-shield-booster"
+                                        class="shield-badge-button"
                                         type="button"
-                                        aria-label="Watch an ad to recharge energy"
-                                        disabled
-                                    >+</button>
+                                        aria-label="Shield Booster"
+                                    >
+                                        <span class="shield-badge-icon">🛡️</span>
+                                        <span class="shield-badge-tag">AD</span>
+                                    </button>
                                 </div>
-                                <div id="energy-recharge" class="energy-recharge" aria-hidden="true">
-                                    <svg viewBox="0 0 24 24" focusable="false">
-                                        <circle cx="12" cy="12" r="8.5" />
-                                        <path d="M12 7v5l3 2" />
-                                    </svg>
-                                    <span></span>
-                                </div>
-                                <div id="energy-feedback" class="energy-feedback" role="status" aria-hidden="true"></div>
                             </div>
 
                             <div class="button-group">
@@ -190,21 +202,12 @@
                                     Start Game
                                 </button>
                                 <button
-                                    id="btn-shield-booster"
-                                    class="game-btn theme-neon-green shield-booster-btn"
-                                    type="button"
-                                >
-                                    <span class="shield-booster-icon">🛡️</span>
-                                    <span class="shield-booster-text" data-i18n="btn_shield_equip">실드 장착 (광고)</span>
-                                </button>
-                                <button
                                     id="btn-leaderboard"
                                     class="game-btn theme-gold"
                                 >
                                     <span data-i18n="btn_leaderboard">리더보드</span>
                                     <span id="home-my-rank" class="home-my-rank hidden" aria-live="polite"></span>
                                 </button>
-                            </div>
                             </div>
                         </div>
 
