@@ -89,9 +89,9 @@
 
 /* Icon Buttons (Sound, Settings, etc.) */
 .btn-icon {
-    width: 60px;
-    height: 60px;
-    border-radius: 6px;
+    width: 72px;
+    height: 72px;
+    border-radius: 8px;
     background: rgba(10, 14, 22, 0.8);
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-top: 1.5px solid rgba(var(--color-primary-rgb), 0.7);
@@ -107,8 +107,8 @@
 }
 
 .btn-icon svg {
-    width: 28px;
-    height: 28px;
+    width: 34px;
+    height: 34px;
 }
 
 .btn-icon:active {

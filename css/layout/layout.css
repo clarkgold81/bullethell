@@ -45,8 +45,8 @@
 .player-placeholder {
     position: relative;
     /* Changed from absolute if it was interfering */
-    width: 160px;
-    height: 160px;
+    width: 144px;
+    height: 144px;
     pointer-events: none;
     /* Interaction Pass-through */
     margin: 20px auto;

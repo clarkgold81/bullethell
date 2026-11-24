@@ -72,8 +72,8 @@ export class StartState extends BaseState {
     }
 
     draw(ctx) {
-        // 시작 화면용 거대 플레이어 출력 (Pixi/Canvas 공용)
-        this.game.player.draw(ctx, 2.0);
+        // 시작 화면용 거대 플레이어 출력 (Pixi/Canvas 공용) - 홈 화면 크기 20% 확대 (2.0 -> 2.4)
+        this.game.player.draw(ctx, 2.4);
     }
 }
 
@@ -206,7 +206,7 @@ export class IntroState extends BaseState {
             1
         );
         const ease = 1 - Math.pow(1 - progress, 3);
-        const scale = 2.0 - 1.0 * ease;
+        const scale = 2.4 - 1.4 * ease;
         this.game.player.draw(ctx, scale);
     }
 }
