@@ -267,6 +267,11 @@ class SupabaseManager {
                 eventBus.emit(EVENTS.USER.PROFILE_UPDATED, {
                     ...profile
                 });
+
+                // 5단계: [Access Log] 세션 접속 기록 남기기 (비동기 병렬 처리)
+                this.logAccess(userId, { device_id: deviceId }).catch((err) =>
+                    console.error('[Supabase] Access Log Error:', err)
+                );
             }
 
             return profile;
@@ -1017,6 +1022,11 @@ class SupabaseManager {
             ]);
 
             if (error) throw error;
+
+            this.logger?.log('SYSTEM', 'USER_ACCESS', {
+                user_id: userId,
+                platform: enrichedMetadata.platform
+            });
 
             const deviceInfo = this._parseDeviceInfo(enrichedMetadata.userAgent);
             const updateData = {
