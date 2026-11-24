@@ -1,85 +1,122 @@
 <!-- Encoding: UTF-8 -->
 <header>
-    <h2>라이브 현황 (KPI Dashboard)</h2>
+    <div class="header-title">
+        <h2>라이브 현황</h2>
+        <span class="header-subtitle">주요 KPI 및 게임 트렌드 관제</span>
+    </div>
     <div class="actions">
         <div class="date-range-picker">
             <input type="date" id="dash-start-date" />
-            <span style="color: #666">~</span>
+            <span class="date-separator">~</span>
             <input type="date" id="dash-end-date" />
-            <button id="btn-refresh-dash" class="icon-btn" title="조회">🔍</button>
+            <button id="btn-refresh-dash" class="icon-btn" title="조회">
+                <i class="fa-solid fa-magnifying-glass"></i>
+            </button>
         </div>
-        </button>
-        <span class="live-indicator">● 실시간 연결 됨</span>
+        <div class="live-indicator">
+            <span class="live-dot"></span>
+            <span>실시간 연결됨</span>
+        </div>
     </div>
 </header>
 
 <!-- Key Metrics Cards -->
 <div class="stats-grid">
     <div class="stat-card clickable" id="card-total-users">
-        <h3>전체 유저 (Total User)</h3>
+        <div class="card-top">
+            <h3>전체 유저</h3>
+            <span class="card-badge"><i class="fa-solid fa-users"></i></span>
+        </div>
         <div class="value" id="stat-total-users">-</div>
-        <div class="sub-text">누적 가입자</div>
-        <div class="indicator">👆 Click to View</div>
+        <div class="sub-text">누적 등록 플레이어</div>
+        <div class="indicator"><i class="fa-solid fa-arrow-trend-up"></i> 추이 보기</div>
     </div>
     <div class="stat-card clickable" id="card-new-users">
-        <h3>신규 유저 (New Users)</h3>
+        <div class="card-top">
+            <h3>신규 유저</h3>
+            <span class="card-badge"><i class="fa-solid fa-user-plus"></i></span>
+        </div>
         <div class="value" id="stat-new-users">-</div>
-        <div class="sub-text">조회 기간 내 가입</div>
-        <div class="indicator">👆 Click to View</div>
+        <div class="sub-text">오늘 가입 유저</div>
+        <div class="indicator"><i class="fa-solid fa-arrow-trend-up"></i> 추이 보기</div>
     </div>
     <div class="stat-card clickable" id="card-dau">
-        <h3>오늘 활동 (DAU)</h3>
+        <div class="card-top">
+            <h3>활성 유저 (DAU)</h3>
+            <span class="card-badge"><i class="fa-solid fa-bolt"></i></span>
+        </div>
         <div class="value" id="stat-dau">-</div>
-        <div class="sub-text">조회 기간 내 평균</div>
-        <div class="indicator">👆 Click to View</div>
+        <div class="sub-text">기간 내 일평균</div>
+        <div class="indicator"><i class="fa-solid fa-arrow-trend-up"></i> 추이 보기</div>
     </div>
     <div class="stat-card clickable" id="card-total-plays">
-        <h3>총 플레이 수</h3>
+        <div class="card-top">
+            <h3>총 플레이 횟수</h3>
+            <span class="card-badge"><i class="fa-solid fa-gamepad"></i></span>
+        </div>
         <div class="value" id="stat-total-plays">-</div>
-        <div class="sub-text">기간 내 플레이</div>
-        <div class="indicator">👆 Click to View</div>
+        <div class="sub-text">기간 내 누적 플레이</div>
+        <div class="indicator"><i class="fa-solid fa-arrow-trend-up"></i> 추이 보기</div>
     </div>
     <div class="stat-card clickable" id="card-ads">
-        <h3>총 광고 노출수</h3>
+        <div class="card-top">
+            <h3>광고 노출수</h3>
+            <span class="card-badge"><i class="fa-solid fa-rectangle-ad"></i></span>
+        </div>
         <div class="value" id="stat-revenue">-</div>
-        <div class="sub-text">조회 기간 내 합계</div>
-        <div class="indicator">👆 Click to View</div>
+        <div class="sub-text">조회 기간 합계</div>
+        <div class="indicator"><i class="fa-solid fa-arrow-trend-up"></i> 추이 보기</div>
     </div>
     <div class="stat-card">
-        <h3>평균 시청 (유저당)</h3>
+        <div class="card-top">
+            <h3>유저당 평균 광고</h3>
+            <span class="card-badge"><i class="fa-solid fa-calculator"></i></span>
+        </div>
         <div class="value" id="stat-avg-ads">-</div>
         <div class="sub-text">오늘 기준 (Ads/User)</div>
     </div>
     <div class="stat-card">
-        <h3>시스템 이벤트</h3>
+        <div class="card-top">
+            <h3>시스템 이벤트</h3>
+            <span class="card-badge"><i class="fa-solid fa-bell"></i></span>
+        </div>
         <div class="value" id="stat-errors">-</div>
-        <div class="sub-text">이름 변경/초기화 등</div>
+        <div class="sub-text">이름 변경 및 기타 이벤트</div>
     </div>
     <div class="stat-card clickable" id="card-access">
-        <h3>총 접속 횟수 (Access)</h3>
+        <div class="card-top">
+            <h3>총 접속 횟수</h3>
+            <span class="card-badge"><i class="fa-solid fa-right-to-bracket"></i></span>
+        </div>
         <div class="value" id="stat-total-connections">-</div>
-        <div class="sub-text">신규 접속 로그 기반</div>
-        <div class="indicator">👆 Click to View</div>
+        <div class="sub-text">신규 접속 로그 집계</div>
+        <div class="indicator"><i class="fa-solid fa-arrow-trend-up"></i> 추이 보기</div>
     </div>
 </div>
 
 <!-- Charts Area -->
 <div class="chart-container-grid">
     <!-- 1. Trend -->
-    <div class="glass-panel chart-panel large">
-        <h4 id="dashboard-main-chart-title">📅 유저 추이 (User Trend)</h4>
+    <div class="chart-panel large">
+        <div class="chart-header">
+            <h4 id="dashboard-main-chart-title"><i class="fa-solid fa-chart-line"></i> 유저 추이</h4>
+        </div>
         <canvas id="chart-dau"></canvas>
     </div>
 
     <!-- 2. Economy/Ads -->
-    <div class="glass-panel chart-panel">
-        <h4>💰 플레이 vs 광고 (Ads Ratio)</h4>
+    <div class="chart-panel">
+        <div class="chart-header">
+            <h4><i class="fa-solid fa-chart-pie"></i> 플레이 vs 광고 비율</h4>
+        </div>
         <canvas id="chart-action"></canvas>
     </div>
 
     <!-- 3. Balance -->
-    <div class="glass-panel chart-panel">
-        <h4>⚖️ 점수 분포 (Score Dist.)</h4>
+    <div class="chart-panel">
+        <div class="chart-header">
+            <h4><i class="fa-solid fa-chart-column"></i> 점수 분포</h4>
+        </div>
         <canvas id="chart-score"></canvas>
     </div>
 </div>

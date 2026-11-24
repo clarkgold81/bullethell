@@ -93,18 +93,18 @@ export class LogManager extends BaseManager {
             };
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                <td><span style="font-size:0.8rem; color:#888;">${time}</span></td>
-                <td><span style="color:#00f2ff; font-family:'JetBrains Mono'; font-size:0.85rem;">v${
+                <td><span style="font-size:0.82rem; color:var(--text-muted); font-family:var(--font-mono);">${time}</span></td>
+                <td><span style="color:var(--primary); font-family:var(--font-mono); font-size:0.82rem;">v${
                     log.client_version || '-'
                 }</span></td>
-                <td>${log.event_type}</td>
+                <td><span class="log-type ${log.event_category || ''}">${log.event_type}</span></td>
                 <td><span title="${log.user_id || '-'}">${userInfo.name}</span></td>
-                <td><span style="font-size:0.8rem; color:#aaa;">${userInfo.country}</span></td>
+                <td><span style="font-size:0.8rem; color:var(--text-secondary);">${userInfo.country}</span></td>
                 <td>${payloadHtml}</td>
                 <td>
                     <button class="icon-btn delete-btn" onclick="/** @type {any} */ (window).adminAction('deleteLog', '${
                         log.id
-                    }')" title="삭제">❌</button>
+                    }')" title="삭제"><i class="fa-solid fa-xmark"></i></button>
                 </td>
              `;
             tbody.appendChild(tr);
@@ -357,18 +357,18 @@ export class LogManager extends BaseManager {
             };
 
             tr.innerHTML = `
-                <td><span style="font-size:0.8rem; color:#888;">${time}</span></td>
-                <td><span style="color:#00f2ff; font-family:'JetBrains Mono'; font-size:0.85rem;">v${
+                <td><span style="font-size:0.82rem; color:var(--text-muted); font-family:var(--font-mono);">${time}</span></td>
+                <td><span style="color:var(--primary); font-family:var(--font-mono); font-size:0.82rem;">v${
                     log.client_version || '-'
                 }</span></td>
-                <td style="color:#ff3333; font-weight:bold;">${log.event_type}</td>
+                <td style="color:var(--danger); font-weight:600; font-family:var(--font-mono);">${log.event_type}</td>
                 <td style="max-width:300px; overflow:hidden; text-overflow:ellipsis;">${errMsg}</td>
                 <td><span title="${log.user_id || '-'}">${userInfo.name}</span></td>
-                <td style="max-width:400px; overflow:hidden; text-overflow:ellipsis; color:#888; font-family:monospace; font-size:0.8rem;">${stack}</td>
+                <td style="max-width:400px; overflow:hidden; text-overflow:ellipsis; color:var(--text-muted); font-family:var(--font-mono); font-size:0.78rem;">${stack}</td>
                 <td>
                     <button class="icon-btn delete-btn" onclick="/** @type {any} */ (window).adminAction('deleteLog', '${
                         log.id
-                    }')" title="삭제">❌</button>
+                    }')" title="삭제"><i class="fa-solid fa-xmark"></i></button>
                 </td>
             `;
             tbody.appendChild(tr);

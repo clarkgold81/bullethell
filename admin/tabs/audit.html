@@ -1,11 +1,16 @@
 <!-- Encoding: UTF-8 -->
 <header>
-    <h2>감사 로그 (Audit Logs)</h2>
+    <div class="header-title">
+        <h2>감사 로그</h2>
+        <span class="header-subtitle">관리자 조작 이력 및 보안 변경 감사</span>
+    </div>
     <div class="actions">
-        <button id="btn-refresh-audit" class="icon-btn">↻</button>
+        <button id="btn-refresh-audit" class="icon-btn" title="새로고침">
+            <i class="fa-solid fa-rotate-right"></i>
+        </button>
     </div>
 </header>
-<div class="table-container glass-panel">
+<div class="table-container">
     <table id="audit-table">
         <thead>
             <tr>
@@ -22,9 +27,9 @@
     </table>
 </div>
 <div class="pagination">
-    <button id="btn-prev-audit">&lt;</button>
+    <button id="btn-prev-audit" title="이전 페이지"><i class="fa-solid fa-chevron-left"></i></button>
     <div id="page-numbers-audit" class="page-numbers"></div>
-    <button id="btn-next-audit">&gt;</button>
+    <button id="btn-next-audit" title="다음 페이지"><i class="fa-solid fa-chevron-right"></i></button>
     <select id="audit-limit-select" class="glass-select-sm">
         <option value="15">15개씩</option>
         <option value="10">10개씩</option>

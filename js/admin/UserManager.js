@@ -93,27 +93,27 @@ export class UserManager extends BaseManager {
             const deviceInfo = user.device_info || '-';
 
             tr.innerHTML = `
-                <td><code style="color:#888" title="${user.id}">${user.id}</code></td>
+                <td><code title="${user.id}">${user.id}</code></td>
                 <td><span class="badge ${platform === 'TOSS' ? 'blue' : 'gray'}">${platform}</span></td>
                 <td><span class="badge ${isTest ? 'orange' : 'green'}">${isTest ? 'TEST' : 'LIVE'}</span></td>
-                <td><span style="font-size:0.8rem; color:#aaa;">${country}</span></td>
-                <td><span style="font-size:0.8rem; color:#aaa;" title="ID: ${deviceId}">${deviceInfo}</span></td>
-                <td><span style="font-size:0.75rem; color:#888; font-family:monospace;" title="${deviceId}">${
+                <td><span style="font-size:0.8rem; color:var(--text-secondary);">${country}</span></td>
+                <td><span style="font-size:0.8rem; color:var(--text-secondary);" title="ID: ${deviceId}">${deviceInfo}</span></td>
+                <td><span style="font-size:0.75rem; color:var(--text-muted); font-family:var(--font-mono);" title="${deviceId}">${
                     deviceId.length > 20 ? deviceId.substring(0, 10) + '...' : deviceId
                 }</span></td>
                 <td>
-                    <b style="color:#00f2ff; cursor:pointer; text-decoration:underline;" 
+                    <span style="color:var(--primary); font-weight:600; cursor:pointer;" 
                        onclick="window.adminAction('user', '${user.id}')">
                        ${user.player_name}
-                    </b>
+                    </span>
                 </td>
-                <td>${score.toLocaleString()}</td>
-                <td style="color:#aaa">${playCount.toLocaleString()}</td>
-                <td><span style="font-size:0.85rem; color:#888;">${lastActive}</span></td>
+                <td style="font-family:var(--font-mono); font-weight:600;">${score.toLocaleString()}</td>
+                <td style="color:var(--text-secondary); font-family:var(--font-mono);">${playCount.toLocaleString()}</td>
+                <td><span style="font-size:0.82rem; color:var(--text-muted); font-family:var(--font-mono);">${lastActive}</span></td>
                 <td>
-                    <button class="neon-btn small" onclick="window.adminAction('deleteUser', '${
+                    <button class="btn-danger small" onclick="window.adminAction('deleteUser', '${
                         user.id
-                    }')" style="margin-left:5px; border-color:#ff3333; color:#ff3333; box-shadow: 0 0 5px #ff333355;">🗑️ 삭제</button>
+                    }')" title="유저 삭제"><i class="fa-solid fa-trash-can"></i> 삭제</button>
                 </td>
             `;
             tbody.appendChild(tr);

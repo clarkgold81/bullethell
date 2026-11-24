@@ -4,94 +4,43 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>Flash Dodge - Admin Dashboard</title>
-        <link rel="stylesheet" href="./css/admin.css" />
+        <title>Flash Dodge - 관리자 콘솔</title>
+        <!-- Fonts: Pretendard for Clean UI, JetBrains Mono for Precise Data -->
         <link
-            href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap"
+            rel="stylesheet"
+            as="style"
+            crossorigin
+            href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"
+        />
+        <link
+            href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap"
             rel="stylesheet"
         />
-        <!-- Font Awesome -->
+        <!-- Font Awesome 6 -->
         <link
             rel="stylesheet"
             href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
         />
         <!-- Chart.js -->
         <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-        <style>
-            /* Loading Overlay */
-            #loading-overlay {
-                position: fixed;
-                top: 0;
-                left: 0;
-                width: 100%;
-                height: 100%;
-                background: #000;
-                z-index: 9999;
-                display: flex;
-                justify-content: center;
-                align-items: center;
-                color: #00f2ff;
-                font-family: 'JetBrains Mono', monospace;
-                font-size: 1.5rem;
-                transition: opacity 0.3s;
-            }
-            #loading-overlay.hidden {
-                opacity: 0;
-                pointer-events: none;
-            }
-
-            /* Additional Styles for New Features */
-            .date-range-picker input[type='date'] {
-                background: rgba(0, 0, 0, 0.3);
-                border: 1px solid #333;
-                color: #fff;
-                padding: 5px 10px;
-                border-radius: 4px;
-                font-family: 'JetBrains Mono', monospace;
-            }
-            .search-bar {
-                display: flex;
-                gap: 5px;
-            }
-            .search-bar input {
-                background: rgba(0, 0, 0, 0.3);
-                border: 1px solid #333;
-                color: #fff;
-                padding: 6px 12px;
-                border-radius: 4px;
-                min-width: 200px;
-            }
-            .project-selector {
-                padding: 15px;
-                border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-                margin-bottom: 10px;
-            }
-            .project-selector select {
-                width: 100%;
-                background: rgba(0, 242, 255, 0.05);
-                border: 1px solid rgba(0, 242, 255, 0.2);
-                color: #00f2ff;
-                font-weight: bold;
-                cursor: pointer;
-            }
-            .project-selector select option {
-                background: #111;
-                color: #fff;
-            }
-        </style>
+        <link rel="stylesheet" href="./css/admin.css" />
     </head>
     <body class="dark-theme">
-        <!-- Loading -->
+        <!-- Loading Overlay -->
         <div id="loading-overlay">
-            <span>> 관리자 시스템 초기화 중...</span>
+            <div class="loading-spinner"></div>
+            <span class="loading-text">관리자 콘솔을 불러오는 중입니다...</span>
         </div>
 
-        <!-- Auth Barrier (Simple) -->
+        <!-- Auth Barrier -->
         <div id="auth-container" class="hidden">
-            <div class="glass-panel login-box">
-                <h1>시스템 접근 권한</h1>
-                <p>보안 접속이 필요합니다.</p>
-                <button id="btn-login" class="neon-btn">구글 로그인</button>
+            <div class="login-card">
+                <div class="login-badge"><i class="fa-solid fa-shield-halved"></i> 관리자 인증</div>
+                <h1>FLASH DODGE</h1>
+                <p>콘솔 접근을 위해 승인된 구글 계정으로 로그인해 주세요.</p>
+                <button id="btn-login" class="btn-primary">
+                    <i class="fa-brands fa-google"></i> 구글 계정으로 로그인
+                </button>
             </div>
         </div>
 
@@ -101,88 +50,123 @@
                 <i class="fas fa-bars"></i>
             </button>
             <nav id="admin-sidebar" class="sidebar">
-                <div class="logo">FLASH DODGE<br /><span class="badge">관리자</span></div>
+                <div class="sidebar-header">
+                    <div class="logo">
+                        <span class="logo-title">FLASH DODGE</span>
+                        <span class="badge">ADMIN</span>
+                    </div>
+                </div>
+
                 <div class="project-selector">
+                    <label for="platform-selector" class="selector-label">플랫폼 필터</label>
                     <select id="platform-selector" class="glass-select">
                         <option value="all">전체 플랫폼 (ALL)</option>
-                        <option value="GOOGLE">GOOGLE</option>
-                        <option value="TOSS">TOSS</option>
+                        <option value="GOOGLE">구글 (GOOGLE)</option>
+                        <option value="TOSS">토스 (TOSS)</option>
                     </select>
                 </div>
+
                 <div class="nav-links">
                     <button class="nav-btn active" data-tab="dashboard">
-                        <i class="fas fa-chart-line"></i> 대시보드
+                        <i class="fa-solid fa-chart-line"></i> <span>대시보드</span>
                     </button>
                     <button class="nav-btn" data-tab="users">
-                        <i class="fas fa-users"></i> 유저 관리
+                        <i class="fa-solid fa-users"></i> <span>유저 관리</span>
                     </button>
                     <button class="nav-btn" data-tab="logs">
-                        <i class="fas fa-terminal"></i> 게임 플레이 로그
+                        <i class="fa-solid fa-terminal"></i> <span>게임 플레이 로그</span>
                     </button>
                     <button class="nav-btn" data-tab="access">
-                        <i class="fas fa-sign-in-alt"></i> 접속 로그
+                        <i class="fa-solid fa-right-to-bracket"></i> <span>접속 로그</span>
                     </button>
                     <button class="nav-btn" data-tab="errors">
-                        <i class="fas fa-exclamation-triangle"></i> 에러 로그
+                        <i class="fa-solid fa-triangle-exclamation"></i> <span>에러 로그</span>
                     </button>
                     <button class="nav-btn" data-tab="audit">
-                        <i class="fas fa-file-alt"></i> 감사 로그
+                        <i class="fa-solid fa-clipboard-list"></i> <span>감사 로그</span>
                     </button>
                 </div>
+
                 <div class="user-info">
-                    <span id="admin-email">admin@test.com</span>
-                    <button id="btn-logout">로그아웃</button>
+                    <div class="user-profile">
+                        <div class="user-avatar"><i class="fa-solid fa-user-shield"></i></div>
+                        <div class="user-meta">
+                            <span class="user-label">접속 계정</span>
+                            <span id="admin-email" class="user-email">admin@test.com</span>
+                        </div>
+                    </div>
+                    <button id="btn-logout" class="btn-logout">
+                        <i class="fa-solid fa-arrow-right-from-bracket"></i> 로그아웃
+                    </button>
                 </div>
             </nav>
 
             <main class="content-area">
                 <!-- Tab: Dashboard -->
                 <section id="tab-dashboard" class="tab-content active">
-                    <div class="tab-loading">대시보드 로딩 중...</div>
+                    <div class="tab-loading">
+                        <div class="loading-spinner small"></div>
+                        <span>대시보드 불러오는 중...</span>
+                    </div>
                 </section>
 
                 <!-- Tab: Users -->
                 <section id="tab-users" class="tab-content">
-                    <div class="tab-loading">유저 관리 로딩 중...</div>
+                    <div class="tab-loading">
+                        <div class="loading-spinner small"></div>
+                        <span>유저 데이터 불러오는 중...</span>
+                    </div>
                 </section>
 
                 <!-- Tab: Logs -->
                 <section id="tab-logs" class="tab-content">
-                    <div class="tab-loading">시스템 로그 로딩 중...</div>
+                    <div class="tab-loading">
+                        <div class="loading-spinner small"></div>
+                        <span>플레이 로그 불러오는 중...</span>
+                    </div>
                 </section>
 
                 <!-- Tab: Access Logs -->
                 <section id="tab-access" class="tab-content">
-                    <div class="tab-loading">접속 로그 로딩 중...</div>
+                    <div class="tab-loading">
+                        <div class="loading-spinner small"></div>
+                        <span>접속 기록 불러오는 중...</span>
+                    </div>
                 </section>
 
                 <!-- Tab: Error Logs -->
                 <section id="tab-errors" class="tab-content">
-                    <div class="tab-loading">에러 로그 로딩 중...</div>
+                    <div class="tab-loading">
+                        <div class="loading-spinner small"></div>
+                        <span>에러 로그 불러오는 중...</span>
+                    </div>
                 </section>
 
                 <!-- Tab: Audit Logs -->
                 <section id="tab-audit" class="tab-content">
-                    <div class="tab-loading">감사 로그 로딩 중...</div>
+                    <div class="tab-loading">
+                        <div class="loading-spinner small"></div>
+                        <span>감사 로그 불러오는 중...</span>
+                    </div>
                 </section>
             </main>
         </div>
 
         <!-- Modals -->
         <div id="modal-overlay" class="hidden">
-            <div class="glass-panel modal">
-                <h3 id="modal-title">제목</h3>
+            <div class="modal">
+                <h3 id="modal-title">확인</h3>
                 <div id="modal-content"></div>
                 <div class="modal-actions">
-                    <button id="btn-modal-cancel" class="btn-cancel">취소</button>
-                    <button id="btn-modal-confirm" class="neon-btn">확인</button>
+                    <button id="btn-modal-cancel" class="btn-secondary">취소</button>
+                    <button id="btn-modal-confirm" class="btn-danger">확인</button>
                 </div>
             </div>
         </div>
 
         <!-- User Detail / Session Modal -->
         <div id="user-detail-modal" class="modal-wrapper">
-            <div class="glass-panel modal-content large">
+            <div class="modal-content large">
                 <!-- Dynamic Content -->
             </div>
         </div>

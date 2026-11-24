@@ -40,7 +40,7 @@ class BaseTrendStrategy {
 
 class TotalUsersStrategy extends BaseTrendStrategy {
     constructor() {
-        super('📈 누적 유저 추이', 'Total Users', '#4bc0c0');
+        super('누적 유저 추이', 'Total Users', '#38bdf8');
     }
     async load(client, filters) {
         const { start } = filters.dateRange;
@@ -73,7 +73,7 @@ class TotalUsersStrategy extends BaseTrendStrategy {
 
 class NewUsersStrategy extends BaseTrendStrategy {
     constructor() {
-        super('📅 일별 신규 가입', 'New Users', '#33ff99');
+        super('일별 신규 가입', 'New Users', '#10b981');
     }
     async load(client, filters) {
         const { start } = filters.dateRange;
@@ -90,7 +90,7 @@ class NewUsersStrategy extends BaseTrendStrategy {
 
 class PlaysTrendStrategy extends BaseTrendStrategy {
     constructor() {
-        super('🎮 일별 플레이 횟수', 'Plays', '#ffff00');
+        super('일별 플레이 횟수', 'Plays', '#f59e0b');
     }
     async load(client, filters) {
         const { start } = filters.dateRange;
@@ -108,7 +108,7 @@ class PlaysTrendStrategy extends BaseTrendStrategy {
 
 class AdsTrendStrategy extends BaseTrendStrategy {
     constructor() {
-        super('📺 일별 광고 노출 추이', 'Ad Impressions', '#ff00ff');
+        super('일별 광고 노출 추이', 'Ad Impressions', '#818cf8');
     }
     async load(client, filters) {
         const { start } = filters.dateRange;
@@ -127,7 +127,7 @@ class AdsTrendStrategy extends BaseTrendStrategy {
 
 class AccessTrendStrategy extends BaseTrendStrategy {
     constructor() {
-        super('🚀 일별 접속 횟수', 'Daily Connections', '#ff9f40');
+        super('일별 접속 횟수', 'Daily Connections', '#0ea5e9');
     }
     async load(client, filters) {
         const { start } = filters.dateRange;

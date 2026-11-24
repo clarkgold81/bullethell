@@ -105,7 +105,8 @@ export class AdminApp extends BaseSingleton {
         await this.checkAuth();
 
         // 7. Hide Loading
-        document.getElementById('loading-overlay').classList.add('hidden');
+        const loadingOverlay = document.getElementById('loading-overlay');
+        if (loadingOverlay) loadingOverlay.classList.add('hidden');
     }
 
     async loadTemplates() {
@@ -430,22 +431,28 @@ export class AdminApp extends BaseSingleton {
     }
 
     showLogin() {
-        document.getElementById('auth-container').classList.remove('hidden');
-        document.getElementById('admin-container').classList.add('hidden');
+        const authContainer = document.getElementById('auth-container');
+        if (authContainer) authContainer.classList.remove('hidden');
+        const adminContainer = document.getElementById('admin-container');
+        if (adminContainer) adminContainer.classList.add('hidden');
 
         if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
             let bypassBtn = document.getElementById('btn-dev-bypass');
             if (!bypassBtn) {
                 bypassBtn = document.createElement('button');
                 bypassBtn.id = 'btn-dev-bypass';
-                bypassBtn.className = 'neon-btn';
-                bypassBtn.style.marginTop = '10px';
+                bypassBtn.className = 'btn-secondary';
+                bypassBtn.style.marginTop = '12px';
+                bypassBtn.style.width = '100%';
                 bypassBtn.textContent = '개발자 우회 (로컬 전용)';
                 bypassBtn.addEventListener('click', () => {
                     persistenceService.setItem(STORAGE_KEYS.ADMIN_BYPASS, 'true');
                     window.location.reload();
                 });
-                document.querySelector('.login-box').appendChild(bypassBtn);
+                const loginCard = document.querySelector('.login-card') || document.querySelector('.login-box');
+                if (loginCard) {
+                    loginCard.appendChild(bypassBtn);
+                }
             }
         }
     }

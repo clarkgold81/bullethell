@@ -1,18 +1,27 @@
 <!-- Encoding: UTF-8 -->
 <header>
-    <h2>유저 관리</h2>
+    <div class="header-title">
+        <h2>유저 관리</h2>
+        <span class="header-subtitle">플레이어 계정 현황 및 데이터 관리</span>
+    </div>
     <div class="actions">
-        <input
-            type="text"
-            id="user-search"
-            placeholder="이름 또는 ID 검색..."
-            class="glass-input"
-        />
-        <button id="btn-user-search" class="icon-btn">🔍</button>
-        <button id="btn-refresh-users" class="icon-btn">↻</button>
+        <div class="search-bar">
+            <input
+                type="text"
+                id="user-search"
+                placeholder="이름 또는 ID 검색..."
+                class="glass-input"
+            />
+            <button id="btn-user-search" class="icon-btn" title="검색">
+                <i class="fa-solid fa-magnifying-glass"></i>
+            </button>
+        </div>
+        <button id="btn-refresh-users" class="icon-btn" title="새로고침">
+            <i class="fa-solid fa-rotate-right"></i>
+        </button>
     </div>
 </header>
-<div class="table-container glass-panel">
+<div class="table-container">
     <table id="users-table">
         <thead>
             <tr>
@@ -25,7 +34,6 @@
                 <th class="sortable" data-sort="player_name">이름</th>
                 <th class="sortable" data-sort="score">최고 점수</th>
                 <th class="sortable" data-sort="play_count">플레이 횟수</th>
-
                 <th class="sortable" data-sort="updated_at">최근 활동</th>
                 <th>작업</th>
             </tr>
@@ -36,9 +44,9 @@
     </table>
 </div>
 <div class="pagination">
-    <button id="btn-prev-users">&lt;</button>
+    <button id="btn-prev-users" title="이전 페이지"><i class="fa-solid fa-chevron-left"></i></button>
     <div id="page-numbers-users" class="page-numbers"></div>
-    <button id="btn-next-users">&gt;</button>
+    <button id="btn-next-users" title="다음 페이지"><i class="fa-solid fa-chevron-right"></i></button>
     <select id="user-limit-select" class="glass-select-sm">
         <option value="15">15개씩</option>
         <option value="10">10개씩</option>

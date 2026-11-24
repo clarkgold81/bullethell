@@ -1,13 +1,16 @@
 <!-- Encoding: UTF-8 -->
 <header>
-    <h2>게임 플레이 로그</h2>
+    <div class="header-title">
+        <h2>게임 플레이 로그</h2>
+        <span class="header-subtitle">실시간 게임 이벤트 스트림</span>
+    </div>
     <div class="actions">
         <select id="log-search-category" class="glass-select">
             <option value="user_name">유저 이름</option>
             <option value="session_id">세션 ID</option>
             <option value="message">메시지/타입</option>
         </select>
-        <select id="log-type-filter" class="glass-select" style="margin-right: 5px">
+        <select id="log-type-filter" class="glass-select">
             <option value="all">모든 타입</option>
             <option value="game_start">GAME_START</option>
             <option value="game_over">GAME_OVER</option>
@@ -17,24 +20,25 @@
             <option value="error_boundary">ERROR_BOUNDARY</option>
             <option value="ad_complete">AD_COMPLETE</option>
         </select>
-        <input
-            type="text"
-            id="log-search-input"
-            placeholder="검색어 입력..."
-            class="glass-input"
-            style="width: 200px"
-        />
-
-        <button id="btn-refresh-logs" class="icon-btn">↻</button>
+        <div class="search-bar">
+            <input
+                type="text"
+                id="log-search-input"
+                placeholder="검색어 입력..."
+                class="glass-input"
+            />
+        </div>
+        <button id="btn-refresh-logs" class="icon-btn" title="새로고침">
+            <i class="fa-solid fa-rotate-right"></i>
+        </button>
     </div>
 </header>
-<div class="table-container glass-panel">
+<div class="table-container">
     <table id="logs-table">
         <thead>
             <tr>
                 <th class="sortable" data-sort="created_at">시간</th>
                 <th class="sortable" data-sort="client_version">버전</th>
-
                 <th>타입</th>
                 <th>유저</th>
                 <th>국가</th>
@@ -48,9 +52,9 @@
     </table>
 </div>
 <div class="pagination">
-    <button id="btn-prev-logs">&lt;</button>
+    <button id="btn-prev-logs" title="이전 페이지"><i class="fa-solid fa-chevron-left"></i></button>
     <div id="page-numbers-logs" class="page-numbers"></div>
-    <button id="btn-next-logs">&gt;</button>
+    <button id="btn-next-logs" title="다음 페이지"><i class="fa-solid fa-chevron-right"></i></button>
     <select id="log-limit-select" class="glass-select-sm">
         <option value="15">15개씩</option>
         <option value="10">10개씩</option>

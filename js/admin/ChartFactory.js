@@ -61,7 +61,7 @@ export class ChartFactory {
                 datasets: [
                     {
                         data: [data.starts, data.ads, data.others],
-                        backgroundColor: ['#00f2ff', '#ff00ff', '#444'],
+                        backgroundColor: ['#38bdf8', '#818cf8', '#334155'],
                         borderColor: 'transparent'
                     }
                 ]
@@ -69,7 +69,7 @@ export class ChartFactory {
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                plugins: { legend: { position: 'right', labels: { color: '#ccc' } } }
+                plugins: { legend: { position: 'right', labels: { color: '#94a3b8' } } }
             }
         });
     }

@@ -67,23 +67,23 @@ export class AccessManager extends BaseManager {
 
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                <td><span style="font-size:0.85rem; color:#888;">${time}</span></td>
+                <td><span style="font-size:0.82rem; color:var(--text-muted); font-family:var(--font-mono);">${time}</span></td>
                 <td>
-                    <span class="user-link" style="color:#00f2ff; cursor:pointer;" onclick="window.adminAction('user', '${
+                    <span class="user-link" style="color:var(--primary); font-weight:600; cursor:pointer;" onclick="window.adminAction('user', '${
                         log.user_id || ''
                     }')">
                         ${userInfo.name}
                     </span>
-                    <br><small style="color:#444; font-size:0.7rem;">${log.user_id || '-'}</small>
+                    <br><small style="color:var(--text-muted); font-size:0.7rem; font-family:var(--font-mono);">${log.user_id || '-'}</small>
                 </td>
                 <td><span class="env-badge ${userInfo.platform === 'TOSS' ? 'prod' : 'dev'}">${
                     userInfo.platform
                 }</span></td>
                 <td><div class="payload-box">${this.formatMetadata(log.metadata)}</div></td>
                 <td>
-                    <button class="icon-btn" onclick="window.adminAction('deleteAccess', '${
+                    <button class="icon-btn delete-btn" onclick="window.adminAction('deleteAccess', '${
                         log.id
-                    }')">❌</button>
+                    }')" title="접속 기록 삭제"><i class="fa-solid fa-xmark"></i></button>
                 </td>
             `;
             tbody.appendChild(tr);

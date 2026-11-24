@@ -90,11 +90,11 @@ export class AuditManager extends BaseManager {
 
                     return `
                     <tr>
-                        <td><span style="font-size:0.8rem; color:#888;">${time}</span></td>
+                        <td><span style="font-size:0.82rem; color:var(--text-muted); font-family:var(--font-mono);">${time}</span></td>
                         <td>${log.admin_email}</td>
-                        <td style="color:#00f2ff">${log.action_type}</td>
+                        <td><span class="badge blue">${log.action_type}</span></td>
                         <td><span title="${log.target_user_id || ''}">${targetName}</span></td>
-                        <td style="font-size:0.8rem; color:#aaa;">${details}</td>
+                        <td style="font-size:0.8rem; color:var(--text-secondary);">${details}</td>
                     </tr>
                 `;
                 })

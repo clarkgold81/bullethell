@@ -1,22 +1,28 @@
 <!-- Encoding: UTF-8 -->
 <header>
-    <h2>접속 로그 (Access Logs)</h2>
+    <div class="header-title">
+        <h2>접속 로그</h2>
+        <span class="header-subtitle">유저 방문 세션 및 환경 텔레메트리</span>
+    </div>
     <div class="actions">
         <select id="access-search-category" class="glass-select">
             <option value="user_name">유저 이름</option>
-            <option value="user_id">ID</option>
+            <option value="user_id">유저 ID</option>
         </select>
-        <input
-            type="text"
-            id="access-search-input"
-            placeholder="검색어 입력..."
-            class="glass-input"
-            style="width: 200px"
-        />
-        <button id="btn-refresh-access" class="icon-btn">↻</button>
+        <div class="search-bar">
+            <input
+                type="text"
+                id="access-search-input"
+                placeholder="검색어 입력..."
+                class="glass-input"
+            />
+        </div>
+        <button id="btn-refresh-access" class="icon-btn" title="새로고침">
+            <i class="fa-solid fa-rotate-right"></i>
+        </button>
     </div>
 </header>
-<div class="table-container glass-panel">
+<div class="table-container">
     <table id="access-table">
         <thead>
             <tr>
@@ -33,9 +39,9 @@
     </table>
 </div>
 <div class="pagination">
-    <button id="btn-prev-access">&lt;</button>
+    <button id="btn-prev-access" title="이전 페이지"><i class="fa-solid fa-chevron-left"></i></button>
     <div id="page-numbers-access" class="page-numbers"></div>
-    <button id="btn-next-access">&gt;</button>
+    <button id="btn-next-access" title="다음 페이지"><i class="fa-solid fa-chevron-right"></i></button>
     <select id="access-limit-select" class="glass-select-sm">
         <option value="15">15개씩</option>
         <option value="50">50개씩</option>
