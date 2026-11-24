@@ -1,5 +1,5 @@
 ﻿const CONFIG = {
-    version: '1.5.19',
+    version: '1.5.20',
 
     /** 愿묎퀬 ?쒖꽦???щ? (湲곕낯媛? true) */
     ADS_ENABLED: import.meta.env.VITE_ADS_ENABLED !== 'false',
