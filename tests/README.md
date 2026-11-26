@@ -1,53 +1,53 @@
-# 🧪 Project Test Suite (Refactored)
+# 테스트 가이드
 
-이 문서는 프로젝트의 새로운 테스트 구조, 작명 규칙, 실행 방법 및 관리 가이드를 설명합니다.
+이 프로젝트의 테스트는 Vitest와 jsdom 환경에서 실행됩니다.
 
-## 🏗️ 디렉토리 구조
+## 구조
 
-```
+```text
 tests/
- unit/               # 개별 클래스, 함수 등의 최소 단위 테스트 (Logic)
-    core/           # EventEmitter, ErrorBoundary 등 핵심 유틸
-    managers/       # GameFlow, UI, Sound, Shield 등 관리 계열 클래스
-    services/       # Auth, Analytics, Onboarding 등 핵심 서비스 로직
-    utils/          # 헬퍼 함수, 데이터 검증기, 마이그레이션 도구
- integration/        # 외부 서비스 연동 및 모듈 간 결합 테스트
-    supabase/       # SupabaseManager 연동 및 DB 액션 검증
- helpers/            # 테스트용 공통 Mock 및 유틸리티
-    toss-mocks.js   # Toss 환경 시뮬레이션
-    supabase-mocks.js # Supabase 클라이언트 모의 객체
- vitest.setup.js     # Vitest 글로벌 설정 (Mocks, Env)
+├─ unit/                    # 개별 클래스와 서비스의 단위 테스트
+│  ├─ core/
+│  ├─ managers/
+│  ├─ services/
+│  ├─ ui/
+│  ├─ admin/
+│  └─ utils/
+├─ integration/supabase/    # Supabase 경계 및 응답 처리 테스트
+├─ helpers/                 # Supabase/Toss mock
+└─ vitest.setup.js          # 브라우저 API와 전역 mock
 ```
 
-## 작명 규칙
+## 명령
 
-- **Unit Test**: module-name.test.js (예: auth-manager.test.js)
-- **Integration Test**: service-name.test.js (예: supabase-manager.test.js)
+```powershell
+# 전체 테스트
+npm test
 
-## 실행 명령어
+# 단위 테스트만
+npm run test:unit
 
-- **전체 테스트 실행**:
-  npm test 또는
-  npx vitest run tests
-- **단일 파일 실행**:
-  npx vitest tests/unit/services/auth-manager.test.js
-- **변경 사항 감시 (Watch)**:
-  npx vitest tests
+# Supabase 통합 테스트만
+npm run test:integration
 
-## 가로 질러 가는 경로 (Path Aliases)
+# 파일 변경 감시
+npm run test:watch
 
-vitest.config.js에 설정된 별칭을 사용하여 경로 관리를 단순화했습니다.
+# 특정 파일
+npx vitest run tests/unit/core/Game.test.js
+```
 
-- @/ -> js/ (소스 코드 루트)
-- @tests/ -> tests/ (테스트 폴더 루트)
+## 경로 별칭
 
-## 주요 테스트 픽스쳐 및 모의 객체 (Helpers)
+- `@/` → `js/`
+- `@tests/` → `tests/`
 
-- tests/vitest.setup.js: LocalStorage, AudioContext, Canvas 등 브라우저 API 글로벌 모킹
-- @tests/helpers/supabase-mocks.js: Supabase 인증 및 DB 응답 모킹
-- @tests/helpers/toss-mocks.js: Toss 앱 브릿지 및 환경 모킹
+## 작업별 권장 검증
 
-## 현재 상태 안내
+- 게임 로직: 관련 `tests/unit/core/`, `tests/unit/managers/` 테스트
+- 인증/데이터: `tests/unit/services/`, `tests/unit/integrations/supabase/` 테스트
+- UI/팝업: `tests/unit/ui/` 테스트
+- 관리자 화면: `tests/unit/admin/` 테스트
+- 배포 전: `npm run typecheck`, `npm test`, 해당 플랫폼 빌드
 
-- 모든 유닛 테스트 및 통합 테스트 성공 (93/93)
-- SoundManager 연동 클래스 테스트 시 반드시 vitest.setup.js 또는 개별 파일에서 vi.mock('@/services/SoundManager.js')를 수행해야 함.
+현재 테스트 전체 통과 여부는 코드 변경과 별도로 실행 결과를 기준으로 판단합니다. 이 문서에는 고정된 통과 개수를 기록하지 않습니다.

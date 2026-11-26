@@ -6,14 +6,21 @@
   "type": "module",
   "scripts": {
     "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:watch": "vitest",
     "dev": "vite --host",
     "dev:google": "copy .env.google .env /y && vite --host --mode google",
+    "dev:toss": "vite --host --mode toss",
     "deploy:toss": "npx ait deploy",
     "deploy:google": "google-deploy.bat",
     "toss": "toss.bat",
+    "build:google": "vite build --mode google",
+    "build:toss": "vite build --mode toss && ait build",
     "build": "vite build && ait build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm test"
   },
   "keywords": [],
   "author": "",

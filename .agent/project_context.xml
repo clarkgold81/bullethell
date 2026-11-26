@@ -1,87 +1,42 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project_context>
-    <metadata>
-        <name>Flash Dodge</name>
-        <description>Web-based casual dodge game supports Google and Toss platforms.</description>
-        <version>1.1.0</version>
-        <tech_stack>
-            <core>JavaScript (ES Modules)</core>
-            <rendering>Pixi.js (WebGL) + Canvas 2D (Hybrid)</rendering>
-            <backend>Supabase (Auth, DB, Realtime)</backend>
-            <build>Vite</build>
-            <test>Vitest</test>
-        </tech_stack>
-    </metadata>
-
-    <architecture>
-        <pattern name="Service Locator">
-            <description>Registry.js acts as a central service locator for dependency injection.</description>
-        </pattern>
-        <pattern name="Singleton">
-            <description>Core managers (e.g., AuthManager, SoundManager) are singletons.</description>
-        </pattern>
-        <pattern name="State Pattern">
-            <description>Game states (Start, Intro, Playing, GameOver) are managed by GameStateManager.</description>
-        </pattern>
-        <pattern name="Strategy Pattern">
-            <description>Platform-specific logic (Auth, Ads) is encapsulated in strategies.</description>
-            <modules>
-                <module name="Auth">SupabaseAuthStrategy, TossAuthStrategy</module>
-                <module name="Ads">GoogleAdsStrategy, TossAdsStrategy (Planned)</module>
-            </modules>
-        </pattern>
-        <pattern name="Factory Pattern">
-            <description>Object creation is encapsulated via factories with dynamic imports.</description>
-            <modules>
-                <module>LoggerFactory</module>
-                <module>AuthFactory</module>
-                <module>ManagerFactory (Dynamic Import for Lazy Loading)</module>
-            </modules>
-        </pattern>
-    </architecture>
-
-    <modules>
-        <layer name="Core" path="js/core">
-            <component name="Game.js">Main entry point. Coordinates systems.</component>
-            <component name="GameLoopController.js">Manages game loop (AF), fixed timestep updates, and rendering.</component>
-            <component name="ServiceInitializer.js">Bootstraps services using Factory pattern with Lazy Loading.</component>
-            <component name="ManagerFactory.js">Provides dynamic import factories for all managers (Lazy Loading).</component>
-            <component name="GameFlowMediator.js">Manages initialization flow (consent, onboarding, rewards).</component>
-            <component name="Bootstrapper.js">Handles asset loading and pre-game initialization.</component>
-            <component name="Registry.js">Service Locator with circular dependency detection.</component>
-        </layer>
-
-        <layer name="Services" path="js/services">
-            <component name="AuthService.js">Context for authentication strategies.</component>
-            <component name="SoundService.js">Handles WebAudio API and asset management.</component>
-            <component name="AdService.js">Manages ads with event-based UI communication.</component>
-            <component name="AnalyticsService.js">Event logging (Supabase/Firebase).</component>
-            <component name="PlatformManager.js">Handles platform-specific (Toss/Web) bridges.</component>
-        </layer>
-
-        <layer name="Utils" path="js/utils">
-            <component name="Logger.js">Standard logging utility with log levels.</component>
-            <component name="LoggerFactory.js">Factory for creating Logger instances.</component>
-            <component name="LogManager.js">Persists logs to backend (Supabase).</component>
-        </layer>
-
-        <layer name="Game" path="js/game">
-            <component name="Managers">BulletManager, ShieldManager, EffectManager, BackgroundManager</component>
-            <component name="Entities">Player, Bullet</component>
-        </layer>
-
-        <layer name="UI" path="js/ui">
-            <component name="UIManager.js">Orchestrates UI elements (DOM-based).</component>
-            <component name="Popups">DailyRewardPopup, RankRewardPopup, SystemPopup</component>
-        </layer>
-    </modules>
-
-    <data_flow>
-        <flow name="Initialization">
-            Game.js -> ServiceInitializer -> Registry -> (Auth/Sound/etc) -> Bootstrapper -> Game Loop Start
-        </flow>
-        <flow name="Rendering">
-            GameLoop -> Update (Fixed Step) -> Draw (Interpolation) -> PixiApp.render & Canvas.drawImage
-        </flow>
-    </data_flow>
+  <metadata>
+    <name>Flash Dodge</name>
+    <description>Web-based dodge game for Google Web and Toss Mini-App.</description>
+    <version_source>package.json</version_source>
+    <tech_stack>
+      <core>JavaScript ES Modules</core>
+      <rendering>PixiJS 8 with Canvas 2D support</rendering>
+      <backend>Supabase Auth and database</backend>
+      <build>Vite</build>
+      <test>Vitest</test>
+    </tech_stack>
+  </metadata>
+  <architecture>
+    <entrypoints>
+      <web>index.html -&gt; js/main.js -&gt; js/core/Bootstrapper.js</web>
+      <admin>admin.html -&gt; js/admin/main.js</admin>
+    </entrypoints>
+    <flow>Game -&gt; ServiceInitializer -&gt; Registry -&gt; services/managers -&gt; GameFlowManager -&gt; GameLoopController</flow>
+    <patterns>Registry/service locator, singleton managers, state manager, platform-specific integrations</patterns>
+  </architecture>
+  <modules>
+    <module path="js/core">Game lifecycle, initialization, events, registry, settings, input, game loop</module>
+    <module path="js/managers">Gameplay, background, bullets, UI sprites, logging</module>
+    <module path="js/entities">Player, renderer, particles, stars</module>
+    <module path="js/services">Auth, ads, analytics, energy, haptics, onboarding, persistence, sound</module>
+    <module path="js/integrations">Supabase and Toss platform adapters</module>
+    <module path="js/ui">Screens, components, and popups</module>
+    <module path="js/config">Runtime configuration, constants, localization, events, versions</module>
+    <module path="tests">Vitest unit and Supabase integration tests</module>
+  </modules>
+  <platforms>
+    <platform name="google" env=".env.google" command="npm run build:google" />
+    <platform name="toss" env=".env.toss" command="npm run build:toss" deployment="toss.bat" />
+  </platforms>
+  <rules>
+    <rule>Do not expose or commit .env files or deployment API keys.</rule>
+    <rule>Use the narrowest relevant test scope before running the full suite.</rule>
+    <rule>Keep platform-specific behavior inside integrations/services and config.</rule>
+  </rules>
 </project_context>
