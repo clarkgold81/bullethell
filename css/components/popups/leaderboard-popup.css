@@ -217,6 +217,12 @@
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4) !important;
 }
 
+.log-flag {
+    font-size: 18px;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
 .log-date {
     font-size: 20px;
     font-weight: 600;

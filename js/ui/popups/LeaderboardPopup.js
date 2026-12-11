@@ -10,6 +10,7 @@ import { EVENTS } from '../../config/Events.js';
 import { gsap } from 'gsap';
 import STORAGE_KEYS from '../../utils/StorageKeys.js';
 import { persistenceService } from '../../services/PersistenceService.js';
+import { countryFlag, countryName } from '../../utils/CountryUtil.js';
 
 /**
  * 리더보드 팝업 클래스
@@ -21,6 +22,11 @@ export default class LeaderboardPopup extends BasePopup {
         this.listContainer = this.qs('#log-list-container');
         this.myRankContainer = this.qs('#my-rank-container');
         this.btnClose = this.qs('#btn-leaderboard-close');
+        this.btnTabAll = this.qs('#lb-tab-all');
+        this.btnTabCountry = this.qs('#lb-tab-country');
+        this.lbMode = 'all'; // 'all' | 'country'
+        this.cacheByMode = { all: null, country: null };
+        this.lastFetchByMode = { all: 0, country: 0 };
 
         this.logger.log('Constructed. Elements found:', {
             element: !!this.element,
@@ -76,6 +82,59 @@ export default class LeaderboardPopup extends BasePopup {
                 this.hide();
             });
         }
+
+        this._bindTabs();
+        this._updateTabs();
+    }
+
+    _bindTabs() {
+        const bind = (btn, mode) => {
+            if (!btn || btn.dataset.lbBound) return;
+            btn.dataset.lbBound = 'true';
+            this.addListener(btn, 'click', () => {
+                this.playClickSound();
+                this.setLbMode(mode);
+            });
+        };
+        bind(this.btnTabAll, 'all');
+        bind(this.btnTabCountry, 'country');
+    }
+
+    getMyCountryCode() {
+        return supabaseManager.getCurrentCountryCode();
+    }
+
+    setLbMode(mode) {
+        if (mode === this.lbMode) {
+            this._updateTabs();
+            return;
+        }
+        this.lbMode = mode;
+        this._lastRenderedMyEntryData = null;
+        this._updateTabs();
+        this.fetchLeaderboard(this.game);
+    }
+
+    _updateTabs() {
+        const isCountry = this.lbMode === 'country';
+        this.btnTabAll?.classList.toggle('active', !isCountry);
+        this.btnTabCountry?.classList.toggle('active', isCountry);
+        if (this.btnTabAll) {
+            this.btnTabAll.textContent = localization
+                ? localization.get('lb_tab_global') || '전체'
+                : '전체';
+        }
+        if (this.btnTabCountry) {
+            const code = this.getMyCountryCode();
+            const flag = countryFlag(code);
+            const name = countryName(code, localization?.lang || 'en');
+            this.btnTabCountry.textContent =
+                flag && name
+                    ? `${flag} ${name}`
+                    : localization
+                      ? localization.get('lb_tab_country') || '내 국가'
+                      : '내 국가';
+        }
     }
 
     async fetchLeaderboard(game, forceRefresh = false) {
@@ -88,11 +147,17 @@ export default class LeaderboardPopup extends BasePopup {
             console.warn('순위 스냅샷을 불러오지 못했습니다:', error);
         });
 
+        const mode = this.lbMode;
+        const countryCode = mode === 'country' ? this.getMyCountryCode() : null;
         const now = Date.now();
-        const canUseCache = !forceRefresh && this.cachedData && now - this.lastFetchTime < this.FETCH_COOLDOWN;
+        const cached = this.cacheByMode[mode];
+        const canUseCache =
+            !forceRefresh && cached && now - this.lastFetchByMode[mode] < this.FETCH_COOLDOWN;
 
         if (canUseCache) {
-            this.render(this.cachedData.topEntries, this.cachedData.myEntry);
+            // 하위 호환: 이름 변경 갱신 등이 참조하는 cachedData 유지
+            this.cachedData = cached;
+            this.render(cached.topEntries, cached.myEntry);
             if (this.onLoaded) this.onLoaded(true);
             return;
         }
@@ -104,7 +169,7 @@ export default class LeaderboardPopup extends BasePopup {
 
         try {
             const userId = authService.getUserId();
-            const topEntries = await supabaseManager.getLeaderboard(20, 'all', userId);
+            const topEntries = await supabaseManager.getLeaderboard(20, mode, userId, countryCode);
             const myEntryInTop = topEntries.find((entry) => entry.isMe);
 
             const myName =
@@ -114,7 +179,7 @@ export default class LeaderboardPopup extends BasePopup {
 
             let myEntry = myEntryInTop;
             if (!myEntry && userId) {
-                const userEntry = await supabaseManager.getUserEntry(userId, 'all');
+                const userEntry = await supabaseManager.getUserEntry(userId, mode, countryCode);
                 if (userEntry) {
                     myEntry = { ...userEntry, isMe: true };
                 } else {
@@ -124,7 +189,8 @@ export default class LeaderboardPopup extends BasePopup {
                         name: myName,
                         score: 0,
                         date: '-',
-                        isMe: true
+                        isMe: true,
+                        country: countryCode
                     });
                 }
             }
@@ -133,8 +199,14 @@ export default class LeaderboardPopup extends BasePopup {
                 myEntry.name = myName;
             }
 
-            this.cachedData = { topEntries, myEntry };
+            const data = { topEntries, myEntry };
+            this.cacheByMode[mode] = data;
+            this.lastFetchByMode[mode] = now;
+            this.cachedData = data;
             this.lastFetchTime = now;
+
+            // 조회 도중 탭을 바꿨으면 그 탭의 fetch가 렌더링을 담당한다
+            if (mode !== this.lbMode) return;
 
             this.render(topEntries, myEntry);
             if (this.onLoaded) this.onLoaded(true);
@@ -153,6 +225,8 @@ export default class LeaderboardPopup extends BasePopup {
     invalidateCache() {
         this.lastFetchTime = 0;
         this.cachedData = null;
+        this.cacheByMode = { all: null, country: null };
+        this.lastFetchByMode = { all: 0, country: 0 };
     }
 
     async show(game) {
@@ -162,6 +236,9 @@ export default class LeaderboardPopup extends BasePopup {
             if (this.element) {
                 this.logger.log('Element found eagerly in show(). Re-initializing references.');
                 this.btnClose = this.qs('#btn-leaderboard-close');
+                this.btnTabAll = this.qs('#lb-tab-all');
+                this.btnTabCountry = this.qs('#lb-tab-country');
+                this._bindTabs();
             } else {
                 this.logger.error('Still cannot find #leaderboard-modal');
             }
@@ -184,7 +261,17 @@ export default class LeaderboardPopup extends BasePopup {
 
     render(entries, myEntry) {
         if (!this.listContainer || !entries || !Array.isArray(entries)) return;
+        this._updateTabs();
         this.listContainer.innerHTML = '';
+
+        if (entries.length === 0 && this.lbMode === 'country') {
+            const empty = document.createElement('div');
+            empty.className = 'log-empty-msg';
+            empty.textContent = localization
+                ? localization.get('lb_empty_country') || '랭커가 없습니다.'
+                : '랭커가 없습니다.';
+            this.listContainer.appendChild(empty);
+        }
 
         entries.forEach((entry) => {
             const el = this.createItem(entry, false);
@@ -297,9 +384,13 @@ export default class LeaderboardPopup extends BasePopup {
         const displayScore = item.score;
         const unitText = localization ? localization.get('points_suffix') : ' pt';
 
+        const flag = item.country ? countryFlag(item.country) : '';
+        const flagHtml = flag ? `<span class="log-flag">${flag}</span>` : '';
+
         el.innerHTML = `
             <div class="log-info">
                 ${rankHtml}
+                ${flagHtml}
                 <span class="log-date">${mainText}</span>
                 ${editBtnHtml}
             </div>

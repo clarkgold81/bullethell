@@ -232,6 +232,73 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
         });
     });
 
+    describe('국가별 리더보드 (getLeaderboard/getUserEntry)', () => {
+        it('country 모드에서는 inner join + country 필터로 조회하고 행에 country를 포함한다', async () => {
+            const chain = createMockChain();
+            chain.then = (resolve) =>
+                resolve({
+                    data: [
+                        { user_id: 'u1', score: 900, user_profiles: { player_name: 'Kim', country: 'KR' } },
+                        { user_id: 'u2', score: 700, user_profiles: { player_name: 'Lee', country: 'kr' } }
+                    ],
+                    error: null
+                });
+            mockClient.from.mockReturnValue(chain);
+
+            const result = await manager.getLeaderboard(20, 'country', null, 'KR');
+
+            const selectArg = chain.select.mock.calls[0][0];
+            expect(selectArg).toContain('user_profiles!inner(player_name, country)');
+            expect(chain.eq).toHaveBeenCalledWith('user_profiles.country', 'KR');
+            expect(result.map((r) => r.country)).toEqual(['KR', 'KR']);
+            expect(result.map((r) => r.rank)).toEqual([1, 2]);
+        });
+
+        it('all 모드에서는 국가 필터 없이 조회하되 country를 함께 반환한다', async () => {
+            const chain = createMockChain();
+            chain.then = (resolve) =>
+                resolve({
+                    data: [
+                        { user_id: 'u1', score: 900, user_profiles: { player_name: 'Kim', country: 'KR' } }
+                    ],
+                    error: null
+                });
+            mockClient.from.mockReturnValue(chain);
+
+            const result = await manager.getLeaderboard(20, 'all', null);
+
+            const selectArg = chain.select.mock.calls[0][0];
+            expect(selectArg).toContain('user_profiles(player_name, country)');
+            expect(selectArg).not.toContain('!inner');
+            expect(chain.eq).not.toHaveBeenCalledWith('user_profiles.country', expect.anything());
+            expect(result[0].country).toBe('KR');
+        });
+
+        it('getUserEntry country 모드는 해당 국가 사용자보다 높은 점수를 세어 순위를 낸다', async () => {
+            manager.getUserProfile = vi.fn().mockResolvedValue({
+                score: 500,
+                country: 'KR',
+                player_name: 'Me'
+            });
+            const chain = createMockChain();
+            chain.then = (resolve) => resolve({ count: 2, error: null });
+            mockClient.from.mockReturnValue(chain);
+
+            const entry = await manager.getUserEntry('user1', 'country', 'KR');
+
+            expect(chain.eq).toHaveBeenCalledWith('user_profiles.country', 'KR');
+            expect(entry).toMatchObject({ rank: 3, score: 500, country: 'KR', isMe: true });
+        });
+
+        it('getCurrentCountryCode는 저장된 프로필 country를 우선한다', () => {
+            manager.profile = { country: 'jp' };
+            expect(manager.getCurrentCountryCode()).toBe('JP');
+            manager.profile = { country: null };
+            manager._detectCountry = vi.fn().mockReturnValue('BR');
+            expect(manager.getCurrentCountryCode()).toBe('BR');
+        });
+    });
+
     describe('_parseDeviceInfo', () => {
         it('Toss 앱 UA에서 기기 정보를 올바르게 추출해야 한다', () => {
             const ua = 'AppsInToss TossApp/5.242.1 iPhone';

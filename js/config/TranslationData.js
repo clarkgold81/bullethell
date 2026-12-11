@@ -19,6 +19,9 @@ export const TEXTS = {
         my_rank_label: '내 순위',
         label_current_rank: '현재 {rank}위',
         my_rank_value: '{rank}위',
+        lb_tab_global: '전체',
+        lb_tab_country: '내 국가',
+        lb_empty_country: '아직 이 국가의 랭커가 없어요. 첫 번째 전설이 되어보세요!',
         btn_revive:
             "<span class='revive-inner'><span class='sprite-ui ui-icon-play icon-inline'></span> 부활하기</span>",
         btn_home: '처음 화면으로',
@@ -208,6 +211,9 @@ export const TEXTS = {
         my_rank_label: 'MY RANK',
         label_current_rank: 'Rank #{rank}',
         my_rank_value: '#{rank}',
+        lb_tab_global: 'Global',
+        lb_tab_country: 'My Country',
+        lb_empty_country: 'No players from this country yet. Be the first legend!',
         btn_revive:
             "<span class='revive-inner'><span class='sprite-ui ui-icon-play icon-inline'></span> Revive</span>",
         btn_home: 'Home',

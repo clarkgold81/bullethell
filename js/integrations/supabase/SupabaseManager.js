@@ -5,6 +5,7 @@ import { EVENTS } from '../../config/Events.js';
 import { delay } from '../../utils/AsyncUtils.js';
 import STORAGE_KEYS from '../../utils/StorageKeys.js';
 import { persistenceService } from '../../services/PersistenceService.js';
+import { getCurrentCountry, normalizeCountryCode } from '../../utils/CountryUtil.js';
 
 /**
  * Supabase 매니저
@@ -56,20 +57,16 @@ class SupabaseManager {
      * @returns {string} 'KR', 'US', 'JP' 등
      */
     _detectCountry() {
-        if (typeof navigator === 'undefined' || !navigator.language) return 'US';
-        try {
-            const lang = navigator.language;
-            if (lang.includes('-')) {
-                return lang.split('-')[1].toUpperCase();
-            }
-            const langCode = lang.toLowerCase();
-            if (langCode === 'ko') return 'KR';
-            if (langCode === 'ja') return 'JP';
-            if (langCode === 'zh') return 'CN';
-            return 'US';
-        } catch (e) {
-            return 'US';
-        }
+        return getCurrentCountry();
+    }
+
+    /**
+     * 현재 유저의 국가 코드 (저장된 프로필 country 우선, 없으면 환경 추정).
+     * 국가별 리더보드 탭/칩에서 사용한다.
+     * @returns {string} ISO alpha-2 국가 코드
+     */
+    getCurrentCountryCode() {
+        return normalizeCountryCode(this.profile?.country) || this._detectCountry();
     }
 
     /**
@@ -458,21 +455,24 @@ class SupabaseManager {
         }
     }
 
-    async getLeaderboard(limit = 20, mode = 'all', currentUserId = null) {
+    async getLeaderboard(limit = 20, mode = 'all', currentUserId = null, countryCode = null) {
         if (!this.client) return [];
         try {
-            const { data, error } = await this.client
+            // 국가 모드: user_profiles.country 로 필터 (inner join). 코드가 없으면 전체로 폴백.
+            const country = mode === 'country' ? normalizeCountryCode(countryCode) : null;
+            const profileSelect = country
+                ? 'user_profiles!inner(player_name, country)'
+                : 'user_profiles(player_name, country)';
+            let query = this.client
                 .from('user_stats')
-                .select(
-                    `
-            user_id,
-            score,
-            user_profiles(player_name)
-        `
-        )
-        .gt('score', 0)
-        .order('score', { ascending: false })
-        .limit(limit);
+                .select(`user_id, score, ${profileSelect}`)
+                .gt('score', 0);
+            if (country) {
+                query = query.eq('user_profiles.country', country);
+            }
+            const { data, error } = await query
+                .order('score', { ascending: false })
+                .limit(limit);
             if (error) throw error;
 
             return data.map((item, index) => {
@@ -515,7 +515,8 @@ class SupabaseManager {
                     score: score,
                     rank: index + 1,
                     date: date,
-                    isMe: isMe
+                    isMe: isMe,
+                    country: normalizeCountryCode(profile?.country)
                 };
             });
         } catch (error) {
@@ -528,7 +529,7 @@ class SupabaseManager {
     /**
      * 자신의 순위 정보 조회
      */
-    async getUserEntry(userId, mode = 'all') {
+    async getUserEntry(userId, mode = 'all', countryCode = null) {
         if (!this.client || !userId) return null;
         try {
             const profile = await this.getUserProfile(userId);
@@ -537,10 +538,21 @@ class SupabaseManager {
             let rank = 0;
             let scoreValue = profile.score;
 
-            const { count, error } = await this.client
+            const country =
+                mode === 'country'
+                    ? normalizeCountryCode(countryCode) ||
+                      normalizeCountryCode(profile.country)
+                    : null;
+            let countQuery = this.client
                 .from('user_stats')
-                .select('*', { count: 'exact', head: true })
-                .gt('score', scoreValue);
+                .select(
+                    country ? 'user_id, user_profiles!inner(country)' : '*',
+                    { count: 'exact', head: true }
+                );
+            if (country) {
+                countQuery = countQuery.eq('user_profiles.country', country);
+            }
+            const { count, error } = await countQuery.gt('score', scoreValue);
             if (error) throw error;
             rank = (count || 0) + 1;
 
@@ -563,7 +575,8 @@ class SupabaseManager {
                 score: scoreValue,
                 rank: rank,
                 date: '-',
-                isMe: true
+                isMe: true,
+                country: normalizeCountryCode(profile.country)
             };
         } catch (error) {
             console.error('[Supabase] 자신의 순위 조회 실패:', error);
@@ -574,13 +587,20 @@ class SupabaseManager {
     /**
      * 특정 점수의 순위 계산 (current score ranking)
      */
-    async getScoreRank(score, mode = 'all') {
+    async getScoreRank(score, mode = 'all', countryCode = null) {
         if (!this.client) return 0;
         try {
+            const country = mode === 'country' ? normalizeCountryCode(countryCode) : null;
             let countQuery = this.client
                 .from('user_stats')
-                .select('*', { count: 'exact', head: true })
-                .gt('score', score);
+                .select(
+                    country ? 'user_id, user_profiles!inner(country)' : '*',
+                    { count: 'exact', head: true }
+                );
+            if (country) {
+                countQuery = countQuery.eq('user_profiles.country', country);
+            }
+            countQuery = countQuery.gt('score', score);
 
             const { count, error } = await countQuery;
             if (error) throw error;

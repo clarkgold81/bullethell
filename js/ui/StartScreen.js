@@ -10,6 +10,7 @@ import { eventBus } from '../core/EventEmitter.js';
 import { EVENTS } from '../config/Events.js';
 import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
 import authService from '../services/AuthService.js';
+import { countryFlag } from '../utils/CountryUtil.js';
 
 /**
  * 시작 화면 클래스
@@ -329,15 +330,43 @@ export default class StartScreen extends BaseComponent {
     updateMyRank() {
         const wrap = this.qs('#home-my-rank');
         if (!wrap) return;
-        const rank = supabaseManager.getUserRankFromSnapshot(authService.getUserId());
+        const userId = authService.getUserId();
+        const rank = supabaseManager.getUserRankFromSnapshot(userId);
         if (rank === null || !this.localization) {
             wrap.classList.add('hidden');
             return;
         }
-        wrap.textContent = this.localization
-            .get('my_rank_value')
-            .replace('{rank}', rank.toLocaleString());
+        const formatRank = (value) =>
+            this.localization.get('my_rank_value').replace('{rank}', value.toLocaleString());
+        const globalText = formatRank(rank);
+        wrap.textContent = globalText;
         wrap.classList.remove('hidden');
+
+        // 국가 순위 칩: 전역 순위 뒤에 "· 🇰🇷 N위"를 비동기로 덧붙인다 (60초 캐시)
+        if (!userId) return;
+        const code = supabaseManager.getCurrentCountryCode();
+        const cached = this._countryRankCache;
+        if (cached && cached.code === code && Date.now() - cached.at < 60_000) {
+            if (cached.rank > 0) {
+                wrap.textContent = `${globalText} · ${countryFlag(code)} ${formatRank(cached.rank)}`;
+            }
+            return;
+        }
+        const seq = (this._countryRankSeq = (this._countryRankSeq || 0) + 1);
+        supabaseManager
+            .getUserEntry(userId, 'country', code)
+            .then((entry) => {
+                if (seq !== this._countryRankSeq) return;
+                const countryRank = entry?.rank > 0 ? entry.rank : 0;
+                this._countryRankCache = { code, rank: countryRank, at: Date.now() };
+                if (countryRank > 0) {
+                    const currentGlobal = supabaseManager.getUserRankFromSnapshot(userId);
+                    if (currentGlobal !== null) {
+                        wrap.textContent = `${formatRank(currentGlobal)} · ${countryFlag(code)} ${formatRank(countryRank)}`;
+                    }
+                }
+            })
+            .catch(() => {});
     }
 
     updateTitle(localization) {
