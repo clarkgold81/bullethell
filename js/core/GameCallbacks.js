@@ -7,6 +7,7 @@ import GameState from '../states/GameState.js';
 import { SoundKeys } from '../config/Constants.js';
 import { delay } from '../utils/AsyncUtils.js';
 import { persistenceService } from '../services/PersistenceService.js';
+import { dailyMissionService, SHIELD_COIN_COST } from '../services/DailyMissionService.js';
 import STORAGE_KEYS from '../utils/StorageKeys.js';
 
 /**
@@ -69,22 +70,26 @@ export function createStartScreenCallbacks(game) {
             game.screens.start.updateEnergyStatus();
         },
 
+        // 데일리 미션/코인 (Phase 1)
+        getDailyMissions: () => dailyMissionService.getTodayMissions(),
+        getCoinBalance: () => dailyMissionService.getCoinBalance(),
+        getBonusAdStatus: () => dailyMissionService.getBonusAdStatus(),
+        getShieldCoinCost: () => SHIELD_COIN_COST,
+        onClaimMission: (missionId) => dailyMissionService.claimMission(missionId),
+        onBonusCoinsAd: async () => {
+            if (dailyMissionService.getBonusAdStatus().claimsRemaining <= 0) return 0;
+            const rewarded = await game.adService.showRewardedAd('coin_bonus');
+            return rewarded ? dailyMissionService.grantBonusAdCoins() : 0;
+        },
+
         isShieldEquipped: () => game.isShieldEquipped || game.player.hasShield,
         onShieldAd: async () => {
             if (game.isShieldEquipped || game.player.hasShield) return false;
 
             const popup = game.uiManager?.popupManager?.systemPopup;
-            if (popup) {
-                const localization = game.localization;
-                const title = localization?.get('shield_recharge_title') || '실드 장착';
-                const message = localization?.get('shield_recharge_confirm') || '광고를 보고 실드를 장착하시겠습니까?\n(다음 게임에서 1회 피격 방어)';
+            const localization = game.localization;
 
-                const confirmed = await popup.showConfirm(message, title, true);
-                if (!confirmed) return false;
-            }
-
-            const rewarded = await game.adService.showRewardedAd('shield');
-            if (rewarded) {
+            const equipShield = () => {
                 game.isShieldEquipped = true;
                 game.player.hasShield = true;
                 persistenceService.setItem(STORAGE_KEYS.SHIELD_EQUIPPED, true);
@@ -98,10 +103,45 @@ export function createStartScreenCallbacks(game) {
                         1.5
                     );
                 }
+            };
+            const refreshStartScreen = () => {
+                if (game.screens && game.screens.start) {
+                    game.screens.start.updateShieldStatus();
+                    game.screens.start.updateDailyMissionsPanel?.();
+                }
+            };
+
+            // 코인이 충분하면 코인 결제를 먼저 제안한다 (광고는 폴백)
+            if (dailyMissionService.getCoinBalance() >= SHIELD_COIN_COST) {
+                const coinMessage = (localization?.get('shield_coin_confirm') || '{cost}코인으로 실드를 장착하시겠습니까?\n(다음 게임에서 1회 피격 방어)')
+                    .replace('{cost}', String(SHIELD_COIN_COST));
+                const coinTitle = localization?.get('shield_recharge_title') || '실드 장착';
+
+                let coinConfirmed = true;
+                if (popup) {
+                    coinConfirmed = await popup.showConfirm(coinMessage, coinTitle, true);
+                }
+                if (!coinConfirmed) return false;
+
+                if (dailyMissionService.spendCoins(SHIELD_COIN_COST)) {
+                    equipShield();
+                    refreshStartScreen();
+                    return true;
+                }
+                // 잔액이 부족해졌으면 아래 광고 흐름으로 폴백
             }
-            if (game.screens && game.screens.start) {
-                game.screens.start.updateShieldStatus();
+
+            if (popup) {
+                const title = localization?.get('shield_recharge_title') || '실드 장착';
+                const message = localization?.get('shield_recharge_confirm') || '광고를 보고 실드를 장착하시겠습니까?\n(다음 게임에서 1회 피격 방어)';
+
+                const confirmed = await popup.showConfirm(message, title, true);
+                if (!confirmed) return false;
             }
+
+            const rewarded = await game.adService.showRewardedAd('shield');
+            if (rewarded) equipShield();
+            refreshStartScreen();
             return rewarded;
         },
 

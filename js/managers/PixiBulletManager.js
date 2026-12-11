@@ -30,6 +30,8 @@ export default class PixiBulletManager extends BaseManager {
         // Object Data (Sparse/References)
         this.sprites = new Array(this.MAX_BULLETS);
         this.types = new Array(this.MAX_BULLETS); // 총알 타입 추적용
+        this.grazed = new Uint8Array(this.MAX_BULLETS); // graze 카운트 완료 여부 (총알당 1회)
+        this.grazeCount = 0; // 근접 회피 누적 횟수 — 데일리 미션 진행도용
         this.colors = new Uint32Array(this.MAX_BULLETS); // Optional: if we need to track color
 
         // Main Container
@@ -108,6 +110,7 @@ export default class PixiBulletManager extends BaseManager {
             }
         }
         this.count = 0;
+        this.grazeCount = 0;
     }
 
     _getSprite(texture) {
@@ -141,6 +144,7 @@ export default class PixiBulletManager extends BaseManager {
         this.dy[i] = dy;
         this.radius[i] = radius;
         this.types[i] = type; // 타입 저장
+        this.grazed[i] = 0;
 
         // 2. Visual Setup
         const colorHex = parseColorToNumber(color);
@@ -188,7 +192,7 @@ export default class PixiBulletManager extends BaseManager {
                 const pdx = player.x - bx;
                 const pdy = player.y - by;
                 // Pre-check basic bounding box (branch prediction optimization) before square root/mul
-                if (Math.abs(pdx) < 50 && Math.abs(pdy) < 50) {
+                if (Math.abs(pdx) < 64 && Math.abs(pdy) < 64) {
                     const distSq = pdx * pdx + pdy * pdy;
                     const rSum = playerRadius + this.radius[i];
                     if (distSq < rSum * rSum) {
@@ -197,6 +201,13 @@ export default class PixiBulletManager extends BaseManager {
                             onHit();
                             i--; // Re-check this index (it now holds the swapped bullet)
                             continue;
+                        }
+                    } else if (!this.grazed[i]) {
+                        // 충돌 반경 +30 이내를 아슬아슬하게 피하면 graze로 1회만 카운트
+                        const grazeRadius = rSum + 30;
+                        if (distSq < grazeRadius * grazeRadius) {
+                            this.grazed[i] = 1;
+                            this.grazeCount++;
                         }
                     }
                 }
@@ -234,6 +245,7 @@ export default class PixiBulletManager extends BaseManager {
             this.radius[index] = this.radius[lastIndex];
             this.sprites[index] = this.sprites[lastIndex];
             this.types[index] = this.types[lastIndex]; // 타입도 스왑
+            this.grazed[index] = this.grazed[lastIndex];
         }
 
         // 3. Clear Last Slot (to avoid holding references)

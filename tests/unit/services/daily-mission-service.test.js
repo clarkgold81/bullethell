@@ -1,0 +1,138 @@
+import { describe, expect, it } from 'vitest';
+import {
+    BONUS_AD_COIN_REWARD,
+    DailyMissionService,
+    MAX_DAILY_BONUS_AD_CLAIMS,
+    SHIELD_COIN_COST,
+    getKstDateKey,
+    selectDailyMissionIds
+} from '../../../js/services/DailyMissionService.js';
+import STORAGE_KEYS from '../../../js/utils/StorageKeys.js';
+
+function createStorage() {
+    const values = new Map();
+    return {
+        getItem: (key) => values.get(key) ?? null,
+        setItem: (key, value) => values.set(key, String(value))
+    };
+}
+
+// 2026-01-15 12:00 KST를 고정 기준 시각으로 사용
+const DAY1 = Date.UTC(2026, 0, 15, 3, 0, 0);
+const DAY2 = DAY1 + 24 * 60 * 60 * 1000;
+
+describe('DailyMissionService', () => {
+    it('selects the same 3 missions for the same date and different ones across dates', () => {
+        const a = selectDailyMissionIds('2026-01-15');
+        const b = selectDailyMissionIds('2026-01-15');
+        expect(a).toEqual(b);
+        expect(a).toHaveLength(3);
+        expect(new Set(a).size).toBe(3);
+        expect(selectDailyMissionIds('2026-01-16')).not.toEqual(a);
+    });
+
+    it('converts timestamps to KST date keys', () => {
+        // UTC 2026-01-15 16:00 = KST 2026-01-16 01:00
+        expect(getKstDateKey(Date.UTC(2026, 0, 15, 16, 0, 0))).toBe('2026-01-16');
+        expect(getKstDateKey(Date.UTC(2026, 0, 15, 14, 0, 0))).toBe('2026-01-15');
+    });
+
+    it('records run progress per metric and reports newly completed missions once', () => {
+        const service = new DailyMissionService({ storage: createStorage(), now: () => DAY1 });
+        const missions = service.getTodayMissions();
+        expect(missions).toHaveLength(3);
+
+        const first = service.recordRun({ elapsedSec: 120, grazeCount: 10, score: 5000 });
+        const updated = service.getTodayMissions();
+        for (const mission of updated) {
+            if (mission.metric === 'plays_total') expect(mission.progress).toBe(1);
+            if (mission.metric === 'graze_total') expect(mission.progress).toBe(10);
+            if (mission.metric === 'survive_total') expect(mission.progress).toBe(120);
+            if (mission.metric === 'survive_once') expect(mission.progress).toBe(120);
+            if (mission.metric === 'score_once') expect(mission.progress).toBe(5000);
+        }
+
+        // 같은 판을 다시 기록해도 이미 완료된 미션으로 재보고되지 않는다
+        const second = service.recordRun({ elapsedSec: 0, grazeCount: 0, score: 0 });
+        for (const id of second.newlyCompleted) {
+            expect(first.newlyCompleted).toContain(id);
+        }
+        const plays = service
+            .getTodayMissions()
+            .find((m) => m.metric === 'plays_total');
+        if (plays) expect(plays.progress).toBe(2);
+    });
+
+    it('claims rewards only for completed unclaimed missions and pays coins once', () => {
+        const service = new DailyMissionService({ storage: createStorage(), now: () => DAY1 });
+        const [first] = service.getTodayMissions();
+
+        expect(service.claimMission(first.id)).toBe(0); // 아직 완료 전
+
+        // plays_total 미션까지 완료되도록 5판을 기록한다
+        for (let i = 0; i < 5; i++) {
+            service.recordRun({ elapsedSec: 300, grazeCount: 500, score: 99999 });
+        }
+        const reward = service.claimMission(first.id);
+        expect(reward).toBe(first.reward);
+        expect(service.getCoinBalance()).toBe(first.reward);
+        expect(service.claimMission(first.id)).toBe(0); // 중복 수령 불가
+        expect(service.claimMission('unknown_mission')).toBe(0);
+    });
+
+    it('spends coins only when the balance covers the amount', () => {
+        const service = new DailyMissionService({ storage: createStorage(), now: () => DAY1 });
+        for (let i = 0; i < 5; i++) {
+            service.recordRun({ elapsedSec: 300, grazeCount: 500, score: 99999 });
+        }
+        for (const mission of service.getTodayMissions()) service.claimMission(mission.id);
+
+        const balance = service.getCoinBalance();
+        expect(balance).toBeGreaterThan(0);
+        expect(service.spendCoins(balance + 1)).toBe(false);
+        expect(service.spendCoins(SHIELD_COIN_COST)).toBe(balance >= SHIELD_COIN_COST);
+        expect(service.spendCoins(0)).toBe(false);
+        expect(service.spendCoins(-10)).toBe(false);
+    });
+
+    it('grants bonus ad coins up to the daily cap', () => {
+        const service = new DailyMissionService({ storage: createStorage(), now: () => DAY1 });
+
+        for (let i = 0; i < MAX_DAILY_BONUS_AD_CLAIMS; i++) {
+            expect(service.grantBonusAdCoins()).toBe(BONUS_AD_COIN_REWARD);
+        }
+        expect(service.grantBonusAdCoins()).toBe(0);
+        expect(service.getCoinBalance()).toBe(
+            BONUS_AD_COIN_REWARD * MAX_DAILY_BONUS_AD_CLAIMS
+        );
+        expect(service.getBonusAdStatus().claimsRemaining).toBe(0);
+    });
+
+    it('rolls over missions at KST midnight but keeps the coin balance', () => {
+        const storage = createStorage();
+        let now = DAY1;
+        const service = new DailyMissionService({ storage, now: () => now });
+        service.grantBonusAdCoins();
+        service.recordRun({ elapsedSec: 60, grazeCount: 5, score: 100 });
+
+        now = DAY2;
+        const nextDay = service.getTodayMissions();
+        expect(nextDay.every((m) => m.progress === 0 && !m.claimed)).toBe(true);
+        expect(service.getCoinBalance()).toBe(BONUS_AD_COIN_REWARD);
+        expect(service.getBonusAdStatus().claimsRemaining).toBe(MAX_DAILY_BONUS_AD_CLAIMS);
+
+        const restored = new DailyMissionService({ storage, now: () => now });
+        expect(restored.getCoinBalance()).toBe(BONUS_AD_COIN_REWARD);
+        expect(JSON.parse(storage.getItem(STORAGE_KEYS.DAILY_MISSIONS)).dateKey).toBe(
+            getKstDateKey(DAY2)
+        );
+    });
+
+    it('falls back to a fresh state when saved data is corrupted', () => {
+        const storage = createStorage();
+        storage.setItem(STORAGE_KEYS.DAILY_MISSIONS, '{"coins":-5}');
+        const service = new DailyMissionService({ storage, now: () => DAY1 });
+        expect(service.getCoinBalance()).toBe(0);
+        expect(service.getTodayMissions()).toHaveLength(3);
+    });
+});

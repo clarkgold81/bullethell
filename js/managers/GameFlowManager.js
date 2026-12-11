@@ -4,6 +4,7 @@ import { SoundKeys, AnalyticsEvents } from '../config/Constants.js';
 import AnalyticsService from '../services/AnalyticsService.js';
 import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
 import authService from '../services/AuthService.js';
+import { dailyMissionService } from '../services/DailyMissionService.js';
 import { BaseManager } from '../core/BaseManager.js';
 
 /**
@@ -62,6 +63,17 @@ export default class GameFlowManager extends BaseManager {
             persistenceService.incrementPlayCount();
         } catch (e) {
             console.error('Persistence update error:', e);
+        }
+
+        // 데일리 미션 진행도 기록 (코인 경제는 랭킹 스코어와 무관)
+        try {
+            dailyMissionService.recordRun({
+                elapsedSec: elapsed,
+                grazeCount: this.game.bulletManager?.grazeCount ?? 0,
+                score: finalScore
+            });
+        } catch (e) {
+            console.error('Daily mission recordRun error:', e);
         }
 
         this.game.screens.gameover.show({

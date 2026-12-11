@@ -18,7 +18,7 @@ export default class BulletManager extends BaseManager {
 
         // Initialize Object Pool
         this.pool = new ObjectPool(
-            () => ({ x: 0, y: 0, dx: 0, dy: 0, radius: 0, color: '', type: '' }), // Factory
+            () => ({ x: 0, y: 0, dx: 0, dy: 0, radius: 0, color: '', type: '', grazed: false }), // Factory
             (b, x, y, dx, dy, radius, color, type) => {
                 // Reset
                 b.x = x;
@@ -28,9 +28,13 @@ export default class BulletManager extends BaseManager {
                 b.radius = radius;
                 b.color = color;
                 b.type = type;
+                b.grazed = false;
             },
             200 // Initial Size
         );
+
+        // 근접 회피(graze) 카운트 — 데일리 미션 진행도용
+        this.grazeCount = 0;
 
         // 메모리 최적화: 그룹 객체 재사용
         this._colorGroups = {};
@@ -49,6 +53,7 @@ export default class BulletManager extends BaseManager {
             this.pool.release(this.bullets[i]);
         }
         this.bullets = [];
+        this.grazeCount = 0;
     }
 
     spawn(x, y, dx, dy, radius, color, type = '') {
@@ -82,6 +87,13 @@ export default class BulletManager extends BaseManager {
                         this.pool.release(b);
                         this.bullets.splice(i, 1);
                         onHit();
+                    }
+                } else if (!b.grazed) {
+                    // 충돌 반경 +30 이내를 아슬아슬하게 피하면 graze로 1회만 카운트
+                    const grazeRadius = radiusSum + 30;
+                    if (distSq < grazeRadius * grazeRadius) {
+                        b.grazed = true;
+                        this.grazeCount++;
                     }
                 }
             }

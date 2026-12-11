@@ -164,6 +164,7 @@ export default class StartScreen extends BaseComponent {
     show(animate = true, onComplete = null) {
         this.updateEnergyStatus();
         this.updateShieldStatus();
+        this.updateDailyMissionsPanel();
         this.updateMyRank();
         if (this._energyRefreshInterval === null) {
             this._energyRefreshInterval = window.setInterval(
@@ -373,6 +374,7 @@ export default class StartScreen extends BaseComponent {
         }
         this.updateEnergyStatus();
         this.updateShieldStatus();
+        this.updateDailyMissionsPanel();
     }
 
     updateShieldStatus() {
@@ -392,8 +394,86 @@ export default class StartScreen extends BaseComponent {
             btnShield.classList.remove('is-equipped');
             btnShield.setAttribute('aria-label', this.localization.get('btn_shield_equip') || '실드 장착 (광고)');
             if (tagSpan) {
-                tagSpan.textContent = 'AD';
+                // 코인으로 실드를 살 수 있으면 가격을, 아니면 광고(AD)를 표시
+                const coins = this.callbacks.getCoinBalance ? this.callbacks.getCoinBalance() : 0;
+                const shieldCoinCost = this.callbacks.getShieldCoinCost
+                    ? this.callbacks.getShieldCoinCost()
+                    : 100;
+                tagSpan.textContent = coins >= shieldCoinCost ? `${shieldCoinCost}C` : 'AD';
+                btnShield.classList.toggle('is-coin-affordable', coins >= shieldCoinCost);
             }
+        }
+    }
+
+    updateDailyMissionsPanel() {
+        const panel = this.qs('#daily-mission-panel');
+        if (!panel || !this.callbacks.getDailyMissions || !this.localization) return;
+
+        const missions = this.callbacks.getDailyMissions() || [];
+        const coins = this.callbacks.getCoinBalance ? this.callbacks.getCoinBalance() : 0;
+        const bonus = this.callbacks.getBonusAdStatus ? this.callbacks.getBonusAdStatus() : null;
+        const getText = (key, fallback) => this.localization.get(key) || fallback;
+
+        const rows = missions
+            .map((mission) => {
+                const label = getText(`mission_${mission.metric}`, mission.metric).replace(
+                    '{target}',
+                    String(mission.target)
+                );
+                const state = mission.claimed
+                    ? `<span class="dm-state">${getText('mission_done', '완료!')}</span>`
+                    : mission.completed
+                      ? `<button type="button" class="dm-claim-btn" data-claim-mission="${mission.id}">${getText('mission_claim', '보상받기')} +${mission.reward}</button>`
+                      : `<span class="dm-progress">${mission.progress}/${mission.target}</span>`;
+                return `<div class="dm-row${mission.completed ? ' is-complete' : ''}"><span class="dm-label">${label}</span>${state}</div>`;
+            })
+            .join('');
+
+        const bonusButton = bonus
+            ? `<button type="button" class="dm-bonus-btn" data-bonus-coins ${bonus.claimsRemaining <= 0 ? 'disabled' : ''}>${getText('btn_bonus_coins', '광고 코인').replace('{reward}', String(bonus.reward)).replace('{remaining}', String(bonus.claimsRemaining)).replace('{max}', String(bonus.maxClaims))}</button>`
+            : '';
+
+        panel.innerHTML = `
+            <div class="dm-header">
+                <span class="dm-title">${getText('daily_missions_title', '오늘의 미션')}</span>
+                <span class="dm-coins">${getText('coin_balance', '{coins}코인').replace('{coins}', String(coins))}</span>
+            </div>
+            ${rows}
+            ${bonusButton}
+        `;
+
+        panel.querySelectorAll('[data-claim-mission]').forEach((button) => {
+            button.addEventListener('click', () => {
+                const amount = this.callbacks.onClaimMission?.(button.getAttribute('data-claim-mission'));
+                if (amount > 0) {
+                    UIHelper.showToast(
+                        getText('mission_claim_toast', '+{reward}코인 획득!').replace(
+                            '{reward}',
+                            String(amount)
+                        )
+                    );
+                }
+                this.updateDailyMissionsPanel();
+                this.updateShieldStatus();
+            });
+        });
+
+        const bonusBtn = /** @type {HTMLButtonElement | null} */ (panel.querySelector('[data-bonus-coins]'));
+        if (bonusBtn) {
+            bonusBtn.addEventListener('click', async () => {
+                bonusBtn.disabled = true;
+                const amount = await this.callbacks.onBonusCoinsAd?.();
+                if (amount > 0) {
+                    UIHelper.showToast(
+                        getText('mission_claim_toast', '+{reward}코인 획득!').replace(
+                            '{reward}',
+                            String(amount)
+                        )
+                    );
+                }
+                this.updateDailyMissionsPanel();
+                this.updateShieldStatus();
+            });
         }
     }
 

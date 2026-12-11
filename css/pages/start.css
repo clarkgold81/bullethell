@@ -487,6 +487,110 @@ h1 {
     backface-visibility: hidden;
 }
 
+/* Daily Missions Panel (Phase 1) */
+.daily-mission-panel {
+    width: 100%;
+    max-width: 384px;
+    margin: 0 auto 20px;
+    padding: 12px 16px;
+    border: 1px solid rgba(0, 242, 255, 0.35);
+    border-radius: 12px;
+    background: rgba(5, 5, 16, 0.55);
+    box-shadow: 0 0 14px rgba(0, 242, 255, 0.15), inset 0 0 12px rgba(0, 242, 255, 0.06);
+    color: var(--color-text-main);
+    font-family: var(--font-display);
+    position: relative;
+    z-index: 15;
+}
+
+.daily-mission-panel:empty {
+    display: none;
+}
+
+.dm-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.dm-title {
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--color-primary, #00f2ff);
+}
+
+.dm-coins {
+    font-size: 27px;
+    font-weight: 700;
+    color: #ffd700;
+    text-shadow: 0 0 8px rgba(255, 215, 0, 0.5);
+}
+
+.dm-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 25px;
+}
+
+.dm-row.is-complete .dm-label {
+    color: #00ff66;
+}
+
+.dm-progress,
+.dm-state {
+    white-space: nowrap;
+    color: rgba(255, 255, 255, 0.65);
+}
+
+.dm-state {
+    color: #00ff66;
+    font-weight: 700;
+}
+
+.dm-claim-btn,
+.dm-bonus-btn {
+    white-space: nowrap;
+    border: 1px solid rgba(0, 242, 255, 0.6);
+    border-radius: 8px;
+    background: rgba(0, 242, 255, 0.15);
+    color: #cffafe;
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: 700;
+    padding: 10px 16px;
+    cursor: pointer;
+}
+
+.dm-claim-btn:active,
+.dm-bonus-btn:active {
+    transform: scale(0.96);
+}
+
+.dm-bonus-btn {
+    width: 100%;
+    margin-top: 10px;
+    border-color: rgba(255, 215, 0, 0.55);
+    background: rgba(255, 215, 0, 0.12);
+    color: #ffe98a;
+}
+
+.dm-bonus-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.shield-badge-button.is-coin-affordable .shield-badge-tag {
+    background: rgba(255, 215, 0, 0.25);
+    color: #ffd700;
+    border-color: rgba(255, 215, 0, 0.7);
+}
+
 /* Version Display */
 .version-display {
     position: absolute;
