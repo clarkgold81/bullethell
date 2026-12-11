@@ -55,8 +55,8 @@ class Bootstrapper {
                 minLoadTime
             ]);
 
-            // 테스트 유저인 경우 디버그 로거 활성화
-            if (authService.isTestUser()) {
+            // 테스트 유저인 경우 디버그 로거 활성화 (디버그 UI 명시 활성화 시에만 노출)
+            if (authService.isTestUser() && CONFIG.debugUiEnabled) {
                 const { debugLogger } = await import('../utils/DebugLogger.js');
                 debugLogger.setTestUser(true);
                 debugLogger.log('🐛 Debug Logger Activated for Test User', 'success');
@@ -72,7 +72,7 @@ class Bootstrapper {
 
     /** 개발 도구 초기화 */
     initDevTools(gameInstance) {
-        if (CONFIG.isDev) {
+        if (CONFIG.isDev && CONFIG.debugUiEnabled) {
             try {
                 new TestManager(gameInstance);
             } catch (err) {

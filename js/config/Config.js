@@ -40,6 +40,29 @@
         }
     },
 
+    /**
+     * 디버그 UI 노출 여부 (기본값 false — 유저에게 디버그 버튼을 보여주지 않는다).
+     * ?debug=1 로 켜면 localStorage에 저장되어 유지되고, ?debug=0 으로 끈다.
+     */
+    get debugUiEnabled() {
+        if (typeof window === 'undefined') return false;
+        try {
+            const params = new URLSearchParams(window.location.search);
+            const param = params.get('debug');
+            if (param === '1') {
+                window.localStorage.setItem('flash_dodge_debug_ui', '1');
+                return true;
+            }
+            if (param === '0') {
+                window.localStorage.removeItem('flash_dodge_debug_ui');
+                return false;
+            }
+            return window.localStorage.getItem('flash_dodge_debug_ui') === '1';
+        } catch (e) {
+            return false;
+        }
+    },
+
     /** ?뫔 ?좉퇋 ?좎? ?뚯뒪??紐⑤뱶 - ?ㅼ젣 DB ?곹뼢 ?놁씠 ?⑤낫???뚮줈?곕? ?쒕??덉씠??(?test_new_user=true) */
     get testNewUserMode() {
         if (typeof window === 'undefined') return false;

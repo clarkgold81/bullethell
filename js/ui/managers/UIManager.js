@@ -112,14 +112,16 @@ export default class UIManager extends BaseManager {
     }
 
     setDevMode(isDev) {
-        this.perfMonitor.setVisible(isDev);
+        // 디버그 UI는 개발 환경이라도 기본적으로 숨긴다 (?debug=1 일 때만 노출)
+        const showDebugUi = isDev && CONFIG.debugUiEnabled;
+        this.perfMonitor.setVisible(showDebugUi);
 
         // God Mode 버튼
         const btnGod = document.getElementById('btn-god-mode');
         if (btnGod) {
             /** @type {any} */ (btnGod).style.setProperty(
                 'display',
-                isDev ? 'block' : 'none',
+                showDebugUi ? 'block' : 'none',
                 'important'
             );
         }
@@ -129,7 +131,7 @@ export default class UIManager extends BaseManager {
         if (btnBulletTest) {
             /** @type {any} */ (btnBulletTest).style.setProperty(
                 'display',
-                isDev ? 'block' : 'none',
+                showDebugUi ? 'block' : 'none',
                 'important'
             );
 
@@ -148,6 +150,11 @@ export default class UIManager extends BaseManager {
         const btnDevToggle = document.getElementById('btn-dev-mode-toggle');
         if (btnDevToggle) {
             btnDevToggle.innerText = isDev ? 'Dev: ON' : 'Dev: OFF';
+            /** @type {any} */ (btnDevToggle).style.setProperty(
+                'display',
+                showDebugUi ? 'block' : 'none',
+                'important'
+            );
         }
     }
 

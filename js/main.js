@@ -182,6 +182,7 @@ function resizeGame() {
 
 /** 디버그 정보 업데이트 */
 function updateDebugInfo() {
+    if (!CONFIG.debugUiEnabled) return;
     const isMobileApp = CONFIG.PLATFORM === 'TOSS' || CONFIG.PLATFORM === 'GOOGLE';
     if (!isMobileApp) return;
 
