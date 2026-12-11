@@ -17,6 +17,7 @@ const STORAGE_KEYS = {
     SHIELD_EQUIPPED: 'flash_dodge_shield_equipped',
     DAILY_MISSIONS: 'flash_dodge_daily_missions',
     TOURNAMENT: 'flash_dodge_tournament',
+    SEASON_PASS: 'flash_dodge_season_pass',
 
     // 설정 (로컬 전용)
     BGM_ENABLED: 'bgm_enabled',

@@ -7,8 +7,11 @@ import GameState from '../states/GameState.js';
 import { SoundKeys } from '../config/Constants.js';
 import { delay } from '../utils/AsyncUtils.js';
 import { persistenceService } from '../services/PersistenceService.js';
-import { dailyMissionService, SHIELD_COIN_COST } from '../services/DailyMissionService.js';
+import { dailyMissionService, SHIELD_COIN_COST, REFERRAL_REWARD_COINS } from '../services/DailyMissionService.js';
 import { tournamentService } from '../services/TournamentService.js';
+import { seasonPassService, MISSION_CLAIM_XP } from '../services/SeasonPassService.js';
+import { buildInviteUrl } from '../ui/ShareCard.js';
+import authService from '../services/AuthService.js';
 import STORAGE_KEYS from '../utils/StorageKeys.js';
 
 /**
@@ -21,6 +24,7 @@ import STORAGE_KEYS from '../utils/StorageKeys.js';
  * @returns {Object} StartScreen에 전달할 콜백 객체
  */
 export function createStartScreenCallbacks(game) {
+    const ownInviteCode = () => (authService.getUserId() || 'guest').slice(0, 8);
     const startGame = (invincible = false) => {
         if (!game.energyService.consume()) {
             game.screens.start.updateEnergyStatus();
@@ -77,13 +81,29 @@ export function createStartScreenCallbacks(game) {
         getCoinBalance: () => dailyMissionService.getCoinBalance(),
         getBonusAdStatus: () => dailyMissionService.getBonusAdStatus(),
         getShieldCoinCost: () => SHIELD_COIN_COST,
-        onClaimMission: (missionId) => dailyMissionService.claimMission(missionId),
+        onClaimMission: (missionId) => {
+            const amount = dailyMissionService.claimMission(missionId);
+            if (amount > 0) seasonPassService.addXp(MISSION_CLAIM_XP);
+            return amount;
+        },
         onDoubleClaimMission: async (missionId) => {
             const mission = dailyMissionService.getTodayMissions().find((m) => m.id === missionId);
             if (!mission || !mission.completed || mission.claimed) return 0;
             const rewarded = await game.adService.showRewardedAd('mission_double');
-            return rewarded ? dailyMissionService.claimMission(missionId, 2) : 0;
+            if (!rewarded) return 0;
+            const amount = dailyMissionService.claimMission(missionId, 2);
+            if (amount > 0) seasonPassService.addXp(MISSION_CLAIM_XP);
+            return amount;
         },
+
+        // 시즌 패스 (Phase 3)
+        getSeasonStatus: () => seasonPassService.getStatus(),
+        onClaimSeasonReward: () => seasonPassService.claimNextReward(),
+
+        // 초대 보상 (Phase 3): 본인 초대 링크 + 대기 추천인 보상 수령
+        getInviteUrl: () => buildInviteUrl(location.origin, location.pathname, ownInviteCode()),
+        getReferralRewardCoins: () => REFERRAL_REWARD_COINS,
+        claimReferralReward: () => dailyMissionService.claimReferralReward(ownInviteCode()),
         onBonusCoinsAd: async () => {
             if (dailyMissionService.getBonusAdStatus().claimsRemaining <= 0) return 0;
             const rewarded = await game.adService.showRewardedAd('coin_bonus');

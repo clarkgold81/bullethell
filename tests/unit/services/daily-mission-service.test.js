@@ -190,6 +190,40 @@ describe('DailyMissionService', () => {
         expect(restored.getShieldCharges()).toBe(0);
     });
 
+    it('grants coins directly and validates the amount', () => {
+        const service = new DailyMissionService({ storage: createStorage(), now: () => DAY1 });
+        expect(service.grantCoins(50)).toBe(50);
+        expect(service.grantCoins(0)).toBe(0);
+        expect(service.grantCoins(-10)).toBe(0);
+        expect(service.getCoinBalance()).toBe(50);
+    });
+
+    it('pays the referral reward once per referrer and rejects self-referral', () => {
+        const service = new DailyMissionService({ storage: createStorage(), now: () => DAY1 });
+
+        // 잘못된 형식의 코드는 무시된다
+        service.setPendingReferrer('!!');
+        expect(service.claimReferralReward('mycode01')).toBeNull();
+
+        // 자기 초대 코드는 보상을 주지 않는다
+        service.setPendingReferrer('mycode01');
+        expect(service.claimReferralReward('mycode01')).toBeNull();
+        expect(service.getCoinBalance()).toBe(0);
+
+        // 정상 추천인: 코인 + 실드 충전권 1회 지급
+        service.setPendingReferrer('friend99');
+        const reward = service.claimReferralReward('mycode01');
+        expect(reward.coins).toBe(100);
+        expect(reward.shieldChargeGranted).toBe(true);
+        expect(service.getCoinBalance()).toBe(100);
+        expect(service.getShieldCharges()).toBe(1);
+
+        // 같은 추천인으로 재지급 불가
+        service.setPendingReferrer('friend99');
+        expect(service.claimReferralReward('mycode01')).toBeNull();
+        expect(service.getCoinBalance()).toBe(100);
+    });
+
     it('falls back to a fresh state when saved data is corrupted', () => {
         const storage = createStorage();
         storage.setItem(STORAGE_KEYS.DAILY_MISSIONS, '{"coins":-5}');

@@ -608,6 +608,70 @@ h1 {
     transform: scale(0.96);
 }
 
+.dm-bonus-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.dm-bonus-row .dm-bonus-btn {
+    flex: 1 1 0;
+    width: auto;
+    margin-top: 0;
+}
+
+.dm-season {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0 10px;
+    font-size: 20px;
+    white-space: nowrap;
+}
+
+.dm-season-label {
+    color: #ffe98a;
+    font-weight: 700;
+}
+
+.dm-season-bar {
+    flex: 1;
+    height: 12px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+}
+
+.dm-season-fill {
+    display: block;
+    height: 100%;
+    border-radius: 6px;
+    background: linear-gradient(90deg, #ffb300, #ffd700);
+    transition: width 0.3s ease;
+}
+
+.dm-season-xp {
+    color: rgba(255, 255, 255, 0.65);
+}
+
+.dm-season-claim-btn {
+    border: 1px solid rgba(255, 215, 0, 0.65);
+    border-radius: 8px;
+    background: rgba(255, 215, 0, 0.18);
+    color: #ffe98a;
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 700;
+    padding: 6px 12px;
+    cursor: pointer;
+    animation: dm-season-pulse 1s ease-in-out infinite alternate;
+}
+
+@keyframes dm-season-pulse {
+    from { box-shadow: 0 0 4px rgba(255, 215, 0, 0.3); }
+    to { box-shadow: 0 0 14px rgba(255, 215, 0, 0.7); }
+}
+
 .dm-tournament-btn {
     border-color: rgba(255, 170, 0, 0.55);
     background: rgba(255, 170, 0, 0.12);

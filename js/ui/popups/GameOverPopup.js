@@ -6,6 +6,8 @@ import { delay } from '../../utils/AsyncUtils.js';
 import { gsap } from 'gsap';
 import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
 import authService from '../../services/AuthService.js';
+import { createShareCardBlob, shareOrDownloadCard, buildInviteUrl } from '../ShareCard.js';
+import UIHelper from '../utils/UIHelper.js';
 
 /**
  * 게임 오버 팝업 클래스
@@ -40,6 +42,22 @@ export default class GameOverPopup extends BasePopup {
             });
         }
 
+        const btnShare = this.qs('#btn-share');
+        if (btnShare) {
+            this.bindFastClick(btnShare, async () => {
+                if (!this._lastShareData) return;
+                const code = (authService.getUserId() || 'guest').slice(0, 8);
+                const blob = await createShareCardBlob({
+                    ...this._lastShareData,
+                    inviteUrl: buildInviteUrl(location.origin, location.pathname, code)
+                });
+                const result = await shareOrDownloadCard(blob);
+                if (result === 'downloaded') {
+                    UIHelper.showToast(this.localization?.get('share_saved_toast') || '공유 카드가 저장됐습니다!');
+                }
+            });
+        }
+
         // 각 애니메이션 주기마다 불꽃 위치 랜덤화
         this.sparkles.forEach((sparkle) => {
             this.addListener(sparkle, 'animationiteration', () => this.randomizeSparkle(sparkle));
@@ -59,6 +77,7 @@ export default class GameOverPopup extends BasePopup {
 
     show(data) {
         const { points, time } = data;
+        this._lastShareData = { points, time, rankText: '', playerName: '' };
 
         if (this.element) {
             gsap.killTweensOf(this.element);
@@ -81,6 +100,9 @@ export default class GameOverPopup extends BasePopup {
                 );
                 gsap.killTweensOf(rankEl);
                 if (rank !== null && points > 0) {
+                    this._lastShareData.rankText = `#${rank.toLocaleString()}`;
+                    this._lastShareData.playerName =
+                        supabaseManager.profile?.player_name || '';
                     rankEl.textContent = (
                         this.localization.get('label_current_rank') || 'Rank #{rank}'
                     ).replace('{rank}', rank.toLocaleString());

@@ -6,6 +6,7 @@ import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
 import authService from '../services/AuthService.js';
 import { dailyMissionService } from '../services/DailyMissionService.js';
 import { tournamentService } from '../services/TournamentService.js';
+import { seasonPassService } from '../services/SeasonPassService.js';
 import { BaseManager } from '../core/BaseManager.js';
 
 /**
@@ -75,6 +76,13 @@ export default class GameFlowManager extends BaseManager {
             });
         } catch (e) {
             console.error('Daily mission recordRun error:', e);
+        }
+
+        // 시즌 패스 XP 적립
+        try {
+            seasonPassService.recordRun({ elapsedSec: elapsed, score: finalScore });
+        } catch (e) {
+            console.error('Season pass recordRun error:', e);
         }
 
         // 토너먼트 판이면 주차 최고 기록 갱신 후 테마 해제 (다음 판은 일반 규칙)

@@ -12,6 +12,7 @@ export const SHIELD_COIN_COST = 100;
 export const BONUS_AD_COIN_REWARD = 30;
 export const MAX_DAILY_BONUS_AD_CLAIMS = 3;
 export const MAX_SHIELD_CHARGES = 3;
+export const REFERRAL_REWARD_COINS = 100;
 
 export const MISSION_POOL = [
     { id: 'survive_once_30', metric: 'survive_once', target: 30, reward: 30 },
@@ -78,7 +79,9 @@ function freshState(dateKey) {
         coins: 0,
         bonusAdClaims: 0,
         shieldCharges: 0,
-        allClaimedShieldGranted: false
+        allClaimedShieldGranted: false,
+        pendingReferrerCode: null,
+        referralRewardedCodes: []
     };
 }
 
@@ -102,7 +105,14 @@ function isValidState(value) {
         (value.shieldCharges === undefined ||
             (Number.isInteger(value.shieldCharges) &&
                 value.shieldCharges >= 0 &&
-                value.shieldCharges <= MAX_SHIELD_CHARGES))
+                value.shieldCharges <= MAX_SHIELD_CHARGES)) &&
+        // Phase 3 초대 보상 필드도 구버전 저장 데이터에 없을 수 있다 (기본값 보정)
+        (value.pendingReferrerCode === undefined ||
+            value.pendingReferrerCode === null ||
+            typeof value.pendingReferrerCode === 'string') &&
+        (value.referralRewardedCodes === undefined ||
+            (Array.isArray(value.referralRewardedCodes) &&
+                value.referralRewardedCodes.every((c) => typeof c === 'string')))
     );
 }
 
@@ -123,6 +133,8 @@ export class DailyMissionService {
             return {
                 shieldCharges: 0,
                 allClaimedShieldGranted: false,
+                pendingReferrerCode: null,
+                referralRewardedCodes: [],
                 ...parsed
             };
         } catch (error) {
@@ -144,9 +156,13 @@ export class DailyMissionService {
         if (this.state.dateKey !== today) {
             const coins = this.state.coins;
             const shieldCharges = this.state.shieldCharges ?? 0;
+            const pendingReferrerCode = this.state.pendingReferrerCode ?? null;
+            const referralRewardedCodes = this.state.referralRewardedCodes ?? [];
             this.state = freshState(today);
             this.state.coins = coins;
             this.state.shieldCharges = shieldCharges;
+            this.state.pendingReferrerCode = pendingReferrerCode;
+            this.state.referralRewardedCodes = referralRewardedCodes;
             this._save();
         }
     }
@@ -258,6 +274,53 @@ export class DailyMissionService {
             maxClaims: MAX_DAILY_BONUS_AD_CLAIMS,
             claimsRemaining: MAX_DAILY_BONUS_AD_CLAIMS - this.state.bonusAdClaims
         };
+    }
+
+    /** 코인 지급 (시즌 패스/초대 보상 등). 지급액 반환 */
+    grantCoins(amount) {
+        this._refresh();
+        if (!Number.isInteger(amount) || amount <= 0) return 0;
+        this.state.coins += amount;
+        this._save();
+        return amount;
+    }
+
+    /** 초대 링크(?ref=CODE)로 진입한 추천인 코드 저장. 이미 보상받은 코드는 무시 */
+    setPendingReferrer(code) {
+        this._refresh();
+        if (typeof code !== 'string' || !/^[a-zA-Z0-9-]{4,64}$/.test(code)) return;
+        if ((this.state.referralRewardedCodes ?? []).includes(code)) return;
+        this.state.pendingReferrerCode = code;
+        this._save();
+    }
+
+    /**
+     * 대기 중인 추천인 보상을 본인 코드와 비교해 지급한다.
+     * 본인 코드와 같으면(자기 초대) 조용히 폐기. 성공 시 보상 정보, 아니면 null.
+     */
+    claimReferralReward(ownCode) {
+        this._refresh();
+        const pending = this.state.pendingReferrerCode;
+        if (!pending) return null;
+        this.state.pendingReferrerCode = null;
+        if (pending === ownCode || (this.state.referralRewardedCodes ?? []).includes(pending)) {
+            this._save();
+            return null;
+        }
+        this.state.referralRewardedCodes = [...(this.state.referralRewardedCodes ?? []), pending];
+        this.state.coins += REFERRAL_REWARD_COINS;
+        const shieldChargeGranted =
+            (this.state.shieldCharges ?? 0) < MAX_SHIELD_CHARGES
+                ? this.grantShieldChargeInternal()
+                : false;
+        this._save();
+        return { coins: REFERRAL_REWARD_COINS, shieldChargeGranted };
+    }
+
+    // _save 없이 충전권 적립 (claimReferralReward 내부 일괄 저장용)
+    grantShieldChargeInternal() {
+        this.state.shieldCharges = (this.state.shieldCharges ?? 0) + 1;
+        return true;
     }
 
     getShieldCharges() {

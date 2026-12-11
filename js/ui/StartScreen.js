@@ -164,6 +164,18 @@ export default class StartScreen extends BaseComponent {
     }
 
     show(animate = true, onComplete = null) {
+        // 초대 링크로 들어온 경우 첫 로비 표시 시 보상 지급 (1회성)
+        if (this.localization && this.callbacks.claimReferralReward) {
+            const referralReward = this.callbacks.claimReferralReward();
+            if (referralReward) {
+                UIHelper.showToast(
+                    (this.localization.get('invite_reward_toast') || '초대 보상 +{coins}코인 획득!').replace(
+                        '{coins}',
+                        String(referralReward.coins)
+                    )
+                );
+            }
+        }
         this.updateEnergyStatus();
         this.updateShieldStatus();
         this.updateDailyMissionsPanel();
@@ -471,13 +483,33 @@ export default class StartScreen extends BaseComponent {
             ? `<button type="button" class="dm-bonus-btn dm-tournament-btn" data-tournament-start><span data-tournament-best>${this._tournamentButtonLabel(this.callbacks.getTournamentStatus())}</span></button>`
             : '';
 
+        const season = this.callbacks.getSeasonStatus ? this.callbacks.getSeasonStatus() : null;
+        const seasonRow = season
+            ? `<div class="dm-season">
+                <span class="dm-season-label">🌟 ${getText('season_title', '시즌 패스')} S${season.seasonNumber} · Lv${season.level}/${season.maxLevel}</span>
+                <span class="dm-season-bar"><span class="dm-season-fill" style="width:${Math.round(season.progressPct)}%"></span></span>
+                ${
+                    season.claimableLevel !== null
+                        ? `<button type="button" class="dm-season-claim-btn" data-claim-season>${getText('season_claim', '보상받기')} Lv${season.claimableLevel}</button>`
+                        : `<span class="dm-season-xp">${season.xp}${season.nextLevelXp !== null ? `/${season.nextLevelXp}` : ''} XP</span>`
+                }
+            </div>`
+            : '';
+
+        const inviteButton = this.callbacks.getInviteUrl
+            ? `<button type="button" class="dm-bonus-btn dm-invite-btn" data-invite>${getText('btn_invite', '초대 +{reward}코인').replace('{reward}', String(this.callbacks.getReferralRewardCoins ? this.callbacks.getReferralRewardCoins() : 100))}</button>`
+            : '';
+        const bonusRow =
+            bonusButton || inviteButton ? `<div class="dm-bonus-row">${bonusButton}${inviteButton}</div>` : '';
+
         panel.innerHTML = `
             <div class="dm-header">
                 <span class="dm-title">${getText('daily_missions_title', '오늘의 미션')}</span>
                 <span class="dm-coins">${getText('coin_balance', '{coins}코인').replace('{coins}', String(coins))}</span>
             </div>
+            ${seasonRow}
             ${rows}
-            ${bonusButton}
+            ${bonusRow}
             ${shieldChargeButton}
             ${tournamentButton}
         `;
@@ -556,6 +588,35 @@ export default class StartScreen extends BaseComponent {
 
                 await this.playExitAnimations();
                 if (this.callbacks.onTournamentStart) this.callbacks.onTournamentStart();
+            });
+        }
+
+        const seasonClaimBtn = /** @type {HTMLButtonElement | null} */ (panel.querySelector('[data-claim-season]'));
+        if (seasonClaimBtn) {
+            seasonClaimBtn.addEventListener('click', () => {
+                const reward = this.callbacks.onClaimSeasonReward?.();
+                if (reward) {
+                    UIHelper.showToast(
+                        reward.coins > 0
+                            ? getText('mission_claim_toast', '+{reward}코인 획득!').replace('{reward}', String(reward.coins))
+                            : getText('shield_charge_toast', '실드 충전권 +1 획득!')
+                    );
+                }
+                this.updateDailyMissionsPanel();
+                this.updateShieldStatus();
+            });
+        }
+
+        const inviteBtn = /** @type {HTMLButtonElement | null} */ (panel.querySelector('[data-invite]'));
+        if (inviteBtn) {
+            inviteBtn.addEventListener('click', async () => {
+                const url = this.callbacks.getInviteUrl?.() ?? '';
+                try {
+                    await navigator.clipboard.writeText(url);
+                    UIHelper.showToast(getText('invite_copied', '초대 링크가 복사됐습니다!'));
+                } catch (e) {
+                    UIHelper.showToast(url);
+                }
             });
         }
 
