@@ -608,18 +608,6 @@ h1 {
     transform: scale(0.96);
 }
 
-.dm-bonus-row {
-    display: flex;
-    gap: 8px;
-    margin-top: 10px;
-}
-
-.dm-bonus-row .dm-bonus-btn {
-    flex: 1 1 0;
-    width: auto;
-    margin-top: 0;
-}
-
 .dm-season {
     display: flex;
     align-items: center;

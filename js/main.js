@@ -13,7 +13,6 @@ import { VersionChecker } from './utils/VersionChecker.js';
 import SystemPopup from './ui/popups/SystemPopup.js';
 import { localization } from './config/Localization.js';
 import UIHelper from './ui/utils/UIHelper.js';
-import { dailyMissionService } from './services/DailyMissionService.js';
 
 // [Toss Cache Fix] 빌드 버전 체크 및 캐시 무효화 (최우선 실행)
 VersionChecker.check();
@@ -201,16 +200,6 @@ function updateDebugInfo() {
 
 document.addEventListener('DOMContentLoaded', () => {
     migrateStorage();
-
-    // 초대 링크 진입(?ref=CODE)이면 추천인 코드 저장 (로비 표시 시 보상 지급)
-    const refCode = new URLSearchParams(window.location.search).get('ref');
-    if (refCode) {
-        try {
-            dailyMissionService.setPendingReferrer(refCode);
-        } catch (e) {
-            console.error('[Main] Failed to store referral code:', e);
-        }
-    }
 
     // 네이티브 앱 전용 체크
     // 네이티브 앱 전용 체크
