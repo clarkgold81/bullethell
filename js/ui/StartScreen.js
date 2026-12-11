@@ -520,9 +520,11 @@ export default class StartScreen extends BaseComponent {
             </div>
             ${seasonRow}
             ${rows}
-            ${bonusButton}
-            ${shieldChargeButton}
-            ${tournamentButton}
+            <div class="dm-actions">
+                ${bonusButton}
+                ${shieldChargeButton}
+                ${tournamentButton}
+            </div>
         `;
 
         panel.querySelectorAll('[data-claim-mission]').forEach((button) => {

@@ -278,18 +278,16 @@
     text-align: center;
 }
 
-/* Top Controls Container (Always visible in top-right corner) */
+/* Top Controls Container (항상 우상단 코너) */
 .top-controls {
     position: absolute;
-    /* Position in top-right, aligned with hint banner */
-    top: calc(100px + env(safe-area-inset-top));
-    right: var(--spacing-xl);
+    top: calc(10px + env(safe-area-inset-top));
+    right: 14px;
     display: flex;
     justify-content: flex-end;
     align-items: center;
     z-index: 1000;
     pointer-events: auto;
-    /* Enable clicks on button */
 }
 
 .sound-controls {
@@ -297,14 +295,14 @@
     gap: var(--spacing-sm);
 }
 
-/* Hint Banner */
+/* Hint Banner — 로비 흐름 안의 한 줄 서브타이틀 (타이틀과 겹치지 않음) */
 .hint-banner {
-    position: absolute;
-    /* Base offset (JS에서 safe area와 합산하여 적용) */
-    top: calc(100px + env(safe-area-inset-top));
-    left: 0;
+    position: relative;
+    flex: 0 0 auto;
     width: 100%;
-    height: 64px;
+    height: auto;
+    min-height: 44px;
+    padding-top: calc(14px + env(safe-area-inset-top));
     background: transparent;
     border: none;
     display: flex;

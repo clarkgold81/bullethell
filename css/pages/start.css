@@ -51,10 +51,10 @@
 .button-group {
     display: flex;
     flex-direction: column;
-    gap: 15px;
+    gap: 12px;
     align-items: center;
     width: 100%;
-    margin-bottom: var(--spacing-button-group);
+    margin-bottom: 26px;
     z-index: 5;
     position: relative;
 }
@@ -69,13 +69,33 @@
     max-width: 384px;
 }
 
+/* 빈 서브 버튼 그룹이 만드는 공백 제거 */
+.sub-button-group:empty {
+    display: none;
+}
+
+/* 로비 우상단 설정 버튼은 작고 조용하게 */
+#start-screen .top-controls .btn-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    background: rgba(10, 14, 22, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: none;
+}
+
+#start-screen .top-controls .btn-icon svg {
+    width: 22px;
+    height: 22px;
+}
+
 /* --- Typography & Titles --- */
 h1 {
     position: relative;
     font-size: var(--font-size-hero);
     font-weight: 300;
     text-align: center;
-    margin-bottom: var(--spacing-lg);
+    margin-bottom: 6px;
     color: var(--color-text-main);
     z-index: 2;
 }
@@ -103,7 +123,7 @@ h1 {
 
 .flash-title-main {
     font-family: var(--font-display);
-    font-size: 96px;
+    font-size: 82px;
     letter-spacing: -1.5px;
     white-space: nowrap;
     line-height: 1;
@@ -128,7 +148,7 @@ h1 {
 
 .next-title {
     display: block;
-    font-size: 86px;
+    font-size: 74px;
     letter-spacing: 2px;
     font-weight: 900;
     text-align: center;
@@ -151,7 +171,7 @@ h1 {
 }
 
 .next-title.en-sub {
-    font-size: 70px;
+    font-size: 62px;
     letter-spacing: 4px;
     margin-top: 5px;
     text-transform: uppercase;
@@ -167,10 +187,9 @@ h1 {
 }
 
 .player-placeholder {
-    width: 144px;
-    height: 144px;
-    /* margin: var(--spacing-xl) 0; */
-    margin: 20px 0; /* Fixed margin to prevent shift */
+    width: 100px;
+    height: 100px;
+    margin: 10px 0 30px;
     background: transparent;
     pointer-events: none;
     /* animation: playerFloat 4s ease-in-out infinite; -> Moved to GSAP */
@@ -181,15 +200,20 @@ h1 {
     overflow: visible;
 }
 
-/* Status Bar Container (Energy + Shield) Between Player & Button */
+/* Status Bar Container (Energy + Shield) — 로비 카드와 같은 표면의 한 줄 바 */
 .status-bar-container {
     display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    gap: 20px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     width: 100%;
     max-width: 384px;
-    margin: 0 0 24px;
+    margin: 0 0 14px;
+    padding: 10px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 14px;
+    background: rgba(10, 14, 24, 0.72);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
     position: relative;
     z-index: 15;
 }
@@ -198,14 +222,16 @@ h1 {
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 52px; /* energy-controls 행과 수직 중심 맞춤 */
+    flex: 0 0 auto;
+    padding-left: 12px;
+    border-left: 1px solid rgba(255, 255, 255, 0.09);
 }
 
 /* Shield Badge Button */
 .shield-badge-button {
     position: relative;
-    width: 58px;
-    height: 58px;
+    width: 52px;
+    height: 52px;
     border-radius: 9px;
     background: linear-gradient(180deg, #121926 0%, #090d14 100%);
     border: 1.5px solid rgba(0, 243, 255, 0.6);
@@ -282,9 +308,8 @@ h1 {
 .energy-panel {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    min-height: 76px;
+    align-items: flex-start;
+    gap: 4px;
     margin: 0;
     color: var(--color-text-main);
     font-family: var(--font-display);
@@ -301,13 +326,13 @@ h1 {
 .energy-status {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
 }
 
 .energy-unit {
     display: grid;
-    width: 52px;
-    height: 52px;
+    width: 42px;
+    height: 42px;
     place-items: center;
     border: 1.5px solid rgba(var(--color-primary-rgb), 0.75);
     border-radius: 7px;
@@ -322,8 +347,8 @@ h1 {
 }
 
 .energy-unit svg {
-    width: 34px;
-    height: 34px;
+    width: 26px;
+    height: 26px;
     fill: var(--color-primary);
 }
 
@@ -348,22 +373,18 @@ h1 {
 .energy-recharge {
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     gap: 5px;
     color: var(--color-text-dim);
-    font-size: 18px;
+    font-size: 15px;
     font-weight: 600;
     letter-spacing: 0.04em;
-    min-height: 20px;
-}
-
-.energy-recharge:empty {
-    min-height: 18px;
+    min-height: 19px;
 }
 
 .energy-recharge svg {
-    width: 18px;
-    height: 18px;
+    width: 15px;
+    height: 15px;
     fill: none;
     stroke: currentColor;
     stroke-linecap: round;
@@ -372,7 +393,17 @@ h1 {
 }
 
 .energy-feedback {
-    max-width: none;
+    /* 상태바 아래에 떠서 레이아웃을 밀지 않음 */
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 50%;
+    transform: translate(-50%, -4px);
+    width: max-content;
+    max-width: 92vw;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(30, 22, 4, 0.92);
+    border: 1px solid rgba(255, 215, 107, 0.45);
     white-space: nowrap;
     text-align: center;
     color: #ffd76b;
@@ -380,26 +411,31 @@ h1 {
     font-weight: 700;
     line-height: 1.35;
     opacity: 0;
-    transform: translateY(-4px);
+    pointer-events: none;
     transition:
         opacity 0.2s ease,
         transform 0.2s ease;
+    z-index: 30;
 }
 
+/* 리더보드 버튼 안 플로우 필 (라벨과 겹치지 않음) */
 .home-my-rank {
-    position: absolute;
-    right: 14px;
-    top: 50%;
-    transform: translateY(-50%);
-    padding: 4px 10px;
-    border-radius: 4px;
+    padding: 3px 12px;
+    border-radius: 999px;
     background: rgba(255, 215, 0, 0.14);
-    border: 1px solid rgba(255, 215, 0, 0.6);
+    border: 1px solid rgba(255, 215, 0, 0.55);
     color: #ffe08a;
     font-size: 16px;
     font-weight: 800;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.4px;
     white-space: nowrap;
+    line-height: 1.3;
+}
+
+/* START는 크게, 리더보드는 보조 버튼으로 낮춤 */
+#btn-leaderboard {
+    height: 64px;
+    font-size: 22px;
 }
 
 .home-my-rank.hidden {
@@ -408,7 +444,7 @@ h1 {
 
 .energy-feedback.is-visible {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate(-50%, 0);
 }
 
 .energy-panel.is-depleted {
@@ -487,16 +523,16 @@ h1 {
     backface-visibility: hidden;
 }
 
-/* Daily Missions Panel (Phase 1) */
+/* Daily Missions Panel (Phase 1) — 상태바와 같은 카드 표면으로 통일 */
 .daily-mission-panel {
     width: 100%;
     max-width: 384px;
-    margin: 0 auto 14px;
-    padding: 10px 16px;
-    border: 1px solid rgba(0, 242, 255, 0.35);
-    border-radius: 12px;
-    background: rgba(5, 5, 16, 0.55);
-    box-shadow: 0 0 14px rgba(0, 242, 255, 0.15), inset 0 0 12px rgba(0, 242, 255, 0.06);
+    margin: 0 auto 16px;
+    padding: 14px 16px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 14px;
+    background: rgba(10, 14, 24, 0.72);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
     color: var(--color-text-main);
     font-family: var(--font-display);
     position: relative;
@@ -510,19 +546,21 @@ h1 {
 .dm-header {
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    margin-bottom: 8px;
+    align-items: baseline;
+    padding-bottom: 8px;
+    margin-bottom: 2px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .dm-title {
-    font-size: 30px;
+    font-size: 23px;
     font-weight: 700;
     letter-spacing: 0.05em;
     color: var(--color-primary, #00f2ff);
 }
 
 .dm-coins {
-    font-size: 27px;
+    font-size: 21px;
     font-weight: 700;
     color: #ffd700;
     text-shadow: 0 0 8px rgba(255, 215, 0, 0.5);
@@ -533,9 +571,13 @@ h1 {
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    padding: 6px 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-    font-size: 24px;
+    padding: 7px 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    font-size: 21px;
+}
+
+.dm-row:first-of-type {
+    border-top: none;
 }
 
 .dm-row.is-complete .dm-label {
@@ -561,10 +603,36 @@ h1 {
     background: rgba(0, 242, 255, 0.15);
     color: #cffafe;
     font-family: var(--font-display);
-    font-size: 23px;
+    font-size: 20px;
     font-weight: 700;
     padding: 8px 14px;
     cursor: pointer;
+}
+
+/* 패널 하단 액션: 광고 2개를 나란히, 토너먼트는 전체 폭 배너 */
+.dm-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.dm-actions .dm-bonus-btn {
+    width: auto;
+    margin-top: 0;
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    white-space: normal;
+    line-height: 1.25;
+    padding: 8px 10px;
+}
+
+.dm-actions .dm-tournament-btn {
+    grid-column: 1 / -1;
+    min-height: 44px;
 }
 
 .dm-claim-btn:active,
@@ -573,8 +641,6 @@ h1 {
 }
 
 .dm-bonus-btn {
-    width: 100%;
-    margin-top: 10px;
     border-color: rgba(255, 215, 0, 0.55);
     background: rgba(255, 215, 0, 0.12);
     color: #ffe98a;
@@ -598,9 +664,9 @@ h1 {
     background: rgba(255, 215, 0, 0.15);
     color: #ffe98a;
     font-family: var(--font-display);
-    font-size: 24px;
+    font-size: 20px;
     font-weight: 700;
-    padding: 10px 16px;
+    padding: 8px 12px;
     cursor: pointer;
 }
 
@@ -612,8 +678,8 @@ h1 {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 6px 0 10px;
-    font-size: 20px;
+    padding: 4px 0 8px;
+    font-size: 18px;
     white-space: nowrap;
 }
 
