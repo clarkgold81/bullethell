@@ -106,6 +106,8 @@ export default class Game {
         this.persistentPlayCount = 0;
         this.consecutiveRestartCount = 0;
         this.hasRevived = false;
+        this.tournamentTheme = null;
+        this.shieldUsedThisRun = false;
         const savedShield = Boolean(persistenceService.getItem(STORAGE_KEYS.SHIELD_EQUIPPED));
         this.isShieldEquipped = savedShield;
         if (savedShield && this.player) {
@@ -394,14 +396,17 @@ export default class Game {
      */
     startGame(invincible = false) {
         this.logManager.log('GAMEPLAY', 'GAME_START');
-        // 스타트 실드 적용 및 리셋
-        if (this.isShieldEquipped) {
+        // 스타트 실드 적용 및 리셋 (토너먼트에서는 실드 미적용·보류)
+        if (this.tournamentTheme) {
+            this.player.hasShield = false;
+        } else if (this.isShieldEquipped) {
             this.player.hasShield = true;
             this.isShieldEquipped = false;
+            persistenceService.setItem(STORAGE_KEYS.SHIELD_EQUIPPED, false);
         } else {
             this.player.hasShield = false;
+            persistenceService.setItem(STORAGE_KEYS.SHIELD_EQUIPPED, false);
         }
-        persistenceService.setItem(STORAGE_KEYS.SHIELD_EQUIPPED, false);
         if (this.screens && this.screens.start) {
             this.screens.start.updateShieldStatus();
         }

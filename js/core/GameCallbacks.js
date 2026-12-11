@@ -8,6 +8,7 @@ import { SoundKeys } from '../config/Constants.js';
 import { delay } from '../utils/AsyncUtils.js';
 import { persistenceService } from '../services/PersistenceService.js';
 import { dailyMissionService, SHIELD_COIN_COST } from '../services/DailyMissionService.js';
+import { tournamentService } from '../services/TournamentService.js';
 import STORAGE_KEYS from '../utils/StorageKeys.js';
 
 /**
@@ -25,6 +26,7 @@ export function createStartScreenCallbacks(game) {
             game.screens.start.updateEnergyStatus();
             return false;
         }
+        game.tournamentTheme = null;
         game.screens.start.updateEnergyStatus();
         game.startGame(invincible);
         return true;
@@ -76,10 +78,39 @@ export function createStartScreenCallbacks(game) {
         getBonusAdStatus: () => dailyMissionService.getBonusAdStatus(),
         getShieldCoinCost: () => SHIELD_COIN_COST,
         onClaimMission: (missionId) => dailyMissionService.claimMission(missionId),
+        onDoubleClaimMission: async (missionId) => {
+            const mission = dailyMissionService.getTodayMissions().find((m) => m.id === missionId);
+            if (!mission || !mission.completed || mission.claimed) return 0;
+            const rewarded = await game.adService.showRewardedAd('mission_double');
+            return rewarded ? dailyMissionService.claimMission(missionId, 2) : 0;
+        },
         onBonusCoinsAd: async () => {
             if (dailyMissionService.getBonusAdStatus().claimsRemaining <= 0) return 0;
             const rewarded = await game.adService.showRewardedAd('coin_bonus');
             return rewarded ? dailyMissionService.grantBonusAdCoins() : 0;
+        },
+        getShieldChargeStatus: () => dailyMissionService.getShieldChargeStatus(),
+        onShieldChargeAd: async () => {
+            if (dailyMissionService.getShieldChargeStatus().isFull) return false;
+            const rewarded = await game.adService.showRewardedAd('shield_charge');
+            return rewarded ? dailyMissionService.grantShieldCharge() : false;
+        },
+
+        // 주간 토너먼트 (실드 불가·부활 없음, 고정 테마)
+        getTournamentStatus: () => {
+            const theme = tournamentService.getCurrentTheme();
+            const best = tournamentService.getWeeklyBest();
+            return { theme, bestScore: best.bestScore, bestElapsed: best.bestElapsed };
+        },
+        onTournamentStart: async () => {
+            if (!game.energyService.consume()) {
+                game.screens.start.updateEnergyStatus();
+                return false;
+            }
+            game.tournamentTheme = tournamentService.getCurrentTheme();
+            game.screens.start.updateEnergyStatus();
+            game.startGame(false);
+            return true;
         },
 
         isShieldEquipped: () => game.isShieldEquipped || game.player.hasShield,
@@ -110,6 +141,27 @@ export function createStartScreenCallbacks(game) {
                     game.screens.start.updateDailyMissionsPanel?.();
                 }
             };
+
+            // 실드 충전권이 있으면 사용을 먼저 제안한다
+            const chargeStatus = dailyMissionService.getShieldChargeStatus();
+            if (chargeStatus.charges > 0) {
+                const chargeMessage = (localization?.get('shield_charge_use_confirm') || '실드 충전권 {count}개를 보유 중입니다.\n충전권 1개를 사용해 실드를 장착하시겠습니까?')
+                    .replace('{count}', String(chargeStatus.charges));
+                const chargeTitle = localization?.get('shield_recharge_title') || '실드 장착';
+
+                let chargeConfirmed = true;
+                if (popup) {
+                    chargeConfirmed = await popup.showConfirm(chargeMessage, chargeTitle, true);
+                }
+                if (!chargeConfirmed) return false;
+
+                if (dailyMissionService.consumeShieldCharge()) {
+                    equipShield();
+                    refreshStartScreen();
+                    return true;
+                }
+                // 충전권이 사라졌으면 아래 흐름으로 폴백
+            }
 
             // 코인이 충분하면 코인 결제를 먼저 제안한다 (광고는 폴백)
             if (dailyMissionService.getCoinBalance() >= SHIELD_COIN_COST) {
@@ -232,6 +284,7 @@ export function createGameOverCallbacks(game) {
                 game.uiManager.setGameUI(false);
                 game.stateManager.changeState(GameState.START);
             } else {
+                game.tournamentTheme = null;
                 game.screens.start.updateEnergyStatus();
                 game.startGame(false);
             }

@@ -11,6 +11,7 @@ import STORAGE_KEYS from '../utils/StorageKeys.js';
 export const SHIELD_COIN_COST = 100;
 export const BONUS_AD_COIN_REWARD = 30;
 export const MAX_DAILY_BONUS_AD_CLAIMS = 3;
+export const MAX_SHIELD_CHARGES = 3;
 
 export const MISSION_POOL = [
     { id: 'survive_once_30', metric: 'survive_once', target: 30, reward: 30 },
@@ -75,7 +76,9 @@ function freshState(dateKey) {
         progress: {},
         claimed: {},
         coins: 0,
-        bonusAdClaims: 0
+        bonusAdClaims: 0,
+        shieldCharges: 0,
+        allClaimedShieldGranted: false
     };
 }
 
@@ -94,7 +97,12 @@ function isValidState(value) {
         value.coins >= 0 &&
         Number.isInteger(value.bonusAdClaims) &&
         value.bonusAdClaims >= 0 &&
-        value.bonusAdClaims <= MAX_DAILY_BONUS_AD_CLAIMS
+        value.bonusAdClaims <= MAX_DAILY_BONUS_AD_CLAIMS &&
+        // Phase 2에서 추가된 필드는 구버전 저장 데이터에 없을 수 있다 (기본값으로 보정)
+        (value.shieldCharges === undefined ||
+            (Number.isInteger(value.shieldCharges) &&
+                value.shieldCharges >= 0 &&
+                value.shieldCharges <= MAX_SHIELD_CHARGES))
     );
 }
 
@@ -112,7 +120,11 @@ export class DailyMissionService {
             if (!saved) return freshState(getKstDateKey(this.now()));
             const parsed = JSON.parse(saved);
             if (!isValidState(parsed)) throw new Error('Invalid saved daily mission state');
-            return parsed;
+            return {
+                shieldCharges: 0,
+                allClaimedShieldGranted: false,
+                ...parsed
+            };
         } catch (error) {
             console.error('[DailyMissionService] Failed to load state:', error);
             return freshState(getKstDateKey(this.now()));
@@ -131,8 +143,10 @@ export class DailyMissionService {
         const today = getKstDateKey(this.now());
         if (this.state.dateKey !== today) {
             const coins = this.state.coins;
+            const shieldCharges = this.state.shieldCharges ?? 0;
             this.state = freshState(today);
             this.state.coins = coins;
+            this.state.shieldCharges = shieldCharges;
             this._save();
         }
     }
@@ -193,18 +207,33 @@ export class DailyMissionService {
         });
     }
 
-    /** 완료된 미션 보상을 수령한다. 성공 시 지급 코인, 아니면 0 */
-    claimMission(id) {
+    /**
+     * 완료된 미션 보상을 수령한다. 성공 시 지급 코인, 아니면 0.
+     * multiplier 2는 보상형 광고 시청 후 호출용 (mission_double).
+     * 오늘 3개 미션 모두 수령하면 실드 충전권 1개를 추가로 지급한다 (하루 1회).
+     */
+    claimMission(id, multiplier = 1) {
         this._refresh();
         const def = MISSION_DEFINITIONS.get(id);
         if (!def || !this.state.missionIds.includes(id)) return 0;
         if (this.state.claimed[id]) return 0;
         if ((this.state.progress[id] ?? 0) < def.target) return 0;
 
+        const mult = multiplier === 2 ? 2 : 1;
+        const reward = def.reward * mult;
         this.state.claimed[id] = true;
-        this.state.coins += def.reward;
+        this.state.coins += reward;
+
+        const allClaimed = this.state.missionIds.every((mid) => this.state.claimed[mid]);
+        if (allClaimed && !this.state.allClaimedShieldGranted) {
+            this.state.allClaimedShieldGranted = true;
+            if ((this.state.shieldCharges ?? 0) < MAX_SHIELD_CHARGES) {
+                this.state.shieldCharges = (this.state.shieldCharges ?? 0) + 1;
+            }
+        }
+
         this._save();
-        return def.reward;
+        return reward;
     }
 
     getCoinBalance() {
@@ -229,6 +258,35 @@ export class DailyMissionService {
             maxClaims: MAX_DAILY_BONUS_AD_CLAIMS,
             claimsRemaining: MAX_DAILY_BONUS_AD_CLAIMS - this.state.bonusAdClaims
         };
+    }
+
+    getShieldCharges() {
+        this._refresh();
+        return this.state.shieldCharges ?? 0;
+    }
+
+    /** 실드 충전권 적립. 상한이면 false */
+    grantShieldCharge() {
+        this._refresh();
+        if ((this.state.shieldCharges ?? 0) >= MAX_SHIELD_CHARGES) return false;
+        this.state.shieldCharges = (this.state.shieldCharges ?? 0) + 1;
+        this._save();
+        return true;
+    }
+
+    /** 실드 충전권 1개 사용. 없으면 false */
+    consumeShieldCharge() {
+        this._refresh();
+        if ((this.state.shieldCharges ?? 0) < 1) return false;
+        this.state.shieldCharges -= 1;
+        this._save();
+        return true;
+    }
+
+    getShieldChargeStatus() {
+        this._refresh();
+        const charges = this.state.shieldCharges ?? 0;
+        return { charges, maxCharges: MAX_SHIELD_CHARGES, isFull: charges >= MAX_SHIELD_CHARGES };
     }
 
     /** 보상형 광고 시청 완료 후 호출. 오늘 상한을 넘었으면 0 반환 */

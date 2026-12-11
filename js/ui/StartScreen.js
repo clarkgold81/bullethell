@@ -133,6 +133,8 @@ export default class StartScreen extends BaseComponent {
             });
         }
 
+        // 토너먼트 진입 버튼은 미션 패널 내부에 렌더링되며 updateDailyMissionsPanel에서 바인딩한다
+
         // --- 모바일 터치 최적화 (CSS 관리) ---
         const itemSlots = this.qsa('.btn-square-item');
         itemSlots.forEach((btn) => {
@@ -165,6 +167,7 @@ export default class StartScreen extends BaseComponent {
         this.updateEnergyStatus();
         this.updateShieldStatus();
         this.updateDailyMissionsPanel();
+        this.updateTournamentStatus();
         this.updateMyRank();
         if (this._energyRefreshInterval === null) {
             this._energyRefreshInterval = window.setInterval(
@@ -375,6 +378,24 @@ export default class StartScreen extends BaseComponent {
         this.updateEnergyStatus();
         this.updateShieldStatus();
         this.updateDailyMissionsPanel();
+        this.updateTournamentStatus();
+    }
+
+    updateTournamentStatus() {
+        const bestEl = this.qs('[data-tournament-best]');
+        if (!bestEl || !this.callbacks.getTournamentStatus || !this.localization) return;
+        const status = this.callbacks.getTournamentStatus();
+        if (!status) return;
+        bestEl.textContent = this._tournamentButtonLabel(status);
+    }
+
+    _tournamentButtonLabel(status) {
+        const themeLabel = this.localization.get(status.theme.nameKey) || status.theme.id;
+        const bestText = (this.localization.get('tournament_best') || '이번 주 최고 {score}점').replace(
+            '{score}',
+            String(status.bestScore ?? 0)
+        );
+        return `${this.localization.get('btn_tournament') || '주간 토너먼트'} · ${themeLabel} · ${bestText}`;
     }
 
     updateShieldStatus() {
@@ -394,13 +415,21 @@ export default class StartScreen extends BaseComponent {
             btnShield.classList.remove('is-equipped');
             btnShield.setAttribute('aria-label', this.localization.get('btn_shield_equip') || '실드 장착 (광고)');
             if (tagSpan) {
-                // 코인으로 실드를 살 수 있으면 가격을, 아니면 광고(AD)를 표시
+                // 충전권 보유 > 코인 구매 가능 > 광고 순으로 표시
+                const chargeStatus = this.callbacks.getShieldChargeStatus
+                    ? this.callbacks.getShieldChargeStatus()
+                    : null;
                 const coins = this.callbacks.getCoinBalance ? this.callbacks.getCoinBalance() : 0;
                 const shieldCoinCost = this.callbacks.getShieldCoinCost
                     ? this.callbacks.getShieldCoinCost()
                     : 100;
-                tagSpan.textContent = coins >= shieldCoinCost ? `${shieldCoinCost}C` : 'AD';
-                btnShield.classList.toggle('is-coin-affordable', coins >= shieldCoinCost);
+                if (chargeStatus && chargeStatus.charges > 0) {
+                    tagSpan.textContent = `x${chargeStatus.charges}`;
+                    btnShield.classList.add('is-coin-affordable');
+                } else {
+                    tagSpan.textContent = coins >= shieldCoinCost ? `${shieldCoinCost}C` : 'AD';
+                    btnShield.classList.toggle('is-coin-affordable', coins >= shieldCoinCost);
+                }
             }
         }
     }
@@ -423,7 +452,7 @@ export default class StartScreen extends BaseComponent {
                 const state = mission.claimed
                     ? `<span class="dm-state">${getText('mission_done', '완료!')}</span>`
                     : mission.completed
-                      ? `<button type="button" class="dm-claim-btn" data-claim-mission="${mission.id}">${getText('mission_claim', '보상받기')} +${mission.reward}</button>`
+                      ? `<span class="dm-claim-group"><button type="button" class="dm-claim-btn" data-claim-mission="${mission.id}">${getText('mission_claim', '보상받기')} +${mission.reward}</button><button type="button" class="dm-double-btn" data-double-mission="${mission.id}">${getText('btn_mission_double', '2배 (광고)')}</button></span>`
                       : `<span class="dm-progress">${mission.progress}/${mission.target}</span>`;
                 return `<div class="dm-row${mission.completed ? ' is-complete' : ''}"><span class="dm-label">${label}</span>${state}</div>`;
             })
@@ -433,6 +462,15 @@ export default class StartScreen extends BaseComponent {
             ? `<button type="button" class="dm-bonus-btn" data-bonus-coins ${bonus.claimsRemaining <= 0 ? 'disabled' : ''}>${getText('btn_bonus_coins', '광고 코인').replace('{reward}', String(bonus.reward)).replace('{remaining}', String(bonus.claimsRemaining)).replace('{max}', String(bonus.maxClaims))}</button>`
             : '';
 
+        const chargeStatus = this.callbacks.getShieldChargeStatus ? this.callbacks.getShieldChargeStatus() : null;
+        const shieldChargeButton = chargeStatus
+            ? `<button type="button" class="dm-bonus-btn dm-shield-charge-btn" data-shield-charge ${chargeStatus.isFull ? 'disabled' : ''}>${getText('btn_shield_charge', '광고 실드 충전권').replace('{charges}', String(chargeStatus.charges)).replace('{max}', String(chargeStatus.maxCharges))}</button>`
+            : '';
+
+        const tournamentButton = this.callbacks.getTournamentStatus
+            ? `<button type="button" class="dm-bonus-btn dm-tournament-btn" data-tournament-start><span data-tournament-best>${this._tournamentButtonLabel(this.callbacks.getTournamentStatus())}</span></button>`
+            : '';
+
         panel.innerHTML = `
             <div class="dm-header">
                 <span class="dm-title">${getText('daily_missions_title', '오늘의 미션')}</span>
@@ -440,6 +478,8 @@ export default class StartScreen extends BaseComponent {
             </div>
             ${rows}
             ${bonusButton}
+            ${shieldChargeButton}
+            ${tournamentButton}
         `;
 
         panel.querySelectorAll('[data-claim-mission]').forEach((button) => {
@@ -471,6 +511,66 @@ export default class StartScreen extends BaseComponent {
                         )
                     );
                 }
+                this.updateDailyMissionsPanel();
+                this.updateShieldStatus();
+            });
+        }
+
+        panel.querySelectorAll('[data-double-mission]').forEach((button) => {
+            button.addEventListener('click', async () => {
+                const amount = await this.callbacks.onDoubleClaimMission?.(
+                    button.getAttribute('data-double-mission')
+                );
+                if (amount > 0) {
+                    UIHelper.showToast(
+                        getText('mission_claim_toast', '+{reward}코인 획득!').replace(
+                            '{reward}',
+                            String(amount)
+                        )
+                    );
+                }
+                this.updateDailyMissionsPanel();
+                this.updateShieldStatus();
+            });
+        });
+
+        const tournamentBtn = /** @type {HTMLButtonElement | null} */ (
+            panel.querySelector('[data-tournament-start]')
+        );
+        if (tournamentBtn) {
+            tournamentBtn.addEventListener('click', async () => {
+                if (this.animState === 'exiting') return;
+                if (this.callbacks.onClick) this.callbacks.onClick();
+
+                if (this.callbacks.canStart && !this.callbacks.canStart()) {
+                    this.showEnergyRequiredFeedback();
+                    if (this.callbacks.onEnergyAdAndStart) {
+                        await this.callbacks.onEnergyAdAndStart();
+                    }
+                    return;
+                }
+
+                if (this.callbacks.isShieldEquipped && this.callbacks.isShieldEquipped()) {
+                    UIHelper.showToast(this.localization.get('tournament_shield_notice'));
+                }
+
+                await this.playExitAnimations();
+                if (this.callbacks.onTournamentStart) this.callbacks.onTournamentStart();
+            });
+        }
+
+        const shieldChargeBtn = /** @type {HTMLButtonElement | null} */ (
+            panel.querySelector('[data-shield-charge]')
+        );
+        if (shieldChargeBtn) {
+            shieldChargeBtn.addEventListener('click', async () => {
+                shieldChargeBtn.disabled = true;
+                const granted = await this.callbacks.onShieldChargeAd?.();
+                UIHelper.showToast(
+                    granted
+                        ? getText('shield_charge_toast', '실드 충전권 +1 획득!')
+                        : getText('shield_charge_full_toast', '실드 충전권이 가득 찼습니다.')
+                );
                 this.updateDailyMissionsPanel();
                 this.updateShieldStatus();
             });

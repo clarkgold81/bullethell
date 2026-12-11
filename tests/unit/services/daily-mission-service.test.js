@@ -3,6 +3,7 @@ import {
     BONUS_AD_COIN_REWARD,
     DailyMissionService,
     MAX_DAILY_BONUS_AD_CLAIMS,
+    MAX_SHIELD_CHARGES,
     SHIELD_COIN_COST,
     getKstDateKey,
     selectDailyMissionIds
@@ -126,6 +127,67 @@ describe('DailyMissionService', () => {
         expect(JSON.parse(storage.getItem(STORAGE_KEYS.DAILY_MISSIONS)).dateKey).toBe(
             getKstDateKey(DAY2)
         );
+    });
+
+    it('doubles claim reward with multiplier 2 and validates the multiplier', () => {
+        const service = new DailyMissionService({ storage: createStorage(), now: () => DAY1 });
+        for (let i = 0; i < 5; i++) {
+            service.recordRun({ elapsedSec: 300, grazeCount: 500, score: 99999 });
+        }
+        const [first] = service.getTodayMissions();
+        expect(service.claimMission(first.id, 2)).toBe(first.reward * 2);
+        expect(service.claimMission(first.id, 2)).toBe(0);
+
+        const [second] = service.getTodayMissions().filter((m) => !m.claimed);
+        expect(service.claimMission(second.id, 3)).toBe(second.reward); // 2가 아니면 1배로 정규화
+    });
+
+    it('grants one shield charge when all daily missions are claimed', () => {
+        const service = new DailyMissionService({ storage: createStorage(), now: () => DAY1 });
+        for (let i = 0; i < 5; i++) {
+            service.recordRun({ elapsedSec: 300, grazeCount: 500, score: 99999 });
+        }
+        const missions = service.getTodayMissions();
+        service.claimMission(missions[0].id);
+        service.claimMission(missions[1].id);
+        expect(service.getShieldCharges()).toBe(0);
+        service.claimMission(missions[2].id);
+        expect(service.getShieldCharges()).toBe(1);
+    });
+
+    it('stores shield charges up to the cap and consumes them', () => {
+        const service = new DailyMissionService({ storage: createStorage(), now: () => DAY1 });
+        for (let i = 0; i < MAX_SHIELD_CHARGES; i++) {
+            expect(service.grantShieldCharge()).toBe(true);
+        }
+        expect(service.grantShieldCharge()).toBe(false);
+        expect(service.getShieldChargeStatus()).toEqual({
+            charges: MAX_SHIELD_CHARGES,
+            maxCharges: MAX_SHIELD_CHARGES,
+            isFull: true
+        });
+        expect(service.consumeShieldCharge()).toBe(true);
+        expect(service.getShieldCharges()).toBe(MAX_SHIELD_CHARGES - 1);
+    });
+
+    it('keeps shield charges across KST midnight and tolerates legacy saves', () => {
+        const storage = createStorage();
+        let now = DAY1;
+        const service = new DailyMissionService({ storage, now: () => now });
+        service.grantShieldCharge();
+        service.grantShieldCharge();
+        now = DAY2;
+        expect(service.getShieldCharges()).toBe(2);
+        expect(service.getTodayMissions()).toHaveLength(3);
+
+        // Phase 1 저장 데이터(실드 필드 없음)도 그대로 복원된다
+        const legacy = createStorage();
+        const raw = JSON.parse(storage.getItem(STORAGE_KEYS.DAILY_MISSIONS));
+        delete raw.shieldCharges;
+        delete raw.allClaimedShieldGranted;
+        legacy.setItem(STORAGE_KEYS.DAILY_MISSIONS, JSON.stringify(raw));
+        const restored = new DailyMissionService({ storage: legacy, now: () => DAY2 });
+        expect(restored.getShieldCharges()).toBe(0);
     });
 
     it('falls back to a fresh state when saved data is corrupted', () => {

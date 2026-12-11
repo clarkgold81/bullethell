@@ -12,6 +12,12 @@ export default class BulletSpawner extends BaseManager {
         this.bulletManager = bulletManager;
         this.timer = 0;
         this.typeSequence = [];
+        this.modifiers = null;
+    }
+
+    /** 토너먼트 테마 수정자 적용 (null이면 일반 규칙) */
+    setModifiers(modifiers) {
+        this.modifiers = modifiers ?? null;
     }
 
     update(dt, elapsed, player) {
@@ -40,7 +46,8 @@ export default class BulletSpawner extends BaseManager {
 
     getSpawnInterval(elapsed) {
         const difficulty = this.getDifficulty(elapsed);
-        return CONFIG.difficulty.baseInterval / difficulty;
+        const intervalMult = this.modifiers?.intervalMult ?? 1;
+        return (CONFIG.difficulty.baseInterval / difficulty) * intervalMult;
     }
 
     spawnBullet(player, difficulty) {
@@ -72,10 +79,12 @@ export default class BulletSpawner extends BaseManager {
         }
 
         const speedMult = 1 + (difficulty - 1) * CONFIG.difficulty.speedIncreasePerLevel;
+        const themeSpeedMult = this.modifiers?.speedMult ?? 1;
         const baseSpeed =
             (Math.random() * CONFIG.physics.bulletBaseSpeedRange +
                 CONFIG.physics.bulletBaseSpeedMin) *
-            speedMult;
+            speedMult *
+            themeSpeedMult;
 
         const elapsedSec = this.totalElapsed || 0;
         
@@ -101,6 +110,16 @@ export default class BulletSpawner extends BaseManager {
             else if (rand < specialProb * 2) type = p3;
             else if (rand < specialProb * 3) type = p2;
             else type = p1;
+        }
+
+        // 토너먼트 테마 편향: 일정 시간 이후 특정 타입 비중 증가
+        const mods = this.modifiers;
+        if (
+            mods?.biasType &&
+            elapsedSec >= (mods.biasFromSec ?? 20) &&
+            Math.random() < (mods.biasChance ?? 0)
+        ) {
+            type = mods.biasType;
         }
 
         let dx, dy, color, finalSpeed = baseSpeed;
