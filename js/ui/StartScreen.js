@@ -503,8 +503,8 @@ export default class StartScreen extends BaseComponent {
         const season = this.callbacks.getSeasonStatus ? this.callbacks.getSeasonStatus() : null;
         const seasonRow = season
             ? `<div class="dm-season">
-                <span class="dm-season-label">🌟 ${getText('season_title', '시즌 패스')} S${season.seasonNumber} · Lv${season.level}/${season.maxLevel}</span>
-                <span class="dm-season-bar"><span class="dm-season-fill" style="width:${Math.round(season.progressPct)}%"></span></span>
+                <span class="dm-season-label">${getText('season_title', '시즌 패스')} S${season.seasonNumber} · Lv${season.level}/${season.maxLevel}</span>
+                <span class="dm-season-bar"><span class="dm-season-fill" style="transform:scaleX(${(season.progressPct / 100).toFixed(3)})"></span></span>
                 ${
                     season.claimableLevel !== null
                         ? `<button type="button" class="dm-season-claim-btn" data-claim-season>${getText('season_claim', '보상받기')} Lv${season.claimableLevel}</button>`

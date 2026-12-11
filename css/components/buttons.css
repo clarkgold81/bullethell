@@ -15,11 +15,10 @@
     /* Typography: Crisp & High-Contrast */
     font-family: var(--font-display);
     font-size: 26px;
-    font-weight: 800;
-    letter-spacing: 2px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
     color: #ffffff;
     text-decoration: none;
-    text-transform: uppercase;
     text-shadow: none;
 
     /* Visual Style: Solid Tactile Arcade Surface (No muddy blur) */
@@ -37,7 +36,7 @@
 
     /* Interaction: Snappy, Tactile */
     cursor: pointer;
-    transition: transform 0.08s ease-out, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease, background-color 0.16s ease;
     pointer-events: auto;
 
     /* Default Theme Fallback (Cyan) */
@@ -76,9 +75,8 @@
     transform: translateY(2px);
     box-shadow:
         0 2px 6px rgba(0, 0, 0, 0.8),
-        0 0 16px rgba(var(--btn-rgb), 0.6),
-        inset 0 0 12px rgba(var(--btn-rgb), 0.35);
-    background: linear-gradient(180deg, rgba(var(--btn-rgb), 0.18) 0%, #090c13 100%);
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    background-color: rgba(var(--btn-rgb), 0.12);
     border-color: rgba(var(--btn-rgb), 1);
 }
 

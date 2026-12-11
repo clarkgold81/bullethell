@@ -73,7 +73,7 @@ export const TEXTS = {
         survived_prefix: '',
         survived_suffix: '초 버팀',
         start_message: '시작!',
-        main_title: '피해라!\n총알을!',
+        main_title: '피해라\n총알을',
         loading_messages: [
             '살아남을 수 있겠어?',
             '이번엔 얼마나 버틸 수 있을까...',
@@ -197,7 +197,7 @@ export const TEXTS = {
     },
     en: {
         title: 'Dodge the Bullets!',
-        btn_start: 'Start Game',
+        btn_start: 'Start game',
         energy_accessibility: 'Energy {energy}/{max}',
         energy_recharge: 'Next energy in {time}',
         energy_empty_message: 'Out of energy.',
@@ -265,7 +265,7 @@ export const TEXTS = {
         survived_prefix: 'survived for ',
         survived_suffix: 's',
         start_message: 'START!',
-        main_title: 'Dodge!\nthe Bullets!',
+        main_title: 'Dodge\nthe Bullets',
         loading_messages: [
             'Think you can survive?',
             'How long will you last this time...',

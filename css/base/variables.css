@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Outfit:wght@400;500;600;700&display=swap');
 
 :root {
     /* --- Palette: Deep Space & Neon --- */
@@ -61,7 +61,7 @@
     --spacing-button-group: 50px; /* 버튼 그룹 하단 여백 */
 
     /* Typography */
-    --font-display: 'Outfit', sans-serif;
+    --font-display: 'Outfit', 'Noto Sans KR', sans-serif;
     --font-size-xs: 12px;
     --font-size-sm: 14px;
     --font-size-md: 16px;

@@ -1,4 +1,6 @@
-/* --- Start Screen Specific Styles --- */
+/* --- Start Screen Specific Styles ---
+   Lobby cleanup follows the unslop method by Damir Sokolovsky (@heydamir), CC BY 4.0:
+   quiet ink chrome, one accent, the bullet field and player ring carry the color. */
 
 #start-screen {
     background: transparent !important;
@@ -54,7 +56,7 @@
     gap: 12px;
     align-items: center;
     width: 100%;
-    margin-bottom: 26px;
+    margin-bottom: 24px;
     z-index: 5;
     position: relative;
 }
@@ -76,17 +78,18 @@
 
 /* 로비 우상단 설정 버튼은 작고 조용하게 */
 #start-screen .top-controls .btn-icon {
-    width: 46px;
-    height: 46px;
+    width: 48px;
+    height: 48px;
     border-radius: 12px;
-    background: rgba(10, 14, 22, 0.55);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(17, 20, 28, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.08);
     box-shadow: none;
+    color: rgba(238, 240, 245, 0.72);
 }
 
 #start-screen .top-controls .btn-icon svg {
-    width: 22px;
-    height: 22px;
+    width: 20px;
+    height: 20px;
 }
 
 /* --- Typography & Titles --- */
@@ -95,12 +98,12 @@ h1 {
     font-size: var(--font-size-hero);
     font-weight: 300;
     text-align: center;
-    margin-bottom: 6px;
+    margin-bottom: 8px;
     color: var(--color-text-main);
     z-index: 2;
 }
 
-/* Neon Reflex Title Effect (Neon + Motion Blur) */
+/* 타이틀: 솔리드 오프화이트 워드마크. 밝은 순간은 배경 탄막/플레이어 링이 담당 */
 .flash-title-container {
     display: flex;
     flex-direction: column;
@@ -109,16 +112,6 @@ h1 {
     width: 100%;
     text-align: center;
     gap: var(--spacing-sm);
-    animation: title-breathe 3.5s ease-in-out infinite alternate;
-}
-
-@keyframes title-breathe {
-    0% {
-        transform: scale(1);
-    }
-    100% {
-        transform: scale(1.025);
-    }
 }
 
 .flash-title-main {
@@ -127,54 +120,25 @@ h1 {
     letter-spacing: -1.5px;
     white-space: nowrap;
     line-height: 1;
-    font-weight: 900;
+    font-weight: 700;
     text-align: center;
-    background: linear-gradient(180deg, #ffffff 40%, #ff9900 100%);
-    background-clip: text;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 8px rgba(255, 153, 0, 0.4));
-    animation: title-glow-pulse 2.5s ease-in-out infinite alternate;
-}
-
-@keyframes title-glow-pulse {
-    0% {
-        filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 6px rgba(255, 153, 0, 0.35));
-    }
-    100% {
-        filter: drop-shadow(0 4px 16px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 14px rgba(255, 153, 0, 0.75));
-    }
+    color: #eef0f5;
 }
 
 .next-title {
     display: block;
     font-size: 74px;
-    letter-spacing: 2px;
-    font-weight: 900;
+    letter-spacing: 0.01em;
+    font-weight: 700;
     text-align: center;
-    margin-top: -10px;
-    background: linear-gradient(180deg, #ffffff 30%, var(--color-danger) 100%);
-    background-clip: text;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 8px rgba(255, 0, 85, 0.4));
-    animation: next-glow-pulse 2.5s ease-in-out 1.25s infinite alternate;
-}
-
-@keyframes next-glow-pulse {
-    0% {
-        filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 6px rgba(255, 0, 85, 0.35));
-    }
-    100% {
-        filter: drop-shadow(0 4px 16px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 14px rgba(255, 0, 85, 0.75));
-    }
+    margin-top: -8px;
+    color: rgba(238, 240, 245, 0.66);
 }
 
 .next-title.en-sub {
     font-size: 62px;
-    letter-spacing: 4px;
-    margin-top: 5px;
-    text-transform: uppercase;
+    letter-spacing: 0.01em;
+    margin-top: 4px;
 }
 
 /* --- Main Icon / Player Placeholder --- */
@@ -182,14 +146,13 @@ h1 {
     width: 144px;
     height: auto;
     margin: var(--spacing-lg) 0 var(--spacing-xxl) 0;
-    filter: drop-shadow(0 0 20px rgba(255, 215, 0, 0.6));
     /* animation: floatIcon 3s ease-in-out infinite; -> Moved to GSAP */
 }
 
 .player-placeholder {
     width: 100px;
     height: 100px;
-    margin: 10px 0 30px;
+    margin: 8px 0 32px;
     background: transparent;
     pointer-events: none;
     /* animation: playerFloat 4s ease-in-out infinite; -> Moved to GSAP */
@@ -200,6 +163,16 @@ h1 {
     overflow: visible;
 }
 
+/* 시그니처: 플레이어를 감싸는 근접 링 (graze 영역 표시) */
+.player-placeholder::after {
+    content: '';
+    position: absolute;
+    inset: -8px;
+    border: 1.5px solid rgba(var(--color-primary-rgb), 0.28);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
 /* Status Bar Container (Energy + Shield) — 로비 카드와 같은 표면의 한 줄 바 */
 .status-bar-container {
     display: flex;
@@ -208,12 +181,11 @@ h1 {
     gap: 12px;
     width: 100%;
     max-width: 384px;
-    margin: 0 0 14px;
-    padding: 10px 14px;
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    border-radius: 14px;
-    background: rgba(10, 14, 24, 0.72);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    margin: 0 0 16px;
+    padding: 8px 16px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+    background: rgba(17, 20, 28, 0.85);
     position: relative;
     z-index: 15;
 }
@@ -224,83 +196,76 @@ h1 {
     justify-content: center;
     flex: 0 0 auto;
     padding-left: 12px;
-    border-left: 1px solid rgba(255, 255, 255, 0.09);
+    border-left: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 /* Shield Badge Button */
 .shield-badge-button {
     position: relative;
-    width: 52px;
-    height: 52px;
-    border-radius: 9px;
-    background: linear-gradient(180deg, #121926 0%, #090d14 100%);
-    border: 1.5px solid rgba(0, 243, 255, 0.6);
-    box-shadow:
-        0 4px 12px rgba(0, 0, 0, 0.5),
-        inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    width: 48px;
+    height: 48px;
+    border-radius: 8px;
+    background: rgba(26, 30, 40, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.12);
     cursor: pointer;
     display: flex;
     justify-content: center;
     align-items: center;
     padding: 0;
     outline: none;
-    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+    transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
 }
 
 .shield-badge-button:active {
-    transform: scale(0.92);
+    transform: scale(0.97);
 }
 
 .shield-badge-button .shield-badge-icon {
-    font-size: 29px;
-    line-height: 1;
-    filter: drop-shadow(0 0 4px rgba(0, 243, 255, 0.4));
-    transition: filter 0.2s ease;
+    display: flex;
+    color: rgba(238, 240, 245, 0.55);
+    transition: color 0.16s ease;
+}
+
+.shield-badge-button .shield-badge-icon svg {
+    width: 26px;
+    height: 26px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 .shield-badge-button .shield-badge-tag {
     position: absolute;
-    bottom: -6px;
-    right: -6px;
-    font-size: 11px;
-    font-weight: 800;
+    bottom: -4px;
+    right: -4px;
+    font-size: 12px;
+    font-weight: 700;
     font-family: var(--font-display);
-    padding: 1px 6px;
+    font-variant-numeric: tabular-nums;
+    padding: 2px 8px;
     border-radius: 6px;
-    background: #ffcc00;
-    color: #000;
-    letter-spacing: 0.5px;
+    background: rgba(26, 30, 40, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #a3a9b8;
     line-height: 1.2;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
 }
 
-/* Shield Equipped State */
+/* Shield Equipped State — accent는 장착 상태 표시에만 */
 .shield-badge-button.is-equipped {
-    border-color: rgba(255, 255, 255, 0.95);
-    background: radial-gradient(circle, rgba(0, 243, 255, 0.25) 0%, rgba(18, 25, 38, 0.95) 100%);
-    box-shadow:
-        0 0 20px rgba(0, 243, 255, 0.8),
-        inset 0 0 10px rgba(255, 255, 255, 0.5);
-    animation: shield-badge-pulse 1.8s infinite alternate ease-in-out;
+    border-color: rgba(var(--color-primary-rgb), 0.85);
+    background: rgba(var(--color-primary-rgb), 0.1);
 }
 
 .shield-badge-button.is-equipped .shield-badge-icon {
-    filter: drop-shadow(0 0 8px #ffffff);
+    color: var(--color-primary);
 }
 
 .shield-badge-button.is-equipped .shield-badge-tag {
-    background: #00f3ff;
-    color: #000;
-    font-weight: 900;
-}
-
-@keyframes shield-badge-pulse {
-    0% {
-        box-shadow: 0 0 10px rgba(0, 243, 255, 0.4), inset 0 0 6px rgba(255, 255, 255, 0.2);
-    }
-    100% {
-        box-shadow: 0 0 24px rgba(0, 243, 255, 0.9), inset 0 0 12px rgba(255, 255, 255, 0.6);
-    }
+    background: var(--color-primary);
+    border-color: transparent;
+    color: #04222b;
 }
 
 
@@ -331,24 +296,21 @@ h1 {
 
 .energy-unit {
     display: grid;
-    width: 42px;
-    height: 42px;
+    width: 40px;
+    height: 40px;
     place-items: center;
-    border: 1.5px solid rgba(var(--color-primary-rgb), 0.75);
-    border-radius: 7px;
-    background: linear-gradient(180deg, #121926 0%, #090d14 100%);
-    box-shadow:
-        0 4px 12px rgba(0, 0, 0, 0.5),
-        inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    background: rgba(26, 30, 40, 0.92);
     transition:
-        opacity 0.2s ease,
-        filter 0.2s ease,
-        background-color 0.2s ease;
+        opacity 0.16s ease,
+        filter 0.16s ease,
+        background-color 0.16s ease;
 }
 
 .energy-unit svg {
-    width: 26px;
-    height: 26px;
+    width: 24px;
+    height: 24px;
     fill: var(--color-primary);
 }
 
@@ -374,12 +336,12 @@ h1 {
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    gap: 5px;
+    gap: 4px;
     color: var(--color-text-dim);
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 600;
-    letter-spacing: 0.04em;
-    min-height: 19px;
+    font-variant-numeric: tabular-nums;
+    min-height: 20px;
 }
 
 .energy-recharge svg {
@@ -395,47 +357,48 @@ h1 {
 .energy-feedback {
     /* 상태바 아래에 떠서 레이아웃을 밀지 않음 */
     position: absolute;
-    top: calc(100% + 6px);
+    top: calc(100% + 8px);
     left: 50%;
     transform: translate(-50%, -4px);
     width: max-content;
     max-width: 92vw;
-    padding: 6px 14px;
-    border-radius: 999px;
-    background: rgba(30, 22, 4, 0.92);
-    border: 1px solid rgba(255, 215, 107, 0.45);
+    padding: 8px 16px;
+    border-radius: 12px;
+    background: rgba(26, 30, 40, 0.96);
+    border: 1px solid rgba(255, 255, 255, 0.14);
     white-space: nowrap;
     text-align: center;
-    color: #ffd76b;
-    font-size: 15px;
-    font-weight: 700;
+    color: #eef0f5;
+    font-size: 16px;
+    font-weight: 600;
     line-height: 1.35;
     opacity: 0;
     pointer-events: none;
     transition:
-        opacity 0.2s ease,
-        transform 0.2s ease;
+        opacity 0.16s ease,
+        transform 0.16s ease;
     z-index: 30;
 }
 
-/* 리더보드 버튼 안 플로우 필 (라벨과 겹치지 않음) */
+/* 리더보드 버튼 안 순위 메타 — 조용한 칩 (숫자는 tabular) */
 .home-my-rank {
-    padding: 3px 12px;
-    border-radius: 999px;
-    background: rgba(255, 215, 0, 0.14);
-    border: 1px solid rgba(255, 215, 0, 0.55);
-    color: #ffe08a;
-    font-size: 16px;
-    font-weight: 800;
-    letter-spacing: 0.4px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: rgba(26, 30, 40, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: var(--color-text-muted);
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
     line-height: 1.3;
 }
 
-/* START는 크게, 리더보드는 보조 버튼으로 낮춤 */
+/* START는 accent 버튼, 리더보드는 뉴트럴 보조 버튼 */
 #btn-leaderboard {
     height: 64px;
-    font-size: 22px;
+    font-size: 20px;
+    border-color: rgba(255, 255, 255, 0.16);
 }
 
 .home-my-rank.hidden {
@@ -448,7 +411,7 @@ h1 {
 }
 
 .energy-panel.is-depleted {
-    filter: drop-shadow(0 0 12px rgba(255, 215, 0, 0.3));
+    /* 고갈 상태는 유닛 자체의 빈 상태로 표시 — 글로우 없음 */
 }
 
 #virtual-player-canvas {
@@ -480,14 +443,13 @@ h1 {
 
 .studio-brand {
     font-family: var(--font-display);
-    font-weight: 700;
+    font-weight: 600;
     font-style: normal;
-    font-size: 11px;
-    letter-spacing: 0.25em;
-    color: rgba(255, 255, 255, 0.3);
+    font-size: 12px;
+    letter-spacing: 0.01em;
+    color: rgba(238, 240, 245, 0.45);
     user-select: none;
     pointer-events: none;
-    text-transform: uppercase;
 }
 
 #start-screen .privacy-link {
@@ -528,11 +490,10 @@ h1 {
     width: 100%;
     max-width: 384px;
     margin: 0 auto 16px;
-    padding: 14px 16px 12px;
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    border-radius: 14px;
-    background: rgba(10, 14, 24, 0.72);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    padding: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+    background: rgba(17, 20, 28, 0.85);
     color: var(--color-text-main);
     font-family: var(--font-display);
     position: relative;
@@ -548,22 +509,21 @@ h1 {
     justify-content: space-between;
     align-items: baseline;
     padding-bottom: 8px;
-    margin-bottom: 2px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .dm-title {
-    font-size: 23px;
+    font-size: 20px;
     font-weight: 700;
-    letter-spacing: 0.05em;
-    color: var(--color-primary, #00f2ff);
+    color: #eef0f5;
 }
 
 .dm-coins {
-    font-size: 21px;
-    font-weight: 700;
-    color: #ffd700;
-    text-shadow: 0 0 8px rgba(255, 215, 0, 0.5);
+    font-size: 20px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    /* 코인 잔액은 화면의 핵심 숫자 — 톤 다운된 금색만 유지, 글로우 없음 */
+    color: #e5c15c;
 }
 
 .dm-row {
@@ -571,9 +531,9 @@ h1 {
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    padding: 7px 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
-    font-size: 21px;
+    padding: 8px 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 20px;
 }
 
 .dm-row:first-of-type {
@@ -581,32 +541,39 @@ h1 {
 }
 
 .dm-row.is-complete .dm-label {
-    color: #00ff66;
+    color: #4cc38a;
 }
 
 .dm-progress,
 .dm-state {
     white-space: nowrap;
-    color: rgba(255, 255, 255, 0.65);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-muted);
 }
 
 .dm-state {
-    color: #00ff66;
+    color: #4cc38a;
     font-weight: 700;
 }
 
+/* 패널 액션 버튼 공통: raised 표면 + hairline, accent 없음 */
 .dm-claim-btn,
-.dm-bonus-btn {
+.dm-bonus-btn,
+.dm-double-btn,
+.dm-season-claim-btn,
+.dm-tournament-btn {
     white-space: nowrap;
-    border: 1px solid rgba(0, 242, 255, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 8px;
-    background: rgba(0, 242, 255, 0.15);
-    color: #cffafe;
+    background: rgba(26, 30, 40, 0.92);
+    color: #eef0f5;
     font-family: var(--font-display);
-    font-size: 20px;
-    font-weight: 700;
-    padding: 8px 14px;
+    font-variant-numeric: tabular-nums;
+    font-size: 18px;
+    font-weight: 600;
+    padding: 8px 16px;
     cursor: pointer;
+    transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease, border-color 0.16s ease;
 }
 
 /* 패널 하단 액션: 광고 2개를 나란히, 토너먼트는 전체 폭 배너 */
@@ -614,20 +581,20 @@ h1 {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
-    margin-top: 10px;
+    margin-top: 12px;
 }
 
 .dm-actions .dm-bonus-btn {
     width: auto;
     margin-top: 0;
-    min-height: 52px;
+    min-height: 48px;
     display: flex;
     align-items: center;
     justify-content: center;
     text-align: center;
     white-space: normal;
     line-height: 1.25;
-    padding: 8px 10px;
+    padding: 8px 12px;
 }
 
 .dm-actions .dm-tournament-btn {
@@ -636,14 +603,10 @@ h1 {
 }
 
 .dm-claim-btn:active,
-.dm-bonus-btn:active {
-    transform: scale(0.96);
-}
-
-.dm-bonus-btn {
-    border-color: rgba(255, 215, 0, 0.55);
-    background: rgba(255, 215, 0, 0.12);
-    color: #ffe98a;
+.dm-bonus-btn:active,
+.dm-double-btn:active,
+.dm-season-claim-btn:active {
+    transform: scale(0.97);
 }
 
 .dm-bonus-btn:disabled {
@@ -657,86 +620,59 @@ h1 {
     white-space: nowrap;
 }
 
-.dm-double-btn {
-    white-space: nowrap;
-    border: 1px solid rgba(255, 215, 0, 0.6);
-    border-radius: 8px;
-    background: rgba(255, 215, 0, 0.15);
-    color: #ffe98a;
-    font-family: var(--font-display);
-    font-size: 20px;
-    font-weight: 700;
-    padding: 8px 12px;
-    cursor: pointer;
-}
-
-.dm-double-btn:active {
-    transform: scale(0.96);
-}
+/* .dm-double-btn 스타일은 위 공통 규칙으로 통합됨 */
 
 .dm-season {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     padding: 4px 0 8px;
-    font-size: 18px;
+    font-size: 16px;
     white-space: nowrap;
 }
 
 .dm-season-label {
-    color: #ffe98a;
-    font-weight: 700;
+    color: var(--color-text-muted);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
 }
 
 .dm-season-bar {
     flex: 1;
     height: 12px;
     border-radius: 6px;
-    background: rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.08);
     overflow: hidden;
 }
 
 .dm-season-fill {
     display: block;
+    width: 100%;
     height: 100%;
     border-radius: 6px;
-    background: linear-gradient(90deg, #ffb300, #ffd700);
-    transition: width 0.3s ease;
+    background: var(--color-primary);
+    transform-origin: left center;
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dm-season-xp {
-    color: rgba(255, 255, 255, 0.65);
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
 }
 
 .dm-season-claim-btn {
-    border: 1px solid rgba(255, 215, 0, 0.65);
-    border-radius: 8px;
-    background: rgba(255, 215, 0, 0.18);
-    color: #ffe98a;
-    font-family: var(--font-display);
-    font-size: 20px;
-    font-weight: 700;
-    padding: 6px 12px;
-    cursor: pointer;
-    animation: dm-season-pulse 1s ease-in-out infinite alternate;
-}
-
-@keyframes dm-season-pulse {
-    from { box-shadow: 0 0 4px rgba(255, 215, 0, 0.3); }
-    to { box-shadow: 0 0 14px rgba(255, 215, 0, 0.7); }
+    padding: 8px 12px;
+    font-size: 16px;
 }
 
 .dm-tournament-btn {
-    border-color: rgba(255, 170, 0, 0.55);
-    background: rgba(255, 170, 0, 0.12);
-    color: #ffd9a0;
-    font-size: 19px;
+    font-size: 18px;
 }
 
 .shield-badge-button.is-coin-affordable .shield-badge-tag {
-    background: rgba(255, 215, 0, 0.25);
-    color: #ffd700;
-    border-color: rgba(255, 215, 0, 0.7);
+    background: rgba(26, 30, 40, 0.95);
+    color: #e5c15c;
+    border-color: rgba(229, 193, 92, 0.5);
 }
 
 /* Version Display */
@@ -751,5 +687,4 @@ h1 {
     letter-spacing: 0.05em;
     z-index: 100;
     pointer-events: none;
-    text-shadow: 0 0 10px rgba(0, 242, 255, 0.3);
 }
