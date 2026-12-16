@@ -245,7 +245,7 @@ export default class PopupManager extends BaseManager {
             const userId = authService.getUserId();
 
             if (!userId) {
-                await this.systemPopup.showAlert('로그인이 필요합니다.');
+                await this.systemPopup.showAlert(localization.get('login_required'));
                 return null;
             }
 
@@ -268,7 +268,7 @@ export default class PopupManager extends BaseManager {
                 const inputName = await this.systemPopup.showPrompt(
                     promptMessage,
                     currentInput,
-                    isFirstTime ? '이름 설정' : '이름 변경',
+                    localization.get(isFirstTime ? 'name_setup_title' : 'name_change_title'),
                     validator,
                     false,
                     20,
@@ -297,20 +297,19 @@ export default class PopupManager extends BaseManager {
                 let confirmMsg;
                 if (isFirstTime) {
                     confirmMsg = localization
-                        ? `${trimmedName}을(를) 게임 이름으로 사용하시겠습니까?`
-                        : `${trimmedName} 을(를) 게임 이름으로 사용하시겠습니까?`;
+                        .get('name_confirm_first')
+                        .replace('{name}', trimmedName);
                 } else {
                     confirmMsg = localization
-                        ? `${trimmedName}(으)로 이름을 변경하시겠습니까?`
-                        : `${trimmedName} 로 이름을 변경하시겠습니까?`;
-                    const paidNotice =
-                        '<br><span style="color:#ffcc00; font-size:0.9em; display:block; margin-top:10px;">광고를 시청하고 닉네임을 수정할 수 있습니다.</span>';
+                        .get('name_confirm_change')
+                        .replace('{name}', trimmedName);
+                    const paidNotice = `<br><span class="name-change-paid-notice" style="display:block; margin-top:10px; opacity:0.85;">${localization.get('name_change_paid_notice')}</span>`;
                     confirmMsg += paidNotice;
                 }
 
                 const isConfirmed = await this.systemPopup.showConfirm(
                     confirmMsg,
-                    '확인',
+                    localization.get('btn_confirm'),
                     !isFirstTime
                 );
                 this.logger.log(`Confirm Result: ${isConfirmed}`);

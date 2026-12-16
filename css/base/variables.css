@@ -1,6 +1,8 @@
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Outfit:wght@400;500;600;700&display=swap');
 
 :root {
+    color-scheme: dark;
+
     /* --- Palette: Deep Space & Neon --- */
     --color-dark-9: #030308;
     --color-dark-8: #070715;
@@ -88,8 +90,8 @@
     --z-dev: 9999;
 
     /* Special Z-Index Layers */
-    --z-game-over: 50000; /* Game Over Screen (매우 높은 우선순위) */
-    --z-item-pickup: 99999; /* 아이템 픽업 이펙트 (최상위) */
+    --z-game-over: 900; /* Game Over Screen (모달 아래) */
+    --z-item-pickup: 950; /* 아이템 픽업 이펙트 */
 
     /* Border Radius */
     --radius-sm: 4px;

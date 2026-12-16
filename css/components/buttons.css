@@ -149,7 +149,7 @@
     gap: var(--spacing-sm);
     line-height: normal;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 .btn-rect-utility:active {
@@ -167,7 +167,7 @@
     z-index: 100;
     pointer-events: auto;
     font-family: var(--font-display);
-    transition: all 0.2s;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 /* Game Button Icon Spacing */
@@ -197,14 +197,4 @@
     box-shadow:
         0 0 24px rgba(255, 255, 255, 0.5),
         inset 0 0 16px rgba(255, 255, 255, 0.3);
-    animation: shield-pulse 1.8s infinite alternate ease-in-out;
-}
-
-@keyframes shield-pulse {
-    0% {
-        box-shadow: 0 0 14px rgba(255, 255, 255, 0.35), inset 0 0 8px rgba(255, 255, 255, 0.15);
-    }
-    100% {
-        box-shadow: 0 0 28px rgba(255, 255, 255, 0.75), inset 0 0 18px rgba(255, 255, 255, 0.4);
-    }
 }

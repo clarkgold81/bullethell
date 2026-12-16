@@ -7,8 +7,9 @@
 .leaderboard-modal-content {
     /* Width/Max-width removed to use shared style in modals.css */
     height: 60%;
+    max-height: calc(100% - 32px);
     /* Reverted to a taller height for more ranking items */
-    min-height: 500px;
+    min-height: min(500px, calc(100% - 32px));
     /* Minimum height for small screens */
     display: flex;
     flex-direction: column;
@@ -40,17 +41,15 @@
     font-size: 18px;
     font-weight: 700;
     cursor: pointer;
-    transition: all 0.3s ease;
-    font-family: var(--font-main);
-    text-transform: uppercase;
-    letter-spacing: 1px;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    font-family: var(--font-display);
+    letter-spacing: 0.01em;
 }
 
 .leaderboard-tab.active {
     color: var(--color-primary);
     border-bottom-color: var(--color-primary);
     background: rgba(0, 242, 255, 0.05);
-    text-shadow: 0 0 10px rgba(0, 242, 255, 0.5);
 }
 
 .leaderboard-tab:hover:not(.active) {
@@ -89,7 +88,7 @@
 
     /* Custom Scrollbar */
     scrollbar-width: thin;
-    scrollbar-color: var(--color-primary) transparent;
+    scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
 }
 
 .log-list-container::-webkit-scrollbar {
@@ -101,7 +100,7 @@
 }
 
 .log-list-container::-webkit-scrollbar-thumb {
-    background-color: var(--color-primary);
+    background-color: rgba(255, 255, 255, 0.25);
     border-radius: 10px;
 }
 
@@ -258,10 +257,9 @@
 .log-score-val {
     font-size: 32px;
     font-weight: 800;
-    color: var(--color-primary);
-    text-shadow: 0 0 10px var(--color-primary-glow);
+    color: #eef0f5;
     font-family: var(--font-display);
-    font-style: italic;
+    font-variant-numeric: tabular-nums;
     line-height: 1;
 }
 
@@ -308,16 +306,17 @@
 .btn-edit-name {
     margin-left: 8px;
     font-size: 17px;
-    /* Standardized small button text */
-    padding: 3px 6px;
-    /* Reduced padding */
+    min-height: 44px;
+    padding: 8px 12px;
+    display: inline-flex;
+    align-items: center;
     background: rgba(255, 255, 255, 0.1);
     border: 1px solid rgba(255, 255, 255, 0.2);
     border-radius: 6px;
     color: #fff;
     cursor: pointer;
     vertical-align: middle;
-    transition: all 0.2s ease;
+    transition: background-color 0.2s ease;
 }
 
 .btn-edit-name:hover {

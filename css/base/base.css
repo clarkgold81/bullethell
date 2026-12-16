@@ -59,6 +59,24 @@ body::after {
     margin-bottom: 0.15em;
 }
 
+/* Keyboard focus must stay visible (web-design-guidelines) */
+:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+/* Respect reduced-motion: kill decorative animation/transition */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
 /* UIManager에서 동적으로 추가되는 인터랙션 잠금 클래스 */
 .interact-lock {
     user-select: none;

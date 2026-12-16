@@ -131,19 +131,5 @@ export default class GameFlowManager extends BaseManager {
                     console.warn('Leaderboard submission logic error:', e);
                 });
         }
-
-        // Randomize Sparkle Positions
-        const sparkles = document.querySelectorAll('.sparkle');
-        sparkles.forEach((sparkle) => {
-            const sparkleEl = /** @type {any} */ (sparkle);
-            // Random Top/Left within container (-20% to 120%)
-            const randomTop = Math.random() * 140 - 20;
-            const randomLeft = Math.random() * 140 - 20;
-            const randomDelay = Math.random() * 2; // 0~2s random delay
-
-            sparkleEl.style.top = `${randomTop}%`;
-            sparkleEl.style.left = `${randomLeft}%`;
-            sparkleEl.style.animationDelay = `${randomDelay}s`;
-        });
     }
 }

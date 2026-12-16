@@ -6,6 +6,7 @@
             name="viewport"
             content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
         />
+        <meta name="theme-color" content="#050510" />
         <title>피해라! 총알을!</title>
         <!-- Prevent Caching -->
         <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -97,12 +98,7 @@
                         <span class="rank-tracker-label" data-i18n="rank_tracker_label"
                             >예상 순위</span
                         >
-                        <div class="rank-tracker-score">
-                            <span class="rank-tracker-trails" aria-hidden="true">
-                                <span></span><span></span><span></span><span></span><span></span>
-                            </span>
-                            <span id="rank-tracker-value">--</span>
-                        </div>
+                        <span id="rank-tracker-value">--</span>
                         <span id="rank-tracker-change"></span>
                     </div>
                     <div id="bullet-count" style="display: none">Bullets: 0</div>
@@ -121,7 +117,7 @@
 
                         <!-- Top Controls -->
                         <div class="top-controls">
-                            <button id="btn-settings" class="btn-icon">
+                            <button id="btn-settings" class="btn-icon" aria-label="Settings">
                                 <!-- SVG Gear Icon -->
                                 <svg
                                     width="24"
@@ -248,7 +244,7 @@
 
                     <div class="settings-row">
                         <span data-i18n="label_bgm">배경음</span>
-                        <button id="btn-toggle-bgm-settings" class="toggle-switch active">
+                        <button id="btn-toggle-bgm-settings" class="toggle-switch active" role="switch" aria-checked="true" aria-label="Music">
                             <span class="toggle-knob"></span>
                             <span class="toggle-label on" data-i18n="label_on">ON</span>
                             <span class="toggle-label off" data-i18n="label_off">OFF</span>
@@ -256,7 +252,7 @@
                     </div>
                     <div class="settings-row">
                         <span data-i18n="label_sfx">효과음</span>
-                        <button id="btn-toggle-sfx-settings" class="toggle-switch active">
+                        <button id="btn-toggle-sfx-settings" class="toggle-switch active" role="switch" aria-checked="true" aria-label="Sound effects">
                             <span class="toggle-knob"></span>
                             <span class="toggle-label on" data-i18n="label_on">ON</span>
                             <span class="toggle-label off" data-i18n="label_off">OFF</span>
@@ -324,18 +320,17 @@
             <div id="game-over-screen" class="modal-overlay hidden">
                 <div class="modal-content game-over-modal-content">
                     <h2>Game Over</h2>
-                    <!-- Score Container with Sparkles -->
                     <div class="score-container">
-                        <span class="sprite-ui ui-icon-sparkle sparkle s1"></span>
-                        <span class="sprite-ui ui-icon-sparkle sparkle s2"></span>
-                        <span class="sprite-ui ui-icon-sparkle sparkle s3"></span>
                         <div class="score-points" id="final-points">0 점</div>
                         <div id="new-best-badge" class="new-best-badge hidden">New Best!</div>
                     </div>
                     <div id="final-rank" class="final-rank"></div>
 
                     <div class="modal-buttons vertical">
-                        <button id="btn-home" class="game-btn theme-cyan" data-i18n="btn_home">
+                        <button id="btn-restart" class="game-btn theme-cyan" data-i18n="btn_restart">
+                            다시 도전
+                        </button>
+                        <button id="btn-home" class="game-btn theme-gray" data-i18n="btn_home">
                             처음 화면으로
                         </button>
                     </div>

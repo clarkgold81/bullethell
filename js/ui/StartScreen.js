@@ -194,15 +194,16 @@ export default class StartScreen extends BaseComponent {
             gsap.killTweensOf(slideElements);
 
             if (animate) {
+                // Short fade/rise entrance — no offscreen slides (motion comfort)
                 gsap.fromTo(
                     slideElements,
-                    { x: '-100%', opacity: 0 },
+                    { y: 12, opacity: 0 },
                     {
-                        x: '0%',
+                        y: 0,
                         opacity: 1,
-                        duration: 0.8,
-                        ease: 'power3.out',
-                        stagger: 0.1,
+                        duration: 0.35,
+                        ease: 'power2.out',
+                        stagger: 0.05,
                         clearProps: 'transform,opacity',
                         onComplete: () => {
                             if (onComplete) onComplete();
@@ -214,9 +215,10 @@ export default class StartScreen extends BaseComponent {
                 if (onComplete) onComplete();
             }
 
-            // Floating Icon Animation (Loop)
+            // Floating Icon Animation (Loop) — skipped under reduced motion
             const mainIcon = this.qs('.player-placeholder');
-            if (mainIcon) {
+            const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (mainIcon && !reduceMotion) {
                 gsap.killTweensOf(mainIcon); // Reset
                 gsap.to(mainIcon, {
                     y: -15, // Increase amplitude slightly
@@ -237,60 +239,20 @@ export default class StartScreen extends BaseComponent {
             this.animState = 'exiting';
             this.exitStartTime = performance.now();
 
-            // 1. UP: 힌트, 상단 컨트롤, 연령 제한
-            const upElements = this.qsa('.hint-banner, .top-controls, .age-rating');
-            if (upElements.length) {
-                gsap.to(upElements, {
-                    y: '-100vh',
+            // Short unified fade/rise out — no offscreen fly-outs (motion comfort)
+            const exitElements = this.qsa(
+                '.hint-banner, .top-controls, .age-rating, .flash-title-main, .next-title, .energy-panel, .player-placeholder, #btn-start, #btn-shield-booster, #btn-leaderboard, .item-tray, .studio-brand-group, .daily-mission-panel, .status-bar-container'
+            );
+            if (exitElements.length) {
+                gsap.to(exitElements, {
+                    y: -12,
                     opacity: 0,
-                    duration: 0.5,
-                    ease: 'back.in(0.7)'
-                });
-            }
-
-            // 2. LEFT: 타이틀, 에너지 패널, 시작 버튼
-            const titleMain = this.qs('.flash-title-main');
-            const energyPanel = this.qs('.energy-panel');
-            const btnStart = this.qs('#btn-start');
-
-            const leftElements = [titleMain, energyPanel, btnStart].filter((el) => el);
-            if (leftElements.length) {
-                gsap.to(leftElements, {
-                    x: '-100vw',
-                    opacity: 0,
-                    duration: 0.5,
-                    ease: 'back.in(0.7)',
+                    duration: 0.3,
+                    ease: 'power2.in',
                     onComplete: resolve
                 });
             } else {
                 resolve();
-            }
-
-            // 3. RIGHT: NEXT 타이틀, 실드 부스터, 리더보드
-            const nextTitle = this.qs('.next-title');
-            const btnShield = this.qs('#btn-shield-booster');
-            const btnLeaderboard = this.qs('#btn-leaderboard');
-            const rightElements = [nextTitle, btnShield, btnLeaderboard].filter((el) => el);
-            if (rightElements.length) {
-                gsap.to(rightElements, {
-                    x: '100vw',
-                    opacity: 0,
-                    duration: 0.5,
-                    ease: 'back.in(0.7)'
-                });
-            }
-
-            // 4. DOWN: 아이템 트레이, 하단 브랜드, 플레이어 플레이스홀더
-            const itemTray = this.qs('.item-tray');
-            const studioBrand = this.qs('.studio-brand-group');
-            const downElements = [itemTray, studioBrand].filter((el) => el);
-            if (downElements.length) {
-                gsap.to(downElements, {
-                    y: '100vh',
-                    opacity: 0,
-                    duration: 0.5,
-                    ease: 'back.in(0.7)'
-                });
             }
         });
     }
@@ -668,7 +630,8 @@ export default class StartScreen extends BaseComponent {
                 .get('energy_recharge')
                 .replace('{time}', `${minutes}:${seconds}`);
         }
-        rechargeElement.classList.toggle('hidden', status.energy === status.maxEnergy);
+        // 만충 시에도 행 높이를 유지 (visibility) — 아래 패널 레이아웃 점프 방지
+        rechargeElement.classList.toggle('is-spaced', status.energy === status.maxEnergy);
 
         if (status.energy > 0) {
             feedbackElement?.classList.remove('is-visible');

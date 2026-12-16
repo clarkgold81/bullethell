@@ -163,15 +163,7 @@ h1 {
     overflow: visible;
 }
 
-/* 시그니처: 플레이어를 감싸는 근접 링 (graze 영역 표시) */
-.player-placeholder::after {
-    content: '';
-    position: absolute;
-    inset: -8px;
-    border: 1.5px solid rgba(var(--color-primary-rgb), 0.28);
-    border-radius: 50%;
-    pointer-events: none;
-}
+/* 플레이어 오브 자체의 아크가 graze 링 시그니처 — CSS 이중 링은 제거 (겹쳐져 배지처럼 보임) */
 
 /* Status Bar Container (Energy + Shield) — 로비 카드와 같은 표면의 한 줄 바 */
 .status-bar-container {
@@ -240,7 +232,7 @@ h1 {
     position: absolute;
     bottom: -4px;
     right: -4px;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 700;
     font-family: var(--font-display);
     font-variant-numeric: tabular-nums;
@@ -344,6 +336,11 @@ h1 {
     min-height: 20px;
 }
 
+/* 만충 시에도 행 높이를 유지해 아래 패널이 점프하지 않음 */
+.energy-recharge.is-spaced {
+    visibility: hidden;
+}
+
 .energy-recharge svg {
     width: 15px;
     height: 15px;
@@ -445,7 +442,7 @@ h1 {
     font-family: var(--font-display);
     font-weight: 600;
     font-style: normal;
-    font-size: 12px;
+    font-size: 14px;
     letter-spacing: 0.01em;
     color: rgba(238, 240, 245, 0.45);
     user-select: none;
@@ -453,7 +450,7 @@ h1 {
 }
 
 #start-screen .privacy-link {
-    font-size: 12px;
+    font-size: 14px;
     color: var(--color-text-dim);
     text-decoration: none;
     transition:
@@ -563,6 +560,7 @@ h1 {
 .dm-season-claim-btn,
 .dm-tournament-btn {
     white-space: nowrap;
+    min-height: 44px;
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 8px;
     background: rgba(26, 30, 40, 0.92);
@@ -673,18 +671,4 @@ h1 {
     background: rgba(26, 30, 40, 0.95);
     color: #e5c15c;
     border-color: rgba(229, 193, 92, 0.5);
-}
-
-/* Version Display */
-.version-display {
-    position: absolute;
-    top: var(--spacing-md);
-    right: var(--spacing-md);
-    font-size: 0.75rem;
-    font-weight: 400;
-    color: rgba(255, 255, 255, 0.4);
-    font-family: 'Courier New', monospace;
-    letter-spacing: 0.05em;
-    z-index: 100;
-    pointer-events: none;
 }

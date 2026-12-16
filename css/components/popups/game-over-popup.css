@@ -44,38 +44,20 @@
     gap: 15px;
 }
 
-/* User Request: Make Revive button scream "Press Me!" */
-#btn-revive {
-    border-color: #ffd700;
-    box-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
-    z-index: 10;
-}
-
-#btn-revive .revive-inner {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
 .modal-buttons.vertical .game-btn {
     width: 100%;
     /* Fill container */
     margin: 0;
 }
 
-/* Score Container & Sparkles */
+/* Score block sits directly on the modal surface (no nested card) */
 .score-container {
     position: relative;
     margin: 15px auto 10px auto;
     width: calc(100% - 48px);
     max-width: 420px;
     padding: 16px 20px 14px 20px;
-    background: rgba(6, 9, 16, 0.85);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 8px;
-    box-shadow:
-        inset 0 2px 8px rgba(0, 0, 0, 0.7),
-        0 1px 0 rgba(255, 255, 255, 0.05);
+    text-align: center;
 }
 
 .score-points {
@@ -83,30 +65,13 @@
     font-weight: 900;
     line-height: 1;
     font-variant-numeric: tabular-nums;
-    background: linear-gradient(180deg, #ffffff 40%, #c8d4e2 100%);
-    background-clip: text;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.9));
+    color: #f5f7fa;
     letter-spacing: 1px;
-    /* Smooth transition when effect restores */
-    transition: filter 0.3s ease;
 
     /* 플리커링 방지 */
     transform: translateZ(0);
-    will-change: filter, transform;
+    will-change: transform;
     backface-visibility: hidden;
-}
-
-/* Disable heavy effects during counting animation for performance */
-.score-points.counting {
-    filter: none;
-}
-
-/* User requested to remove "survived for xx seconds" */
-.score-sub {
-    display: none;
-    /* Assuming no specific selector conflict overrides it */
 }
 
 /* Rank Display */
@@ -117,7 +82,7 @@
     text-align: center;
     word-break: keep-all;
 
-    color: var(--color-accent-pink);
+    color: #eef0f5;
     text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
 
     /* 기본 상태: 숨김 */
@@ -126,64 +91,6 @@
     margin-bottom: 5px;
     transform: translateY(10px);
     display: none; /* JS에서 block으로 제어 */
-}
-
-/* Sparkle Decoration: AI-style sparkles removed */
-.sparkle {
-    display: none !important;
-}
-
-/* Revive Countdown Timer (Virtual Layer) */
-/* Ensure button allows timer to float outside */
-#btn-revive {
-    position: relative;
-    overflow: visible;
-}
-
-/* Virtual Timer Floating Above Button */
-/* Virtual Timer Text Above Button */
-.virtual-timer {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    width: 100%;
-    margin-bottom: 5px;
-    /* Spacing handled by flex gap usually, but add a bit specifically if needed, or rely on gap */
-    color: #ffd700;
-    font-size: 22px;
-    font-weight: 700;
-    text-align: center;
-    text-shadow: 0 0 5px rgba(0, 0, 0, 1);
-    pointer-events: none;
-    z-index: 100;
-    white-space: nowrap;
-    letter-spacing: -0.5px;
-    transition: opacity 1s ease-out;
-    /* Prepared for fade */
-}
-
-/* Virtual Timer - Countdown Number Accent */
-.virtual-timer .timer-count {
-    font-size: 1.5em;
-    font-weight: 800;
-    color: #ff3333;
-    padding-bottom: 2px; /* 폰트 베이스라인 미세 보정 */
-    margin-left: 6px;
-}
-
-/* Timer Fade Out */
-#game-over-popup .timer-fade-out {
-    opacity: 0;
-    /* Utility-like state, acceptable to keep or remove if specificity is high enough */
-}
-
-/* Sreureuk Fade Out - High Specificity */
-/* Using ID selector + class makes it very specific */
-#btn-revive.revive-fade-out {
-    opacity: 0;
-    transition: opacity 1s ease-out;
-    /* Increased duration */
-    /* pointer-events removed to allow clicking while fading */
 }
 
 /* Add padding back to content areas since modal-content padding is 0 */
@@ -203,18 +110,15 @@
     top: 0px;
     left: 50%;
     transform: translate(-50%, -100%) scale(1);
-    background: linear-gradient(135deg, #ffd700 0%, #ffaa00 100%);
+    background: #ffd700;
     color: #0b0e14;
     padding: 5px 14px;
     border-radius: 4px;
-    border: 1px solid rgba(255, 255, 255, 0.4);
     font-size: 16px;
     font-weight: 900;
     letter-spacing: 1px;
     text-transform: uppercase;
-    box-shadow:
-        0 4px 14px rgba(0, 0, 0, 0.4),
-        0 0 12px rgba(255, 215, 0, 0.4);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
     z-index: 100;
     pointer-events: none;
     white-space: nowrap;
@@ -222,20 +126,12 @@
 }
 
 .new-best-badge.today {
-    background: linear-gradient(135deg, #00f2ff 0%, #0088ff 100%);
-    box-shadow:
-        0 4px 14px rgba(0, 0, 0, 0.4),
-        0 0 12px rgba(0, 242, 255, 0.4);
-    color: #0b0e14;
-    border-color: rgba(255, 255, 255, 0.4);
+    background: var(--color-primary);
+    color: #04222b;
     text-shadow: none;
 }
 
 .new-best-badge.gold {
-    background: linear-gradient(135deg, #ffd700 0%, #ffaa00 100%);
-    box-shadow:
-        0 4px 14px rgba(0, 0, 0, 0.4),
-        0 0 12px rgba(255, 215, 0, 0.4);
+    background: #ffd700;
     color: #0b0e14;
-    border-color: rgba(255, 255, 255, 0.4);
 }

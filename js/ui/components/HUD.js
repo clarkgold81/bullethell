@@ -227,62 +227,8 @@ export default class HUD extends BaseComponent {
             const improved = improvedBy > 0;
             this.rankChangeEl.textContent = `${improved ? '↑' : '↓'} ${Math.abs(improvedBy)}`;
             this.rankChangeEl.className = improved ? 'rank-up' : 'rank-down';
-
-            if (improved) {
-                this.animateRankSurge(this.previousRank);
-            }
         }
         this.previousRank = rank;
-    }
-
-    animateRankSurge(previousRank) {
-        if (!this.rankTrackerEl || !this.rankValueEl) return;
-
-        const scoreContainer = this.rankValueEl.parentElement;
-        if (!scoreContainer) return;
-
-        const previousGhost = scoreContainer.querySelector('.rank-tracker-value-ghost');
-        if (previousGhost) previousGhost.remove();
-
-        const ghost = document.createElement('span');
-        ghost.className = 'rank-tracker-value-ghost';
-        ghost.textContent = previousRank.toLocaleString();
-        scoreContainer.appendChild(ghost);
-
-        gsap.killTweensOf([this.rankValueEl, ghost]);
-        gsap.set(ghost, { y: 0, opacity: 0.8, filter: 'blur(0px)' });
-        gsap.fromTo(
-            ghost,
-            { y: 0, opacity: 0.8, filter: 'blur(0px)' },
-            {
-                y: -52,
-                opacity: 0,
-                filter: 'blur(7px)',
-                duration: 0.6,
-                ease: 'power2.inOut',
-                onComplete: () => ghost.remove()
-            }
-        );
-        gsap.fromTo(
-            this.rankValueEl,
-            { y: 30, opacity: 0.2, filter: 'blur(8px)' },
-            {
-                y: 0,
-                opacity: 1,
-                filter: 'blur(0px)',
-                duration: 0.7,
-                ease: 'power2.inOut',
-                overwrite: true
-            }
-        );
-
-        this.rankTrackerEl.classList.remove('is-surging');
-        void this.rankTrackerEl.offsetWidth;
-        this.rankTrackerEl.classList.add('is-surging');
-        clearTimeout(this.rankSurgeTimer);
-        this.rankSurgeTimer = setTimeout(() => {
-            this.rankTrackerEl?.classList.remove('is-surging');
-        }, 900);
     }
 
     /**
@@ -295,7 +241,6 @@ export default class HUD extends BaseComponent {
     }
 
     destroy() {
-        clearTimeout(this.rankSurgeTimer);
         this.killTweens();
         super.destroy();
     }

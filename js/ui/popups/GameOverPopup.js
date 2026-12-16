@@ -9,7 +9,7 @@ import authService from '../../services/AuthService.js';
 
 /**
  * 게임 오버 팝업 클래스
- * 게임 종료 시 결과와 부활 옵션을 제공합니다.
+ * 게임 종료 시 결과와 재시작/홈 옵션을 제공합니다.
  */
 export default class GameOverPopup extends BasePopup {
     constructor(elementId, popupManager, game, localization, callbacks) {
@@ -18,7 +18,6 @@ export default class GameOverPopup extends BasePopup {
         this.localization = localization;
         this.callbacks = callbacks;
 
-        this.sparkles = this.qsa('.sparkle');
         this.titleElement = this.qs('h2');
 
         // 게임 오버 팝업은 홈 이동 선택이 필수적이므로 바깥 클릭으로 닫히지 않게 설정
@@ -31,6 +30,14 @@ export default class GameOverPopup extends BasePopup {
     }
 
     bindEvents() {
+        const btnRestart = this.qs('#btn-restart');
+        if (btnRestart) {
+            this.bindFastClick(btnRestart, () => {
+                this.logAnalyticsEvent(AnalyticsEvents.GAMEOVER_RESTART_CLICK); // [Analytics] Restart Click
+                if (this.callbacks.onRestart) this.callbacks.onRestart();
+            });
+        }
+
         const btnHome = this.qs('#btn-home');
 
         if (btnHome) {
@@ -39,22 +46,6 @@ export default class GameOverPopup extends BasePopup {
                 if (this.callbacks.onHome) this.callbacks.onHome();
             });
         }
-
-        // 각 애니메이션 주기마다 불꽃 위치 랜덤화
-        this.sparkles.forEach((sparkle) => {
-            this.addListener(sparkle, 'animationiteration', () => this.randomizeSparkle(sparkle));
-        });
-    }
-
-    randomizeSparkle(sparkle) {
-        const top = Math.random() * 80 + 10;
-        const left = Math.random() * 80 + 10;
-        sparkle.style.top = `${top}%`;
-        sparkle.style.left = `${left}%`;
-
-        const size = 15 + Math.random() * 15;
-        sparkle.style.width = `${size}px`;
-        sparkle.style.height = `${size}px`;
     }
 
     show(data) {
@@ -95,39 +86,11 @@ export default class GameOverPopup extends BasePopup {
                 }
             }
 
-            // 표시 전 불꽃 위치 랜덤화
-            this.sparkles.forEach((s) => this.randomizeSparkle(s));
-
             // 1. 데이터 렌더링
             this.render(data);
 
             // 2. 팝업 매니저를 통한 표준 등장 애니메이션 실행 (DOM 이동 포함)
             super.show(data);
-
-            // Sparkles Loop (작아질 때마다 위치 이동)
-            if (this.sparkles.length > 0) {
-                this.sparkles.forEach((s) => {
-                    const pulse = () => {
-                        gsap.to(s, {
-                            scale: 0.1,
-                            opacity: 0,
-                            duration: gsap.utils.random(1.0, 2.0),
-                            ease: 'sine.inOut',
-                            onComplete: () => {
-                                this.randomizeSparkle(s);
-                                gsap.to(s, {
-                                    scale: gsap.utils.random(0.5, 1.2),
-                                    opacity: gsap.utils.random(0.5, 1.0),
-                                    duration: gsap.utils.random(1.0, 2.0),
-                                    ease: 'sine.inOut',
-                                    onComplete: pulse
-                                });
-                            }
-                        });
-                    };
-                    pulse();
-                });
-            }
 
             // 글로벌 게임 오버 상태 설정
             document.body.classList.add('game-over-active');
@@ -150,8 +113,6 @@ export default class GameOverPopup extends BasePopup {
         if (this.game.uiManager.hud) {
             this.game.uiManager.hud.killTweens();
         }
-        this.sparkles.forEach((s) => gsap.killTweensOf(s));
-
         // 오버레이 페이드 아웃 (표준 팝업 애니메이션과 병렬 실행)
         gsap.to(this.element, { opacity: 0, duration: 0.2 });
 
@@ -195,6 +156,11 @@ export default class GameOverPopup extends BasePopup {
     }
 
     updateButtons() {
+        const btnRestart = this.qs('#btn-restart');
+        if (btnRestart) {
+            btnRestart.style.display = 'block';
+            btnRestart.classList.remove('visually-hidden');
+        }
         const btnHome = this.qs('#btn-home');
         if (btnHome) {
             btnHome.style.display = 'block';
@@ -276,32 +242,19 @@ export default class GameOverPopup extends BasePopup {
             badge.classList.toggle('today', isTodayStyle);
             badge.classList.toggle('gold', !isTodayStyle);
 
-            // GSAP Badge Animation
+            // GSAP Badge Animation (single entrance, no looping pulse)
             gsap.fromTo(
                 badge,
-                { scale: 0, opacity: 0, y: 50 },
+                { scale: 0.6, opacity: 0, y: -20 },
                 {
                     scale: 1,
                     opacity: 1,
                     y: -50,
-                    duration: 0.6,
-                    ease: 'elastic.out(1.2, 0.6)',
+                    duration: 0.35,
+                    ease: 'back.out(1.7)',
                     delay: 0.5
                 }
             );
-
-            // Continuous Pulse
-            gsap.to(badge, {
-                scale: 1.1,
-                boxShadow: isTodayStyle
-                    ? '0 0 30px rgba(0, 191, 255, 1)' // Today (Blue)
-                    : '0 0 30px rgba(255, 215, 0, 1)', // Gold
-                duration: 0.8,
-                repeat: -1,
-                yoyo: true,
-                ease: 'sine.inOut',
-                delay: 1.1 // 등장이 끝난 후
-            });
         }
     }
 

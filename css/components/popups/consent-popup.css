@@ -67,7 +67,7 @@
     background-color: rgba(0, 0, 0, 0.3);
     border: 2px solid var(--color-text-dim);
     border-radius: 4px;
-    transition: all 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .checkbox-container:hover input ~ .checkmark {

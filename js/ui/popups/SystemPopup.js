@@ -2,6 +2,7 @@ import BasePopup from './BasePopup.js';
 import { soundService } from '../../services/SoundService.js';
 import { delay } from '../../utils/AsyncUtils.js';
 import { SoundKeys } from '../../config/Constants.js';
+import { localization } from '../../config/Localization.js';
 
 export default class SystemPopup extends BasePopup {
     constructor(popupManager) {
@@ -125,10 +126,13 @@ export default class SystemPopup extends BasePopup {
 
             if (this.btnConfirm) {
                 if (options.useAdButton) {
-                    this.btnConfirm.innerHTML = `📺 확인`;
+                    this.btnConfirm.innerHTML = `📺 ${localization.get('btn_confirm')}`;
                 } else {
-                    this.btnConfirm.textContent = '확인';
+                    this.btnConfirm.textContent = localization.get('btn_confirm');
                 }
+            }
+            if (this.btnCancel) {
+                this.btnCancel.textContent = localization.get('btn_cancel');
             }
         }
     }
@@ -145,7 +149,7 @@ export default class SystemPopup extends BasePopup {
         return this.element ? !this.element.classList.contains('hidden') : false;
     }
 
-    async showAlert(message, title = '알림') {
+    async showAlert(message, title = localization.get('alert_title')) {
         return new Promise((resolve) => {
             this.show({
                 type: 'alert',
@@ -157,7 +161,7 @@ export default class SystemPopup extends BasePopup {
         });
     }
 
-    async showConfirm(message, title = '확인', useAdButton = false) {
+    async showConfirm(message, title = localization.get('btn_confirm'), useAdButton = false) {
         return new Promise((resolve) => {
             this.show({
                 type: 'confirm',
@@ -173,7 +177,7 @@ export default class SystemPopup extends BasePopup {
     async showPrompt(
         message,
         defaultValue = '',
-        title = '입력',
+        title = localization.get('btn_confirm'),
         validator = undefined,
         keepOpen = false,
         maxLength = undefined,

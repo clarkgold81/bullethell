@@ -198,7 +198,7 @@ export class GameFlowMediator extends BaseManager {
                     : '게임 안내';
                 const guideMsg = this.localization
                     ? this.localization.get('onboarding_guide_msg')
-                    : '🚀 화면을 드래그하여 쏟아지는 총알을 피하세요!<br><br>🛡️ 로비에서 실드를 장착하면 1회 피격을 방어합니다.<br><br>⚡ 에너지는 최대 5개이며 20분마다 충전됩니다.<br><br>🎯 매일 자정에 오늘의 미션이 바뀌고, 완료하면 코인을 받아 실드를 살 수 있어요.';
+                    : '화면을 드래그하여 쏟아지는 총알을 피하세요!<br><br>로비에서 실드를 장착하면 1회 피격을 방어합니다.<br><br>에너지는 최대 5개이며 20분마다 충전됩니다.<br><br>매일 자정에 오늘의 미션이 바뀌고, 완료하면 코인을 받아 실드를 살 수 있어요.';
                 await this.uiManager.popupManager.systemPopup.showAlert(guideMsg, guideTitle);
             } else {
                 // isFirstTime일 때는 취소 버튼이 없으므로 이 경우는 발생하지 않아야 함

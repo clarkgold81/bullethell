@@ -106,9 +106,9 @@ export default class SettingsPopup extends BasePopup {
                 </button>
             </div>
             <div id="dev-debug-row" class="settings-row user-info-row" style="display:none">
-                <span class="user-info-label" style="color: #ffcc00;">Debug</span>
+                <span class="user-info-label debug-row-label">Debug</span>
                 <span style="flex:1"></span>
-                <button id="btn-copy-logs" class="btn-action-right" style="width: auto; padding: 4px 12px;">
+                <button id="btn-copy-logs" type="button" class="btn-action-right">
                     <span>Copy Logs</span>
                 </button>
             </div>
@@ -164,13 +164,11 @@ export default class SettingsPopup extends BasePopup {
                 navigator.clipboard
                     .writeText(logs)
                     .then(() => {
-                        this.popupManager.systemPopup.showAlert(
-                            '로그가 클립보드에 복사되었습니다.'
-                        );
+                        this.popupManager.systemPopup.showAlert(localization.get('logs_copied'));
                     })
                     .catch((err) => {
                         this.logger.error('Failed to copy logs:', err);
-                        this.popupManager.systemPopup.showAlert('로그 복사 실패');
+                        this.popupManager.systemPopup.showAlert(localization.get('logs_copy_failed'));
                     });
             });
         }
@@ -186,8 +184,8 @@ export default class SettingsPopup extends BasePopup {
     async handleGoogleLinking() {
         // Feature Removed
         await this.popupManager.systemPopup.showAlert(
-            'Google 계정 연동 기능이 비활성화되었습니다.',
-            '알림'
+            localization.get('account_link_disabled'),
+            localization.get('alert_title')
         );
     }
 
@@ -253,8 +251,8 @@ export default class SettingsPopup extends BasePopup {
         } finally {
             if (this.onLoaded) this.onLoaded(true);
 
-            // [Modified] 테스트 유저 확인 및 Debug Row 표시 (원복)
-            if (this.authService.isTestUser()) {
+            // Debug 행은 테스트 유저이면서 ?debug=1일 때만 노출 (일반 유저에겐 절대 표시하지 않음)
+            if (this.authService.isTestUser() && CONFIG.debugUiEnabled) {
                 if (this.devDebugRow) this.devDebugRow.style.display = 'flex';
             } else {
                 if (this.devDebugRow) this.devDebugRow.style.display = 'none';
@@ -267,7 +265,7 @@ export default class SettingsPopup extends BasePopup {
         const currentName = this.userNameDisplay ? this.userNameDisplay.textContent : '';
 
         if (!userId) {
-            alert('로그인이 필요합니다.');
+            await this.popupManager.systemPopup.showAlert(localization.get('login_required'));
             return;
         }
 
@@ -380,12 +378,7 @@ export default class SettingsPopup extends BasePopup {
 
     render() {
         if (this.versionInfo) {
-            // [Reverted] 심플 버전 표시
             this.versionInfo.textContent = `v${CONFIG.version}`;
-            this.versionInfo.style.fontSize = '24px';
-            this.versionInfo.style.fontWeight = 'bold';
-            this.versionInfo.style.opacity = '0.9';
-            this.versionInfo.style.marginTop = '10px';
         }
         this.loadUserInfo();
         this.updateAccountLinkStatus();
@@ -398,19 +391,13 @@ export default class SettingsPopup extends BasePopup {
     updateSoundButtons() {
         if (this.btnToggleBGM) {
             // 버튼 내부 HTML(knob, labels)을 유지하며 active 클래스만 토글
-            if (soundService.isBgmEnabled) {
-                this.btnToggleBGM.classList.add('active');
-            } else {
-                this.btnToggleBGM.classList.remove('active');
-            }
+            this.btnToggleBGM.classList.toggle('active', !!soundService.isBgmEnabled);
+            this.btnToggleBGM.setAttribute('aria-checked', String(!!soundService.isBgmEnabled));
         }
         if (this.btnToggleSFX) {
             // 버튼 내부 HTML(knob, labels)을 유지하며 active 클래스만 토글
-            if (soundService.isSfxEnabled) {
-                this.btnToggleSFX.classList.add('active');
-            } else {
-                this.btnToggleSFX.classList.remove('active');
-            }
+            this.btnToggleSFX.classList.toggle('active', !!soundService.isSfxEnabled);
+            this.btnToggleSFX.setAttribute('aria-checked', String(!!soundService.isSfxEnabled));
         }
     }
 }
