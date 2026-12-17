@@ -471,7 +471,8 @@ export default class StartScreen extends BaseComponent {
                 isEquipped,
                 tagText: pixiTagText,
                 affordable: pixiAffordable,
-                coinText: `${coins}C`
+                coinText: `${coins}C`,
+                label: this.localization.get('shield_recharge_title') || ''
             });
         }
 

@@ -8,7 +8,7 @@
     padding: 0;
     text-align: center;
     width: 90%;
-    max-width: 520px;
+    max-width: 600px;
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     box-shadow:
@@ -19,7 +19,7 @@
 
 /* Modal Title Standardization */
 .modal-content h2 {
-    font-size: 24px;
+    font-size: var(--fs-title);
     font-weight: 800;
     letter-spacing: 0.03em;
     color: #ffffff;
@@ -31,7 +31,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 62px;
+    min-height: 84px;
     padding: 12px var(--spacing-lg);
     line-height: 1.1;
     box-sizing: border-box;
@@ -109,9 +109,9 @@
 
 /* Standardized Large Modal Button (like Consent Confirm) */
 .modal-btn-lg {
-    width: 240px;
-    height: 60px;
-    font-size: 20px;
+    width: 320px;
+    height: 76px;
+    font-size: var(--fs-button);
     border-radius: 8px;
     margin-top: 10px;
     box-shadow: none;

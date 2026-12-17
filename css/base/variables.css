@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Outfit:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Outfit:wght@400;500;600;700;800;900&display=swap');
 
 :root {
     color-scheme: dark;
@@ -72,6 +72,14 @@
     --font-size-xl: 32px;
     --font-size-xxl: 42px;
     --font-size-hero: 72px;
+
+    /* UI 텍스트 스케일 (720px 기준 디자인 좌표 — 폰에서 약 0.52배로 표시됨)
+       팝업/로비/버튼 텍스트는 아래 5단계만 사용해 크기를 통일한다. */
+    --fs-badge: 22px; /* 작은 알약 배지 (+30C, 2X) */
+    --fs-caption: 24px; /* 보조 정보 (진행도, 버전, 약관 링크) */
+    --fs-body: 28px; /* 본문/행 라벨 */
+    --fs-button: 32px; /* 버튼 라벨 */
+    --fs-title: 40px; /* 팝업 제목 */
 
     /* Shadows & Effects */
     --shadow-neon-cyan: 0 0 10px var(--color-primary-glow), 0 0 20px rgba(0, 242, 255, 0.2);

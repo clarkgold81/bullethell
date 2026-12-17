@@ -28,13 +28,13 @@
 }
 
 .system-popup-content h2 {
-    font-size: 32px;
+    font-size: var(--fs-title);
     margin-bottom: 20px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .system-popup-content p {
-    font-size: 20px;
+    font-size: var(--fs-body);
     margin-bottom: 20px;
     line-height: 1.5;
     color: #eee;
@@ -52,7 +52,7 @@
 }
 
 #sys-popup-input {
-    font-size: 22px;
+    font-size: var(--fs-body);
     padding: 12px;
     width: 80%;
     text-align: center;
@@ -70,12 +70,12 @@
     color: #fff;
     white-space: pre-wrap;
     word-break: keep-all;
-    font-size: 22px;
+    font-size: var(--fs-body);
 }
 
 #sys-popup-error {
     color: var(--color-danger);
-    font-size: 14px;
+    font-size: var(--fs-caption);
     margin-bottom: 10px;
     display: none;
     text-align: left;
@@ -84,8 +84,8 @@
 /* System Popup Buttons */
 #btn-sys-confirm,
 #btn-sys-cancel {
-    height: 52px;
-    font-size: 18px;
+    height: 68px;
+    font-size: var(--fs-button);
     font-weight: 700;
     letter-spacing: 1px;
     border-radius: 8px;

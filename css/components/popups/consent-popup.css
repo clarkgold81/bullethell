@@ -11,7 +11,7 @@
 .consent-desc {
     color: var(--color-text-dim);
     margin-bottom: var(--spacing-lg);
-    font-size: 22px;
+    font-size: var(--fs-body);
     padding: 0 var(--spacing-lg);
     /* Content framing */
 }
@@ -46,7 +46,7 @@
     padding-left: 35px;
     cursor: pointer;
     user-select: none;
-    font-size: 22px;
+    font-size: var(--fs-body);
     color: var(--color-text-main);
     text-align: left;
 }
@@ -107,7 +107,7 @@
     cursor: pointer;
     text-decoration: underline;
     cursor: pointer;
-    font-size: 17px;
+    font-size: var(--fs-caption);
     /* Standardized small text */
     padding: 5px;
 }

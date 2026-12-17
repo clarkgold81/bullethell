@@ -3,6 +3,33 @@ import * as PIXI from 'pixi.js';
 export const UI_FONT_FAMILY = "'Outfit', 'Noto Sans KR', sans-serif";
 
 /**
+ * 누름 피드백 + 탭 바인딩.
+ * Pixi는 정상 탭 뒤에도 '눌린 대상' 기록을 지우지 않아서, 다른 곳(DOM 팝업 등)에서
+ * 시작된 마우스업이 같은 자리에 떨어지면 탭으로 처리한다. 그래서 이 버튼 위에서
+ * pointerdown이 먼저 일어난 경우에만 탭을 받는다.
+ * @param {PIXI.Container} target
+ * @param {{ onTap?: (e: any) => void, onPress?: () => void, onRelease?: () => void }} handlers
+ */
+export function bindPressTap(target, { onTap, onPress, onRelease }) {
+    let pressed = false;
+    target.on('pointerdown', () => {
+        pressed = true;
+        onPress?.();
+    });
+    target.on('pointerup', () => onRelease?.());
+    target.on('pointerupoutside', () => {
+        pressed = false;
+        onRelease?.();
+    });
+    target.on('pointertap', (e) => {
+        e.stopPropagation();
+        if (!pressed) return;
+        pressed = false;
+        onTap?.(e);
+    });
+}
+
+/**
  * 둥근 네온 패널(카드) 생성
  */
 export function createNeonPanel({
@@ -77,22 +104,21 @@ export function createNeonButton({
     container.addChild(text);
 
     let lastTapAt = 0;
-    container.on('pointerdown', () => {
-        container.scale.set(0.97);
-        drawBg(true);
-    });
-    const resetVisual = () => {
-        container.scale.set(1);
-        drawBg(false);
-    };
-    container.on('pointerup', resetVisual);
-    container.on('pointerupoutside', resetVisual);
-    container.on('pointertap', (e) => {
-        e.stopPropagation();
-        const now = performance.now();
-        if (now - lastTapAt < 250) return;
-        lastTapAt = now;
-        if (onTap) onTap(e);
+    bindPressTap(container, {
+        onPress: () => {
+            container.scale.set(0.97);
+            drawBg(true);
+        },
+        onRelease: () => {
+            container.scale.set(1);
+            drawBg(false);
+        },
+        onTap: (e) => {
+            const now = performance.now();
+            if (now - lastTapAt < 250) return;
+            lastTapAt = now;
+            if (onTap) onTap(e);
+        }
     });
 
     return {
@@ -153,18 +179,79 @@ export function createGearIcon(size = 24, color = 0xe6f8ff) {
     const g = new PIXI.Graphics();
     const cx = size / 2;
     const cy = size / 2;
-    const outerR = size * 0.42;
-    const innerR = size * 0.18;
-    for (let i = 0; i < 8; i++) {
-        const angle = (i * Math.PI) / 4;
-        const tx = cx + Math.cos(angle) * outerR;
-        const ty = cy + Math.sin(angle) * outerR;
-        g.circle(tx, ty, size * 0.1);
-        g.fill({ color, alpha: 0.9 });
+    const teeth = 8;
+    const outerR = size * 0.46;
+    const bodyR = size * 0.34;
+    const holeR = size * 0.14;
+    const points = [];
+    // 톱니 윤곽: 이빨 하나당 바깥 2점 + 안쪽 2점
+    for (let i = 0; i < teeth; i++) {
+        const base = (i / teeth) * Math.PI * 2;
+        const step = (Math.PI * 2) / teeth;
+        const angles = [
+            [base - step * 0.18, outerR],
+            [base + step * 0.18, outerR],
+            [base + step * 0.32, bodyR],
+            [base + step * 0.68, bodyR]
+        ];
+        for (const [a, r] of angles) {
+            points.push(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+        }
     }
-    g.circle(cx, cy, size * 0.3);
-    g.fill({ color, alpha: 0.9 });
-    g.circle(cx, cy, innerR);
-    g.fill({ color: 0x0a1024, alpha: 1 });
+    g.poly(points);
+    g.fill({ color, alpha: 0.92 });
+    g.circle(cx, cy, holeR);
+    g.cut();
+    return g;
+}
+
+/**
+ * 코인 아이콘 (중앙 기준)
+ */
+export function createCoinIcon(size = 28) {
+    const g = new PIXI.Graphics();
+    const r = size / 2;
+    g.circle(0, 0, r);
+    g.fill({ color: 0xffb400 });
+    g.circle(0, 0, r * 0.78);
+    g.fill({ color: 0xffd84a });
+    g.circle(0, 0, r * 0.78);
+    g.stroke({ color: 0xfff3b0, alpha: 0.8, width: Math.max(1, size * 0.05) });
+    // 별 모양 각인
+    const star = [];
+    for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI) / 5;
+        const rr = i % 2 === 0 ? r * 0.46 : r * 0.2;
+        star.push(Math.cos(a) * rr, Math.sin(a) * rr);
+    }
+    g.poly(star);
+    g.fill({ color: 0xe08a00 });
+    return g;
+}
+
+/**
+ * 트로피 아이콘 (중앙 기준)
+ */
+export function createTrophyIcon(size = 28, color = 0xffd700) {
+    const g = new PIXI.Graphics();
+    const s = size / 24;
+    // 컵 몸통
+    g.moveTo(6 * s - 12 * s, 3 * s - 12 * s);
+    g.lineTo(18 * s - 12 * s, 3 * s - 12 * s);
+    g.lineTo(17 * s - 12 * s, 10 * s - 12 * s);
+    g.bezierCurveTo(16.4 * s - 12 * s, 13 * s - 12 * s, 14.4 * s - 12 * s, 14.6 * s - 12 * s, 12 * s - 12 * s, 14.6 * s - 12 * s);
+    g.bezierCurveTo(9.6 * s - 12 * s, 14.6 * s - 12 * s, 7.6 * s - 12 * s, 13 * s - 12 * s, 7 * s - 12 * s, 10 * s - 12 * s);
+    g.closePath();
+    g.fill({ color });
+    // 손잡이
+    g.arc(-6.5 * s, -6 * s, 3 * s, Math.PI * 0.5, Math.PI * 1.5);
+    g.stroke({ color, width: 2 * s });
+    g.arc(6.5 * s, -6 * s, 3 * s, -Math.PI * 0.5, Math.PI * 0.5);
+    g.stroke({ color, width: 2 * s });
+    // 기둥 + 받침
+    g.rect(-1.5 * s, 2.6 * s, 3 * s, 4 * s);
+    g.fill({ color });
+    g.roundRect(-6 * s, 6.6 * s, 12 * s, 3.4 * s, 1.2 * s);
+    g.fill({ color });
     return g;
 }

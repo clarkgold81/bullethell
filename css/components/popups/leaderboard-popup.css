@@ -36,7 +36,7 @@
     border: none;
     border-bottom: 3px solid transparent;
     color: var(--color-text-dim);
-    font-size: 22px;
+    font-size: var(--fs-body);
     font-weight: 700;
     cursor: pointer;
     transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
@@ -75,7 +75,7 @@
 }
 
 .daily-rank-reward-text {
-    font-size: 18px;
+    font-size: var(--fs-caption);
     font-weight: 700;
     color: #ffe58f;
     text-align: left;
@@ -89,7 +89,7 @@
     background: linear-gradient(135deg, #ffe259 0%, #ffd700 100%);
     color: #161204;
     font-family: var(--font-display);
-    font-size: 18px;
+    font-size: var(--fs-caption);
     font-weight: 800;
     cursor: pointer;
 }
@@ -103,7 +103,7 @@
     background: rgba(255, 215, 0, 0.14);
     border: 1px solid rgba(255, 215, 0, 0.45);
     color: #ffe07d;
-    font-size: 18px;
+    font-size: var(--fs-badge);
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -225,7 +225,7 @@
 }
 
 .rank {
-    font-size: 24px;
+    font-size: var(--fs-body);
     font-weight: 700;
     font-family: var(--font-display);
     min-width: 20px;
@@ -281,7 +281,7 @@
 
 .log-date {
     min-width: 0;
-    font-size: 23px;
+    font-size: var(--fs-body);
     font-weight: 600;
     color: var(--color-text-main);
 
@@ -294,7 +294,7 @@
 }
 
 .log-time-val {
-    font-size: 16px;
+    font-size: var(--fs-caption);
     font-weight: 600;
     color: var(--color-text-muted);
 }
@@ -321,7 +321,7 @@
 
 .log-unit {
     margin-left: 4px;
-    font-size: 14px;
+    font-size: var(--fs-badge);
     /* Reduced relative to 14px score */
     color: var(--color-text-dim);
     line-height: 1;
@@ -331,7 +331,7 @@
     text-align: center;
     color: var(--color-text-dim);
     padding: var(--spacing-xl) 0;
-    font-size: var(--font-size-md);
+    font-size: var(--fs-body);
     margin: auto;
     /* Vertically center in flex container */
 }
@@ -361,7 +361,7 @@
 /* Edit Name Button */
 .btn-edit-name {
     margin-left: 8px;
-    font-size: 17px;
+    font-size: var(--fs-caption);
     min-height: 44px;
     padding: 8px 12px;
     display: inline-flex;

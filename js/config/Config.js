@@ -94,7 +94,13 @@
         scoreMultiplier: 100,
         playerLerp: 0.15,
         introLerp: 0.05,
-        playerStartYOffset: 400
+        playerStartYOffset: 400,
+        // 근접 회피 보너스: 1회당 basePoints × 연쇄 단계 (chainWindowMs 안에 이어지면 단계 +1, 최대 maxChain)
+        graze: {
+            basePoints: 50,
+            chainWindowMs: 1500,
+            maxChain: 5
+        }
     },
 
     ui: {
