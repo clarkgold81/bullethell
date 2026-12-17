@@ -10,7 +10,9 @@ import { EVENTS } from '../../config/Events.js';
 import { gsap } from 'gsap';
 import STORAGE_KEYS from '../../utils/StorageKeys.js';
 import { persistenceService } from '../../services/PersistenceService.js';
-import { countryFlag, countryName } from '../../utils/CountryUtil.js';
+import { countryFlag } from '../../utils/CountryUtil.js';
+import { dailyMissionService } from '../../services/DailyMissionService.js';
+import UIHelper from '../utils/UIHelper.js';
 
 /**
  * 리더보드 팝업 클래스
@@ -22,11 +24,12 @@ export default class LeaderboardPopup extends BasePopup {
         this.listContainer = this.qs('#log-list-container');
         this.myRankContainer = this.qs('#my-rank-container');
         this.btnClose = this.qs('#btn-leaderboard-close');
+        this.btnTabDaily = this.qs('#lb-tab-daily');
         this.btnTabAll = this.qs('#lb-tab-all');
-        this.btnTabCountry = this.qs('#lb-tab-country');
-        this.lbMode = 'all'; // 'all' | 'country'
-        this.cacheByMode = { all: null, country: null };
-        this.lastFetchByMode = { all: 0, country: 0 };
+        this.rewardBanner = this.qs('#daily-rank-reward-banner');
+        this.lbMode = 'daily'; // 'daily' | 'all'
+        this.cacheByMode = { daily: null, all: null };
+        this.lastFetchByMode = { daily: 0, all: 0 };
 
         this.logger.log('Constructed. Elements found:', {
             element: !!this.element,
@@ -96,12 +99,8 @@ export default class LeaderboardPopup extends BasePopup {
                 this.setLbMode(mode);
             });
         };
+        bind(this.btnTabDaily, 'daily');
         bind(this.btnTabAll, 'all');
-        bind(this.btnTabCountry, 'country');
-    }
-
-    getMyCountryCode() {
-        return supabaseManager.getCurrentCountryCode();
     }
 
     setLbMode(mode) {
@@ -116,24 +115,73 @@ export default class LeaderboardPopup extends BasePopup {
     }
 
     _updateTabs() {
-        const isCountry = this.lbMode === 'country';
-        this.btnTabAll?.classList.toggle('active', !isCountry);
-        this.btnTabCountry?.classList.toggle('active', isCountry);
+        const isDaily = this.lbMode === 'daily';
+        this.btnTabDaily?.classList.toggle('active', isDaily);
+        this.btnTabAll?.classList.toggle('active', !isDaily);
+        if (this.btnTabDaily) {
+            this.btnTabDaily.textContent = localization
+                ? localization.get('lb_tab_daily') || '일간'
+                : '일간';
+        }
         if (this.btnTabAll) {
             this.btnTabAll.textContent = localization
                 ? localization.get('lb_tab_global') || '전체'
                 : '전체';
         }
-        if (this.btnTabCountry) {
-            const code = this.getMyCountryCode();
-            const flag = countryFlag(code);
-            const name = countryName(code, localization?.lang || 'en');
-            this.btnTabCountry.textContent =
-                flag && name
-                    ? `${flag} ${name}`
-                    : localization
-                      ? localization.get('lb_tab_country') || '내 국가'
-                      : '내 국가';
+    }
+
+    async _refreshDailyRankRewardBanner() {
+        if (!this.rewardBanner) return;
+        const userId = authService.getUserId();
+        if (!userId) {
+            this.rewardBanner.classList.add('hidden');
+            this.rewardBanner.innerHTML = '';
+            return;
+        }
+        const status = await supabaseManager.getDailyRankRewardStatus(userId);
+        if (!status?.canClaim || !status?.coins) {
+            this.rewardBanner.classList.add('hidden');
+            this.rewardBanner.innerHTML = '';
+            return;
+        }
+        const mult = dailyMissionService.isCoinBoostActive() ? 2 : 1;
+        const displayCoins = status.coins * mult;
+        const label = (localization?.get('daily_rank_reward_banner') || '어제 일간 랭킹 {rank}위 보상').replace(
+            '{rank}',
+            String(status.rank)
+        );
+        const btnText = (localization?.get('daily_rank_reward_claim') || '+{reward}코인 받기').replace(
+            '{reward}',
+            String(displayCoins)
+        );
+        this.rewardBanner.innerHTML = `
+            <span class="daily-rank-reward-text">${label}</span>
+            <button type="button" class="daily-rank-reward-btn">${btnText}</button>
+        `;
+        this.rewardBanner.classList.remove('hidden');
+
+        const btn = /** @type {HTMLButtonElement | null} */ (
+            this.rewardBanner.querySelector('.daily-rank-reward-btn')
+        );
+        if (btn) {
+            btn.addEventListener('click', async () => {
+                btn.disabled = true;
+                this.playClickSound();
+                const res = await supabaseManager.claimDailyRankReward(userId);
+                if (res?.claimed && res.coins > 0) {
+                    const granted = dailyMissionService.grantCoins(res.coins);
+                    UIHelper.showToast(
+                        (
+                            localization?.get('daily_rank_reward_claimed') ||
+                            '어제 일간 랭킹 보상 수령 완료 (+{reward}코인)'
+                        ).replace('{reward}', String(granted))
+                    );
+                    this.game?.screens?.start?.updateDailyMissionsPanel();
+                    this.game?.screens?.start?.updateShieldStatus();
+                }
+                this.rewardBanner?.classList.add('hidden');
+                if (this.rewardBanner) this.rewardBanner.innerHTML = '';
+            });
         }
     }
 
@@ -147,8 +195,9 @@ export default class LeaderboardPopup extends BasePopup {
             console.warn('순위 스냅샷을 불러오지 못했습니다:', error);
         });
 
+        this._refreshDailyRankRewardBanner().catch(() => {});
+
         const mode = this.lbMode;
-        const countryCode = mode === 'country' ? this.getMyCountryCode() : null;
         const now = Date.now();
         const cached = this.cacheByMode[mode];
         const canUseCache =
@@ -169,7 +218,7 @@ export default class LeaderboardPopup extends BasePopup {
 
         try {
             const userId = authService.getUserId();
-            const topEntries = await supabaseManager.getLeaderboard(20, mode, userId, countryCode);
+            const topEntries = await supabaseManager.getLeaderboard(20, mode, userId);
             const myEntryInTop = topEntries.find((entry) => entry.isMe);
 
             const myName =
@@ -179,7 +228,7 @@ export default class LeaderboardPopup extends BasePopup {
 
             let myEntry = myEntryInTop;
             if (!myEntry && userId) {
-                const userEntry = await supabaseManager.getUserEntry(userId, mode, countryCode);
+                const userEntry = await supabaseManager.getUserEntry(userId, mode);
                 if (userEntry) {
                     myEntry = { ...userEntry, isMe: true };
                 } else {
@@ -190,7 +239,7 @@ export default class LeaderboardPopup extends BasePopup {
                         score: 0,
                         date: '-',
                         isMe: true,
-                        country: countryCode
+                        country: supabaseManager.getCurrentCountryCode()
                     });
                 }
             }
@@ -225,8 +274,8 @@ export default class LeaderboardPopup extends BasePopup {
     invalidateCache() {
         this.lastFetchTime = 0;
         this.cachedData = null;
-        this.cacheByMode = { all: null, country: null };
-        this.lastFetchByMode = { all: 0, country: 0 };
+        this.cacheByMode = { daily: null, all: null };
+        this.lastFetchByMode = { daily: 0, all: 0 };
     }
 
     async show(game) {
@@ -236,8 +285,9 @@ export default class LeaderboardPopup extends BasePopup {
             if (this.element) {
                 this.logger.log('Element found eagerly in show(). Re-initializing references.');
                 this.btnClose = this.qs('#btn-leaderboard-close');
+                this.btnTabDaily = this.qs('#lb-tab-daily');
                 this.btnTabAll = this.qs('#lb-tab-all');
-                this.btnTabCountry = this.qs('#lb-tab-country');
+                this.rewardBanner = this.qs('#daily-rank-reward-banner');
                 this._bindTabs();
             } else {
                 this.logger.error('Still cannot find #leaderboard-modal');
@@ -340,6 +390,15 @@ export default class LeaderboardPopup extends BasePopup {
 
     }
 
+    getDailyRankCoinReward(rank) {
+        if (!Number.isInteger(rank) || rank < 1 || rank > 10) return 0;
+        let base = 100;
+        if (rank === 1) base = 300;
+        else if (rank === 2) base = 200;
+        else if (rank === 3) base = 150;
+        return dailyMissionService.isCoinBoostActive() ? base * 2 : base;
+    }
+
     createItem(item, isMyRankContainer) {
         const el = document.createElement('div');
         el.className = 'log-item';
@@ -387,6 +446,10 @@ export default class LeaderboardPopup extends BasePopup {
         const flag = item.country ? countryFlag(item.country) : '';
         const flagHtml = flag ? `<span class="log-flag">${flag}</span>` : '';
 
+        const dailyReward = this.lbMode === 'daily' ? this.getDailyRankCoinReward(item.rank) : 0;
+        const rewardHtml =
+            dailyReward > 0 ? `<span class="lb-coin-reward">+${dailyReward}C</span>` : '';
+
         el.innerHTML = `
             <div class="log-info">
                 ${rankHtml}
@@ -395,6 +458,7 @@ export default class LeaderboardPopup extends BasePopup {
                 ${editBtnHtml}
             </div>
             <div class="log-score">
+                ${rewardHtml}
                 <span class="log-score-val">${displayScore}</span>
                 <span class="log-unit">${unitText}</span>
             </div>

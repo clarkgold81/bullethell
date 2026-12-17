@@ -44,11 +44,12 @@
     --color-text-muted: rgba(255, 255, 255, 0.6);
     --color-text-dim: rgba(255, 255, 255, 0.3);
 
-    /* Glassmorphism Tokens */
-    --glass-surface: rgba(10, 15, 30, 0.4);
-    --glass-border: rgba(255, 255, 255, 0.08);
-    --glass-highlight: rgba(255, 255, 255, 0.15);
-    --blur-amt: 16px;
+    /* Glassmorphism & Neon Surface Tokens */
+    --glass-surface: rgba(10, 15, 32, 0.72);
+    --glass-surface-strong: rgba(9, 13, 28, 0.92);
+    --glass-border: rgba(0, 242, 255, 0.18);
+    --glass-highlight: rgba(255, 255, 255, 0.14);
+    --blur-amt: 14px;
 
     /* Spacing & Sizes */
     --spacing-xs: 4px;

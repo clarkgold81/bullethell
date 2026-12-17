@@ -145,9 +145,9 @@ export class ManagerFactory {
     /**
      * StartScreen Factory
      */
-    static createStartScreen(callbacks, localization) {
+    static createStartScreen(callbacks, localization, game = null) {
         return import('../ui/StartScreen.js').then(
-            (module) => new module.default('start-screen', callbacks, localization)
+            (module) => new module.default('start-screen', callbacks, localization, game)
         );
     }
 

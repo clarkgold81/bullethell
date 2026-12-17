@@ -1,6 +1,6 @@
 import STORAGE_KEYS from '../utils/StorageKeys.js';
 
-export const MAX_ENERGY = 5;
+export const MAX_ENERGY = 3;
 export const ENERGY_RECHARGE_MS = 20 * 60 * 1000;
 
 export class EnergyService {
@@ -20,16 +20,16 @@ export class EnergyService {
             if (
                 !Number.isInteger(parsed.energy) ||
                 parsed.energy < 0 ||
-                parsed.energy > MAX_ENERGY ||
                 (parsed.nextRechargeAt !== null &&
                     (!Number.isFinite(parsed.nextRechargeAt) || parsed.nextRechargeAt <= 0))
             ) {
                 throw new Error('Invalid saved energy state');
             }
 
+            const energy = Math.min(parsed.energy, MAX_ENERGY);
             return {
-                energy: parsed.energy,
-                nextRechargeAt: parsed.energy === MAX_ENERGY ? null : parsed.nextRechargeAt
+                energy,
+                nextRechargeAt: energy === MAX_ENERGY ? null : parsed.nextRechargeAt
             };
         } catch (error) {
             console.error('[EnergyService] Failed to load energy state:', error);

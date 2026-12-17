@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createStartScreenCallbacks } from '../../../js/core/GameCallbacks.js';
+import { dailyMissionService, SHIELD_COIN_COST } from '../../../js/services/DailyMissionService.js';
 
 describe('GameCallbacks - onEnergyAdAndStart', () => {
     let mockGame;
@@ -90,29 +91,33 @@ describe('GameCallbacks - onEnergyAdAndStart', () => {
         expect(mockGame.startGame).not.toHaveBeenCalled();
     });
 
-    describe('onShieldAd confirm popup', () => {
-        it('실드가 없을 때 실드 버튼을 누르면 팝업이 뜨고, 취소 시 광고 시청을 하지 않아야 한다', async () => {
-            mockGame.uiManager.popupManager.systemPopup.showConfirm.mockResolvedValue(false);
+    describe('onShieldAd coin-only purchase', () => {
+        it('코인이 부족할 때 실드 버튼을 누르면 광고를 호출하지 않고 false를 반환해야 한다', async () => {
+            const currentCoins = dailyMissionService.getCoinBalance();
+            if (currentCoins > 0) dailyMissionService.spendCoins(currentCoins);
+
+            const result = await callbacks.onShieldAd();
+
+            expect(result).toBe(false);
+            expect(mockGame.adService.showRewardedAd).not.toHaveBeenCalled();
+            expect(mockGame.isShieldEquipped).toBe(false);
+        });
+
+        it('코인이 충분할 때 확인 팝업에서 수락하면 광고 없이 코인을 차감하고 실드를 장착해야 한다', async () => {
+            const currentCoins = dailyMissionService.getCoinBalance();
+            if (currentCoins < SHIELD_COIN_COST) {
+                dailyMissionService.grantCoins(SHIELD_COIN_COST - currentCoins);
+            }
+            mockGame.uiManager.popupManager.systemPopup.showConfirm.mockResolvedValue(true);
 
             const result = await callbacks.onShieldAd();
 
             expect(mockGame.uiManager.popupManager.systemPopup.showConfirm).toHaveBeenCalledWith(
-                '광고를 보고 실드를 장착하시겠습니까?\n(다음 게임에서 1회 피격 방어)',
+                'shield_coin_confirm',
                 '실드 장착',
                 true
             );
-            expect(result).toBe(false);
             expect(mockGame.adService.showRewardedAd).not.toHaveBeenCalled();
-        });
-
-        it('실드 팝업에서 확인을 누르면 광고를 시청하고 실드를 장착해야 한다', async () => {
-            mockGame.uiManager.popupManager.systemPopup.showConfirm.mockResolvedValue(true);
-            mockGame.adService.showRewardedAd.mockResolvedValue(true);
-
-            const result = await callbacks.onShieldAd();
-
-            expect(mockGame.uiManager.popupManager.systemPopup.showConfirm).toHaveBeenCalled();
-            expect(mockGame.adService.showRewardedAd).toHaveBeenCalledWith('shield');
             expect(result).toBe(true);
             expect(mockGame.isShieldEquipped).toBe(true);
             expect(mockGame.player.hasShield).toBe(true);

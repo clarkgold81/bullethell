@@ -147,7 +147,7 @@ export class ServiceInitializer {
             await import('./GameCallbacks.js');
 
         const [startScreen, gameOverScreen] = await Promise.all([
-            ManagerFactory.createStartScreen(createStartScreenCallbacks(game), localization),
+            ManagerFactory.createStartScreen(createStartScreenCallbacks(game), localization, game),
             ManagerFactory.createGameOverPopup(
                 uiManager.popupManager,
                 game,
@@ -233,6 +233,7 @@ export class ServiceInitializer {
 
         screens.start.updateButtonStatus(localization);
 
+        hintManager.setRenderer((text) => screens.start.pixiScreen?.setHintText(text));
         hintManager.startCycle();
 
         ServiceInitializer.logger.log('초기화 완료.');

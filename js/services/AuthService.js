@@ -33,6 +33,8 @@ export class AuthService {
                     // Compatibility
                     // @ts-ignore
                     user.uid = user.id;
+                    // @ts-ignore
+                    user.isAnonymous = !!user.is_anonymous;
                     this.user = user;
                     this.isLoggedIn = true;
                 } else if (!this.loginPromise) {
@@ -67,7 +69,7 @@ export class AuthService {
                 this.user = {
                     uid: result.userId, // Compatibility
                     id: result.userId,
-                    isAnonymous: true, // 전략에 따라 다를 수 있으나 현재는 익명 기반
+                    isAnonymous: CONFIG.PLATFORM !== 'GOOGLE',
                     providerData: []
                 };
                 this.isLoggedIn = true;
@@ -120,16 +122,14 @@ export class AuthService {
      * Google 로그인 시작
      */
     async loginWithGoogle() {
-        this.logger.warn('Google Login is disabled.');
-        throw new Error('Google Login is disabled.');
+        return await this.strategy.loginWithGoogle();
     }
 
     /**
      * 익명 계정에 Google 계정 연동
      */
     async linkGoogleAccount() {
-        this.logger.warn('Google Account Linking is disabled.');
-        throw new Error('Google Account Linking is disabled.');
+        return await this.strategy.linkGoogleAccount();
     }
 
     /**
@@ -164,6 +164,12 @@ export class AuthService {
 
             // Supabase 세션 확인
             const { data } = await supabaseManager.supabase.auth.getSession();
+            if (CONFIG.PLATFORM === 'GOOGLE') {
+                if (data?.session?.user) {
+                    return data.session.user.is_anonymous !== true;
+                }
+                return !!(this.user && this.user.isAnonymous === false);
+            }
             return !!data?.session;
         } catch (error) {
             this.logger.error('Failed to check session:', error);

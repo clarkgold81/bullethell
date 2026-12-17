@@ -26,6 +26,7 @@ export class UIUtils {
         if (el._fastClickHandler) {
             el.removeEventListener('touchstart', el._fastClickHandler, false);
             el.removeEventListener('mousedown', el._fastClickHandler);
+            el.removeEventListener('click', el._fastClickHandler);
         }
 
         const handler = async (e) => {
@@ -69,6 +70,7 @@ export class UIUtils {
         el._fastClickHandler = handler;
         el.addEventListener('touchstart', handler, { passive: false });
         el.addEventListener('mousedown', handler);
+        el.addEventListener('click', handler);
     }
 
     /**

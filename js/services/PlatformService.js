@@ -29,10 +29,6 @@ class PlatformService {
             // @ts-ignore
             return this.bridge.getBannerHeight();
         }
-        // Fallback: 모바일 브라우저에서 화면 상하단 차이로 추정
-        if (this.platform !== 'WEB') {
-            return window.screen.height - window.innerHeight;
-        }
         return 0;
     }
 

@@ -106,7 +106,6 @@ export default class Game {
         this.persistentPlayCount = 0;
         this.consecutiveRestartCount = 0;
         this.hasRevived = false;
-        this.tournamentTheme = null;
         this.shieldUsedThisRun = false;
         const savedShield = Boolean(persistenceService.getItem(STORAGE_KEYS.SHIELD_EQUIPPED));
         this.isShieldEquipped = savedShield;
@@ -172,12 +171,15 @@ export default class Game {
             const gameContent = document.getElementById('game-content');
             gameContent.insertBefore(this.pixiApp.canvas, this.canvas);
 
-            // Pixi canvas 스타일 조정
+            // Pixi canvas 스타일 조정 (#gameCanvas(z-index:1) 위에 올라와야 클릭 수신 가능)
             this.pixiApp.canvas.id = 'pixiCanvas';
             this.pixiApp.canvas.style.position = 'absolute';
             this.pixiApp.canvas.style.top = '0';
             this.pixiApp.canvas.style.left = '0';
-            this.pixiApp.canvas.style.pointerEvents = 'none'; // 터치 이벤트는 기존 canvas로
+            this.pixiApp.canvas.style.width = '100%';
+            this.pixiApp.canvas.style.height = '100%';
+            this.pixiApp.canvas.style.zIndex = '5';
+            this.pixiApp.canvas.style.pointerEvents = 'auto'; // UI 레이어 클릭 수신 (인게임 중에는 none으로 전환)
 
             this.pixiReady = true;
 
@@ -250,18 +252,10 @@ export default class Game {
                 }
             }
 
-            // 약관 동의, 온보딩, 보상 팝업 시퀀스를 Mediator에 위임
+            // 약관 동의, 온보딩, 보상 팝업 시퀀스를 Mediator에 위임 (홈 화면 진입 시 배너 노출 포함)
             if (this.flowMediator) {
                 await this.flowMediator.handleInitializationFlow();
             }
-
-
-
-            // [Refactor] Visibility event handled by GameEventHandler
-            // document.addEventListener('visibilitychange', this.onVisibilityChange);
-
-            // 광고 배너 노출 (AdService 내부에서 플랫폼/설정 체크)
-            this.adService.showBanner();
         } catch (error) {
             this.logger.error('Initialization failed:', error);
 
@@ -391,15 +385,19 @@ export default class Game {
         this.logger.log('Cleanup complete');
     }
 
+    setPixiUIInteractive(interactive) {
+        if (this.pixiApp?.canvas) {
+            this.pixiApp.canvas.style.pointerEvents = interactive ? 'auto' : 'none';
+        }
+    }
+
     /**
      * 게임 시작 (인트로 상태로 진입)
      */
     startGame(invincible = false) {
         this.logManager.log('GAMEPLAY', 'GAME_START');
-        // 스타트 실드 적용 및 리셋 (토너먼트에서는 실드 미적용·보류)
-        if (this.tournamentTheme) {
-            this.player.hasShield = false;
-        } else if (this.isShieldEquipped) {
+        // 스타트 실드 적용 및 리셋
+        if (this.isShieldEquipped) {
             this.player.hasShield = true;
             this.isShieldEquipped = false;
             persistenceService.setItem(STORAGE_KEYS.SHIELD_EQUIPPED, false);

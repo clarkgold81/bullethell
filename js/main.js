@@ -107,8 +107,10 @@ function resizeGame() {
     let offsetX = 0;
     let offsetY = 0;
 
-    if (CONFIG.PLATFORM === 'TOSS') {
-        // [Toss App Fullscreen Fix] 토스 미니앱에서는 레터박스 없이 풀스크린으로 대응
+    const isFullscreenPlatform = CONFIG.PLATFORM === 'TOSS' || CONFIG.PLATFORM === 'GOOGLE';
+
+    if (isFullscreenPlatform) {
+        // [Mobile App Fullscreen] 토스/구글 앱에서는 레터박스 없이 풀스크린으로 대응
         if (windowRatio > TARGET_RATIO) {
             // 태블릿 등의 넓은 화면 대응 (가로를 확장)
             CONFIG.canvasWidth = Math.round(baseHeight * windowRatio);
@@ -199,37 +201,20 @@ function updateDebugInfo() {
     `;
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
     migrateStorage();
 
-    // 네이티브 앱 전용 체크
-    // 네이티브 앱 전용 체크
-    // CONFIG.isDev utilizes the whitelist (localhost, 192.168.x.x, etc.)
-    // import.meta.env.DEV is true when running via 'vite' (npm run dev)
-    const isDevEnvironment =
-        import.meta.env.DEV ||
-        CONFIG.isDev ||
-        ['localhost', '127.0.0.1', ''].includes(window.location.hostname);
-
-    const isTWA =
-        window.location.search.includes('utm_source=twa') ||
-        window.matchMedia('(display-mode: standalone)').matches;
-    const isNativeApp =
-        typeof (/** @type {any} */ (window).AndroidAdMob) !== 'undefined' ||
-        CONFIG.PLATFORM === 'TOSS' ||
-        isTWA;
-
-    console.log('[Main] Access Check:', {
-        hostname: window.location.hostname,
-        isDev: CONFIG.isDev,
-        isDevEnvironment,
-        isNativeApp,
-        devAllowedHosts: CONFIG.devAllowedHosts
-    });
-
-    if (!isDevEnvironment && !isNativeApp) {
-        console.warn('[Main] Access blocked due to environment check failure.');
-        window.location.replace('/blocked.html');
+    // Google OAuth 팝업 콜백 창인 경우 세션 저장 후 자동으로 창을 닫는다
+    if (
+        window.opener &&
+        (window.location.hash.includes('access_token=') ||
+            window.location.search.includes('code='))
+    ) {
+        try {
+            const { supabaseManager } = await import('./integrations/supabase/SupabaseManager.js');
+            await supabaseManager.supabase.auth.getSession();
+        } catch (e) {}
+        window.close();
         return;
     }
 

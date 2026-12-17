@@ -3,6 +3,7 @@ import { BaseManager } from '../core/BaseManager.js';
 import AdsProviderFactory from './ads/AdsProviderFactory.js';
 import { eventBus } from '../core/EventEmitter.js';
 import { EVENTS } from '../config/Events.js';
+import { platformService } from './PlatformService.js';
 
 /**
  * AdService.js
@@ -101,6 +102,7 @@ export class AdService extends BaseManager {
         }
 
         try {
+            platformService.setLoadingState(true);
             eventBus.emit(EVENTS.UI.SHOW_LOADING);
             this._logAd('AD_REQUEST', { ad_type: 'rewarded', placement });
             const rewarded = await this.provider.showRewardedAd(placement, onAdShow);
@@ -124,6 +126,7 @@ export class AdService extends BaseManager {
             });
             return false;
         } finally {
+            platformService.setLoadingState(false);
             eventBus.emit(EVENTS.UI.HIDE_LOADING);
         }
     }

@@ -81,6 +81,17 @@
             <div class="loading-text">
                 <span class="msg" data-i18n="loading_messages"></span><span class="dots"></span>
             </div>
+            <div id="loading-google-login" class="loading-google-login hidden">
+                <button id="btn-google-login" class="btn-google-login" type="button">
+                    <svg class="google-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+                        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+                        <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+                        <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+                    </svg>
+                    <span data-i18n="btn_google_login">Google 계정으로 로그인</span>
+                </button>
+            </div>
         </div>
 
         <!-- Static Deep Space Background (Single Layer) -->
@@ -169,16 +180,6 @@
                                                     <path d="M13.2 2.5 5.8 13h5l-.8 8.5L18.2 11h-5.1l.1-8.5Z" />
                                                 </svg>
                                             </span>
-                                            <span class="energy-unit" aria-hidden="true">
-                                                <svg viewBox="0 0 24 24" focusable="false">
-                                                    <path d="M13.2 2.5 5.8 13h5l-.8 8.5L18.2 11h-5.1l.1-8.5Z" />
-                                                </svg>
-                                            </span>
-                                            <span class="energy-unit" aria-hidden="true">
-                                                <svg viewBox="0 0 24 24" focusable="false">
-                                                    <path d="M13.2 2.5 5.8 13h5l-.8 8.5L18.2 11h-5.1l.1-8.5Z" />
-                                                </svg>
-                                            </span>
                                         </div>
                                     </div>
                                     <div id="energy-recharge" class="energy-recharge" aria-hidden="true">
@@ -199,7 +200,7 @@
                                         aria-label="Shield Booster"
                                     >
                                         <span class="shield-badge-icon"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path d="M12 3l7 2.8v5.4c0 4.4-2.9 8.3-7 9.8-4.1-1.5-7-5.4-7-9.8V5.8L12 3Z" /></svg></span>
-                                        <span class="shield-badge-tag">AD</span>
+                                        <span class="shield-badge-tag">100C</span>
                                     </button>
                                 </div>
                             </div>
@@ -220,8 +221,8 @@
                                     class="game-btn theme-gold"
                                 >
                                     <span data-i18n="btn_leaderboard">리더보드</span>
-                                    <span id="home-my-rank" class="home-my-rank hidden" aria-live="polite"></span>
                                 </button>
+                                <div id="home-my-rank" class="home-my-rank hidden" aria-live="polite"></div>
                             </div>
                         </div>
 
@@ -358,13 +359,14 @@
                     </h2>
 
                     <div class="leaderboard-tabs">
-                        <button id="lb-tab-all" class="leaderboard-tab active" type="button">
+                        <button id="lb-tab-daily" class="leaderboard-tab active" type="button">
+                            일간
+                        </button>
+                        <button id="lb-tab-all" class="leaderboard-tab" type="button">
                             전체
                         </button>
-                        <button id="lb-tab-country" class="leaderboard-tab" type="button">
-                            내 국가
-                        </button>
                     </div>
+                    <div id="daily-rank-reward-banner" class="daily-rank-reward-banner hidden"></div>
 
                     <div id="log-list-container" class="log-list-container">
                         <!-- Logs will be injected here by JS -->
@@ -376,6 +378,23 @@
                     <div class="modal-buttons vertical">
                         <button
                             id="btn-leaderboard-close"
+                            class="game-btn theme-gray modal-btn-lg"
+                            data-i18n="btn_close"
+                        >
+                            닫기
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Daily Missions & Pass Modal -->
+            <div id="daily-mission-modal" class="modal-overlay hidden" style="display: none">
+                <div class="modal-content daily-mission-modal-content">
+                    <h2 data-i18n="daily_missions_title">오늘의 미션</h2>
+                    <div id="daily-mission-modal-body" class="daily-mission-modal-body"></div>
+                    <div class="modal-buttons vertical">
+                        <button
+                            id="btn-mission-close"
                             class="game-btn theme-gray modal-btn-lg"
                             data-i18n="btn_close"
                         >

@@ -52,41 +52,26 @@ describe('SupabaseAuthStrategy - Google Auth', () => {
     });
 
     describe('loginWithGoogle', () => {
-        it('Google OAuth 로그인을 시작해야 한다', async () => {
-            // Given: Google OAuth 응답 모킹
+        it('Google OAuth 리다이렉트 로그인을 시작해야 한다', async () => {
             vi.mocked(supabaseManager.supabase.auth.signInWithOAuth).mockResolvedValue({
                 data: { provider: 'google', url: 'https://accounts.google.com/...' },
                 error: null
             });
 
-            // Session success mock
-            vi.mocked(supabaseManager.supabase.auth.getSession).mockResolvedValue({
-                data: { session: { user: { id: 'google-user-id' } } },
-                error: null
-            });
+            // 리다이렉트 대기 Promise 시작
+            strategy.loginWithGoogle();
+            await Promise.resolve();
 
-            // When: Google 로그인 시도 (Promise 시작)
-            const loginPromise = strategy.loginWithGoogle();
-
-            // Simulate popup closing and interval checking
-            await vi.advanceTimersByTimeAsync(500);
-            mockPopup.closed = true; // 팝업 닫힘 시뮬레이션
-            await vi.advanceTimersByTimeAsync(500); // Interval 트리거
-
-            const result = await loginPromise;
-
-            // Then: OAuth 호출 확인
             expect(supabaseManager.supabase.auth.signInWithOAuth).toHaveBeenCalledWith({
                 provider: 'google',
                 options: {
                     redirectTo: expect.any(String),
-                    skipBrowserRedirect: true
+                    queryParams: {
+                        prompt: 'select_account'
+                    }
                 }
             });
-
-            expect(result.success).toBe(true);
-            expect(result.userId).toBe('google-user-id');
-            expect(mockLogger.log).toHaveBeenCalledWith('Starting Google OAuth login in popup...');
+            expect(mockLogger.log).toHaveBeenCalledWith('Starting Google OAuth login (redirect)...');
         });
 
         it('Google OAuth 실패 시 에러를 던져야 한다', async () => {

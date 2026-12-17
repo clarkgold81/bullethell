@@ -12,6 +12,22 @@ export default class HintManager extends BaseManager {
         this.hintBanner = document.getElementById('hint-banner');
         this.hintTextElement = document.getElementById('hint-text');
         this.isCycling = false;
+        this.currentHintIndex = -1;
+        this.cycleTimer = null;
+        this.renderHint = null;
+    }
+
+    setRenderer(renderHint) {
+        this.renderHint = typeof renderHint === 'function' ? renderHint : null;
+        if (this.isCycling) this._renderCurrentHint();
+    }
+
+    _renderCurrentHint() {
+        const key = this.currentHintIndex < 0 ? 'hint_initial' : `hint_${this.currentHintIndex + 1}`;
+        const text = this.localization?.get(key) || '';
+        if (this.hintTextElement) this.hintTextElement.textContent = text;
+        this.renderHint?.(text);
+        if (this.hintBanner) this.hintBanner.classList.add('visible');
     }
 
     /**
@@ -20,10 +36,12 @@ export default class HintManager extends BaseManager {
     startCycle() {
         if (this.isCycling) return;
         this.isCycling = true;
-        if (this.hintTextElement && this.localization) {
-            this.hintTextElement.textContent = this.localization.get('hint_initial');
-        }
-        if (this.hintBanner) this.hintBanner.classList.add('visible');
+        this.currentHintIndex = -1;
+        this._renderCurrentHint();
+        this.cycleTimer = window.setInterval(() => {
+            this.currentHintIndex = (this.currentHintIndex + 1) % 4;
+            this._renderCurrentHint();
+        }, 5000);
     }
 
     /**
@@ -31,6 +49,10 @@ export default class HintManager extends BaseManager {
      */
     stopCycle() {
         this.isCycling = false;
+        if (this.cycleTimer !== null) {
+            window.clearInterval(this.cycleTimer);
+            this.cycleTimer = null;
+        }
         if (this.hintBanner) this.hintBanner.classList.remove('visible');
     }
 
@@ -38,8 +60,10 @@ export default class HintManager extends BaseManager {
      * 특정 힌트 키의 텍스트를 표시합니다.
      */
     showHint(hintKey) {
-        if (!this.hintTextElement || !this.localization) return;
-        this.hintTextElement.textContent = this.localization.get(hintKey);
+        if (!this.localization) return;
+        const text = this.localization.get(hintKey);
+        if (this.hintTextElement) this.hintTextElement.textContent = text;
+        this.renderHint?.(text);
         if (this.hintBanner) this.hintBanner.classList.add('visible');
     }
 

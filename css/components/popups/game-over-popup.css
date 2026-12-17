@@ -61,11 +61,14 @@
 }
 
 .score-points {
-    font-size: 96px;
+    font-size: 88px;
     font-weight: 900;
     line-height: 1;
     font-variant-numeric: tabular-nums;
-    color: #f5f7fa;
+    color: #ffffff;
+    text-shadow:
+        0 0 22px rgba(0, 242, 255, 0.65),
+        0 0 48px rgba(0, 242, 255, 0.25);
     letter-spacing: 1px;
 
     /* 플리커링 방지 */
@@ -110,15 +113,15 @@
     top: 0px;
     left: 50%;
     transform: translate(-50%, -100%) scale(1);
-    background: #ffd700;
+    background: linear-gradient(135deg, #ffe259 0%, #ffd700 100%);
     color: #0b0e14;
-    padding: 5px 14px;
-    border-radius: 4px;
-    font-size: 16px;
+    padding: 5px 16px;
+    border-radius: 999px;
+    font-size: 15px;
     font-weight: 900;
     letter-spacing: 1px;
     text-transform: uppercase;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 0 18px rgba(255, 215, 0, 0.65);
     z-index: 100;
     pointer-events: none;
     white-space: nowrap;
@@ -126,8 +129,9 @@
 }
 
 .new-best-badge.today {
-    background: var(--color-primary);
+    background: linear-gradient(135deg, #4df7ff 0%, var(--color-primary) 100%);
     color: #04222b;
+    box-shadow: 0 0 18px rgba(0, 242, 255, 0.65);
     text-shadow: none;
 }
 

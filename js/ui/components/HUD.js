@@ -5,6 +5,7 @@ import CONFIG from '../../config/Config.js';
 import registry from '../../core/Registry.js';
 import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
 import authService from '../../services/AuthService.js';
+import PixiHUD from '../pixi/PixiHUD.js';
 
 const RANK_UPDATE_INTERVAL_MS = 500;
 
@@ -23,6 +24,7 @@ export default class HUD extends BaseComponent {
         this.currentScore = null;
         this.lastRankRenderAt = 0;
         this.isActive = false;
+        this.pixiHUD = null;
 
         // Proximity 캐시 변수
         this._lastRectCacheTime = 0;
@@ -60,20 +62,49 @@ export default class HUD extends BaseComponent {
         this.rankChangeEl = document.getElementById('rank-tracker-change');
     }
 
+    setGame(game) {
+        this.game = game;
+        if (!this.pixiHUD && game?.pixiReady && game?.pixiUILayer) {
+            this.pixiHUD = new PixiHUD(game.pixiUILayer);
+            const rankLabelEl = document.querySelector('#rank-tracker .rank-tracker-label');
+            if (rankLabelEl?.textContent) {
+                this.pixiHUD.setRankLabel(rankLabelEl.textContent);
+            }
+            if (this.element) this.element.style.display = 'none';
+            if (this.rankTrackerEl) this.rankTrackerEl.style.display = 'none';
+            if (this.bulletCountEl) this.bulletCountEl.style.display = 'none';
+        }
+    }
+
     /**
      * @param {Object} data
      * @param {number} data.time
      */
     render(data) {
-        if (!data || !this.element) return;
+        if (!data) return;
 
         const newText = `${data.time.toFixed(2)}s`;
         if (newText !== this.lastTimeText) {
-            this.element.innerText = newText;
+            if (this.pixiHUD) {
+                this.pixiHUD.setTimeText(newText);
+            } else if (this.element) {
+                this.element.innerText = newText;
+            }
             this.lastTimeText = newText;
         }
 
         // Bullet count 업데이트 (bulletTestMode일 때만)
+        if (this.pixiHUD) {
+            if (CONFIG.bulletTestMode) {
+                const bulletManager = registry.get('bullet');
+                const count = bulletManager?.bullets?.length ?? 0;
+                this.pixiHUD.setBulletText(true, `Bullets: ${count}`);
+            } else {
+                this.pixiHUD.setBulletText(false);
+            }
+            return;
+        }
+
         if (CONFIG.bulletTestMode && this.bulletCountEl) {
             const bulletManager = registry.get('bullet');
             if (bulletManager && bulletManager.bullets) {
@@ -90,6 +121,10 @@ export default class HUD extends BaseComponent {
      * HUD를 화면에 표시 (애니메이션 포함)
      */
     show() {
+        if (this.pixiHUD) {
+            this.pixiHUD.show();
+            return;
+        }
         if (!this.element) return;
         gsap.fromTo(
             this.element,
@@ -108,6 +143,10 @@ export default class HUD extends BaseComponent {
      * HUD를 화면에서 숨김 (애니메이션 포함)
      */
     hide() {
+        if (this.pixiHUD) {
+            this.pixiHUD.hide();
+            return;
+        }
         if (this.element) {
             this.element.classList.remove('is-dimmed');
             gsap.to(this.element, {
@@ -130,6 +169,10 @@ export default class HUD extends BaseComponent {
      * @param {HTMLCanvasElement} canvas
      */
     updateProximity(playerX, playerY, canvas) {
+        if (this.pixiHUD) {
+            this.pixiHUD.updateProximity(playerX, playerY);
+            return;
+        }
         if (!this.isActive || !this.element || !canvas) return;
 
         const now = performance.now();
@@ -185,6 +228,16 @@ export default class HUD extends BaseComponent {
         }
 
         this.isActive = visible;
+        if (this.pixiHUD) {
+            this.pixiHUD.setRankVisible(visible);
+            if (visible) {
+                this.pixiHUD.setRankData('--', '', true);
+                this.show();
+            } else {
+                this.hide();
+            }
+            return;
+        }
         if (this.rankTrackerEl) {
             this.rankTrackerEl.classList.toggle('is-visible', visible);
         }
@@ -200,6 +253,10 @@ export default class HUD extends BaseComponent {
      * 세이프 에리어 적용
      */
     applySafeArea(insets) {
+        if (this.pixiHUD && insets) {
+            this.pixiHUD.setSafeTop(insets.top || 0);
+            return;
+        }
         if (!this.element || !insets) return;
 
         const hudEl = /** @type {any} */ (this.element);
@@ -214,19 +271,30 @@ export default class HUD extends BaseComponent {
     }
 
     renderRank(score) {
-        if (!this.isActive || !this.rankValueEl || !Number.isFinite(score)) return;
+        if (!this.isActive || !Number.isFinite(score)) return;
+        if (!this.pixiHUD && !this.rankValueEl) return;
 
         const rank = supabaseManager.getScoreRankFromSnapshot(score, authService.getUserId());
         if (rank === null) return;
         this.lastRankRenderAt = Date.now();
 
         const rankText = `${rank.toLocaleString()}`;
-        this.rankValueEl.textContent = rankText;
-        if (this.previousRank !== null && rank !== this.previousRank && this.rankChangeEl) {
+        let changeText = '';
+        let improved = true;
+        if (this.previousRank !== null && rank !== this.previousRank) {
             const improvedBy = this.previousRank - rank;
-            const improved = improvedBy > 0;
-            this.rankChangeEl.textContent = `${improved ? '↑' : '↓'} ${Math.abs(improvedBy)}`;
-            this.rankChangeEl.className = improved ? 'rank-up' : 'rank-down';
+            improved = improvedBy > 0;
+            changeText = `${improved ? '↑' : '↓'} ${Math.abs(improvedBy)}`;
+        }
+
+        if (this.pixiHUD) {
+            this.pixiHUD.setRankData(rankText, changeText, improved);
+        } else {
+            this.rankValueEl.textContent = rankText;
+            if (changeText && this.rankChangeEl) {
+                this.rankChangeEl.textContent = changeText;
+                this.rankChangeEl.className = improved ? 'rank-up' : 'rank-down';
+            }
         }
         this.previousRank = rank;
     }
@@ -235,6 +303,9 @@ export default class HUD extends BaseComponent {
      * 애니메이션 중단
      */
     killTweens() {
+        if (this.pixiHUD) {
+            this.pixiHUD.killTweens();
+        }
         if (this.element) {
             gsap.killTweensOf(this.element);
         }

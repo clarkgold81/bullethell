@@ -5,20 +5,18 @@
 /* Button override removed - using global .modal-btn-lg */
 
 .leaderboard-modal-content {
-    /* Width/Max-width removed to use shared style in modals.css */
     height: 60%;
     max-height: calc(100% - 32px);
-    /* Reverted to a taller height for more ranking items */
     min-height: min(500px, calc(100% - 32px));
-    /* Minimum height for small screens */
     display: flex;
     flex-direction: column;
     padding: 0;
-    /* background removed -> using global .modal-content style */
     overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 8px;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+    border: 1px solid rgba(0, 242, 255, 0.28);
+    border-radius: 16px;
+    box-shadow:
+        0 0 32px rgba(0, 242, 255, 0.14),
+        0 24px 60px rgba(0, 0, 0, 0.8);
     touch-action: pan-y;
 }
 
@@ -38,7 +36,7 @@
     border: none;
     border-bottom: 3px solid transparent;
     color: var(--color-text-dim);
-    font-size: 18px;
+    font-size: 22px;
     font-weight: 700;
     cursor: pointer;
     transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
@@ -49,12 +47,71 @@
 .leaderboard-tab.active {
     color: var(--color-primary);
     border-bottom-color: var(--color-primary);
-    background: rgba(0, 242, 255, 0.05);
+    background: rgba(0, 242, 255, 0.1);
+    text-shadow: 0 0 10px rgba(0, 242, 255, 0.45);
 }
 
 .leaderboard-tab:hover:not(.active) {
     color: var(--color-text-main);
     background: rgba(255, 255, 255, 0.03);
+}
+
+/* 어제 일간 랭킹 코인 보상 배너 */
+.daily-rank-reward-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 10px 15px 4px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, rgba(255, 215, 0, 0.16) 0%, rgba(255, 153, 0, 0.08) 100%);
+    border: 1px solid rgba(255, 215, 0, 0.45);
+    box-shadow: 0 0 14px rgba(255, 215, 0, 0.16);
+}
+
+.daily-rank-reward-banner.hidden {
+    display: none;
+}
+
+.daily-rank-reward-text {
+    font-size: 18px;
+    font-weight: 700;
+    color: #ffe58f;
+    text-align: left;
+}
+
+.daily-rank-reward-btn {
+    white-space: nowrap;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 215, 0, 0.75);
+    background: linear-gradient(135deg, #ffe259 0%, #ffd700 100%);
+    color: #161204;
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.lb-coin-reward {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    margin-right: 8px;
+    border-radius: 999px;
+    background: rgba(255, 215, 0, 0.14);
+    border: 1px solid rgba(255, 215, 0, 0.45);
+    color: #ffe07d;
+    font-size: 18px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.daily-rank-reward-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
 }
 
 .leaderboard-modal-content h2 {
@@ -217,13 +274,14 @@
 }
 
 .log-flag {
-    font-size: 18px;
+    font-size: 24px;
     line-height: 1;
     flex-shrink: 0;
 }
 
 .log-date {
-    font-size: 20px;
+    min-width: 0;
+    font-size: 23px;
     font-weight: 600;
     color: var(--color-text-main);
 
@@ -231,10 +289,8 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    flex: 0 1 auto;
-    /* Allow shrinking */
+    flex: 1 1 auto;
     max-width: 100%;
-    /* Fill flex parent up to limit */
 }
 
 .log-time-val {

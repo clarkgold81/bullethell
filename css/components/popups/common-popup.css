@@ -1,44 +1,44 @@
 /* --- Modals and Overlays --- */
 
-/* Modal Content (Generic - Unslop Crafted Arcade Style) */
+/* Modal Content (Generic - Neon Arcade Glass Style) */
 .modal-content {
-    /* Solid High-Density Obsidian Background (No muddy blur) */
-    background: #0d1017;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 8px;
+    background: linear-gradient(180deg, rgba(13, 20, 42, 0.96) 0%, rgba(7, 11, 24, 0.98) 100%);
+    border: 1px solid rgba(0, 242, 255, 0.28);
+    border-radius: 16px;
     padding: 0;
-    /* Padding removed for full-width headers */
     text-align: center;
     width: 90%;
-    /* Default width for mobile */
     max-width: 520px;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
     box-shadow:
-        0 24px 60px rgba(0, 0, 0, 0.75),
-        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        0 0 32px rgba(0, 242, 255, 0.14),
+        0 24px 60px rgba(0, 0, 0, 0.8),
+        inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
-/* Modal Title Standardization — quiet neutral header; accent belongs to the primary action */
+/* Modal Title Standardization */
 .modal-content h2 {
     font-size: 24px;
-    font-weight: 700;
-    letter-spacing: 0.01em;
-    color: #eef0f5;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    color: #ffffff;
+    text-shadow: 0 0 14px rgba(0, 242, 255, 0.4);
     text-align: center;
     margin: 0;
     margin-bottom: var(--spacing-lg);
 
-    /* Center text vertically */
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 64px;
-    padding: 10px var(--spacing-lg);
+    min-height: 62px;
+    padding: 12px var(--spacing-lg);
     line-height: 1.1;
     box-sizing: border-box;
 
-    background: rgba(255, 255, 255, 0.02);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 8px 8px 0 0;
+    background: linear-gradient(180deg, rgba(0, 242, 255, 0.1) 0%, rgba(0, 242, 255, 0.02) 100%);
+    border-bottom: 1px solid rgba(0, 242, 255, 0.22);
+    border-radius: 16px 16px 0 0;
 }
 
 /* Gray Theme for Modal Buttons (Close/Cancel) */

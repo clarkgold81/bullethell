@@ -50,6 +50,8 @@ export default class BackgroundManager extends BaseManager {
         this._drawNebulaCloud(ctx, size * 0.7, size * 0.3, size * 0.5, 'rgba(40, 100, 255, 0.15)');
         // 3. Pink Nebula (Layer 3)
         this._drawNebulaCloud(ctx, size * 0.3, size * 0.7, size * 0.45, 'rgba(255, 0, 128, 0.1)');
+        // 4. Red Nebula (Layer 4)
+        this._drawNebulaCloud(ctx, size * 0.24, size * 0.3, size * 0.48, 'rgba(255, 36, 66, 0.16)');
     }
 
     _drawNebulaCloud(ctx, x, y, radius, color) {

@@ -8,8 +8,6 @@ import { SoundKeys } from '../config/Constants.js';
 import { delay } from '../utils/AsyncUtils.js';
 import { persistenceService } from '../services/PersistenceService.js';
 import { dailyMissionService, SHIELD_COIN_COST } from '../services/DailyMissionService.js';
-import { tournamentService } from '../services/TournamentService.js';
-import { seasonPassService, MISSION_CLAIM_XP } from '../services/SeasonPassService.js';
 import STORAGE_KEYS from '../utils/StorageKeys.js';
 
 /**
@@ -27,7 +25,6 @@ export function createStartScreenCallbacks(game) {
             game.screens.start.updateEnergyStatus();
             return false;
         }
-        game.tournamentTheme = null;
         game.screens.start.updateEnergyStatus();
         game.startGame(invincible);
         return true;
@@ -76,55 +73,17 @@ export function createStartScreenCallbacks(game) {
         // 데일리 미션/코인 (Phase 1)
         getDailyMissions: () => dailyMissionService.getTodayMissions(),
         getCoinBalance: () => dailyMissionService.getCoinBalance(),
-        getBonusAdStatus: () => dailyMissionService.getBonusAdStatus(),
+        getCoinBoostStatus: () => dailyMissionService.getCoinBoostStatus(),
         getShieldCoinCost: () => SHIELD_COIN_COST,
         onClaimMission: (missionId) => {
-            const amount = dailyMissionService.claimMission(missionId);
-            if (amount > 0) seasonPassService.addXp(MISSION_CLAIM_XP);
-            return amount;
-        },
-        onDoubleClaimMission: async (missionId) => {
-            const mission = dailyMissionService.getTodayMissions().find((m) => m.id === missionId);
-            if (!mission || !mission.completed || mission.claimed) return 0;
-            const rewarded = await game.adService.showRewardedAd('mission_double');
-            if (!rewarded) return 0;
-            const amount = dailyMissionService.claimMission(missionId, 2);
-            if (amount > 0) seasonPassService.addXp(MISSION_CLAIM_XP);
-            return amount;
+            return dailyMissionService.claimMission(missionId);
         },
 
-        // 시즌 패스 (Phase 3)
-        getSeasonStatus: () => seasonPassService.getStatus(),
-        onClaimSeasonReward: () => seasonPassService.claimNextReward(),
-        onBonusCoinsAd: async () => {
-            if (dailyMissionService.getBonusAdStatus().claimsRemaining <= 0) return 0;
-            const rewarded = await game.adService.showRewardedAd('coin_bonus');
-            return rewarded ? dailyMissionService.grantBonusAdCoins() : 0;
+        onCoinBoostAd: async () => {
+            const rewarded = await game.adService.showRewardedAd('coin_boost');
+            if (!rewarded) return null;
+            return dailyMissionService.activateCoinBoost();
         },
-        getShieldChargeStatus: () => dailyMissionService.getShieldChargeStatus(),
-        onShieldChargeAd: async () => {
-            if (dailyMissionService.getShieldChargeStatus().isFull) return false;
-            const rewarded = await game.adService.showRewardedAd('shield_charge');
-            return rewarded ? dailyMissionService.grantShieldCharge() : false;
-        },
-
-        // 주간 토너먼트 (실드 불가·부활 없음, 고정 테마)
-        getTournamentStatus: () => {
-            const theme = tournamentService.getCurrentTheme();
-            const best = tournamentService.getWeeklyBest();
-            return { theme, bestScore: best.bestScore, bestElapsed: best.bestElapsed };
-        },
-        onTournamentStart: async () => {
-            if (!game.energyService.consume()) {
-                game.screens.start.updateEnergyStatus();
-                return false;
-            }
-            game.tournamentTheme = tournamentService.getCurrentTheme();
-            game.screens.start.updateEnergyStatus();
-            game.startGame(false);
-            return true;
-        },
-
         isShieldEquipped: () => game.isShieldEquipped || game.player.hasShield,
         onShieldAd: async () => {
             if (game.isShieldEquipped || game.player.hasShield) return false;
@@ -155,7 +114,7 @@ export function createStartScreenCallbacks(game) {
             };
 
             // 실드 충전권이 있으면 사용을 먼저 제안한다
-            const chargeStatus = dailyMissionService.getShieldChargeStatus();
+            const chargeStatus = { charges: 0 };
             if (chargeStatus.charges > 0) {
                 const chargeMessage = (localization?.get('shield_charge_use_confirm') || '실드 충전권 {count}개를 보유 중입니다.\n충전권 1개를 사용해 실드를 장착하시겠습니까?')
                     .replace('{count}', String(chargeStatus.charges));
@@ -192,21 +151,20 @@ export function createStartScreenCallbacks(game) {
                     refreshStartScreen();
                     return true;
                 }
-                // 잔액이 부족해졌으면 아래 광고 흐름으로 폴백
             }
 
-            if (popup) {
-                const title = localization?.get('shield_recharge_title') || '실드 장착';
-                const message = localization?.get('shield_recharge_confirm') || '광고를 보고 실드를 장착하시겠습니까?\n(다음 게임에서 1회 피격 방어)';
-
-                const confirmed = await popup.showConfirm(message, title, true);
-                if (!confirmed) return false;
+            // 코인 부족 시 광고 폴백 없이 안내 토스트만 표시
+            const lackMsg = (
+                localization?.get('shield_insufficient_coins') ||
+                '코인이 부족합니다. ({cost}코인 필요)'
+            ).replace('{cost}', String(SHIELD_COIN_COST));
+            game.uiManager?.popupManager?.showToast?.(lackMsg);
+            if (!game.uiManager?.popupManager?.showToast) {
+                const { default: UIHelper } = await import('../ui/utils/UIHelper.js');
+                UIHelper.showToast(lackMsg);
             }
-
-            const rewarded = await game.adService.showRewardedAd('shield');
-            if (rewarded) equipShield();
             refreshStartScreen();
-            return rewarded;
+            return false;
         },
 
         onGodMode: () => {
@@ -296,7 +254,6 @@ export function createGameOverCallbacks(game) {
                 game.uiManager.setGameUI(false);
                 game.stateManager.changeState(GameState.START);
             } else {
-                game.tournamentTheme = null;
                 game.screens.start.updateEnergyStatus();
                 game.startGame(false);
             }

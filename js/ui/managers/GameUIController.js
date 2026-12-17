@@ -38,6 +38,15 @@ export class GameUIController {
      * 리사이즈 시 또는 초기화 시에만 호출
      */
     recalcStartScreenPosition() {
+        const pixiScreen = this.game.screens?.start?.pixiScreen;
+        if (pixiScreen) {
+            pixiScreen.layout();
+            const pos = pixiScreen.getPlayerPosition();
+            this.game.cachedStartPlayerX = pos.x;
+            this.game.cachedStartPlayerY = pos.y;
+            return pos;
+        }
+
         const placeholder = document.getElementById('player-placeholder');
         if (placeholder) {
             const rect = placeholder.getBoundingClientRect();

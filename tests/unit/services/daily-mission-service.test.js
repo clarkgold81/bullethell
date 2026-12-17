@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-    BONUS_AD_COIN_REWARD,
+    COIN_BOOST_DURATION_MS,
     DailyMissionService,
-    MAX_DAILY_BONUS_AD_CLAIMS,
     MAX_SHIELD_CHARGES,
     SHIELD_COIN_COST,
     getKstDateKey,
@@ -96,50 +95,50 @@ describe('DailyMissionService', () => {
         expect(service.spendCoins(-10)).toBe(false);
     });
 
-    it('grants bonus ad coins up to the daily cap', () => {
-        const service = new DailyMissionService({ storage: createStorage(), now: () => DAY1 });
-
-        for (let i = 0; i < MAX_DAILY_BONUS_AD_CLAIMS; i++) {
-            expect(service.grantBonusAdCoins()).toBe(BONUS_AD_COIN_REWARD);
-        }
-        expect(service.grantBonusAdCoins()).toBe(0);
-        expect(service.getCoinBalance()).toBe(
-            BONUS_AD_COIN_REWARD * MAX_DAILY_BONUS_AD_CLAIMS
-        );
-        expect(service.getBonusAdStatus().claimsRemaining).toBe(0);
-    });
-
-    it('rolls over missions at KST midnight but keeps the coin balance', () => {
-        const storage = createStorage();
+    it('activates 24h 2x coin boost and doubles mission and granted coins while active', () => {
         let now = DAY1;
-        const service = new DailyMissionService({ storage, now: () => now });
-        service.grantBonusAdCoins();
-        service.recordRun({ elapsedSec: 60, grazeCount: 5, score: 100 });
-
-        now = DAY2;
-        const nextDay = service.getTodayMissions();
-        expect(nextDay.every((m) => m.progress === 0 && !m.claimed)).toBe(true);
-        expect(service.getCoinBalance()).toBe(BONUS_AD_COIN_REWARD);
-        expect(service.getBonusAdStatus().claimsRemaining).toBe(MAX_DAILY_BONUS_AD_CLAIMS);
-
-        const restored = new DailyMissionService({ storage, now: () => now });
-        expect(restored.getCoinBalance()).toBe(BONUS_AD_COIN_REWARD);
-        expect(JSON.parse(storage.getItem(STORAGE_KEYS.DAILY_MISSIONS)).dateKey).toBe(
-            getKstDateKey(DAY2)
-        );
-    });
-
-    it('doubles claim reward with multiplier 2 and validates the multiplier', () => {
-        const service = new DailyMissionService({ storage: createStorage(), now: () => DAY1 });
+        const service = new DailyMissionService({ storage: createStorage(), now: () => now });
         for (let i = 0; i < 5; i++) {
             service.recordRun({ elapsedSec: 300, grazeCount: 500, score: 99999 });
         }
-        const [first] = service.getTodayMissions();
-        expect(service.claimMission(first.id, 2)).toBe(first.reward * 2);
-        expect(service.claimMission(first.id, 2)).toBe(0);
 
-        const [second] = service.getTodayMissions().filter((m) => !m.claimed);
-        expect(service.claimMission(second.id, 3)).toBe(second.reward); // 2가 아니면 1배로 정규화
+        expect(service.getCoinBoostStatus()).toMatchObject({ active: false, remainingSeconds: 0 });
+
+        const boost = service.activateCoinBoost();
+        expect(boost.active).toBe(true);
+        expect(boost.remainingSeconds).toBe(COIN_BOOST_DURATION_MS / 1000);
+
+        const [first] = service.getTodayMissions();
+        expect(service.claimMission(first.id)).toBe(first.reward * 2);
+        expect(service.grantCoins(50)).toBe(100);
+
+        // 24시간 경과 후에는 버프 만료 → 1배 지급
+        now += COIN_BOOST_DURATION_MS + 1;
+        expect(service.getCoinBoostStatus().active).toBe(false);
+        expect(service.grantCoins(50)).toBe(50);
+    });
+
+    it('rolls over missions at KST midnight while preserving coins and active 2x boost', () => {
+        const storage = createStorage();
+        let now = DAY1;
+        const service = new DailyMissionService({ storage, now: () => now });
+        service.activateCoinBoost();
+        service.grantCoins(30);
+        service.recordRun({ elapsedSec: 60, grazeCount: 5, score: 100 });
+
+        // KST 자정은 넘겼지만 24시간은 아직 지나지 않은 시점 (다음 날 01:00 KST)
+        now = DAY1 + 13 * 60 * 60 * 1000;
+        const nextDay = service.getTodayMissions();
+        expect(nextDay.every((m) => m.progress === 0 && !m.claimed)).toBe(true);
+        expect(service.getCoinBalance()).toBe(60); // 2x boost 활성 상태로 지급됨
+        expect(service.getCoinBoostStatus().active).toBe(true);
+
+        const restored = new DailyMissionService({ storage, now: () => now });
+        expect(restored.getCoinBalance()).toBe(60);
+        expect(restored.getCoinBoostStatus().active).toBe(true);
+        expect(JSON.parse(storage.getItem(STORAGE_KEYS.DAILY_MISSIONS)).dateKey).toBe(
+            getKstDateKey(DAY2)
+        );
     });
 
     it('grants one shield charge when all daily missions are claimed', () => {

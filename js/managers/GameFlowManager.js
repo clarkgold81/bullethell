@@ -5,8 +5,6 @@ import AnalyticsService from '../services/AnalyticsService.js';
 import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
 import authService from '../services/AuthService.js';
 import { dailyMissionService } from '../services/DailyMissionService.js';
-import { tournamentService } from '../services/TournamentService.js';
-import { seasonPassService } from '../services/SeasonPassService.js';
 import { BaseManager } from '../core/BaseManager.js';
 
 /**
@@ -78,24 +76,6 @@ export default class GameFlowManager extends BaseManager {
             console.error('Daily mission recordRun error:', e);
         }
 
-        // 시즌 패스 XP 적립
-        try {
-            seasonPassService.recordRun({ elapsedSec: elapsed, score: finalScore });
-        } catch (e) {
-            console.error('Season pass recordRun error:', e);
-        }
-
-        // 토너먼트 판이면 주차 최고 기록 갱신 후 테마 해제 (다음 판은 일반 규칙)
-        const tournamentTheme = this.game.tournamentTheme ?? null;
-        if (tournamentTheme) {
-            try {
-                tournamentService.recordBest(finalScore, elapsed);
-            } catch (e) {
-                console.error('Tournament recordBest error:', e);
-            }
-            this.game.tournamentTheme = null;
-        }
-
         this.game.screens.gameover.show({
             points: finalScore,
             time: elapsed.toFixed(2)
@@ -114,13 +94,7 @@ export default class GameFlowManager extends BaseManager {
                     duration_sec: elapsed.toFixed(2),
                     // 부활 기능 없음 (공정성 원칙). 실드 사용 여부만 구분한다.
                     used_revive: false,
-                    shield_used: !!this.game.shieldUsedThisRun,
-                    ...(tournamentTheme
-                        ? {
-                              tournament_week: tournamentTheme.weekKey,
-                              tournament_theme: tournamentTheme.id
-                          }
-                        : {})
+                    shield_used: !!this.game.shieldUsedThisRun
                 })
                 .then(() => {
                     // 리더보드 팝업 캐시 무효화 및 순위 스냅샷 갱신

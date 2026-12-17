@@ -16,6 +16,14 @@ export class BackButtonHandler {
      * @param {boolean} fromPopState - Web popstate 이벤트에서 호출되었는지 여부
      */
     async onBackPress(fromPopState = false) {
+        // 보상형 광고가 재생 중일 때는 광고 종료/보상 처리를 방해하지 않는다.
+        if (platformService.isLoading || document.querySelector('.ui-loading-overlay')) {
+            if (fromPopState) {
+                history.pushState(null, '', location.href);
+            }
+            return;
+        }
+
         // 1. SystemPopup(게임 종료 확인) 팝업이 이미 떠있으면 무시
         if (this.game.uiManager.popupManager.systemPopup.isActive()) {
             if (fromPopState) {

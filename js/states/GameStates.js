@@ -22,6 +22,7 @@ import { STORAGE_KEYS } from '../utils/StorageKeys.js';
  */
 export class StartState extends BaseState {
     onEnter() {
+        this.game.setPixiUIInteractive?.(true);
         supabaseManager.preloadRankSnapshot().catch((error) => {
             this.logger.warn('Rank snapshot unavailable for this session:', error);
         });
@@ -85,6 +86,7 @@ export class IntroState extends BaseState {
         const { invincible = false } = data;
 
         this.logger.log('[IntroState] Initializing game setup');
+        this.game.setPixiUIInteractive?.(false);
 
         if (this.game.adService) {
             this.game.adService.hideBanner();
@@ -136,18 +138,14 @@ export class IntroState extends BaseState {
 
         const startX = this.game.player.x;
         const startY = this.game.player.y;
-        // 토너먼트에서는 실드를 적용하지 않고 보류한다 (공정성: 부활/실드 없는 순수 기록 경쟁)
-        const isTournament = !!this.game.tournamentTheme;
-        const savedShield = !isTournament && !!(this.game.isShieldEquipped || this.game.player.hasShield);
+        const savedShield = !!(this.game.isShieldEquipped || this.game.player.hasShield);
         this.game.shieldUsedThisRun = savedShield;
 
         // 플레이어 리셋
         this.game.player.reset();
         this.game.player.hasShield = savedShield;
-        if (!isTournament) {
-            this.game.isShieldEquipped = false;
-            persistenceService.setItem(STORAGE_KEYS.SHIELD_EQUIPPED, false);
-        }
+        this.game.isShieldEquipped = false;
+        persistenceService.setItem(STORAGE_KEYS.SHIELD_EQUIPPED, false);
 
         this.game.player.x = startX;
         this.game.player.y = startY;
@@ -159,7 +157,7 @@ export class IntroState extends BaseState {
         // 매니저들 리셋
         this.game.bulletManager.reset();
         this.game.bulletSpawner.reset();
-        this.game.bulletSpawner.setModifiers?.(isTournament ? this.game.tournamentTheme : null);
+        this.game.bulletSpawner.setModifiers?.(null);
         this.game.effectManager.reset();
 
         this.game.hasRevived = false;
@@ -303,6 +301,7 @@ export class PlayingState extends BaseState {
 export class GameOverState extends BaseState {
     onEnter() {
         this.logger.log('[GameOverState] Processing game over');
+        this.game.setPixiUIInteractive?.(true);
 
         this.game.uiManager.setGameUI(false);
         this.game.deathTime = performance.now();

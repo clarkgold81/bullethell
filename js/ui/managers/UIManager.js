@@ -44,6 +44,7 @@ export default class UIManager extends BaseManager {
     setGame(game) {
         this.game = game;
         this.perfMonitor.game = game;
+        this.hud?.setGame?.(game);
     }
 
     initSafeArea() {

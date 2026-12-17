@@ -25,8 +25,17 @@ class Bootstrapper {
         try {
             platformService.updateBannerHeightUI();
 
-            // 인증 Task (실패해도 계속 진행)
-            const loginTask = authService.login().catch((e) => {
+            // 인증 Task: Google 플랫폼 미로그인 상태에서는 부팅 중 자동 OAuth를 띄우지 않고 로딩씬 버튼으로 위임
+            const loginTask = (async () => {
+                if (CONFIG.PLATFORM === 'GOOGLE') {
+                    const hasSession = await authService.hasSession();
+                    if (!hasSession) {
+                        this.logger.log('Google session not found during boot; deferring login to loading screen.');
+                        return null;
+                    }
+                }
+                return authService.login();
+            })().catch((e) => {
                 this.logger.warn('인증 실패:', e);
                 return null; // 인증 실패는 치명적이지 않음
             });

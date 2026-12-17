@@ -6,6 +6,7 @@ import { delay } from '../../utils/AsyncUtils.js';
 import { gsap } from 'gsap';
 import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
 import authService from '../../services/AuthService.js';
+import PixiGameOver from '../pixi/PixiGameOver.js';
 
 /**
  * 게임 오버 팝업 클래스
@@ -19,11 +20,25 @@ export default class GameOverPopup extends BasePopup {
         this.callbacks = callbacks;
 
         this.titleElement = this.qs('h2');
+        this.pixiGameOver = null;
 
         // 게임 오버 팝업은 홈 이동 선택이 필수적이므로 바깥 클릭으로 닫히지 않게 설정
         this.closeOnOutsideClick = false;
 
         this.mount();
+        if (this.game?.pixiReady && this.game?.pixiUILayer) {
+            this.pixiGameOver = new PixiGameOver(this.game.pixiUILayer, {
+                onRestart: () => {
+                    this.logAnalyticsEvent(AnalyticsEvents.GAMEOVER_RESTART_CLICK);
+                    this.callbacks.onRestart?.();
+                },
+                onHome: () => {
+                    this.logAnalyticsEvent(AnalyticsEvents.GAMEOVER_HOME_CLICK);
+                    this.callbacks.onHome?.();
+                }
+            });
+            if (this.element) this.element.style.display = 'none';
+        }
     }
 
     onUnmount() {
@@ -50,6 +65,29 @@ export default class GameOverPopup extends BasePopup {
 
     show(data) {
         const { points, time } = data;
+
+        if (this.pixiGameOver) {
+            const suffix = this.localization?.get('points_suffix') || '';
+            this.pixiGameOver.setLabels({
+                title: this.localization?.get('game_over_title') || 'Game Over',
+                restartLabel: this.localization?.get('btn_restart') || '다시 도전',
+                homeLabel: this.localization?.get('btn_home') || '처음 화면으로'
+            });
+            this.pixiGameOver.show();
+            this.pixiGameOver.animateScore(points, CONFIG.animation.scoreCount, suffix);
+
+            const rank = supabaseManager.getScoreRankFromSnapshot(points, authService.getUserId());
+            if (rank !== null && points > 0) {
+                this.pixiGameOver.setRankText(
+                    (this.localization?.get('label_current_rank') || 'Rank #{rank}').replace(
+                        '{rank}',
+                        rank.toLocaleString()
+                    )
+                );
+            }
+            if (this.element) this.element.style.display = 'none';
+            return;
+        }
 
         if (this.element) {
             gsap.killTweensOf(this.element);
@@ -108,6 +146,12 @@ export default class GameOverPopup extends BasePopup {
     }
 
     hide() {
+        if (this.pixiGameOver) {
+            this.pixiGameOver.hide();
+            this.game.uiManager?.hud?.killTweens();
+            document.body.classList.remove('game-over-active');
+            return;
+        }
         // Kill active tweens
         gsap.killTweensOf(this.element);
         if (this.game.uiManager.hud) {
@@ -170,6 +214,44 @@ export default class GameOverPopup extends BasePopup {
     }
 
     showNewRecordBadge(result) {
+        if (this.pixiGameOver && result) {
+            const { isNewRecord, isDailyNewRecord } = result;
+            const currentRank = parseInt(result.currentScoreRank || result.rank) || 0;
+            const currentDailyRank = parseInt(result.currentScoreDailyRank || result.dailyRank) || 0;
+
+            if (currentDailyRank > 0) {
+                this.pixiGameOver.setRankText(
+                    (this.localization?.get('label_daily_rank_simple') || '오늘 {rank}위').replace(
+                        '{rank}',
+                        currentDailyRank.toString()
+                    )
+                );
+            }
+
+            let badgeText = '';
+            let isTodayStyle = false;
+            if (currentRank > 0 && (isNewRecord || currentRank <= 10)) {
+                badgeText =
+                    isNewRecord && currentRank > 10
+                        ? this.localization?.get('label_new_best') || 'NEW BEST!'
+                        : (this.localization?.get('label_all_time_rank') || 'Rank #{rank}').replace(
+                              '{rank}',
+                              currentRank.toString()
+                          );
+            } else if (currentDailyRank > 0 && (isDailyNewRecord || currentDailyRank <= 10)) {
+                badgeText =
+                    isDailyNewRecord && currentDailyRank > 10
+                        ? this.localization?.get('label_daily_best') || 'DAILY BEST!'
+                        : (this.localization?.get('label_daily_rank') || 'Today Rank #{rank}').replace(
+                              '{rank}',
+                              currentDailyRank.toString()
+                          );
+                isTodayStyle = true;
+            }
+            this.pixiGameOver.setBadge(badgeText, isTodayStyle);
+            return;
+        }
+
         const badge = this.qs('#new-best-badge');
         if (!badge || !result) return;
 

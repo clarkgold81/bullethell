@@ -10,17 +10,19 @@ import { eventBus } from '../core/EventEmitter.js';
 import { EVENTS } from '../config/Events.js';
 import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
 import authService from '../services/AuthService.js';
-import { countryFlag } from '../utils/CountryUtil.js';
+import PixiStartScreen from './pixi/PixiStartScreen.js';
 
 /**
  * 시작 화면 클래스
  * 게임 시작 전 메인 메뉴 화면을 관리합니다.
  */
 export default class StartScreen extends BaseComponent {
-    constructor(elementId, callbacks, localization) {
+    constructor(elementId, callbacks, localization, game = null) {
         super(elementId);
         this.callbacks = callbacks; // { onStart, onGodMode, onLeaderboard }
         this.localization = localization;
+        this.game = game;
+        this.pixiScreen = null;
         this._tooltipTimeouts = {};
         this._energyAdPending = false;
         this._energyFeedbackTimeout = null;
@@ -34,8 +36,89 @@ export default class StartScreen extends BaseComponent {
         // 아이템 관련 GSAP 애니메이션 저장소
         this._itemAnimations = {};
 
+        this._coinBoostInterval = null;
+        this._missionModalBound = false;
+
         // 초기 마운트 실행 (항상 상주하는 메인 화면이므로)
         this.mount();
+
+        if (this.game?.pixiReady && this.game?.pixiUILayer) {
+            this._initPixiScreen();
+        }
+    }
+
+    _initPixiScreen() {
+        this.pixiScreen = new PixiStartScreen(this.game.pixiUILayer, {
+            onStartClick: () => this._handleStartClick(),
+            onShieldClick: () => this._handleShieldClick(),
+            onLeaderboardClick: () => {
+                if (this.animState === 'exiting') return;
+                AnalyticsService.logEvent(AnalyticsEvents.RANK_BUTTON_CLICK);
+                this.callbacks.onLeaderboard?.();
+            },
+            onMissionClick: () => {
+                if (this.animState === 'exiting') return;
+                this.callbacks.onClick?.();
+                this.openMissionModal();
+            },
+            onSettings: () => {
+                if (this.animState === 'exiting') return;
+                this.callbacks.onClick?.();
+                const btnSettings = document.getElementById('btn-settings');
+                if (btnSettings) btnSettings.click();
+            },
+            onEnergyClick: async () => {
+                if (this.animState === 'exiting') return;
+                this.callbacks.onClick?.();
+                if (this.callbacks.canStart?.()) return;
+                if (this.callbacks.onEnergyAdAndStart) {
+                    await this.callbacks.onEnergyAdAndStart();
+                }
+            }
+        });
+        if (this.localization) {
+            this.pixiScreen.setHintText(this.localization.get('hint_initial') || '');
+        }
+        this.game?.hintManager?.setRenderer((text) => this.pixiScreen?.setHintText(text));
+        if (this.element) {
+            this.element.style.display = 'none';
+        }
+    }
+
+    async _handleStartClick() {
+        if (this.animState === 'exiting') return;
+        if (this.callbacks.onClick) this.callbacks.onClick();
+
+        if (this.callbacks.canStart && !this.callbacks.canStart()) {
+            this.showEnergyRequiredFeedback();
+            if (this.callbacks.onEnergyAdAndStart) {
+                await this.callbacks.onEnergyAdAndStart();
+            }
+            return;
+        }
+
+        AnalyticsService.logEvent(AnalyticsEvents.START_BUTTON_CLICK);
+        return this.playExitAnimations().then(() => {
+            if (this.callbacks.onStart) this.callbacks.onStart();
+        });
+    }
+
+    async _handleShieldClick() {
+        if (this.animState === 'exiting' || this._shieldPending) return;
+        if (this.callbacks.isShieldEquipped && this.callbacks.isShieldEquipped()) {
+            UIHelper.showToast(this.localization.get('shield_already_equipped'));
+            return;
+        }
+        this._shieldPending = true;
+        try {
+            const rewarded = await this.callbacks.onShieldAd?.();
+            if (rewarded) {
+                UIHelper.showToast(this.localization.get('shield_equipped_toast'));
+            }
+        } finally {
+            this._shieldPending = false;
+            this.updateShieldStatus();
+        }
     }
 
     /**
@@ -168,13 +251,19 @@ export default class StartScreen extends BaseComponent {
         this.updateEnergyStatus();
         this.updateShieldStatus();
         this.updateDailyMissionsPanel();
-        this.updateTournamentStatus();
         this.updateMyRank();
         if (this._energyRefreshInterval === null) {
             this._energyRefreshInterval = window.setInterval(
                 () => this.updateEnergyStatus(),
                 1000
             );
+        }
+
+        if (this.pixiScreen) {
+            if (this.element) this.element.style.display = 'none';
+            this.pixiScreen.show(animate, onComplete);
+            this.animState = 'idle';
+            return;
         }
 
         if (this.element) {
@@ -235,6 +324,11 @@ export default class StartScreen extends BaseComponent {
     }
 
     playExitAnimations() {
+        if (this.pixiScreen) {
+            this.animState = 'exiting';
+            this.exitStartTime = performance.now();
+            return this.pixiScreen.playExitAnimations();
+        }
         return new Promise((resolve) => {
             this.animState = 'exiting';
             this.exitStartTime = performance.now();
@@ -258,8 +352,9 @@ export default class StartScreen extends BaseComponent {
     }
 
     hide() {
-        // if (this.virtualCanvas) this.virtualCanvas.style.display = 'none'; // 제거됨
-
+        if (this.pixiScreen) {
+            this.pixiScreen.hide();
+        }
         const el = this.element;
         if (!el) return;
         if (this._energyRefreshInterval !== null) {
@@ -298,47 +393,30 @@ export default class StartScreen extends BaseComponent {
             wrap.classList.add('hidden');
             return;
         }
-        const formatRank = (value) =>
-            this.localization.get('my_rank_value').replace('{rank}', value.toLocaleString());
-        const globalText = formatRank(rank);
-        wrap.textContent = globalText;
-        wrap.classList.remove('hidden');
-
-        // 국가 순위 칩: 전역 순위 뒤에 "· 🇰🇷 N위"를 비동기로 덧붙인다 (60초 캐시)
-        if (!userId) return;
-        const code = supabaseManager.getCurrentCountryCode();
-        const cached = this._countryRankCache;
-        if (cached && cached.code === code && Date.now() - cached.at < 60_000) {
-            if (cached.rank > 0) {
-                wrap.textContent = `${globalText} · ${countryFlag(code)} ${formatRank(cached.rank)}`;
-            }
-            return;
+        const rankText = this.localization
+            .get('my_rank_value')
+            .replace('{rank}', rank.toLocaleString());
+        if (this.pixiScreen) {
+            this.pixiScreen.updateMyRank(rankText);
         }
-        const seq = (this._countryRankSeq = (this._countryRankSeq || 0) + 1);
-        supabaseManager
-            .getUserEntry(userId, 'country', code)
-            .then((entry) => {
-                if (seq !== this._countryRankSeq) return;
-                const countryRank = entry?.rank > 0 ? entry.rank : 0;
-                this._countryRankCache = { code, rank: countryRank, at: Date.now() };
-                if (countryRank > 0) {
-                    const currentGlobal = supabaseManager.getUserRankFromSnapshot(userId);
-                    if (currentGlobal !== null) {
-                        wrap.textContent = `${formatRank(currentGlobal)} · ${countryFlag(code)} ${formatRank(countryRank)}`;
-                    }
-                }
-            })
-            .catch(() => {});
+        if (wrap) {
+            wrap.textContent = rankText;
+            wrap.classList.remove('hidden');
+        }
     }
 
     updateTitle(localization) {
-        const h1 = this.qs('h1');
-        if (!h1 || !localization) return;
-
+        if (!localization) return;
         const titleText = localization.get('main_title');
+        const lines = titleText.split('\n');
+        if (this.pixiScreen) {
+            this.pixiScreen.setTitle(lines[0] || '', lines[1] || '');
+            this.pixiScreen.setHintText(localization.get('hint_initial') || '');
+        }
+        const h1 = this.qs('h1');
+        if (!h1) return;
 
         const isEn = localization.lang === 'en';
-        const lines = titleText.split('\n');
 
         if (lines.length >= 2) {
             h1.innerHTML = `
@@ -357,6 +435,12 @@ export default class StartScreen extends BaseComponent {
     }
 
     updateButtonStatus(localization) {
+        if (this.pixiScreen && localization) {
+            this.pixiScreen.setButtonLabels(
+                localization.get('btn_start'),
+                localization.get('btn_leaderboard')
+            );
+        }
         const btnStart = this.qs('#btn-start');
         if (btnStart && localization) {
             btnStart.textContent = localization.get('btn_start') || 'Start Game';
@@ -369,24 +453,6 @@ export default class StartScreen extends BaseComponent {
         this.updateEnergyStatus();
         this.updateShieldStatus();
         this.updateDailyMissionsPanel();
-        this.updateTournamentStatus();
-    }
-
-    updateTournamentStatus() {
-        const bestEl = this.qs('[data-tournament-best]');
-        if (!bestEl || !this.callbacks.getTournamentStatus || !this.localization) return;
-        const status = this.callbacks.getTournamentStatus();
-        if (!status) return;
-        bestEl.textContent = this._tournamentButtonLabel(status);
-    }
-
-    _tournamentButtonLabel(status) {
-        const themeLabel = this.localization.get(status.theme.nameKey) || status.theme.id;
-        const bestText = (this.localization.get('tournament_best') || '이번 주 최고 {score}점').replace(
-            '{score}',
-            String(status.bestScore ?? 0)
-        );
-        return `${this.localization.get('btn_tournament') || '주간 토너먼트'} · ${themeLabel} · ${bestText}`;
     }
 
     updateShieldStatus() {
@@ -394,6 +460,21 @@ export default class StartScreen extends BaseComponent {
         if (!btnShield || !this.localization) return;
 
         const isEquipped = this.callbacks.isShieldEquipped ? this.callbacks.isShieldEquipped() : false;
+        const coins = this.callbacks.getCoinBalance ? this.callbacks.getCoinBalance() : 0;
+        const shieldCoinCost = this.callbacks.getShieldCoinCost
+            ? this.callbacks.getShieldCoinCost()
+            : 100;
+        const pixiTagText = isEquipped ? 'ON' : `${shieldCoinCost}C`;
+        const pixiAffordable = isEquipped || coins >= shieldCoinCost;
+        if (this.pixiScreen) {
+            this.pixiScreen.updateShield({
+                isEquipped,
+                tagText: pixiTagText,
+                affordable: pixiAffordable,
+                coinText: `${coins}C`
+            });
+        }
+
         const tagSpan = btnShield.querySelector('.shield-badge-tag');
 
         if (isEquipped) {
@@ -404,24 +485,95 @@ export default class StartScreen extends BaseComponent {
             }
         } else {
             btnShield.classList.remove('is-equipped');
-            btnShield.setAttribute('aria-label', this.localization.get('btn_shield_equip') || '실드 장착 (광고)');
+            btnShield.setAttribute('aria-label', this.localization.get('btn_shield_equip') || '실드 장착 (100코인)');
             if (tagSpan) {
-                // 충전권 보유 > 코인 구매 가능 > 광고 순으로 표시
-                const chargeStatus = this.callbacks.getShieldChargeStatus
-                    ? this.callbacks.getShieldChargeStatus()
-                    : null;
                 const coins = this.callbacks.getCoinBalance ? this.callbacks.getCoinBalance() : 0;
                 const shieldCoinCost = this.callbacks.getShieldCoinCost
                     ? this.callbacks.getShieldCoinCost()
                     : 100;
-                if (chargeStatus && chargeStatus.charges > 0) {
-                    tagSpan.textContent = `x${chargeStatus.charges}`;
-                    btnShield.classList.add('is-coin-affordable');
-                } else {
-                    tagSpan.textContent = coins >= shieldCoinCost ? `${shieldCoinCost}C` : 'AD';
-                    btnShield.classList.toggle('is-coin-affordable', coins >= shieldCoinCost);
-                }
+                tagSpan.textContent = `${shieldCoinCost}C`;
+                btnShield.classList.toggle('is-coin-affordable', coins >= shieldCoinCost);
             }
+        }
+    }
+
+    _formatDurationHms(totalSeconds) {
+        const sec = Math.max(0, Math.floor(totalSeconds));
+        const h = Math.floor(sec / 3600);
+        const m = Math.floor((sec % 3600) / 60);
+        const s = sec % 60;
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${pad(h)}:${pad(m)}:${pad(s)}`;
+    }
+
+    _ensureMissionModalEvents() {
+        if (this._missionModalBound) return;
+        const modal = document.getElementById('daily-mission-modal');
+        const btnClose = document.getElementById('btn-mission-close');
+        if (!modal) return;
+
+        this._missionModalBound = true;
+        if (btnClose) {
+            this.bindFastClick(btnClose, (e) => {
+                e.stopPropagation();
+                if (this.callbacks.onClick) this.callbacks.onClick();
+                this.closeMissionModal();
+            });
+        }
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                this.closeMissionModal();
+            }
+        });
+    }
+
+    openMissionModal() {
+        this._ensureMissionModalEvents();
+        const modal = document.getElementById('daily-mission-modal');
+        if (!modal) return;
+        this._renderMissionModalBody();
+        modal.style.display = 'flex';
+        modal.classList.remove('hidden');
+        this._startCoinBoostTimer();
+    }
+
+    closeMissionModal() {
+        const modal = document.getElementById('daily-mission-modal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.style.display = 'none';
+        this._stopCoinBoostTimer();
+    }
+
+    _startCoinBoostTimer() {
+        this._stopCoinBoostTimer();
+        this._coinBoostInterval = setInterval(() => {
+            const modal = document.getElementById('daily-mission-modal');
+            if (!modal || modal.classList.contains('hidden')) {
+                this._stopCoinBoostTimer();
+                return;
+            }
+            const boostBtn = modal.querySelector('[data-coin-boost]');
+            const boost = this.callbacks.getCoinBoostStatus ? this.callbacks.getCoinBoostStatus() : null;
+            if (!boostBtn || !boost || !this.localization) return;
+            const getText = (key, fallback) => this.localization.get(key) || fallback;
+            if (boost.active) {
+                boostBtn.setAttribute('disabled', 'true');
+                boostBtn.textContent = getText('coin_boost_active', '코인 2배 적용 중 ({time})').replace(
+                    '{time}',
+                    this._formatDurationHms(boost.remainingSeconds)
+                );
+            } else {
+                boostBtn.removeAttribute('disabled');
+                boostBtn.textContent = getText('btn_coin_boost', '광고 24시간 코인 2배');
+            }
+        }, 1000);
+    }
+
+    _stopCoinBoostTimer() {
+        if (this._coinBoostInterval) {
+            clearInterval(this._coinBoostInterval);
+            this._coinBoostInterval = null;
         }
     }
 
@@ -431,8 +583,63 @@ export default class StartScreen extends BaseComponent {
 
         const missions = this.callbacks.getDailyMissions() || [];
         const coins = this.callbacks.getCoinBalance ? this.callbacks.getCoinBalance() : 0;
-        const bonus = this.callbacks.getBonusAdStatus ? this.callbacks.getBonusAdStatus() : null;
+        const boost = this.callbacks.getCoinBoostStatus ? this.callbacks.getCoinBoostStatus() : null;
         const getText = (key, fallback) => this.localization.get(key) || fallback;
+
+        const completedCount = missions.filter((m) => m.completed).length;
+        const hasClaimable = missions.some((m) => m.completed && !m.claimed);
+
+        if (this.pixiScreen) {
+            this.pixiScreen.updateMissionSummary({
+                title: getText('daily_missions_title', '오늘의 미션'),
+                completedCount,
+                totalCount: missions.length,
+                hasClaimable,
+                boostActive: !!boost?.active,
+                coinsText: getText('coin_balance', '{coins}코인').replace('{coins}', String(coins))
+            });
+        }
+
+        panel.innerHTML = `
+            <button type="button" class="dm-summary-trigger${hasClaimable ? ' has-claimable' : ''}" data-open-mission-modal>
+                <span class="dm-summary-left">
+                    <span class="dm-summary-dot" aria-hidden="true"></span>
+                    <span class="dm-summary-title">${getText('daily_missions_title', '오늘의 미션')}</span>
+                    <span class="dm-summary-count">${completedCount}/${missions.length}</span>
+                </span>
+                <span class="dm-summary-right">
+                    ${boost?.active ? '<span class="dm-boost-pill">2X</span>' : ''}
+                    <span class="dm-coins">${getText('coin_balance', '{coins}코인').replace('{coins}', String(coins))}</span>
+                    <span class="dm-summary-arrow" aria-hidden="true">›</span>
+                </span>
+            </button>
+        `;
+
+        const trigger = panel.querySelector('[data-open-mission-modal]');
+        if (trigger) {
+            this.bindFastClick(/** @type {HTMLElement} */ (trigger), (e) => {
+                e.stopPropagation();
+                if (this.animState === 'exiting') return;
+                if (this.callbacks.onClick) this.callbacks.onClick();
+                this.openMissionModal();
+            });
+        }
+
+        const modal = document.getElementById('daily-mission-modal');
+        if (modal && !modal.classList.contains('hidden')) {
+            this._renderMissionModalBody();
+        }
+    }
+
+    _renderMissionModalBody() {
+        const body = document.getElementById('daily-mission-modal-body');
+        if (!body || !this.callbacks.getDailyMissions || !this.localization) return;
+
+        const missions = this.callbacks.getDailyMissions() || [];
+        const coins = this.callbacks.getCoinBalance ? this.callbacks.getCoinBalance() : 0;
+        const boost = this.callbacks.getCoinBoostStatus ? this.callbacks.getCoinBoostStatus() : null;
+        const getText = (key, fallback) => this.localization.get(key) || fallback;
+        const coinMult = boost?.active ? 2 : 1;
 
         const rows = missions
             .map((mission) => {
@@ -440,56 +647,46 @@ export default class StartScreen extends BaseComponent {
                     '{target}',
                     String(mission.target)
                 );
+                const displayReward = mission.reward * coinMult;
+                const showRewardTag = !mission.completed || mission.claimed;
+                const rewardTag = showRewardTag
+                    ? `<span class="dm-reward-tag">+${displayReward}C</span>`
+                    : '';
                 const state = mission.claimed
                     ? `<span class="dm-state">${getText('mission_done', '완료!')}</span>`
                     : mission.completed
-                      ? `<span class="dm-claim-group"><button type="button" class="dm-claim-btn" data-claim-mission="${mission.id}">${getText('mission_claim', '보상받기')} +${mission.reward}</button><button type="button" class="dm-double-btn" data-double-mission="${mission.id}">${getText('btn_mission_double', '2배 (광고)')}</button></span>`
+                      ? `<button type="button" class="dm-claim-btn" data-claim-mission="${mission.id}">${getText('mission_claim', '보상받기')} +${displayReward}</button>`
                       : `<span class="dm-progress">${mission.progress}/${mission.target}</span>`;
-                return `<div class="dm-row${mission.completed ? ' is-complete' : ''}"><span class="dm-label">${label}</span>${state}</div>`;
+                return `<div class="dm-row${mission.completed ? ' is-complete' : ''}"><span class="dm-label-group"><span class="dm-label">${label}</span>${rewardTag}</span>${state}</div>`;
             })
             .join('');
 
-        const bonusButton = bonus
-            ? `<button type="button" class="dm-bonus-btn" data-bonus-coins ${bonus.claimsRemaining <= 0 ? 'disabled' : ''}>${getText('btn_bonus_coins', '광고 코인').replace('{reward}', String(bonus.reward)).replace('{remaining}', String(bonus.claimsRemaining)).replace('{max}', String(bonus.maxClaims))}</button>`
+        const boostButton = boost
+            ? `<button type="button" class="dm-bonus-btn dm-boost-btn${boost.active ? ' is-active' : ''}" data-coin-boost ${boost.active ? 'disabled' : ''}>${
+                  boost.active
+                      ? getText('coin_boost_active', '코인 2배 적용 중 ({time})').replace(
+                            '{time}',
+                            this._formatDurationHms(boost.remainingSeconds)
+                        )
+                      : getText('btn_coin_boost', '광고 24시간 코인 2배')
+              }</button>`
             : '';
 
-        const chargeStatus = this.callbacks.getShieldChargeStatus ? this.callbacks.getShieldChargeStatus() : null;
-        const shieldChargeButton = chargeStatus
-            ? `<button type="button" class="dm-bonus-btn dm-shield-charge-btn" data-shield-charge ${chargeStatus.isFull ? 'disabled' : ''}>${getText('btn_shield_charge', '광고 실드 충전권').replace('{charges}', String(chargeStatus.charges)).replace('{max}', String(chargeStatus.maxCharges))}</button>`
-            : '';
-
-        const tournamentButton = this.callbacks.getTournamentStatus
-            ? `<button type="button" class="dm-bonus-btn dm-tournament-btn" data-tournament-start><span data-tournament-best>${this._tournamentButtonLabel(this.callbacks.getTournamentStatus())}</span></button>`
-            : '';
-
-        const season = this.callbacks.getSeasonStatus ? this.callbacks.getSeasonStatus() : null;
-        const seasonRow = season
-            ? `<div class="dm-season">
-                <span class="dm-season-label">${getText('season_title', '시즌 패스')} S${season.seasonNumber} · Lv${season.level}/${season.maxLevel}</span>
-                <span class="dm-season-bar"><span class="dm-season-fill" style="transform:scaleX(${(season.progressPct / 100).toFixed(3)})"></span></span>
-                ${
-                    season.claimableLevel !== null
-                        ? `<button type="button" class="dm-season-claim-btn" data-claim-season>${getText('season_claim', '보상받기')} Lv${season.claimableLevel}</button>`
-                        : `<span class="dm-season-xp">${season.xp}${season.nextLevelXp !== null ? `/${season.nextLevelXp}` : ''} XP</span>`
-                }
-            </div>`
-            : '';
-
-        panel.innerHTML = `
+        body.innerHTML = `
             <div class="dm-header">
                 <span class="dm-title">${getText('daily_missions_title', '오늘의 미션')}</span>
-                <span class="dm-coins">${getText('coin_balance', '{coins}코인').replace('{coins}', String(coins))}</span>
+                <span class="dm-header-right">
+                    ${boost?.active ? '<span class="dm-boost-pill">2X</span>' : ''}
+                    <span class="dm-coins">${getText('coin_balance', '{coins}코인').replace('{coins}', String(coins))}</span>
+                </span>
             </div>
-            ${seasonRow}
-            ${rows}
+            <div class="dm-list">${rows}</div>
             <div class="dm-actions">
-                ${bonusButton}
-                ${shieldChargeButton}
-                ${tournamentButton}
+                ${boostButton}
             </div>
         `;
 
-        panel.querySelectorAll('[data-claim-mission]').forEach((button) => {
+        body.querySelectorAll('[data-claim-mission]').forEach((button) => {
             button.addEventListener('click', () => {
                 const amount = this.callbacks.onClaimMission?.(button.getAttribute('data-claim-mission'));
                 if (amount > 0) {
@@ -505,97 +702,15 @@ export default class StartScreen extends BaseComponent {
             });
         });
 
-        const bonusBtn = /** @type {HTMLButtonElement | null} */ (panel.querySelector('[data-bonus-coins]'));
-        if (bonusBtn) {
-            bonusBtn.addEventListener('click', async () => {
-                bonusBtn.disabled = true;
-                const amount = await this.callbacks.onBonusCoinsAd?.();
-                if (amount > 0) {
-                    UIHelper.showToast(
-                        getText('mission_claim_toast', '+{reward}코인 획득!').replace(
-                            '{reward}',
-                            String(amount)
-                        )
-                    );
+        const boostBtn = /** @type {HTMLButtonElement | null} */ (body.querySelector('[data-coin-boost]'));
+        if (boostBtn) {
+            boostBtn.addEventListener('click', async () => {
+                boostBtn.disabled = true;
+                const status = await this.callbacks.onCoinBoostAd?.();
+                if (status?.active) {
+                    UIHelper.showToast(getText('coin_boost_toast', '24시간 코인 2배가 활성화되었습니다!'));
                 }
                 this.updateDailyMissionsPanel();
-                this.updateShieldStatus();
-            });
-        }
-
-        panel.querySelectorAll('[data-double-mission]').forEach((button) => {
-            button.addEventListener('click', async () => {
-                const amount = await this.callbacks.onDoubleClaimMission?.(
-                    button.getAttribute('data-double-mission')
-                );
-                if (amount > 0) {
-                    UIHelper.showToast(
-                        getText('mission_claim_toast', '+{reward}코인 획득!').replace(
-                            '{reward}',
-                            String(amount)
-                        )
-                    );
-                }
-                this.updateDailyMissionsPanel();
-                this.updateShieldStatus();
-            });
-        });
-
-        const tournamentBtn = /** @type {HTMLButtonElement | null} */ (
-            panel.querySelector('[data-tournament-start]')
-        );
-        if (tournamentBtn) {
-            tournamentBtn.addEventListener('click', async () => {
-                if (this.animState === 'exiting') return;
-                if (this.callbacks.onClick) this.callbacks.onClick();
-
-                if (this.callbacks.canStart && !this.callbacks.canStart()) {
-                    this.showEnergyRequiredFeedback();
-                    if (this.callbacks.onEnergyAdAndStart) {
-                        await this.callbacks.onEnergyAdAndStart();
-                    }
-                    return;
-                }
-
-                if (this.callbacks.isShieldEquipped && this.callbacks.isShieldEquipped()) {
-                    UIHelper.showToast(this.localization.get('tournament_shield_notice'));
-                }
-
-                await this.playExitAnimations();
-                if (this.callbacks.onTournamentStart) this.callbacks.onTournamentStart();
-            });
-        }
-
-        const seasonClaimBtn = /** @type {HTMLButtonElement | null} */ (panel.querySelector('[data-claim-season]'));
-        if (seasonClaimBtn) {
-            seasonClaimBtn.addEventListener('click', () => {
-                const reward = this.callbacks.onClaimSeasonReward?.();
-                if (reward) {
-                    UIHelper.showToast(
-                        reward.coins > 0
-                            ? getText('mission_claim_toast', '+{reward}코인 획득!').replace('{reward}', String(reward.coins))
-                            : getText('shield_charge_toast', '실드 충전권 +1 획득!')
-                    );
-                }
-                this.updateDailyMissionsPanel();
-                this.updateShieldStatus();
-            });
-        }
-
-        const shieldChargeBtn = /** @type {HTMLButtonElement | null} */ (
-            panel.querySelector('[data-shield-charge]')
-        );
-        if (shieldChargeBtn) {
-            shieldChargeBtn.addEventListener('click', async () => {
-                shieldChargeBtn.disabled = true;
-                const granted = await this.callbacks.onShieldChargeAd?.();
-                UIHelper.showToast(
-                    granted
-                        ? getText('shield_charge_toast', '실드 충전권 +1 획득!')
-                        : getText('shield_charge_full_toast', '실드 충전권이 가득 찼습니다.')
-                );
-                this.updateDailyMissionsPanel();
-                this.updateShieldStatus();
             });
         }
     }
@@ -611,6 +726,26 @@ export default class StartScreen extends BaseComponent {
         }
 
         const status = getStatus();
+        let rechargeText = '';
+        if (status.energy < status.maxEnergy) {
+            const minutes = Math.floor(status.secondsUntilRecharge / 60)
+                .toString()
+                .padStart(2, '0');
+            const seconds = (status.secondsUntilRecharge % 60).toString().padStart(2, '0');
+            rechargeText = this.localization
+                .get('energy_recharge')
+                .replace('{time}', `${minutes}:${seconds}`);
+        }
+        if (this.pixiScreen) {
+            this.pixiScreen.updateEnergy({
+                energy: status.energy,
+                maxEnergy: status.maxEnergy,
+                rechargeText
+            });
+            if (status.energy > 0) {
+                this.pixiScreen.showFeedback('');
+            }
+        }
         statusElement.setAttribute('aria-label', this.localization
             .get('energy_accessibility')
             .replace('{energy}', status.energy)
@@ -646,6 +781,17 @@ export default class StartScreen extends BaseComponent {
 
     showEnergyRequiredFeedback() {
         this.updateEnergyStatus();
+        if (this.pixiScreen) {
+            this.pixiScreen.showFeedback(this.localization.get('energy_empty_message'));
+            if (this._energyFeedbackTimeout !== null) {
+                window.clearTimeout(this._energyFeedbackTimeout);
+            }
+            this._energyFeedbackTimeout = window.setTimeout(() => {
+                this.pixiScreen?.showFeedback('');
+                this._energyFeedbackTimeout = null;
+            }, 4000);
+            return;
+        }
         const feedbackElement = this.qs('#energy-feedback');
         const energyPanel = this.qs('#energy-panel');
         const energyStatus = this.qs('#energy-status');

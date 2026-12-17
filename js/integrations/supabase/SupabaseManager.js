@@ -13,7 +13,13 @@ import { getCurrentCountry, normalizeCountryCode } from '../../utils/CountryUtil
  */
 class SupabaseManager {
     constructor() {
-        this.client = createClient(CONFIG.supabase.url, CONFIG.supabase.anonKey);
+        this.client = createClient(CONFIG.supabase.url, CONFIG.supabase.anonKey, {
+            auth: {
+                flowType: 'implicit',
+                detectSessionInUrl: true,
+                persistSession: true
+            }
+        });
         this.logger = null;
         this.profile = null; // 현재 로그인된 유저의 프로필 데이터 캐시
         this._claimingDailyReward = false;
@@ -455,8 +461,24 @@ class SupabaseManager {
         }
     }
 
+    _isMissingSchemaError(error) {
+        const code = error?.code;
+        return code === 'PGRST205' || code === 'PGRST202' || code === '42P01' || code === '42883';
+    }
+
+    getTodayKstDateKey() {
+        return new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Seoul',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit'
+        }).format(new Date());
+    }
+
     async getLeaderboard(limit = 20, mode = 'all', currentUserId = null, countryCode = null) {
         if (!this.client) return [];
+        const isDaily = mode === 'daily';
+        if (isDaily && this._dailyScoresUnavailable) return [];
         try {
             // 국가 모드: user_profiles.country 로 필터 (inner join). 코드가 없으면 전체로 폴백.
             const country = mode === 'country' ? normalizeCountryCode(countryCode) : null;
@@ -464,9 +486,12 @@ class SupabaseManager {
                 ? 'user_profiles!inner(player_name, country)'
                 : 'user_profiles(player_name, country)';
             let query = this.client
-                .from('user_stats')
+                .from(isDaily ? 'daily_scores' : 'user_stats')
                 .select(`user_id, score, ${profileSelect}`)
                 .gt('score', 0);
+            if (isDaily) {
+                query = query.eq('date_kst', this.getTodayKstDateKey());
+            }
             if (country) {
                 query = query.eq('user_profiles.country', country);
             }
@@ -520,6 +545,10 @@ class SupabaseManager {
                 };
             });
         } catch (error) {
+            if (isDaily && this._isMissingSchemaError(error)) {
+                this._dailyScoresUnavailable = true;
+                return [];
+            }
             console.error('[Supabase] 리더보드 조회 실패:', error);
             this.logger?.logError('LEADERBOARD_FETCH_FAIL', error, { mode });
             return [];
@@ -531,12 +560,30 @@ class SupabaseManager {
      */
     async getUserEntry(userId, mode = 'all', countryCode = null) {
         if (!this.client || !userId) return null;
+        const isDaily = mode === 'daily';
+        if (isDaily && this._dailyScoresUnavailable) return null;
         try {
             const profile = await this.getUserProfile(userId);
             if (!profile) return null;
 
+            const todayKst = isDaily ? this.getTodayKstDateKey() : null;
+
             let rank = 0;
             let scoreValue = profile.score;
+
+            if (isDaily) {
+                const { data: dailyRow, error: dailyErr } = await this.client
+                    .from('daily_scores')
+                    .select('score')
+                    .eq('user_id', userId)
+                    .eq('date_kst', todayKst)
+                    .maybeSingle();
+                if (dailyErr) throw dailyErr;
+                scoreValue = dailyRow?.score || 0;
+                if (scoreValue <= 0) {
+                    return null;
+                }
+            }
 
             const country =
                 mode === 'country'
@@ -544,11 +591,14 @@ class SupabaseManager {
                       normalizeCountryCode(profile.country)
                     : null;
             let countQuery = this.client
-                .from('user_stats')
+                .from(isDaily ? 'daily_scores' : 'user_stats')
                 .select(
                     country ? 'user_id, user_profiles!inner(country)' : '*',
                     { count: 'exact', head: true }
                 );
+            if (isDaily) {
+                countQuery = countQuery.eq('date_kst', todayKst);
+            }
             if (country) {
                 countQuery = countQuery.eq('user_profiles.country', country);
             }
@@ -579,6 +629,10 @@ class SupabaseManager {
                 country: normalizeCountryCode(profile.country)
             };
         } catch (error) {
+            if (isDaily && this._isMissingSchemaError(error)) {
+                this._dailyScoresUnavailable = true;
+                return null;
+            }
             console.error('[Supabase] 자신의 순위 조회 실패:', error);
             return null;
         }
@@ -589,14 +643,19 @@ class SupabaseManager {
      */
     async getScoreRank(score, mode = 'all', countryCode = null) {
         if (!this.client) return 0;
+        const isDaily = mode === 'daily';
+        if (isDaily && this._dailyScoresUnavailable) return 0;
         try {
             const country = mode === 'country' ? normalizeCountryCode(countryCode) : null;
             let countQuery = this.client
-                .from('user_stats')
+                .from(isDaily ? 'daily_scores' : 'user_stats')
                 .select(
                     country ? 'user_id, user_profiles!inner(country)' : '*',
                     { count: 'exact', head: true }
                 );
+            if (isDaily) {
+                countQuery = countQuery.eq('date_kst', this.getTodayKstDateKey());
+            }
             if (country) {
                 countQuery = countQuery.eq('user_profiles.country', country);
             }
@@ -607,8 +666,54 @@ class SupabaseManager {
 
             return (count || 0) + 1;
         } catch (error) {
+            if (isDaily && this._isMissingSchemaError(error)) {
+                this._dailyScoresUnavailable = true;
+                return 0;
+            }
             console.error('[Supabase] 점수 순위 계산 실패:', error);
             return 0;
+        }
+    }
+
+    /**
+     * 어제 일간 랭킹 코인 보상 수령 가능 여부 조회
+     */
+    async getDailyRankRewardStatus(userId) {
+        if (!this.client || !userId || this._dailyScoresUnavailable) return { canClaim: false };
+        try {
+            const { data, error } = await this.client.rpc('get_daily_rank_reward_status', {
+                p_user_id: userId
+            });
+            if (error) throw error;
+            return data || { canClaim: false };
+        } catch (error) {
+            if (this._isMissingSchemaError(error)) {
+                this._dailyScoresUnavailable = true;
+                return { canClaim: false };
+            }
+            console.warn('[Supabase] 일간 랭킹 보상 상태 조회 실패:', error);
+            return { canClaim: false };
+        }
+    }
+
+    /**
+     * 어제 일간 랭킹 코인 보상 수령 처리
+     */
+    async claimDailyRankReward(userId) {
+        if (!this.client || !userId || this._dailyScoresUnavailable) return { claimed: false };
+        try {
+            const { data, error } = await this.client.rpc('claim_daily_rank_reward', {
+                p_user_id: userId
+            });
+            if (error) throw error;
+            return data || { claimed: false };
+        } catch (error) {
+            if (this._isMissingSchemaError(error)) {
+                this._dailyScoresUnavailable = true;
+                return { claimed: false };
+            }
+            console.warn('[Supabase] 일간 랭킹 보상 수령 실패:', error);
+            return { claimed: false };
         }
     }
 

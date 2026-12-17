@@ -32,11 +32,12 @@ export default class PixiNebulaManager extends BaseManager {
     _createNebulas() {
         const size = 1024;
 
-        // 3개의 성운 레이어 정의
+        // 4개의 성운 레이어 정의 (Cyan / Blue / Pink / Red)
         const nebulas = [
             { x: 0.5, y: 0.5, radius: 0.4, color: 'rgba(0, 242, 255, 0.2)', scale: 2.0 }, // Cyan
             { x: 0.7, y: 0.3, radius: 0.5, color: 'rgba(40, 100, 255, 0.15)', scale: 2.2 }, // Blue
-            { x: 0.3, y: 0.7, radius: 0.45, color: 'rgba(255, 0, 128, 0.1)', scale: 2.1 } // Pink
+            { x: 0.3, y: 0.7, radius: 0.45, color: 'rgba(255, 0, 128, 0.1)', scale: 2.1 }, // Pink
+            { x: 0.24, y: 0.3, radius: 0.48, color: 'rgba(255, 36, 66, 0.16)', scale: 2.15 } // Red
         ];
 
         nebulas.forEach((nebula, index) => {

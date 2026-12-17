@@ -9,8 +9,7 @@ import STORAGE_KEYS from '../utils/StorageKeys.js';
  */
 
 export const SHIELD_COIN_COST = 100;
-export const BONUS_AD_COIN_REWARD = 30;
-export const MAX_DAILY_BONUS_AD_CLAIMS = 3;
+export const COIN_BOOST_DURATION_MS = 24 * 60 * 60 * 1000;
 export const MAX_SHIELD_CHARGES = 3;
 
 export const MISSION_POOL = [
@@ -76,7 +75,7 @@ function freshState(dateKey) {
         progress: {},
         claimed: {},
         coins: 0,
-        bonusAdClaims: 0,
+        coinBoostExpiresAt: null,
         shieldCharges: 0,
         allClaimedShieldGranted: false
     };
@@ -95,10 +94,9 @@ function isValidState(value) {
         typeof value.claimed === 'object' &&
         Number.isInteger(value.coins) &&
         value.coins >= 0 &&
-        Number.isInteger(value.bonusAdClaims) &&
-        value.bonusAdClaims >= 0 &&
-        value.bonusAdClaims <= MAX_DAILY_BONUS_AD_CLAIMS &&
-        // Phase 2에서 추가된 필드는 구버전 저장 데이터에 없을 수 있다 (기본값으로 보정)
+        (value.coinBoostExpiresAt === undefined ||
+            value.coinBoostExpiresAt === null ||
+            (Number.isFinite(value.coinBoostExpiresAt) && value.coinBoostExpiresAt >= 0)) &&
         (value.shieldCharges === undefined ||
             (Number.isInteger(value.shieldCharges) &&
                 value.shieldCharges >= 0 &&
@@ -144,9 +142,11 @@ export class DailyMissionService {
         if (this.state.dateKey !== today) {
             const coins = this.state.coins;
             const shieldCharges = this.state.shieldCharges ?? 0;
+            const coinBoostExpiresAt = this.state.coinBoostExpiresAt ?? null;
             this.state = freshState(today);
             this.state.coins = coins;
             this.state.shieldCharges = shieldCharges;
+            this.state.coinBoostExpiresAt = coinBoostExpiresAt;
             this._save();
         }
     }
@@ -209,17 +209,17 @@ export class DailyMissionService {
 
     /**
      * 완료된 미션 보상을 수령한다. 성공 시 지급 코인, 아니면 0.
-     * multiplier 2는 보상형 광고 시청 후 호출용 (mission_double).
+     * 24시간 코인 2배 버프가 활성 중이면 보상이 2배로 지급된다.
      * 오늘 3개 미션 모두 수령하면 실드 충전권 1개를 추가로 지급한다 (하루 1회).
      */
-    claimMission(id, multiplier = 1) {
+    claimMission(id) {
         this._refresh();
         const def = MISSION_DEFINITIONS.get(id);
         if (!def || !this.state.missionIds.includes(id)) return 0;
         if (this.state.claimed[id]) return 0;
         if ((this.state.progress[id] ?? 0) < def.target) return 0;
 
-        const mult = multiplier === 2 ? 2 : 1;
+        const mult = this.isCoinBoostActive() ? 2 : 1;
         const reward = def.reward * mult;
         this.state.claimed[id] = true;
         this.state.coins += reward;
@@ -250,23 +250,41 @@ export class DailyMissionService {
         return true;
     }
 
-    getBonusAdStatus() {
+    isCoinBoostActive() {
+        const expiresAt = this.state.coinBoostExpiresAt;
+        return typeof expiresAt === 'number' && expiresAt > this.now();
+    }
+
+    getCoinBoostStatus() {
         this._refresh();
+        const active = this.isCoinBoostActive();
+        const remainingSeconds = active
+            ? Math.max(0, Math.ceil((this.state.coinBoostExpiresAt - this.now()) / 1000))
+            : 0;
         return {
-            reward: BONUS_AD_COIN_REWARD,
-            claimsUsed: this.state.bonusAdClaims,
-            maxClaims: MAX_DAILY_BONUS_AD_CLAIMS,
-            claimsRemaining: MAX_DAILY_BONUS_AD_CLAIMS - this.state.bonusAdClaims
+            active,
+            expiresAt: active ? this.state.coinBoostExpiresAt : null,
+            remainingSeconds
         };
     }
 
-    /** 코인 지급 (시즌 패스/초대 보상 등). 지급액 반환 */
+    /** 광고 시청 완료 후 24시간 코인 2배 버프 활성화 */
+    activateCoinBoost() {
+        this._refresh();
+        this.state.coinBoostExpiresAt = this.now() + COIN_BOOST_DURATION_MS;
+        this._save();
+        return this.getCoinBoostStatus();
+    }
+
+    /** 코인 지급 (시즌 패스/일간 랭킹 보상 등). 2배 버프 활성 시 2배 지급. 지급액 반환 */
     grantCoins(amount) {
         this._refresh();
         if (!Number.isInteger(amount) || amount <= 0) return 0;
-        this.state.coins += amount;
+        const mult = this.isCoinBoostActive() ? 2 : 1;
+        const finalAmount = amount * mult;
+        this.state.coins += finalAmount;
         this._save();
-        return amount;
+        return finalAmount;
     }
 
     getShieldCharges() {
@@ -296,16 +314,6 @@ export class DailyMissionService {
         this._refresh();
         const charges = this.state.shieldCharges ?? 0;
         return { charges, maxCharges: MAX_SHIELD_CHARGES, isFull: charges >= MAX_SHIELD_CHARGES };
-    }
-
-    /** 보상형 광고 시청 완료 후 호출. 오늘 상한을 넘었으면 0 반환 */
-    grantBonusAdCoins() {
-        this._refresh();
-        if (this.state.bonusAdClaims >= MAX_DAILY_BONUS_AD_CLAIMS) return 0;
-        this.state.bonusAdClaims += 1;
-        this.state.coins += BONUS_AD_COIN_REWARD;
-        this._save();
-        return BONUS_AD_COIN_REWARD;
     }
 }
 

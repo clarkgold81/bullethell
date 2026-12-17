@@ -1,5 +1,6 @@
 import { AuthStrategy } from './AuthStrategy.js';
 import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
+import CONFIG from '../../config/Config.js';
 
 /**
  * SupabaseAuthStrategy.js
@@ -12,7 +13,7 @@ export class SupabaseAuthStrategy extends AuthStrategy {
     }
 
     /**
-     * Supabase 익명 로그인
+     * Supabase 로그인 (Google 플랫폼은 Google OAuth, 그 외는 익명 로그인)
      */
     async login() {
         try {
@@ -20,8 +21,15 @@ export class SupabaseAuthStrategy extends AuthStrategy {
             const { data: sessionData } = await supabaseManager.supabase.auth.getSession();
             if (sessionData?.session?.user) {
                 const user = sessionData.session.user;
-                this.logger.log(`Found existing session: ${user.id}`);
-                return { success: true, userId: user.id };
+                if (CONFIG.PLATFORM !== 'GOOGLE' || !user.is_anonymous) {
+                    this.logger.log(`Found existing session: ${user.id}`);
+                    return { success: true, userId: user.id };
+                }
+            }
+
+            if (CONFIG.PLATFORM === 'GOOGLE') {
+                this.logger.log('Google platform detected: starting Google OAuth login...');
+                return await this.loginWithGoogle();
             }
 
             this.logger.log('Attempting Supabase anonymous sign-in...');
@@ -46,18 +54,26 @@ export class SupabaseAuthStrategy extends AuthStrategy {
     }
 
     /**
-     * Google OAuth 로그인 (팝업 방식)
+     * Google OAuth 로그인 (현재 창 리다이렉트 방식 - COOP 팝업 차단 회피)
      */
     async loginWithGoogle() {
         try {
-            this.logger.log('Starting Google OAuth login in popup...');
+            this.logger.log('Starting Google OAuth login (redirect)...');
 
-            // 팝업으로 OAuth 처리
-            const { data, error } = await supabaseManager.supabase.auth.signInWithOAuth({
+            const params = new URLSearchParams(window.location.search || '');
+            const cleanParams = new URLSearchParams();
+            if (params.has('platform')) {
+                cleanParams.set('platform', params.get('platform'));
+            }
+            const cleanSearch = cleanParams.toString() ? `?${cleanParams.toString()}` : '';
+            const redirectUrl = `${window.location.origin}${window.location.pathname || '/'}${cleanSearch}`;
+            const { error } = await supabaseManager.supabase.auth.signInWithOAuth({
                 provider: 'google',
                 options: {
-                    redirectTo: `${window.location.origin}`,
-                    skipBrowserRedirect: true // 팝업 모드 활성화
+                    redirectTo: redirectUrl,
+                    queryParams: {
+                        prompt: 'select_account'
+                    }
                 }
             });
 
@@ -66,44 +82,8 @@ export class SupabaseAuthStrategy extends AuthStrategy {
                 throw error;
             }
 
-            // OAuth URL을 팝업에서 열기
-            if (data?.url) {
-                const popup = window.open(
-                    data.url,
-                    'google-login',
-                    'width=500,height=600,menubar=no,toolbar=no,location=no,status=no'
-                );
-
-                // 팝업이 닫힐 때까지 대기 및 세션 확인
-                return new Promise((resolve, reject) => {
-                    const checkPopup = setInterval(async () => {
-                        if (popup && popup.closed) {
-                            clearInterval(checkPopup);
-
-                            // 세션 확인
-                            const { data: sessionData } =
-                                await supabaseManager.supabase.auth.getSession();
-                            if (sessionData?.session) {
-                                this.logger.log('Google OAuth successful via popup');
-                                resolve({ success: true, userId: sessionData.session.user.id });
-                            } else {
-                                reject(new Error('Popup closed without login'));
-                            }
-                        }
-                    }, 500);
-
-                    // 타임아웃 (2분)
-                    setTimeout(() => {
-                        clearInterval(checkPopup);
-                        if (popup && !popup.closed) {
-                            popup.close();
-                        }
-                        reject(new Error('OAuth timeout'));
-                    }, 120000);
-                });
-            }
-
-            throw new Error('No OAuth URL returned');
+            // 리다이렉트가 진행되는 동안 로딩 버튼 상태 유지
+            return new Promise(() => {});
         } catch (error) {
             this.logger.error('Google login error', error);
             throw error;

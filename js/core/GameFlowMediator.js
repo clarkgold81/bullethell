@@ -36,50 +36,119 @@ export class GameFlowMediator extends BaseManager {
      */
     async handleInitializationFlow() {
         const loadingScreen = document.getElementById('loading-screen');
-        const isTossPlatform = CONFIG.PLATFORM === 'TOSS';
 
         if (!loadingScreen) {
             this.logger.warn('Loading screen not found, skipping initialization flow');
             return;
         }
 
-        // 토스 플랫폼은 약관 동의 없이 바로 시작
-        const alreadyConsented =
-            !CONFIG.testNewUserMode &&
-            (isTossPlatform || this.uiManager.popupManager.consentPopup.hasConsented());
+        // 로딩씬 동안에는 하단 배너 광고를 숨긴다
+        this.game.adService?.hideBanner?.();
 
-        if (alreadyConsented) {
-            await this.handleExistingUserFlow(loadingScreen);
-            // 기존 유저 최초 이름 설정 체크 (Toss 등 기존 유저 대응)
-            this.uiManager.popupManager.setSequenceLock(true);
-            try {
-                await this.handleFirstTimeOnboarding();
-            } finally {
-                this.uiManager.popupManager.setSequenceLock(false);
+        // Google 플랫폼에서 미로그인 상태면 로딩씬을 유지한 채 Google 로그인 버튼을 띄운다
+        if (CONFIG.PLATFORM === 'GOOGLE') {
+            const hasSession = await this.authService.hasSession();
+            if (!hasSession) {
+                await this.waitForGoogleLoginOnLoading(loadingScreen);
             }
-        } else {
-            await this.handleConsentFlow(loadingScreen);
+        }
+
+        // 약관 동의창 없이 바로 로그인 및 초기화 진행
+        await this.handleExistingUserFlow(loadingScreen);
+        this.uiManager.popupManager.setSequenceLock(true);
+        try {
+            await this.handleFirstTimeOnboarding();
+        } finally {
+            this.uiManager.popupManager.setSequenceLock(false);
         }
     }
 
     /**
-     * 기존 유저 자동 로그인 흐름
+     * 로딩씬에서 Google 로그인 버튼 클릭을 대기하고, 로그인 성공 시 반환한다
+     * @param {HTMLElement} loadingScreen
+     */
+    waitForGoogleLoginOnLoading(loadingScreen) {
+        const loginWrap = document.getElementById('loading-google-login');
+        const btnLogin = /** @type {HTMLButtonElement | null} */ (
+            document.getElementById('btn-google-login')
+        );
+        const msgEl = loadingScreen.querySelector('.loading-text .msg');
+        const dotsEl = /** @type {HTMLElement | null} */ (
+            loadingScreen.querySelector('.loading-text .dots')
+        );
+
+        if (!loginWrap || !btnLogin) {
+            return Promise.resolve();
+        }
+
+        const localization = this.game?.localization;
+        const urlParams = new URLSearchParams(window.location.search || '');
+        const oauthError = urlParams.get('error_description') || urlParams.get('error');
+        if (oauthError && window.history?.replaceState) {
+            urlParams.delete('error');
+            urlParams.delete('error_description');
+            urlParams.delete('error_code');
+            const cleanSearch = urlParams.toString() ? `?${urlParams.toString()}` : '';
+            window.history.replaceState({}, document.title, `${window.location.pathname}${cleanSearch}`);
+        }
+        if (msgEl) {
+            msgEl.textContent = oauthError
+                ? `Google 로그인 오류: ${oauthError}`
+                : localization?.get('loading_login_required') || '계속하려면 Google 로그인이 필요합니다';
+        }
+        if (dotsEl) dotsEl.style.display = 'none';
+        loginWrap.classList.remove('hidden');
+
+        return new Promise((resolve) => {
+            let settled = false;
+            const finish = () => {
+                if (settled) return;
+                settled = true;
+                loginWrap.classList.add('hidden');
+                btnLogin.removeEventListener('click', onClick);
+                authSub?.data?.subscription?.unsubscribe?.();
+                resolve();
+            };
+
+            // OAuth 리다이렉트 복귀 직후 비동기로 세션이 확정되면 자동으로 홈 화면 이동
+            const authSub = supabaseManager.supabase?.auth?.onAuthStateChange?.((_event, session) => {
+                if (session?.user && session.user.is_anonymous !== true) {
+                    finish();
+                }
+            });
+
+            const onClick = async () => {
+                btnLogin.disabled = true;
+                this.game?.soundManager?.playSFX?.('click');
+                try {
+                    await this.authService.login();
+                    finish();
+                } catch (err) {
+                    this.logger.warn('Google login cancelled or failed on loading screen:', err);
+                    btnLogin.disabled = false;
+                }
+            };
+            btnLogin.addEventListener('click', onClick);
+        });
+    }
+
+    /**
+     * 로딩 완료 후 로그인 및 로비 표시 흐름
      * @param {HTMLElement} loadingScreen - 로딩 화면 요소
      */
     async handleExistingUserFlow(loadingScreen) {
-        // 약관 동의 완료: 로그인 처리
-        this.logger.log('Already consented. Performing auto-login.');
+        this.logger.log('Performing login...');
         await this.authService.login();
 
         loadingScreen.classList.remove('is-initial');
-        loadingScreen.classList.add('hidden'); // 로딩창 즉시 숨기기
+        loadingScreen.classList.add('hidden'); // 로그인 완료 후 로딩창 숨기고 홈 화면 이동
         AnalyticsService.logEvent(AnalyticsEvents.LOADING_COMPLETE);
 
-        this.game.screens.start.show(false); // First show: No animation
+        this.game.screens.start.show(false); // 홈 화면 표시
+        this.game.adService?.showBanner?.(); // 로딩씬 끝나고 홈 화면 진입 시 하단 배너 표시
         AnalyticsService.logEvent(AnalyticsEvents.START_SCREEN_VIEW);
         this.game.soundManager.playBGM(SoundKeys.BGM_LOBBY);
 
-        // [NEW] 기존 유저 중에서도 테스트 모드라면 온보딩 플로우(이름 설정) 강제 노출
         if (CONFIG.testNewUserMode) {
             this.logger.log('Test mode: Showing onboarding for already-consented path.');
             await this.handleFirstTimeOnboarding();

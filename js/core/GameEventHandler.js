@@ -48,6 +48,15 @@ export default class GameEventHandler {
             this.game.backgroundManager.resize(CONFIG.canvasWidth, CONFIG.canvasHeight);
         if (this.game.pixiNebula)
             this.game.pixiNebula.resize(CONFIG.canvasWidth, CONFIG.canvasHeight);
+        if (this.game.screens?.start?.pixiScreen) {
+            this.game.screens.start.pixiScreen.layout();
+        }
+        if (this.game.uiManager?.hud?.pixiHUD) {
+            this.game.uiManager.hud.pixiHUD.layout();
+        }
+        if (this.game.screens?.gameover?.pixiGameOver) {
+            this.game.screens.gameover.pixiGameOver.layout();
+        }
         if (this.game.uiController) this.game.uiController.recalcStartScreenPosition();
     }
 
