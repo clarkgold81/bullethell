@@ -448,6 +448,30 @@ export class LogManager extends BaseManager {
         }
     }
 
+    async deleteAccess(logId) {
+        if (!confirm('해당 접속 로그를 삭제하시겠습니까? (영구 삭제)')) return;
+
+        try {
+            const { error, count } = await this.client
+                .from('access_logs')
+                .delete({ count: 'exact' })
+                .eq('id', logId);
+
+            if (error) throw error;
+            if (count === 0) {
+                alert('접속 로그를 찾을 수 없거나 삭제 권한이 없습니다.');
+                return;
+            }
+
+            this.logger.log(`[Admin] Access log deleted: ${logId} (Count: ${count})`);
+            if (this.app.state.currentTab === 'logs') this.loadLogs();
+            this.app.showToast('로그가 삭제되었습니다.', 'success');
+        } catch (err) {
+            this.logger.error('[Admin] Access log delete error:', err);
+            alert('접속 로그 삭제 실패: ' + err.message);
+        }
+    }
+
     async viewErrorDetail(logId) {
         const log = this.currentErrors?.find((l) => l.id === logId);
         if (!log) return;

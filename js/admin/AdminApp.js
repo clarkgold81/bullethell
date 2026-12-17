@@ -5,7 +5,6 @@ import { Sidebar } from './Sidebar.js';
 import { DashboardManager } from './DashboardManager.js';
 import { UserManager } from './UserManager.js';
 import { LogManager } from './LogManager.js';
-import { AccessManager } from './AccessManager.js';
 import { AuditManager } from './AuditManager.js';
 import { DailyManager } from './DailyManager.js';
 import BaseSingleton from '../core/BaseSingleton.js';
@@ -39,7 +38,6 @@ export class AdminApp extends BaseSingleton {
             pagination: {
                 users: { page: 1, limit: 15, total: 0 },
                 logs: { page: 1, limit: 15 },
-                access: { page: 1, limit: 15 },
                 errors: { page: 1, limit: 15 },
                 audit: { page: 1, limit: 15 }
             },
@@ -53,8 +51,7 @@ export class AdminApp extends BaseSingleton {
                     type: 'all',
                     sort: { field: 'created_at', direction: 'desc' }
                 },
-                errors: { search: '', sort: { field: 'created_at', direction: 'desc' } },
-                access: { search: '', category: 'user_name' }
+                errors: { search: '', sort: { field: 'created_at', direction: 'desc' } }
             }
         };
 
@@ -96,7 +93,6 @@ export class AdminApp extends BaseSingleton {
         this.dashboard = new DashboardManager(this);
         this.users = new UserManager(this);
         this.logs = new LogManager(this);
-        this.access = new AccessManager(this);
         this.audit = new AuditManager(this);
         this.daily = new DailyManager(this);
 
@@ -112,7 +108,7 @@ export class AdminApp extends BaseSingleton {
     }
 
     async loadTemplates() {
-        const tabs = ['dashboard', 'users', 'logs', 'access', 'errors', 'audit', 'daily'];
+        const tabs = ['dashboard', 'users', 'logs', 'errors', 'audit', 'daily'];
         const promises = tabs.map(async (tab) => {
             try {
                 const response = await fetch(`./admin/tabs/${tab}.html`);
@@ -247,33 +243,6 @@ export class AdminApp extends BaseSingleton {
             this.logs.loadErrors();
         });
 
-        // Access Log Actions
-        const accessSearchHandler = () => {
-            const category = /** @type {HTMLSelectElement} */ (
-                document.getElementById('access-search-category')
-            ).value;
-            const search = /** @type {HTMLInputElement} */ (
-                document.getElementById('access-search-input')
-            ).value;
-
-            this.state.filters.access.category = category;
-            this.state.filters.access.search = search;
-            this.access.loadAccessLogs(1);
-        };
-        document
-            .getElementById('btn-refresh-access')
-            ?.addEventListener('click', accessSearchHandler);
-        document.getElementById('access-search-input')?.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') accessSearchHandler();
-        });
-        document.getElementById('access-limit-select')?.addEventListener('change', (e) => {
-            this.state.pagination.access.limit = parseInt(
-                /** @type {HTMLSelectElement} */ (e.target).value
-            );
-            this.state.pagination.access.page = 1;
-            this.access.loadAccessLogs(1);
-        });
-
         // Audit Log Actions
         document
             .getElementById('btn-refresh-audit')
@@ -293,7 +262,7 @@ export class AdminApp extends BaseSingleton {
             if (action === 'viewSession') this.logs.viewSessionLogs(id);
             if (action === 'viewError') this.logs.viewErrorDetail(id);
             if (action === 'deleteLog') this.logs.deleteLog(id);
-            if (action === 'deleteAccess') this.access.deleteAccess(id);
+            if (action === 'deleteAccess') this.logs.deleteAccess(id);
         };
     }
 
@@ -377,9 +346,6 @@ export class AdminApp extends BaseSingleton {
                 break;
             case 'logs':
                 this.logs.loadLogs();
-                break;
-            case 'access':
-                this.access.loadAccessLogs();
                 break;
             case 'errors':
                 this.logs.loadErrors();
@@ -490,7 +456,6 @@ export class AdminApp extends BaseSingleton {
         this.dashboard.loadDashboard();
         this.users.loadUsers();
         this.logs.loadLogs();
-        this.access.loadAccessLogs();
     }
 
     // --- UI LOGIC ---
@@ -504,7 +469,6 @@ export class AdminApp extends BaseSingleton {
         if (tabName === 'dashboard') this.dashboard.loadDashboard();
         else if (tabName === 'users') this.users.loadUsers();
         else if (tabName === 'logs') this.logs.loadLogs();
-        else if (tabName === 'access') this.access.loadAccessLogs();
         else if (tabName === 'errors') this.logs.loadErrors();
         else if (tabName === 'audit') this.audit.loadAuditLogs();
         else if (tabName === 'daily') this.daily.load();

@@ -11,12 +11,11 @@ export class AdminContext {
         builder.addSection('StateStructure', {
             Client: 'Supabase Client Instance',
             CurrentUser: 'auth.user object',
-            CurrentTab: 'dashboard | users | logs | access | errors | audit',
+            CurrentTab: 'dashboard | users | logs | errors | audit | daily',
             GlobalPlatform: 'all | TOSS | GOOGLE | web',
             Pagination: {
                 users: 'page, limit, total',
                 logs: 'page, limit',
-                access: 'page, limit',
                 errors: 'page, limit',
                 audit: 'page, limit'
             }
@@ -26,7 +25,6 @@ export class AdminContext {
             'DashboardManager: 통계 및 차트',
             'UserManager: 유저 정보 및 자산 관리',
             'LogManager: 게임 및 시스템 로그',
-            'AccessManager: 접속 기록',
             'AuditManager: 관리자 활동 감사',
             'Sidebar: 네비게이션'
         ]);
