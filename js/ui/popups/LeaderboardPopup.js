@@ -442,7 +442,9 @@ export default class LeaderboardPopup extends BasePopup {
 
         const dailyReward = this.lbMode === 'daily' ? this.getDailyRankCoinReward(item.rank) : 0;
         const rewardHtml =
-            dailyReward > 0 ? `<span class="lb-coin-reward">+${dailyReward}C</span>` : '';
+            dailyReward > 0
+                ? `<span class="lb-coin-reward">+${dailyReward}<span class="lb-coin-icon" aria-hidden="true"></span></span>`
+                : '';
 
         el.innerHTML = `
             <div class="log-info">

@@ -17,6 +17,11 @@ import {
 const CONTENT_W = 560;
 const HOME_BUTTON_W = 480;
 const HOME_BUTTON_H = 82;
+const BUTTON_LABEL_FONT_SIZE = 34;
+const BUTTON_ICON_SIZE = 28;
+const BUTTON_BADGE_TEXT_SIZE = 27;
+const BUTTON_BADGE_H = 46;
+const SHOP_COIN_INSET = 16;
 const START_ENERGY_BADGE_W = 136;
 const START_ENERGY_GAP = 20;
 const START_ENERGY_RIGHT_MARGIN = 16;
@@ -45,10 +50,10 @@ function makeCanvasTexture(w, h, paint) {
  * HTML #start-screen 대신 pixiUILayer에 로비 UI 전체를 직접 그립니다.
  *
  * 화면 구성 (위 → 아래)
- *  - 상단 바: 코인 잔액(좌) / 설정(우)
+ *  - 상단 바: 리셋 타이머(중앙) / 설정(우)
  *  - 타이틀 로고 (네온 글로우 + 반짝이 + 날아가는 총알)
  *  - 플레이어 오브 + 조작 힌트
- *  - 하단 스택: 에너지·실드 카드 → 게임 시작 → 리더보드 → 내 순위
+ *  - 하단 스택: 에너지·실드 카드 → 게임 시작 → 리더보드 → 샵·코인 → 내 순위
  */
 export default class PixiStartScreen {
     constructor(parentLayer, handlers = {}) {
@@ -91,6 +96,7 @@ export default class PixiStartScreen {
         this._buildMissionRow();
         this._buildStartButton();
         this._buildLeaderboardButton();
+        this._buildShopButton();
         this._buildMyRank();
 
         // 하단 스튜디오 브랜드
@@ -109,18 +115,18 @@ export default class PixiStartScreen {
     }
 
     _buildTopBar() {
-        // 좌상단 코인 잔액 칩
+        // 코인 잔액 칩은 샵 버튼 오른쪽에 배치한다.
         this.coinChip = new PIXI.Container();
         this.coinChipBg = new PIXI.Graphics();
         this.coinChip.addChild(this.coinChipBg);
-        this.coinIcon = createCoinIcon(34);
+        this.coinIcon = createCoinIcon(BUTTON_ICON_SIZE);
         this.coinIcon.x = 34;
         this.coinChip.addChild(this.coinIcon);
         this.coinText = new PIXI.Text({
             text: '0',
             style: {
                 fontFamily: UI_FONT_FAMILY,
-                fontSize: 28,
+                fontSize: BUTTON_BADGE_TEXT_SIZE,
                 fontWeight: '800',
                 fill: 0xffe07d
             }
@@ -130,8 +136,8 @@ export default class PixiStartScreen {
         this.coinChip.addChild(this.coinText);
         this.container.addChild(this.coinChip);
         this._drawCoinChip();
-        // 코인 잔액 UI는 경제 시스템 정리 전까지 임시 비노출한다. 데이터/보상 로직은 유지한다.
-        this.coinChip.visible = false;
+        // 레이아웃에서 샵 행으로 이동한다.
+        this.coinChip.visible = true;
 
         // 일일 리셋 카운트다운 — 코인과 설정 사이의 상단 중앙
         this.resetChip = new PIXI.Container();
@@ -142,7 +148,7 @@ export default class PixiStartScreen {
             style: {
                 fontFamily: UI_FONT_FAMILY,
                 // 모바일에서 캔버스가 축소되어도 읽을 수 있도록 상단 최소 크기를 확보한다.
-                fontSize: 28,
+                fontSize: 22,
                 fontWeight: '700',
                 fill: 0xb9c9e8
             }
@@ -527,7 +533,7 @@ export default class PixiStartScreen {
             text: '게임 시작',
             style: {
                 fontFamily: UI_FONT_FAMILY,
-                fontSize: 34,
+                fontSize: BUTTON_LABEL_FONT_SIZE,
                 fontWeight: '900',
                 fill: 0x032033,
                 letterSpacing: 1
@@ -538,7 +544,8 @@ export default class PixiStartScreen {
 
         // 재생 아이콘
         const play = new PIXI.Graphics();
-        play.poly([-8, -12, 13, 0, -8, 12]);
+        const playScale = BUTTON_ICON_SIZE / 24;
+        play.poly([-8 * playScale, -12 * playScale, 13 * playScale, 0, -8 * playScale, 12 * playScale]);
         play.fill({ color: 0x032033 });
         c.addChild(play);
 
@@ -546,7 +553,13 @@ export default class PixiStartScreen {
         this.startEnergyBadge = new PIXI.Container();
         this.startEnergyBadge.eventMode = 'none';
         this.startEnergyBg = new PIXI.Graphics();
-        this.startEnergyBg.roundRect(-START_ENERGY_BADGE_W / 2, -23, START_ENERGY_BADGE_W, 46, 23);
+        this.startEnergyBg.roundRect(
+            -START_ENERGY_BADGE_W / 2,
+            -BUTTON_BADGE_H / 2,
+            START_ENERGY_BADGE_W,
+            BUTTON_BADGE_H,
+            BUTTON_BADGE_H / 2
+        );
         this.startEnergyBg.fill({ color: 0x031a36, alpha: 0.82 });
         this.startEnergyBg.stroke({ color: COLOR_CYAN, alpha: 0.85, width: 1.5 });
         this.startEnergyBadge.addChild(this.startEnergyBg);
@@ -558,7 +571,7 @@ export default class PixiStartScreen {
             text: '--/--',
             style: {
                 fontFamily: UI_FONT_FAMILY,
-                fontSize: 27,
+                fontSize: BUTTON_BADGE_TEXT_SIZE,
                 fontWeight: '900',
                 fill: 0xffffff,
                 stroke: { color: 0x031a36, width: 3 }
@@ -567,7 +580,7 @@ export default class PixiStartScreen {
         this.startEnergyText.anchor.set(0, 0.5);
         this.startEnergyBadge.addChild(this.startEnergyText);
         const relayoutEnergyBadge = () => {
-            const iconSize = 28;
+            const iconSize = BUTTON_ICON_SIZE;
             const iconGap = 8;
             const contentWidth = iconSize + iconGap + this.startEnergyText.width;
             const contentLeft = -contentWidth / 2;
@@ -620,12 +633,12 @@ export default class PixiStartScreen {
             borderColor: COLOR_GOLD,
             borderAlpha: 0.75,
             textColor: 0xffe9a8,
-            fontSize: 34,
+            fontSize: BUTTON_LABEL_FONT_SIZE,
             fontWeight: '800',
             glowAlpha: 0.14,
             onTap: () => this.handlers.onLeaderboardClick?.()
         });
-        const trophy = createTrophyIcon(24, COLOR_GOLD);
+        const trophy = createTrophyIcon(BUTTON_ICON_SIZE, COLOR_GOLD);
         this.leaderboardBtn.container.addChild(trophy);
         const btn = this.leaderboardBtn;
         const baseSetLabel = btn.setLabel;
@@ -644,6 +657,71 @@ export default class PixiStartScreen {
         this.centerGroup.addChild(btn.container);
     }
 
+    _buildShopButton() {
+        this.shopRow = new PIXI.Container();
+        this.centerGroup.addChild(this.shopRow);
+
+        this.shopBtn = createNeonButton({
+            width: HOME_BUTTON_W,
+            height: HOME_BUTTON_H,
+            label: 'Shop',
+            radius: 20,
+            borderColor: COLOR_GOLD,
+            borderAlpha: 0.75,
+            textColor: 0xffe9a8,
+            fontSize: BUTTON_LABEL_FONT_SIZE,
+            fontWeight: '800',
+            glowAlpha: 0.04,
+            onTap: null
+        });
+        this.shopRow.addChild(this.shopBtn.container);
+        this.shopBtn.container.addChild(this.coinChip);
+        this.shopBtn.container.eventMode = 'none';
+        this.shopBtn.container.cursor = 'default';
+        this.shopBtn.container.alpha = 0.38;
+        this.shopBtn.text.visible = false;
+        this.shopComingSoonText = new PIXI.Text({
+            text: 'COMING SOON',
+            style: {
+                fontFamily: UI_FONT_FAMILY,
+                fontSize: 28,
+                fontWeight: '900',
+                fill: 0xffe9a8,
+                stroke: { color: 0x071126, width: 5 },
+                letterSpacing: 1.5
+            }
+        });
+        this.shopComingSoonText.anchor.set(0, 0.5);
+        this.shopRow.addChild(this.shopComingSoonText);
+        this.shopIcon = new PIXI.Text({
+            text: '🛒',
+            style: {
+                fontFamily: UI_FONT_FAMILY,
+                fontSize: BUTTON_ICON_SIZE,
+                fontWeight: '700'
+            }
+        });
+        this.shopIcon.anchor.set(0, 0.5);
+        this.shopBtn.container.addChild(this.shopIcon);
+        this.shopIcon.visible = false;
+        // 다른 메인 버튼처럼 라벨은 왼편에, 코인 잔액은 오른편에 고정한다.
+        this.shopBtn.text.anchor.set(0, 0.5);
+        this._layoutShopButtonLabel();
+    }
+
+    _layoutShopButtonLabel() {
+        const textLeft = this.startBtn.text.x - this.startBtn.text.width / 2;
+        this.shopIcon.x = textLeft - BUTTON_ICON_SIZE - 8;
+        this.shopBtn.text.x = textLeft;
+        this._layoutShopComingSoon();
+    }
+
+    _layoutShopComingSoon() {
+        if (!this.shopComingSoonText) return;
+        this.shopComingSoonText.x = this.startBtn.text.x - this.startBtn.text.width / 2;
+        this.shopComingSoonText.y = 0;
+    }
+
     _buildMyRank() {
         this.myRankPill = new PIXI.Container();
         this.myRankPill.visible = false;
@@ -654,7 +732,7 @@ export default class PixiStartScreen {
             text: '',
             style: {
                 fontFamily: UI_FONT_FAMILY,
-                fontSize: 24,
+                fontSize: BUTTON_BADGE_TEXT_SIZE,
                 fontWeight: '700',
                 fill: 0xffe07d
             }
@@ -675,9 +753,15 @@ export default class PixiStartScreen {
     }
 
     _drawCoinChip() {
-        const w = Math.max(116, this.coinText.width + 82);
+        const w = START_ENERGY_BADGE_W;
+        const iconSize = BUTTON_ICON_SIZE;
+        const gap = 8;
+        const contentWidth = iconSize + gap + this.coinText.width;
+        const contentLeft = (w - contentWidth) / 2;
+        this.coinIcon.x = contentLeft + iconSize / 2;
+        this.coinText.x = contentLeft + iconSize + gap;
         this.coinChipBg.clear();
-        this.coinChipBg.roundRect(0, -30, w, 60, 30);
+        this.coinChipBg.roundRect(0, -BUTTON_BADGE_H / 2, w, BUTTON_BADGE_H, BUTTON_BADGE_H / 2);
         this.coinChipBg.fill({ color: COLOR_PANEL, alpha: 0.85 });
         this.coinChipBg.stroke({ color: COLOR_GOLD, alpha: 0.35, width: 1.5 });
     }
@@ -720,8 +804,6 @@ export default class PixiStartScreen {
         // 상단 바: 상태 표시줄·노치 아래로 (버튼 윗변이 가린 영역보다 24 이상 아래)
         const topInset = Math.round(platformService.getTopInsetDesign());
         const topBarY = Math.max(84, topInset + 34 + 24);
-        this.coinChip.x = 40;
-        this.coinChip.y = topBarY;
         this.resetChip.x = w / 2;
         this.resetChip.y = topBarY;
         this.settingsBtn.x = w - 74;
@@ -733,10 +815,10 @@ export default class PixiStartScreen {
         // 화면이 짧으면(배너 때문에 줄어든 경우 포함) 하단 스택을 촘촘한 배치로 옮긴다.
         // 필요 높이: 타이틀 하단(~430) + 플레이어 영역(~220) + 하단 스택(466, 촘촘하면 426)
         // 촘촘한 배치도 요소 사이 최소 10px 이상 간격을 유지한다.
-        // 높이: 미션 66, 시작 84, 리더보드 66, 순위 알약 36
-        // Bottom stack order: leaderboard -> start game.
-        const NORMAL = { brand: 30, rank: 76, lb: 242, start: 341, status: 341 };
-        const COMPACT = { brand: 24, rank: 62, lb: 214, start: 305, status: 305 };
+        // 높이: 샵 82, 리더보드 82, 시작 84, 순위 알약 36
+        // Bottom stack order: leaderboard -> shop -> start game.
+        const NORMAL = { brand: 30, rank: 76, shop: 146, lb: 242, start: 341, status: 341 };
+        const COMPACT = { brand: 24, rank: 62, shop: 132, lb: 214, start: 305, status: 305 };
         const t = Math.max(0, Math.min(1, (h - 650 - COMPACT.status) / (NORMAL.status - COMPACT.status)));
         const tight = t < 1;
         /** @param {keyof typeof NORMAL} key */
@@ -746,6 +828,16 @@ export default class PixiStartScreen {
         this.brandText.x = w / 2;
         this.brandText.y = h - off('brand');
         this.leaderboardBtn.container.y = h - off('lb');
+        // shopRow는 이미 centerGroup 안에 있으므로 중앙 오프셋을 중복 적용하지 않는다.
+        this.shopRow.x = 0;
+        this.shopRow.y = h - off('shop');
+        // 샵 버튼은 다른 메인 버튼과 같은 크기·중앙축을 사용한다.
+        this.shopBtn.container.x = 0;
+        // 코인 뱃지는 샵 버튼 내부 우측에 정렬한다.
+        // Graphics bounds begin at x=0, so x is the chip's left edge, not its center.
+        this.coinChip.x = HOME_BUTTON_W / 2 - this.coinChip.width - SHOP_COIN_INSET;
+        this.coinChip.y = 0;
+        this._layoutShopComingSoon();
         this.startBtn.container.y = h - off('start');
         this.statusBar.y = h - off('status');
         this.feedbackBox.y = this.statusBar.y - 39 - 34;
@@ -850,9 +942,12 @@ export default class PixiStartScreen {
         this._subBaseScale = this.titleSub.scale.x;
     }
 
-    setButtonLabels(startLabel, leaderboardLabel) {
+    setButtonLabels(startLabel, leaderboardLabel, shopLabel, shopComingSoonLabel) {
         if (startLabel) this.startBtn.setLabel(startLabel);
         if (leaderboardLabel) this.leaderboardBtn.setLabel(leaderboardLabel);
+        if (shopLabel) this.shopBtn.text.text = shopLabel;
+        if (shopComingSoonLabel) this.shopComingSoonText.text = shopComingSoonLabel;
+        this._layoutShopButtonLabel();
     }
 
     updateResetCountdown(text) {
@@ -903,15 +998,73 @@ export default class PixiStartScreen {
         }
     }
 
-    updateShield({ isEquipped, tagText, affordable, coinText, label = '', promptText = '' }) {
+    updateShield({
+        isEquipped,
+        tagText,
+        affordable,
+        coinText,
+        label = '',
+        promptText = '',
+        equippedPromptText = '',
+        usedPromptText = ''
+    }) {
         this.shieldBtn.cursor = affordable || isEquipped ? 'pointer' : 'default';
-        this.shieldPrompt.visible = !isEquipped && affordable;
-        if (promptText) this.shieldPromptText.text = promptText;
+        const state = isEquipped ? 'equipped' : affordable ? 'available' : 'used';
+        const stateText =
+            state === 'equipped'
+                ? equippedPromptText || 'Shield ready · blocks 1 hit'
+                : state === 'available'
+                  ? promptText
+                  : usedPromptText || 'Used today';
+        this.shieldPrompt.visible = true;
+        this.shieldPromptText.text = stateText;
+
+        this.handlers.onShieldVisualState?.(state);
 
         // 코인 잔액 → 상단 칩
         const coins = String(coinText || '0').replace(/C$/i, '');
         this.coinText.text = coins;
         this._drawCoinChip();
+    }
+
+    showCoinRewardAnimation(amount) {
+        const reward = Number(amount);
+        if (!Number.isFinite(reward) || reward <= 0) return;
+
+        // 팝업 종료 후 현재 잔액에서 보상 금액까지 3초 동안 카운트업한다.
+        const endCoins = Math.max(0, Math.floor(Number(this.coinText.text) || 0));
+        const startCoins = Math.max(0, endCoins - Math.floor(reward));
+        const counter = { value: startCoins };
+        gsap.killTweensOf(this.coinText);
+        gsap.killTweensOf(this.coinText.scale);
+        this.coinText.scale.set(1);
+        this.coinText.text = String(startCoins);
+        this._drawCoinChip();
+
+        gsap.to(counter, {
+            value: endCoins,
+            duration: 3,
+            ease: 'none',
+            onUpdate: () => {
+                this.coinText.text = String(Math.floor(counter.value));
+                this._drawCoinChip();
+            },
+            onComplete: () => {
+                this.coinText.text = String(endCoins);
+                this._drawCoinChip();
+                this.coinText.scale.set(1);
+            }
+        });
+        // 카운트업 중 숫자만 0.3초 주기로 반복 펄스한다.
+        gsap.to(this.coinText.scale, {
+            x: 1.12,
+            y: 1.12,
+            duration: 0.15,
+            repeat: 9,
+            yoyo: true,
+            ease: 'sine.inOut',
+            onComplete: () => this.coinText.scale.set(1)
+        });
     }
 
     updateMissionSummary({
@@ -970,14 +1123,14 @@ export default class PixiStartScreen {
             return;
         }
         this.myRankText.text = text;
-        const w = Math.max(84, this.myRankText.width + 32);
+        const w = START_ENERGY_BADGE_W;
         this.myRankBg.clear();
-        this.myRankBg.roundRect(-w / 2, -18, w, 36, 18);
+        this.myRankBg.roundRect(-w / 2, -BUTTON_BADGE_H / 2, w, BUTTON_BADGE_H, BUTTON_BADGE_H / 2);
         this.myRankBg.fill({ color: COLOR_GOLD, alpha: 0.12 });
         this.myRankBg.stroke({ color: COLOR_GOLD, alpha: 0.35, width: 1 });
         // 등수 배지를 리더보드 버튼의 오른쪽 끝에 배치한다.
         // 버튼 우측 끝에서 12px 안쪽에 맞춰 우측 정렬
-        this.myRankPill.x = HOME_BUTTON_W / 2 - 12 - w / 2;
+        this.myRankPill.x = HOME_BUTTON_W / 2 - START_ENERGY_RIGHT_MARGIN - w / 2;
         this.myRankPill.y = 0;
         this.myRankPill.visible = true;
     }

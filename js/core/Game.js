@@ -400,6 +400,8 @@ export default class Game {
      */
     startGame(invincible = false) {
         this.logManager.log('GAMEPLAY', 'GAME_START');
+        // 시작 화면 전용 글로우는 실제 게임 진입과 동시에 숨긴다.
+        this.player?.renderer?.setStartShieldState?.('hidden');
         // 스타트 실드 적용 및 리셋
         if (this.isShieldEquipped) {
             this.player.hasShield = true;

@@ -260,8 +260,9 @@ export default class PixiHUD {
         this.rankBg.fill({ color: 0x070c1b, alpha: 0.78 });
         this.rankBg.stroke({ color: 0x00f2ff, alpha: 0.25, width: 1.5 });
 
+        // 예상 순위는 타이머와 겹치지 않도록 화면 오른쪽 중앙에 고정한다.
         this.rankBox.x = CONFIG.canvasWidth - totalW - 20;
-        this.rankBox.y = 46 + this.safeTop;
+        this.rankBox.y = Math.round(CONFIG.canvasHeight * 0.5);
     }
 
     layout() {

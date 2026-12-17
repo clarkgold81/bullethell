@@ -249,15 +249,9 @@ export function createCoinIcon(size = 28) {
     g.fill({ color: 0xffd84a });
     g.circle(0, 0, r * 0.78);
     g.stroke({ color: 0xfff3b0, alpha: 0.8, width: Math.max(1, size * 0.05) });
-    // 별 모양 각인
-    const star = [];
-    for (let i = 0; i < 10; i++) {
-        const a = -Math.PI / 2 + (i * Math.PI) / 5;
-        const rr = i % 2 === 0 ? r * 0.46 : r * 0.2;
-        star.push(Math.cos(a) * rr, Math.sin(a) * rr);
-    }
-    g.poly(star);
-    g.fill({ color: 0xe08a00 });
+    // 별처럼 보이지 않도록 동전 문자(C) 형태의 음각을 넣는다.
+    g.arc(0, 0, r * 0.32, -Math.PI * 0.78, Math.PI * 0.78);
+    g.stroke({ color: 0xe08a00, alpha: 0.9, width: Math.max(1.5, size * 0.08) });
     return g;
 }
 

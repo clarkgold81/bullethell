@@ -231,11 +231,9 @@ class PlatformService {
                 // @ts-ignore
                 navigator.device.exitApp();
             } else {
-                // Web fallback: close window if allowed
-                // window.close() often fails or reloads in some contexts if not opened by script.
-                // Instead of risking reload, just inform user.
-                console.warn('Window close failed or not supported.');
-                alert('앱을 종료하려면 기기의 홈 버튼이나 뒤로가기 버튼을 사용해주세요.');
+                // Web browsers do not allow arbitrary tabs to close themselves.
+                // Keep the fallback silent instead of showing an exit instruction.
+                console.warn('Window close is not supported in this browser.');
             }
         }
     }

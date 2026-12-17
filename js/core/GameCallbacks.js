@@ -21,6 +21,7 @@ import STORAGE_KEYS from '../utils/StorageKeys.js';
  */
 export function createStartScreenCallbacks(game) {
     const startGame = (invincible = false) => {
+        game.player?.renderer?.setStartShieldState?.('hidden');
         if (!game.energyService.consume()) {
             game.screens.start.updateEnergyStatus();
             return false;

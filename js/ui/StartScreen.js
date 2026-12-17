@@ -70,6 +70,9 @@ export default class StartScreen extends BaseComponent {
         this.pixiScreen = new PixiStartScreen(this.game.pixiUILayer, {
             onStartClick: () => this._handleStartClick(),
             onShieldClick: () => this._handleShieldClick(),
+            onShieldVisualState: (state) => {
+                this.game?.player?.renderer?.setStartShieldState?.(state);
+            },
             onLeaderboardClick: () => {
                 if (this.animState === 'exiting') return;
                 AnalyticsService.logEvent(AnalyticsEvents.RANK_BUTTON_CLICK);
@@ -412,21 +415,42 @@ export default class StartScreen extends BaseComponent {
     async claimDailyRankReward() {
         const userId = authService.getUserId();
         if (!userId || this._rankRewardPending) return;
-        // 한국 시간 기준 오늘 날짜 (서버의 '어제' 기준과 맞춘다)
-        const todayKst = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
-        const checkKey = `${userId}:${todayKst}`;
+        // 서버와 동일한 09:00 KST 기준 날짜 키를 사용한다.
+        const checkKey = `${userId}:${getKstDateKey()}`;
         if (this._rankRewardCheckedKey === checkKey) return;
 
         this._rankRewardPending = true;
         try {
+            const status = await supabaseManager.getDailyRankRewardStatus(userId);
+            if (!status?.canClaim || !status.coins) {
+                this._rankRewardCheckedKey = checkKey;
+                return;
+            }
+
+            const reward = Number(status.coins);
+            const message = (this.localization?.get('daily_rank_reward_popup_message') ||
+                '어제 일간 랭킹 보상으로 +{reward}코인을 받을 수 있습니다.').replace(
+                '{reward}',
+                String(reward)
+            );
+            const title = this.localization?.get('daily_rank_reward_title') || '랭킹 보상';
+            const popup = this.game?.uiManager?.popupManager?.systemPopup;
+            if (!popup) return;
+
+            await popup.showAlert(message, title);
+
+            let displayReward = 0;
             const res = await supabaseManager.claimDailyRankReward(userId);
             if (res?.claimed && res.coins > 0) {
-                const granted = dailyMissionService.grantCoins(res.coins);
+                displayReward = dailyMissionService.grantCoins(res.coins);
+            }
+            if (res?.claimed || res?.reason) this._rankRewardCheckedKey = checkKey;
+
+            if (displayReward > 0) {
                 this.updateDailyMissionsPanel();
                 this.updateShieldStatus();
+                this.pixiScreen?.showCoinRewardAnimation(displayReward);
             }
-            // 통신 실패는 reason이 없으므로 다음 홈 진입 때 다시 시도한다
-            if (res?.claimed || res?.reason) this._rankRewardCheckedKey = checkKey;
         } finally {
             this._rankRewardPending = false;
         }
@@ -491,7 +515,9 @@ export default class StartScreen extends BaseComponent {
         if (this.pixiScreen && localization) {
             this.pixiScreen.setButtonLabels(
                 localization.get('btn_start'),
-                localization.get('btn_leaderboard')
+                localization.get('btn_leaderboard'),
+                localization.get('btn_shop'),
+                localization.get('shop_coming_soon')
             );
         }
         const btnStart = this.qs('#btn-start');
@@ -526,7 +552,9 @@ export default class StartScreen extends BaseComponent {
                 affordable: pixiAffordable,
                 coinText: `${coins}C`,
                 label: this.localization.get('shield_recharge_title') || '',
-                promptText: this.localization.get('shield_prompt') || ''
+                promptText: this.localization.get('shield_prompt') || '',
+                equippedPromptText: this.localization.get('shield_equipped_hint') || '',
+                usedPromptText: this.localization.get('shield_used_hint') || ''
             });
         }
 
@@ -704,6 +732,8 @@ export default class StartScreen extends BaseComponent {
             dailyMissionService.isDailyFreeShieldAvailable();
             this.updateShieldStatus();
             this.updateDailyMissionsPanel();
+            // 화면을 켜둔 상태에서 리셋을 맞아도 어제 랭킹 보상을 즉시 확인한다.
+            this.claimDailyRankReward();
         }
     }
 
