@@ -7,6 +7,7 @@ import { UserManager } from './UserManager.js';
 import { LogManager } from './LogManager.js';
 import { AccessManager } from './AccessManager.js';
 import { AuditManager } from './AuditManager.js';
+import { DailyManager } from './DailyManager.js';
 import BaseSingleton from '../core/BaseSingleton.js';
 import { LoggerFactory } from '../utils/LoggerFactory.js';
 import AdminContext from './AdminContext.js';
@@ -97,6 +98,7 @@ export class AdminApp extends BaseSingleton {
         this.logs = new LogManager(this);
         this.access = new AccessManager(this);
         this.audit = new AuditManager(this);
+        this.daily = new DailyManager(this);
 
         // 5. Event Listeners
         this.bindEvents();
@@ -110,7 +112,7 @@ export class AdminApp extends BaseSingleton {
     }
 
     async loadTemplates() {
-        const tabs = ['dashboard', 'users', 'logs', 'access', 'errors', 'audit'];
+        const tabs = ['dashboard', 'users', 'logs', 'access', 'errors', 'audit', 'daily'];
         const promises = tabs.map(async (tab) => {
             try {
                 const response = await fetch(`./admin/tabs/${tab}.html`);
@@ -385,6 +387,9 @@ export class AdminApp extends BaseSingleton {
             case 'audit':
                 this.audit.loadAuditLogs();
                 break;
+            case 'daily':
+                this.daily.load();
+                break;
         }
     }
 
@@ -404,15 +409,31 @@ export class AdminApp extends BaseSingleton {
             data: { session }
         } = await this.state.client.auth.getSession();
         if (session?.user) {
-            // @ts-ignore
-            this.onLoginSuccess(session.user);
+            const { data: isAdmin, error } = await this.state.client.rpc('is_log_admin');
+            if (error || isAdmin !== true) {
+                this.logger.warn('[Admin] Access denied:', error || 'not an administrator');
+                await this.state.client.auth.signOut();
+                this.showLogin();
+            } else {
+                // @ts-ignore
+                this.onLoginSuccess(session.user);
+            }
         } else {
             this.showLogin();
         }
 
-        this.state.client.auth.onAuthStateChange((_event, session) => {
-            if (session?.user) this.onLoginSuccess(session.user);
-            else this.showLogin();
+        this.state.client.auth.onAuthStateChange(async (_event, session) => {
+            if (!session?.user) {
+                this.showLogin();
+                return;
+            }
+            const { data: isAdmin, error } = await this.state.client.rpc('is_log_admin');
+            if (error || isAdmin !== true) {
+                await this.state.client.auth.signOut();
+                this.showLogin();
+                return;
+            }
+            this.onLoginSuccess(session.user);
         });
     }
 
@@ -486,6 +507,7 @@ export class AdminApp extends BaseSingleton {
         else if (tabName === 'access') this.access.loadAccessLogs();
         else if (tabName === 'errors') this.logs.loadErrors();
         else if (tabName === 'audit') this.audit.loadAuditLogs();
+        else if (tabName === 'daily') this.daily.load();
     }
 }
 

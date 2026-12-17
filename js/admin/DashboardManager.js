@@ -65,37 +65,26 @@ export class DashboardManager extends BaseManager {
             const gp = this.app.state.globalPlatform;
 
             // 1. Fetch Dashboard Stats from RPC (DB Level Optimization)
-            const { data: stats, error } = await this.client.rpc('get_dashboard_stats', {
+            const { data: rpcStats, error } = await this.client.rpc('get_dashboard_stats', {
                 p_start_date: startDate,
                 p_end_date: endDate,
                 p_platform: gp || 'all'
             });
 
-            if (error) throw error;
+            const stats = error ? await this.loadFallbackStats(startDate, endDate, gp) : rpcStats;
+            if (error) this.logger.warn('[Dashboard] RPC unavailable; using direct queries:', error);
+            if (!stats) throw error || new Error('대시보드 데이터를 불러오지 못했습니다.');
 
-            // 1.5 Fetch New Users Count (Client Level - Today Only)
-            const todayStart = new Date();
-            todayStart.setHours(0, 0, 0, 0);
-            const todayEnd = new Date();
-            todayEnd.setHours(23, 59, 59, 999);
-
-            let newUsersQuery = this.client
-                .from('profiles')
-                .select('*', { count: 'exact', head: true })
-                .gte('created_at', todayStart.toISOString())
-                .lte('created_at', todayEnd.toISOString());
+            // The selected range is the source of truth for this card.
+            let newUsersQuery = this.client.from('profiles')
+                .select('*', { count: 'exact', head: true }).eq('is_test', false)
+                .gte('created_at', startDate).lte('created_at', endDate);
 
             if (gp && gp !== 'all') {
                 newUsersQuery = newUsersQuery.eq('platform', gp);
             }
 
-            const { count: newUsersCount, error: newUsersError } = await newUsersQuery;
-
-            if (newUsersError) {
-                this.logger.error('[Dashboard] Failed to fetch new users count:', newUsersError);
-            }
-
-            this.logger.log('[Dashboard] Stats loaded via RPC:', stats);
+            const { count: newUsersCount } = await newUsersQuery;
 
             const {
                 total_users,
@@ -110,7 +99,7 @@ export class DashboardManager extends BaseManager {
             // 2. Process DAU for Charts
             const dates = dau_trend.map((i) => i.day);
             const dauValues = dau_trend.map((i) => i.dau);
-            const todayStr = new Date().toISOString().split('T')[0];
+            const todayStr = end.slice(0, 10);
             const todayDau = dau_trend.find((i) => i.day === todayStr)?.dau || 0;
 
             // 3. Derived Stats
@@ -121,7 +110,7 @@ export class DashboardManager extends BaseManager {
             this.updateStat(
                 'stat-new-users',
                 (newUsersCount || 0).toLocaleString(),
-                '오늘 기준 (Today)'
+                '선택 기간 내 신규 가입'
             );
             this.updateStat(
                 'stat-total-plays',
@@ -129,7 +118,7 @@ export class DashboardManager extends BaseManager {
                 '기간 내 총 플레이 횟수'
             );
             this.updateStat('stat-revenue', total_ads.toLocaleString(), '기간 내 광고 노출 합계');
-            this.updateStat('stat-dau', todayDau.toLocaleString(), '오늘 기준 활성 사용자');
+            this.updateStat('stat-dau', todayDau.toLocaleString(), '선택 기간 마지막 일자 DAU');
             this.updateStat('stat-avg-ads', adsPerUser);
             this.updateStat(
                 'stat-total-connections',
@@ -164,6 +153,43 @@ export class DashboardManager extends BaseManager {
         } catch (e) {
             this.logger.error('Dashboard Load Error:', e);
         }
+    }
+
+    async loadFallbackStats(startDate, endDate, platform = 'all') {
+        let profiles = this.client.from('profiles').select('id, created_at, platform, is_test', { count: 'exact' }).eq('is_test', false);
+        if (platform && platform !== 'all') profiles = profiles.eq('platform', platform);
+        let logs = this.client.from('game_logs')
+            .select('created_at, user_id, event_type, event_category, payload, user_profiles!inner(is_test, platform)')
+            .eq('user_profiles.is_test', false).gte('created_at', startDate).lte('created_at', endDate);
+        if (platform && platform !== 'all') logs = logs.eq('user_profiles.platform', platform);
+        const access = this.client.from('access_logs').select('visited_at, user_id, metadata')
+            .gte('visited_at', startDate).lte('visited_at', endDate);
+        const [profilesResult, logsResult, accessResult] = await Promise.all([profiles, logs, access]);
+        if (profilesResult.error) throw profilesResult.error;
+        if (logsResult.error) throw logsResult.error;
+        if (accessResult.error) throw accessResult.error;
+        const rows = (logsResult.data || []).concat((accessResult.data || []).map((row) => ({ ...row, created_at: row.visited_at })));
+        const dau = new Map();
+        rows.forEach((row) => {
+            const id = row.user_id || row.payload?.anonymous_id || row.metadata?.anonymous_id;
+            if (!id || !row.created_at) return;
+            const key = new Date(row.created_at).toISOString().slice(0, 10);
+            if (!dau.has(key)) dau.set(key, new Set());
+            dau.get(key).add(id);
+        });
+        const logsData = logsResult.data || [];
+        const starts = logsData.filter((row) => row.event_type === 'GAME_START').length;
+        const ads = logsData.filter((row) => row.event_category === 'ECONOMY' && /AD/i.test(row.event_type || '')).length;
+        const errors = logsData.filter((row) => row.event_category === 'ERROR' || /_fail/i.test(row.event_type || '')).length;
+        return {
+            total_users: profilesResult.count || 0,
+            total_plays: starts,
+            total_ads: ads,
+            total_connections: (accessResult.data || []).length,
+            error_count: errors,
+            dau_trend: [...dau.keys()].sort().map((day) => ({ day, dau: dau.get(day).size })),
+            action_dist: { starts, ads, others: Math.max(0, logsData.length - starts - ads) }
+        };
     }
 
     setupInteractions() {

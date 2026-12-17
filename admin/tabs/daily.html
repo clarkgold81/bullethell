@@ -1,0 +1,16 @@
+<header>
+    <div class="header-title">
+        <h2>일간 랭킹</h2>
+        <span class="header-subtitle">매일 09:00 KST에 갱신되는 일간 최고 점수</span>
+    </div>
+    <div class="actions">
+        <input type="date" id="daily-date" class="glass-input" />
+        <button id="btn-refresh-daily" class="icon-btn" title="새로고침"><i class="fa-solid fa-rotate-right"></i></button>
+    </div>
+</header>
+<div class="table-container">
+    <table id="daily-table">
+        <thead><tr><th>순위</th><th>유저</th><th>플랫폼</th><th>점수</th><th>기준일</th><th>갱신 시간</th></tr></thead>
+        <tbody id="daily-table-body"></tbody>
+    </table>
+</div>
