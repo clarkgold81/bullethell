@@ -196,7 +196,7 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
 
             // Then
             const updateCall = mockChain.update.mock.calls[0][0];
-            expect(updateCall).toEqual({ country: 'KR' });
+            expect(updateCall).toEqual({ country: 'KR', platform: 'GOOGLE' });
         });
 
         it('기존 유저의 device_id가 누락된 경우 업데이트해야 한다', async () => {
@@ -213,12 +213,12 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
 
             // Then
             const updateCall = mockChain.update.mock.calls[0][0];
-            expect(updateCall).toEqual({ device_id: 'new_dev_id' });
+            expect(updateCall).toEqual({ device_id: 'new_dev_id', platform: 'GOOGLE' });
         });
 
         it('모든 정보가 있는 경우 업데이트를 수행하지 않아야 한다', async () => {
             // Given: 정보가 완벽한 프로필
-            const mockProfile = { id: 'user1', device_id: 'dev1', country: 'KR' };
+            const mockProfile = { id: 'user1', device_id: 'dev1', country: 'KR', platform: 'GOOGLE' };
             manager.getUserProfile = vi.fn().mockResolvedValue(mockProfile);
 
             const mockChain = createMockChain();

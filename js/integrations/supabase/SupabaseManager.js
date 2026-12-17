@@ -220,7 +220,14 @@ class SupabaseManager {
                 const isTest = CONFIG.isDev;
                 const { data, error } = await this.client
                     .from('user_profiles')
-                    .insert([{ id: userId, device_id: deviceIdTaken ? null : deviceId, is_test: isTest }])
+                    .insert([
+                        {
+                            id: userId,
+                            device_id: deviceIdTaken ? null : deviceId,
+                            platform: CONFIG.PLATFORM,
+                            is_test: isTest
+                        }
+                    ])
                     .select()
                     .single();
 
@@ -234,6 +241,9 @@ class SupabaseManager {
                 const updates = {};
                 if (!profile.country) {
                     updates.country = this._detectCountry();
+                }
+                if (!profile.platform) {
+                    updates.platform = CONFIG.PLATFORM;
                 }
                 if (!profile.device_id && deviceId) {
                     updates.device_id = deviceId;
@@ -1096,7 +1106,7 @@ class SupabaseManager {
 
             const enrichedMetadata = {
                 ...metadata,
-                platform: import.meta.env.VITE_PLATFORM || 'WEB',
+                platform: CONFIG.PLATFORM,
                 userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
                 timestamp: new Date().toISOString()
             };
