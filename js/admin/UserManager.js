@@ -204,6 +204,7 @@ export class UserManager extends BaseManager {
             confirmBtn.onclick = () => {
                 // GSAP Close
                 const overlay = document.getElementById('modal-overlay');
+                overlay.querySelector('.modal')?.classList.remove('user-detail-modal');
                 gsap.to(overlay, {
                     opacity: 0,
                     duration: 0.3,
@@ -216,6 +217,7 @@ export class UserManager extends BaseManager {
             // GSAP Open
             const overlay = document.getElementById('modal-overlay');
             const modal = overlay.querySelector('.modal'); // modal is inside overlay
+            modal.classList.add('user-detail-modal');
 
             overlay.classList.remove('hidden');
             gsap.fromTo(overlay, { opacity: 0 }, { opacity: 1, duration: 0.3 });

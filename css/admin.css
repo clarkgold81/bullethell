@@ -1036,6 +1036,23 @@ tbody tr:hover {
     box-shadow: var(--shadow-elevated);
 }
 
+/* 유저 상세 정보는 프로필과 통계를 함께 보여주므로 일반 확인창보다 넓게 표시 */
+.modal.user-detail-modal {
+    max-width: 720px;
+}
+
+.modal.user-detail-modal .user-detail-grid {
+    grid-template-columns: minmax(0, 1.4fr) minmax(180px, 0.8fr);
+}
+
+.modal.user-detail-modal .user-detail-grid > div {
+    min-width: 0;
+}
+
+.modal.user-detail-modal .user-detail-grid p {
+    overflow-wrap: anywhere;
+}
+
 .modal h3 {
     font-size: 1.1rem;
     font-weight: 600;
@@ -1289,5 +1306,10 @@ tbody tr:hover {
 
     .user-detail-grid {
         grid-template-columns: 1fr;
+    }
+
+    .modal.user-detail-modal {
+        width: calc(100% - 24px);
+        padding: 20px;
     }
 }
