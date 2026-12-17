@@ -27,6 +27,9 @@ export default class LogManager extends BaseSingleton {
         this.sessionId = this.generateSessionId();
         this.logBuffer = [];
         this.maxLogBufferSize = 200;
+        // 인증/프로필 초기화 중 발생하는 정상적인 부트 로그는 새로고침마다
+        // game_logs를 오염시키므로 로비 표시 전에는 DB로 전송하지 않는다.
+        this.lobbyReady = false;
 
         // 1분마다 쓰로틀링 카운터 초기화
         setInterval(() => this.resetThrottle(), 60000);
@@ -65,6 +68,10 @@ export default class LogManager extends BaseSingleton {
         return this.logBuffer.join('\n');
     }
 
+    markLobbyReady() {
+        this.lobbyReady = true;
+    }
+
     /**
      * 일반 로그 전송
      * @param {string} category
@@ -80,6 +87,13 @@ export default class LogManager extends BaseSingleton {
         }
 
         this._addToBuffer('INFO', category, type, payload);
+
+        const isErrorLog =
+            category === 'ERROR' ||
+            type.endsWith('_FAIL') ||
+            type.includes('ERROR') ||
+            type.includes('CRITICAL');
+        if (!this.lobbyReady && !isErrorLog) return;
 
         try {
             const user = /** @type {any} */ (this.game.authService?.user);

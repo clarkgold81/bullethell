@@ -16,9 +16,6 @@ export class LogManager extends BaseManager {
     async loadLogs() {
         const { page, limit } = this.app.state.pagination.logs;
         const { search, category, sort, type } = this.app.state.filters.logs;
-        const from = (page - 1) * limit;
-        const to = from + limit - 1;
-
         this.logger.log(`[LogManager] Loading Logs Page ${page}, search: ${search}`);
 
         let query = this.client
@@ -52,20 +49,57 @@ export class LogManager extends BaseManager {
             query = query.filter('user_profiles.platform', 'eq', gp);
         }
 
-        const { data, error, count } = await query
-            .order(sort?.field || 'created_at', { ascending: sort?.direction === 'asc' })
-            .range(from, to);
+        const accessQuery = this.client
+            .from('access_logs')
+            .select('*, user_profiles(player_name, platform)')
+            .order('visited_at', { ascending: sort?.direction === 'asc' })
+            .limit(500);
+        if (gp && gp !== 'all') accessQuery.filter('user_profiles.platform', 'eq', gp);
+        if (search && category === 'user_name') {
+            accessQuery.filter('user_profiles.player_name', 'ilike', `%${search}%`);
+        }
+
+        const [{ data: gameData, error }, { data: accessData, error: accessError }] = await Promise.all([
+            query.order(sort?.field || 'created_at', { ascending: sort?.direction === 'asc' }).limit(500),
+            accessQuery
+        ]);
 
         // [Dynamic Filter Population] - 최초 1회 실행
         if (!this.typesLoaded) {
             this.populateEventTypes();
         }
 
-        if (error) {
+        if (error || accessError) {
             const tbody = document.querySelector('#logs-table tbody');
-            if (tbody) tbody.innerHTML = `<tr><td colspan="8">Error: ${error.message}</td></tr>`;
+            if (tbody) tbody.innerHTML = `<tr><td colspan="8">Error: ${(error || accessError).message}</td></tr>`;
             return;
         }
+
+        const normalizedAccessLogs = (accessData || []).map((log) => ({
+            ...log,
+            id: log.id,
+            _source: 'access_logs',
+            created_at: log.visited_at,
+            event_category: 'SYSTEM',
+            event_type: 'USER_ACCESS',
+            client_version: log.metadata?.client_version || '-',
+            country: '-',
+            payload: { ...(log.metadata || {}), access_log_id: log.id }
+        }));
+        const normalizedGameLogs = (gameData || []).map((log) => ({ ...log, _source: 'game_logs' }));
+        let data = normalizedGameLogs.concat(normalizedAccessLogs);
+        if (type && type !== 'all') data = data.filter((log) => log.event_type?.toLowerCase() === type.toLowerCase());
+        if (search && category !== 'user_name') {
+            const needle = search.toLowerCase();
+            data = data.filter((log) => JSON.stringify(log.payload || {}).toLowerCase().includes(needle));
+        }
+        data.sort((a, b) => {
+            const direction = sort?.direction === 'asc' ? 1 : -1;
+            return (new Date(a.created_at) - new Date(b.created_at)) * direction;
+        });
+        const count = data.length;
+        const from = (page - 1) * limit;
+        data = data.slice(from, from + limit);
 
         const tbody = document.querySelector('#logs-table tbody');
         if (!tbody) return;
@@ -91,6 +125,7 @@ export class LogManager extends BaseManager {
                 platform: userProfile.platform || log.payload?.platform || 'UNKNOWN',
                 country: log.country || '-'
             };
+            const deleteAction = log._source === 'access_logs' ? 'deleteAccess' : 'deleteLog';
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td><span style="font-size:0.82rem; color:var(--text-muted); font-family:var(--font-mono);">${time}</span></td>
@@ -102,7 +137,7 @@ export class LogManager extends BaseManager {
                 <td><span style="font-size:0.8rem; color:var(--text-secondary);">${userInfo.country}</span></td>
                 <td>${payloadHtml}</td>
                 <td>
-                    <button class="icon-btn delete-btn" onclick="/** @type {any} */ (window).adminAction('deleteLog', '${
+                    <button class="icon-btn delete-btn" onclick="/** @type {any} */ (window).adminAction('${deleteAction}', '${
                         log.id
                     }')" title="삭제"><i class="fa-solid fa-xmark"></i></button>
                 </td>
