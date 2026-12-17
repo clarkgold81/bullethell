@@ -16,6 +16,7 @@ import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
 import authService from '../services/AuthService.js';
 import { persistenceService } from '../services/PersistenceService.js';
 import { STORAGE_KEYS } from '../utils/StorageKeys.js';
+import GrazeScorer from '../utils/GrazeScorer.js';
 
 /**
  * START: 시작 화면 상태
@@ -223,6 +224,13 @@ export class PlayingState extends BaseState {
         this.logger.log('[PlayingState] Game started! Input fully enabled.');
         if (!this.game.hasRevived) {
             this.game.startTime = performance.now();
+            // 근접 회피 보너스 초기화
+            if (!this.game.grazeScorer) {
+                this.game.grazeScorer = new GrazeScorer(CONFIG.gameplay.graze);
+            }
+            this.game.grazeScorer.reset();
+            this.game.grazeBonus = 0;
+            this._lastGrazeCount = this.game.bulletManager.grazeCount ?? 0;
         }
         this.game.inputHandler.resetPlayerAnchor();
 
@@ -278,8 +286,11 @@ export class PlayingState extends BaseState {
             timeScale
         );
 
+        this._handleGrazes(now);
+
         const roundedTime = Math.floor(elapsed * 100) / 100;
-        const score = Math.floor(roundedTime * CONFIG.gameplay.scoreMultiplier);
+        const score =
+            Math.floor(roundedTime * CONFIG.gameplay.scoreMultiplier) + (this.game.grazeBonus || 0);
 
         if (this.game.score !== score) {
             this.game.score = score;
@@ -287,6 +298,35 @@ export class PlayingState extends BaseState {
                 score,
                 time: roundedTime
             });
+        }
+    }
+
+    /**
+     * 이번 프레임의 근접 회피를 보너스 점수로 바꾸고 화면 연출 이벤트를 보낸다.
+     * @param {number} now
+     */
+    _handleGrazes(now) {
+        const scorer = this.game.grazeScorer;
+        if (!scorer) return;
+        const count = this.game.bulletManager.grazeCount ?? 0;
+        const delta = count - (this._lastGrazeCount ?? 0);
+        this._lastGrazeCount = count;
+
+        if (delta > 0 && this.game.state === GameState.PLAYING) {
+            const result = scorer.register(delta, now);
+            this.game.grazeBonus = result.total;
+            const player = this.game.player;
+            this.game.effectManager.createPop(player.x, player.y, 0, 0, CONFIG.colors.white);
+            this.game.effectManager.createPop(player.x, player.y, 0, 0, CONFIG.colors.primary);
+            hapticService.light();
+            eventBus.emit(EVENTS.GAME.GRAZE, {
+                ...result,
+                count,
+                x: player.x,
+                y: player.y
+            });
+        } else if (scorer.expire(now)) {
+            eventBus.emit(EVENTS.GAME.GRAZE, { points: 0, chain: 0, total: scorer.total, count });
         }
     }
 
@@ -337,7 +377,8 @@ export class GameOverState extends BaseState {
 
         // 점수 계산 및 분석
         const finalElapsed = (this.game.deathTime - this.game.startTime) / 1000;
-        this.game.score = Math.round(finalElapsed * CONFIG.gameplay.scoreMultiplier);
+        this.game.score =
+            Math.round(finalElapsed * CONFIG.gameplay.scoreMultiplier) + (this.game.grazeBonus || 0);
 
         AnalyticsService.logEvent(AnalyticsEvents.GAME_OVER, {
             score: this.game.score,

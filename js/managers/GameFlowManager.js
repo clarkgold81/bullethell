@@ -50,7 +50,10 @@ export default class GameFlowManager extends BaseManager {
 
     async showGameOverScreen() {
         const elapsed = (this.game.deathTime - this.game.startTime) / 1000; // Update Score
-        const finalScore = Math.floor(Math.max(0, elapsed) * CONFIG.gameplay.scoreMultiplier);
+        // 생존 시간 점수 + 근접 회피 보너스
+        const grazeBonus = this.game.grazeBonus || 0;
+        const finalScore =
+            Math.floor(Math.max(0, elapsed) * CONFIG.gameplay.scoreMultiplier) + grazeBonus;
 
         // Sync game score
         this.game.score = finalScore;

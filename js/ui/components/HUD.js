@@ -51,6 +51,9 @@ export default class HUD extends BaseComponent {
                 this.renderRank(this.currentScore);
             }
         });
+        this.subscribeEvent(EVENTS.GAME.GRAZE, (data) => {
+            this.pixiHUD?.showGraze(data);
+        });
         this.subscribeEvent(EVENTS.GAME.RANK_SNAPSHOT_UPDATED, () => {
             this.renderRank(this.currentScore);
         });
@@ -122,6 +125,7 @@ export default class HUD extends BaseComponent {
      */
     show() {
         if (this.pixiHUD) {
+            this.pixiHUD.setGrazeLabel(this.game?.localization?.get('hud_graze_label'));
             this.pixiHUD.show();
             return;
         }

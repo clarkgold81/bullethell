@@ -91,8 +91,141 @@ export default class PixiHUD {
         this.bulletText.visible = false;
         this.container.addChild(this.bulletText);
 
+        // 4. 근접 회피 카운터 (타이머 아래, 첫 근접 회피 때 나타남)
+        this.grazeBox = new PIXI.Container();
+        this.grazeBox.visible = false;
+        this.grazeLabel = new PIXI.Text({
+            text: '근접 회피',
+            style: { fontFamily: UI_FONT_FAMILY, fontSize: 22, fontWeight: '700', fill: 0x9eb2cc }
+        });
+        this.grazeLabel.anchor.set(0, 0.5);
+        this.grazeCountText = new PIXI.Text({
+            text: '0',
+            style: { fontFamily: UI_FONT_FAMILY, fontSize: 26, fontWeight: '900', fill: 0x00f2ff }
+        });
+        this.grazeCountText.anchor.set(0, 0.5);
+        this.grazeChainText = new PIXI.Text({
+            text: '',
+            style: {
+                fontFamily: UI_FONT_FAMILY,
+                fontSize: 26,
+                fontWeight: '900',
+                fill: 0xffd700,
+                stroke: { color: 0x2a1800, width: 4, join: 'round' }
+            }
+        });
+        this.grazeChainText.anchor.set(0, 0.5);
+        this.grazeBox.addChild(this.grazeLabel, this.grazeCountText, this.grazeChainText);
+        this.container.addChild(this.grazeBox);
+
+        // 5. 플레이어 옆에 떠오르는 근접 회피 점수 (+50, +100 …)
+        this.popLayer = new PIXI.Container();
+        this.container.addChild(this.popLayer);
+        /** @type {PIXI.Text[]} */
+        this._popPool = [];
+        this._popIndex = 0;
+        for (let i = 0; i < 8; i++) {
+            const t = new PIXI.Text({
+                text: '',
+                style: {
+                    fontFamily: UI_FONT_FAMILY,
+                    fontSize: 34,
+                    fontWeight: '900',
+                    fill: 0xffffff,
+                    stroke: { color: 0x041733, width: 6, join: 'round' }
+                }
+            });
+            t.anchor.set(0.5);
+            t.visible = false;
+            this.popLayer.addChild(t);
+            this._popPool.push(t);
+        }
+
         this._drawTimerBg();
         this.layout();
+    }
+
+    _layoutGrazeBox() {
+        const gap = 8;
+        this.grazeCountText.x = this.grazeLabel.width + gap;
+        this.grazeChainText.x = this.grazeCountText.x + this.grazeCountText.width + gap;
+        const totalW =
+            this.grazeChainText.x + (this.grazeChainText.text ? this.grazeChainText.width : -gap);
+        this.grazeBox.x = CONFIG.canvasWidth / 2 - totalW / 2;
+        this.grazeBox.y = 58 + this.safeTop + 52;
+    }
+
+    setGrazeLabel(label) {
+        if (label) this.grazeLabel.text = label;
+        this._layoutGrazeBox();
+    }
+
+    /**
+     * 근접 회피 결과를 HUD에 반영한다.
+     * @param {{ points: number, chain: number, count: number, x?: number, y?: number }} data
+     */
+    showGraze({ points, chain, count, x, y }) {
+        if (!this.container.visible) return;
+        this.grazeCountText.text = String(count);
+        this.grazeChainText.text = chain >= 2 ? `x${chain}` : '';
+        this._layoutGrazeBox();
+
+        if (points <= 0) return; // 연쇄가 끊긴 알림만 받은 경우
+
+        if (!this.grazeBox.visible) {
+            this.grazeBox.visible = true;
+            gsap.fromTo(this.grazeBox, { alpha: 0 }, { alpha: 1, duration: 0.25 });
+        }
+        gsap.killTweensOf(this.grazeCountText.scale);
+        gsap.fromTo(this.grazeCountText.scale, { x: 1.35, y: 1.35 }, { x: 1, y: 1, duration: 0.25, ease: 'back.out(2)' });
+        if (chain >= 2) {
+            gsap.killTweensOf(this.grazeChainText.scale);
+            gsap.fromTo(this.grazeChainText.scale, { x: 1.5, y: 1.5 }, { x: 1, y: 1, duration: 0.3, ease: 'back.out(2)' });
+        }
+
+        if (typeof x === 'number' && typeof y === 'number') {
+            this._spawnPop(`+${points}`, x, y, chain);
+        }
+    }
+
+    _spawnPop(text, x, y, chain) {
+        const t = this._popPool[this._popIndex];
+        this._popIndex = (this._popIndex + 1) % this._popPool.length;
+        gsap.killTweensOf(t);
+        gsap.killTweensOf(t.scale);
+        t.text = text;
+        t.style.fill = chain >= 3 ? 0xffd700 : chain === 2 ? 0x7ff9ff : 0xffffff;
+        const startY = Math.max(40, y - 56);
+        // 화면 가장자리에서 잘리지 않게 x를 안쪽으로 당김
+        t.x = Math.min(CONFIG.canvasWidth - 60, Math.max(60, x + (Math.random() * 40 - 20)));
+        t.y = startY;
+        t.alpha = 1;
+        t.visible = true;
+        const big = 0.9 + Math.min(chain, 5) * 0.08;
+        gsap.fromTo(t.scale, { x: big * 1.4, y: big * 1.4 }, { x: big, y: big, duration: 0.2, ease: 'back.out(2)' });
+        gsap.to(t, {
+            y: startY - 60,
+            alpha: 0,
+            duration: 0.7,
+            delay: 0.15,
+            ease: 'power1.in',
+            onComplete: () => {
+                t.visible = false;
+            }
+        });
+    }
+
+    _resetGraze() {
+        this.grazeBox.visible = false;
+        this.grazeBox.alpha = 1;
+        this.grazeCountText.text = '0';
+        this.grazeChainText.text = '';
+        for (const t of this._popPool) {
+            gsap.killTweensOf(t);
+            gsap.killTweensOf(t.scale);
+            t.visible = false;
+        }
+        this._layoutGrazeBox();
     }
 
     _drawTimerBg() {
@@ -140,6 +273,7 @@ export default class PixiHUD {
         this.bulletText.y = 24 + this.safeTop;
 
         this._layoutRankBox();
+        this._layoutGrazeBox();
     }
 
     setSafeTop(topPx) {
@@ -177,6 +311,10 @@ export default class PixiHUD {
         const dxT = Math.abs(playerX - this.timerBox.x);
         const dyT = Math.abs(playerY - this.timerBox.y);
         this.timerBox.alpha = dxT < 115 && dyT < 55 ? 0.18 : 1;
+        if (this.grazeBox.visible) {
+            const dyG = Math.abs(playerY - this.grazeBox.y);
+            this.grazeBox.alpha = Math.abs(playerX - CONFIG.canvasWidth / 2) < 130 && dyG < 40 ? 0.18 : 1;
+        }
 
         if (this.rankBox.visible) {
             const bounds = this.rankBox.getLocalBounds();
@@ -189,6 +327,7 @@ export default class PixiHUD {
     }
 
     show() {
+        this._resetGraze();
         this.layout();
         this.container.visible = true;
         gsap.killTweensOf(this.timerBox);
@@ -206,6 +345,7 @@ export default class PixiHUD {
         this.rankBox.visible = false;
         this.timerBox.alpha = 1;
         this.rankBox.alpha = 1;
+        this._resetGraze();
     }
 
     killTweens() {

@@ -99,6 +99,10 @@ export default class Game {
         // 상태 요약 변수들
         this.state = GameState.START;
         this.score = 0;
+        /** 이번 판 근접 회피 보너스 점수 */
+        this.grazeBonus = 0;
+        /** @type {import("../utils/GrazeScorer.js").default | null} */
+        this.grazeScorer = null;
         this.startTime = 0;
         this.introStartTime = 0;
         this.pauseStartTime = 0;
