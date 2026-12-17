@@ -6,6 +6,7 @@ import registry from '../../core/Registry.js';
 import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
 import authService from '../../services/AuthService.js';
 import PixiHUD from '../pixi/PixiHUD.js';
+import { platformService } from '../../services/PlatformService.js';
 
 const RANK_UPDATE_INTERVAL_MS = 500;
 
@@ -69,6 +70,8 @@ export default class HUD extends BaseComponent {
         this.game = game;
         if (!this.pixiHUD && game?.pixiReady && game?.pixiUILayer) {
             this.pixiHUD = new PixiHUD(game.pixiUILayer);
+            this.pixiHUD.setSafeTop(platformService.getTopInsetDesign());
+            platformService.onInsetsChange(() => this.pixiHUD?.setSafeTop(platformService.getTopInsetDesign()));
             const rankLabelEl = document.querySelector('#rank-tracker .rank-tracker-label');
             if (rankLabelEl?.textContent) {
                 this.pixiHUD.setRankLabel(rankLabelEl.textContent);
@@ -258,7 +261,8 @@ export default class HUD extends BaseComponent {
      */
     applySafeArea(insets) {
         if (this.pixiHUD && insets) {
-            this.pixiHUD.setSafeTop(insets.top || 0);
+            // Pixi HUD는 게임 설계 해상도 단위라 CSS px를 변환해서 넘긴다 (네이티브 상단 여백 포함)
+            this.pixiHUD.setSafeTop(platformService.getTopInsetDesign());
             return;
         }
         if (!this.element || !insets) return;

@@ -5,12 +5,27 @@
 import CONFIG from '../config/Config.js';
 import { delay } from '../utils/AsyncUtils.js';
 
+// getBannerHeight가 없는 구버전 앱에서 쓰는 하단 배너 영역 추정치 (CSS px = dp)
+const FALLBACK_BANNER_AREA_PX = 116;
+// 상단 여백을 알려주지 못하는 구버전 앱에서 쓰는 상태 표시줄 높이 추정치 (CSS px = dp)
+const FALLBACK_STATUS_BAR_PX = 32;
+
 class PlatformService {
     constructor() {
         this.bridge = window['AndroidAdMob'];
         this.platform = CONFIG.PLATFORM;
         this.isLoading = false; // 로딩 상태 플래그
         this.backCallback = null; // 백 버튼 콜백 저장
+        /** @type {number | undefined} 네이티브가 알려준 배너 영역 높이 (CSS px) */
+        this.reportedBannerHeight = undefined;
+        /** @type {number | undefined} 네이티브가 알려준 상단 여백 (상태 표시줄 + 노치, CSS px) */
+        this.reportedSafeTop = undefined;
+        /** 토스 SDK·CSS env()로 얻은 상단 안전 영역 (CSS px). UIManager가 넣어 준다. */
+        this.systemSafeTop = 0;
+        /** @type {Array<() => void>} 배너·상단 여백이 바뀌면 부를 함수들 */
+        this.insetListeners = [];
+        window['onNativeBannerHeight'] = (h) => this.setReportedBannerHeight(h);
+        window['onNativeSafeTop'] = (h) => this.setReportedSafeTop(h);
     }
 
     /**
@@ -24,12 +39,110 @@ class PlatformService {
      * 네이티브 배너 높이 가져오기
      */
     getBannerHeight() {
+        // 네이티브가 알려준 값이 있으면 그것을 쓴다 (화면 하단에서 배너 윗변까지, CSS px)
+        if (typeof this.reportedBannerHeight === 'number') return this.reportedBannerHeight;
         // @ts-ignore
         if (this.isNative && typeof this.bridge.getBannerHeight === 'function') {
             // @ts-ignore
-            return this.bridge.getBannerHeight();
+            const h = Number(this.bridge.getBannerHeight());
+            if (Number.isFinite(h) && h > 0) return h;
         }
+        // getBannerHeight를 모르는 구버전 앱: 적응형 배너(약 64dp) + 3버튼 내비게이션 바(약 48dp)를 가정
+        if (this.isNative && this.platform === 'GOOGLE') return FALLBACK_BANNER_AREA_PX;
         return 0;
+    }
+
+    /**
+     * 네이티브가 배너 영역 높이를 알려줄 때 호출된다 (window.onNativeBannerHeight).
+     * @param {number} heightPx 화면 하단에서 배너 윗변까지의 높이 (CSS px)
+     */
+    setReportedBannerHeight(heightPx) {
+        const h = Number(heightPx);
+        if (!Number.isFinite(h) || h < 0) return;
+        this.reportedBannerHeight = h;
+        this.updateBannerHeightUI();
+        this._notifyInsets();
+    }
+
+    /**
+     * 네이티브가 상단 여백(상태 표시줄 + 노치)을 알려줄 때 호출된다 (window.onNativeSafeTop).
+     * @param {number} heightPx CSS px
+     */
+    setReportedSafeTop(heightPx) {
+        const h = Number(heightPx);
+        if (!Number.isFinite(h) || h < 0 || h === this.reportedSafeTop) return;
+        this.reportedSafeTop = h;
+        this._notifyInsets();
+    }
+
+    /**
+     * 토스 SDK·CSS env()로 얻은 상단 안전 영역을 반영한다.
+     * @param {number} heightPx CSS px
+     */
+    setSystemSafeTop(heightPx) {
+        const h = Math.max(0, Number(heightPx) || 0);
+        if (h === this.systemSafeTop) return;
+        this.systemSafeTop = h;
+        this._notifyInsets();
+    }
+
+    /**
+     * 화면 상단에서 비워야 할 높이 (CSS px).
+     * 새 앱은 값을 직접 알려주고, 알려주지 못하는 구버전 앱은 상태 표시줄 높이를 추정한다.
+     * @returns {number}
+     */
+    getSafeTop() {
+        let nativeTop = 0;
+        if (typeof this.reportedSafeTop === 'number') {
+            nativeTop = this.reportedSafeTop;
+        } else if (typeof window['AndroidDevice']?.getSafeTop === 'function') {
+            nativeTop = Number(window['AndroidDevice'].getSafeTop()) || 0;
+        } else if (this.isNative && this.platform === 'GOOGLE') {
+            nativeTop = FALLBACK_STATUS_BAR_PX;
+        }
+        return Math.max(nativeTop, this.systemSafeTop);
+    }
+
+    /** 상단 여백을 게임 설계 해상도 단위로 */
+    getTopInsetDesign() {
+        return this._cssToDesign(this.getSafeTop());
+    }
+
+    /**
+     * 배너·상단 여백이 바뀔 때 호출할 함수를 등록한다.
+     * @param {() => void} fn
+     */
+    onInsetsChange(fn) {
+        this.insetListeners.push(fn);
+    }
+
+    _notifyInsets() {
+        this.insetListeners.forEach((fn) => {
+            try {
+                fn();
+            } catch (e) {
+                console.warn('[Platform] inset listener failed', e);
+            }
+        });
+    }
+
+    /**
+     * CSS px를 게임 설계 해상도 단위로 바꾼다.
+     * @param {number} cssPx
+     */
+    _cssToDesign(cssPx) {
+        if (!cssPx || !window.innerWidth) return 0;
+        // resizeGame과 같은 배율: 세로로 긴 폰은 가로 기준, 넓은 화면은 세로 기준
+        const scale = Math.min(window.innerWidth / CONFIG.canvasWidth, window.innerHeight / CONFIG.canvasHeight);
+        return scale > 0 ? cssPx / scale : 0;
+    }
+
+    /**
+     * 홈 화면 레이아웃이 비워 둬야 하는 하단 높이 (게임 설계 해상도 단위).
+     * @returns {number}
+     */
+    getBottomInsetDesign() {
+        return this._cssToDesign(this.getBannerHeight());
     }
 
     /**

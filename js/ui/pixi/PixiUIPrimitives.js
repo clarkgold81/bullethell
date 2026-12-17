@@ -10,6 +10,37 @@ export const UI_FONT_FAMILY = "'Outfit', 'Noto Sans KR', sans-serif";
  * @param {PIXI.Container} target
  * @param {{ onTap?: (e: any) => void, onPress?: () => void, onRelease?: () => void }} handlers
  */
+// ── 유령 클릭 차단 ──────────────────────────────────────────────
+// 모바일 브라우저는 터치가 끝난 뒤 같은 자리에 mousedown·mouseup·click을 한 번 더 보낸다.
+// Pixi 버튼이 손을 뗄 때 DOM 팝업을 열면, 이 뒤늦은 클릭이 방금 뜬 팝업의 버튼(예: 광고 보기)에
+// 떨어져 눌리지 않은 버튼이 실행된다. 탭 직후 잠깐 이런 마우스 이벤트를 버린다.
+const GHOST_CLICK_MS = 450;
+let ghostClickUntil = 0;
+let ghostShieldInstalled = false;
+
+/** @param {Event} e */
+function swallowGhostClick(e) {
+    if (performance.now() < ghostClickUntil) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+    }
+}
+
+/** 지금부터 잠깐 동안 들어오는 mousedown·mouseup·click을 무시한다. */
+export function suppressGhostClicks(ms = GHOST_CLICK_MS) {
+    ghostClickUntil = performance.now() + ms;
+    if (ghostShieldInstalled || typeof window === 'undefined') return;
+    ghostShieldInstalled = true;
+    for (const type of ['mousedown', 'mouseup', 'click']) {
+        window.addEventListener(type, swallowGhostClick, true);
+    }
+}
+
+/**
+ * 눌렀다가 같은 대상 위에서 뗐을 때만 onTap을 부른다.
+ * @param {PIXI.Container} target
+ * @param {{ onTap?: (e: any) => void, onPress?: () => void, onRelease?: () => void }} handlers
+ */
 export function bindPressTap(target, { onTap, onPress, onRelease }) {
     let pressed = false;
     target.on('pointerdown', () => {
@@ -25,6 +56,7 @@ export function bindPressTap(target, { onTap, onPress, onRelease }) {
         e.stopPropagation();
         if (!pressed) return;
         pressed = false;
+        suppressGhostClicks();
         onTap?.(e);
     });
 }

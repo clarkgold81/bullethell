@@ -74,16 +74,16 @@ export class SupabaseApiTest {
             if (!userEntry || userEntry.id !== userId) throw new Error('내 순위 정보 조회 실패');
             this.report(`PASSED: getUserEntry (All-Time Rank: ${userEntry.rank})`, '#00ff00');
 
-            // 6. 보상 관련 상태 조회 검증 (daily / rank)
+            // 6. 보상 관련 상태 조회 검증 (출석 / 일간 순위)
             this.report('6. 보상 시스템 검증', 'gray');
             const dailyData = await supabaseManager.getDailyRewardData(userId);
             if (!dailyData) throw new Error('일일 보상 데이터 조회 실패');
             this.report('PASSED: getDailyRewardData', '#00ff00');
 
-            const rankStatus = await supabaseManager.getRankRewardStatus(userId);
-            if (rankStatus.canClaim === undefined) throw new Error('순위 보상 상태 조회 실패');
+            const dailyRankStatus = await supabaseManager.getDailyRankRewardStatus(userId);
+            if (!dailyRankStatus) throw new Error('일간 순위 보상 상태 조회 실패');
             this.report(
-                `PASSED: getRankRewardStatus (Can Claim: ${rankStatus.canClaim})`,
+                `PASSED: getDailyRankRewardStatus (Can Claim: ${!!dailyRankStatus.canClaim})`,
                 '#00ff00'
             );
 

@@ -1,5 +1,5 @@
 ﻿const CONFIG = {
-    version: '1.5.28',
+    version: '1.5.33',
 
     /** 愿묎퀬 ?쒖꽦???щ? (湲곕낯媛? true) */
     ADS_ENABLED: import.meta.env.VITE_ADS_ENABLED !== 'false',
@@ -91,13 +91,14 @@
 
     gameplay: {
         introDuration: 1500,
-        scoreMultiplier: 100,
+        scoreMultiplier: 100, // 1초 생존당 100점
         playerLerp: 0.15,
         introLerp: 0.05,
         playerStartYOffset: 400,
         // 근접 회피 보너스: 1회당 basePoints × 연쇄 단계 (chainWindowMs 안에 이어지면 단계 +1, 최대 maxChain)
+        // 1.5초 안에 이어지는 회피마다 1, 2, 3, 4, 5점 (최대 5단계)
         graze: {
-            basePoints: 50,
+            basePoints: 1,
             chainWindowMs: 1500,
             maxChain: 5
         }
@@ -168,16 +169,6 @@
         startMessageHold: 45,
         floatingAmplitude: 8,
         tooltipDuration: 3000
-    },
-
-    rankReward: {
-        landingInterval: 0.45,
-        initialDelay: 0.3,
-        impactOffset: 0.35,
-        finalBoomDelay: 0.6,
-        confettiCountDefault: 30,
-        confettiCountFinale: 100,
-        cleanupDelay: 6000
     },
 
     /** 濡쒕뱶留?湲곕뒫 踰꾩쟾 愿由?*/

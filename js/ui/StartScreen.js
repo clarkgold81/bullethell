@@ -11,6 +11,8 @@ import { EVENTS } from '../config/Events.js';
 import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
 import authService from '../services/AuthService.js';
 import PixiStartScreen from './pixi/PixiStartScreen.js';
+import { platformService } from '../services/PlatformService.js';
+import { dailyMissionService } from '../services/DailyMissionService.js';
 
 /**
  * 시작 화면 클래스
@@ -26,6 +28,10 @@ export default class StartScreen extends BaseComponent {
         this._tooltipTimeouts = {};
         this._energyAdPending = false;
         this._energyFeedbackTimeout = null;
+        /** 어제 일간 랭킹 보상 자동 수령: 진행 중 여부, 확인을 마친 '유저:날짜' */
+        this._rankRewardPending = false;
+        /** @type {string | null} */
+        this._rankRewardCheckedKey = null;
 
         // 제거됨: virtualCanvas, virtualCtx, playerRenderer - Pixi.js 마이그레이션
 
@@ -48,6 +54,12 @@ export default class StartScreen extends BaseComponent {
     }
 
     _initPixiScreen() {
+        // 하단 배너·상단 여백이 바뀌면(배너 로드 완료 등) 홈 레이아웃과 플레이어 위치를 다시 맞춘다
+        platformService.onInsetsChange(() => {
+            if (!this.pixiScreen) return;
+            this.game.recalcStartScreenPosition?.();
+            this.game.updateStartScreenPlayerPosition?.();
+        });
         this.pixiScreen = new PixiStartScreen(this.game.pixiUILayer, {
             onStartClick: () => this._handleStartClick(),
             onShieldClick: () => this._handleShieldClick(),
@@ -252,6 +264,7 @@ export default class StartScreen extends BaseComponent {
         this.updateShieldStatus();
         this.updateDailyMissionsPanel();
         this.updateMyRank();
+        this.claimDailyRankReward();
         if (this._energyRefreshInterval === null) {
             this._energyRefreshInterval = window.setInterval(
                 () => this.updateEnergyStatus(),
@@ -383,6 +396,41 @@ export default class StartScreen extends BaseComponent {
 
 
     // drawVirtualPlayer 제거됨 (Pixi.js로 대체)
+
+    /**
+     * 홈 화면에 들어올 때 어제 일간 랭킹 보상을 자동으로 받는다.
+     * 서버가 하루 한 번만 지급하므로 여러 번 불러도 중복 지급은 없다.
+     * 결과가 확정되면(받음·이미 받음·기록 없음) 그날은 다시 묻지 않는다.
+     */
+    async claimDailyRankReward() {
+        const userId = authService.getUserId();
+        if (!userId || this._rankRewardPending) return;
+        // 한국 시간 기준 오늘 날짜 (서버의 '어제' 기준과 맞춘다)
+        const todayKst = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+        const checkKey = `${userId}:${todayKst}`;
+        if (this._rankRewardCheckedKey === checkKey) return;
+
+        this._rankRewardPending = true;
+        try {
+            const res = await supabaseManager.claimDailyRankReward(userId);
+            if (res?.claimed && res.coins > 0) {
+                const granted = dailyMissionService.grantCoins(res.coins);
+                const msg = (
+                    this.localization?.get('daily_rank_reward_auto') ||
+                    '어제 일간 랭킹 {rank}위 보상 +{reward}코인!'
+                )
+                    .replace('{rank}', String(res.rank))
+                    .replace('{reward}', String(granted));
+                UIHelper.showToast(msg);
+                this.updateDailyMissionsPanel();
+                this.updateShieldStatus();
+            }
+            // 통신 실패는 reason이 없으므로 다음 홈 진입 때 다시 시도한다
+            if (res?.claimed || res?.reason) this._rankRewardCheckedKey = checkKey;
+        } finally {
+            this._rankRewardPending = false;
+        }
+    }
 
     updateMyRank() {
         const wrap = this.qs('#home-my-rank');
@@ -521,10 +569,17 @@ export default class StartScreen extends BaseComponent {
                 this.closeMissionModal();
             });
         }
-        modal.addEventListener('click', (e) => {
-            if (e.target === modal) {
+        // 바깥(배경)을 눌렀다 뗐을 때만 닫는다. 'click'만 보면, 미션 버튼을 뗄 때 열린 직후
+        // 모바일 브라우저가 보내는 click이 새로 뜬 배경에 떨어져 창이 바로 닫혀 버린다.
+        let isDownOutside = false;
+        modal.addEventListener('pointerdown', (e) => {
+            isDownOutside = e.target === modal;
+        });
+        modal.addEventListener('pointerup', (e) => {
+            if (isDownOutside && e.target === modal) {
                 this.closeMissionModal();
             }
+            isDownOutside = false;
         });
     }
 

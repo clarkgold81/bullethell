@@ -23,7 +23,6 @@ class SupabaseManager {
         this.logger = null;
         this.profile = null; // 현재 로그인된 유저의 프로필 데이터 캐시
         this._claimingDailyReward = false;
-        this._claimingRankReward = false;
         this._hasLoggedAccess = false; // 세션 당 1회 로깅 제한
         this.rankSnapshot = null;
         this.rankSnapshotFetchedAt = 0;
@@ -117,7 +116,6 @@ class SupabaseManager {
                         // assets field
                         last_claim_time: assets.last_claim_time,
                         daily_current_day: assets.daily_current_day || 1,
-                        last_rank_reward_time: assets.last_rank_reward_time,
                         // profile field
                     };
 
@@ -1012,29 +1010,6 @@ class SupabaseManager {
 
 
     /**
-     * 순위 보상 수령 상태 조회
-     */
-    async getRankRewardStatus(userId) {
-        if (!this.client || !userId) return { canClaim: false };
-        try {
-            const { data, error } = await this.client.rpc('get_rank_reward_status', {
-                p_user_id: userId
-            });
-
-            if (error) throw error;
-            return {
-                canClaim: data.canClaim,
-                alreadyClaimed: data.alreadyClaimed || false,
-                rank: data.rank || 0,
-                rewardCount: data.rewardCount || 0
-            };
-        } catch (error) {
-            console.error('[Supabase] 순위 보상 상태 조회 실패:', error);
-            return { canClaim: false };
-        }
-    }
-
-    /**
      * 플레이 횟수 조회 (user_stats)
      */
     async getPlayCount(userId) {
@@ -1086,33 +1061,6 @@ class SupabaseManager {
         } catch (error) {
             console.error('[Supabase] 플레이 횟수 증가 실패:', error);
             return 0;
-        }
-    }
-
-    /**
-     * 순위 보상 수령
-     */
-    async claimRankReward(userId) {
-        if (!this.client || !userId) return { success: false };
-        try {
-            const { data, error } = await this.client.rpc('claim_rank_reward', {
-                p_user_id: userId
-            });
-
-            if (error) throw error;
-
-            this.logger?.log('GAMEPLAY', 'RANK_REWARD', {
-                reward_count: data.rewardCount || 0
-            });
-
-            return {
-                success: data.success,
-                rewardCount: data.rewardCount || 0
-            };
-        } catch (error) {
-            console.error('[Supabase] 순위 보상 수령 실패:', error);
-            this.logger?.logError('RANK_REWARD_CLAIM_FAIL', error);
-            return { success: false, rewardCount: 0 };
         }
     }
 

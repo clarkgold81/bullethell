@@ -64,6 +64,9 @@ export class AuthService {
                 await this.strategy.ensureBackendSession?.();
                 const deviceId = await this.fetchDeviceId();
                 await supabaseManager.ensureUserInitialized(result.userId, deviceId);
+                // 점수 제출이 일시적으로 실패해 로컬 대기열에 남은 경우,
+                // 다음 로그인에서 동일 계정으로 재동기화한다.
+                await supabaseManager.processPendingScores(result.userId);
 
                 // 4. 로컬 상태 업데이트
                 this.user = {

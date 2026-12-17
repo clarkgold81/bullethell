@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import GrazeScorer from '../../../js/utils/GrazeScorer.js';
+import CONFIG from '../../../js/config/Config.js';
 
 describe('GrazeScorer', () => {
     const make = () => new GrazeScorer({ basePoints: 50, chainWindowMs: 1500, maxChain: 3 });
@@ -44,5 +45,15 @@ describe('GrazeScorer', () => {
         s.reset();
         expect(s.total).toBe(0);
         expect(s.register(1, 100).points).toBe(50);
+    });
+
+    it('uses the production 1-to-5 graze chain', () => {
+        const s = new GrazeScorer(CONFIG.gameplay.graze);
+
+        expect(s.register(1, 0).points).toBe(1);
+        expect(s.register(1, 1000).points).toBe(2);
+        expect(s.register(1, 2000).points).toBe(3);
+        expect(s.register(1, 3000).points).toBe(4);
+        expect(s.register(1, 4000)).toEqual({ points: 5, chain: 5, total: 15 });
     });
 });

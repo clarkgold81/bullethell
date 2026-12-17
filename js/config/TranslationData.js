@@ -25,6 +25,7 @@ export const TEXTS = {
         daily_rank_reward_banner: '어제 일간 랭킹 {rank}위 보상',
         daily_rank_reward_claim: '+{reward}코인 받기',
         daily_rank_reward_claimed: '어제 일간 랭킹 보상 수령 완료 (+{reward}코인)',
+        daily_rank_reward_auto: '어제 일간 랭킹 {rank}위 보상 +{reward}코인!',
         lb_empty_country: '아직 이 국가의 랭커가 없어요. 첫 번째 전설이 되어보세요!',
         btn_revive:
             "<span class='revive-inner'><span class='sprite-ui ui-icon-play icon-inline'></span> 부활하기</span>",
@@ -231,6 +232,7 @@ export const TEXTS = {
         daily_rank_reward_banner: "Yesterday's Daily Rank #{rank} Reward",
         daily_rank_reward_claim: 'Claim +{reward} Coins',
         daily_rank_reward_claimed: 'Daily rank reward claimed (+{reward} coins)',
+        daily_rank_reward_auto: "Yesterday's daily rank #{rank} reward: +{reward} coins!",
         lb_empty_country: 'No players from this country yet. Be the first legend!',
         btn_revive:
             "<span class='revive-inner'><span class='sprite-ui ui-icon-play icon-inline'></span> Revive</span>",

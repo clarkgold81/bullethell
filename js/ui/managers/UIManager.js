@@ -6,6 +6,7 @@ import CONFIG from '../../config/Config.js';
 import PerformanceMonitor from '../../utils/dev/PerformanceMonitor.js';
 import VersionManager from '../../config/VersionManager.js';
 import { getSafeAreaInsets as getLocalSafeAreaInsets } from '../utils/SafeAreaUtil.js';
+import { platformService } from '../../services/PlatformService.js';
 import { getSafeAreaInsets, SafeAreaInsets } from '@apps-in-toss/web-framework';
 import { localization } from '../../config/Localization.js';
 import { eventBus } from '../../core/EventEmitter.js';
@@ -50,6 +51,9 @@ export default class UIManager extends BaseManager {
     initSafeArea() {
         let insets;
         try {
+            // 토스 SDK는 토스 앱 밖(구글 앱·웹)에서도 가짜 값(top 54 등)을 돌려주므로 토스에서만 쓴다.
+            // 그 밖에서는 CSS env() 값과, 앱이 알려주는 상단 여백(PlatformService)을 쓴다.
+            if (CONFIG.PLATFORM !== 'TOSS') throw new Error('Not Toss');
             try {
                 const classInsets = SafeAreaInsets.get();
             } catch (err) {}
@@ -74,6 +78,7 @@ export default class UIManager extends BaseManager {
         if (!insets) insets = { top: 0, bottom: 0, left: 0, right: 0 };
 
         const safeAreaTop = insets.top;
+        platformService.setSystemSafeTop(safeAreaTop);
 
         const startScreen = document.getElementById('start-screen');
         if (startScreen) {

@@ -1,6 +1,7 @@
 import * as PIXI from 'pixi.js';
 import { gsap } from 'gsap';
 import CONFIG from '../../config/Config.js';
+import { platformService } from '../../services/PlatformService.js';
 import {
     UI_FONT_FAMILY,
     bindPressTap,
@@ -13,7 +14,7 @@ import {
 } from './PixiUIPrimitives.js';
 
 /** 하단 카드/버튼 공통 폭 */
-const CONTENT_W = 600;
+const CONTENT_W = 560;
 
 const COLOR_CYAN = 0x00f2ff;
 const COLOR_GOLD = 0xffd700;
@@ -300,16 +301,16 @@ export default class PixiStartScreen {
 
     _buildStatusCard() {
         const W = CONTENT_W;
-        const H = 100;
-        const splitX = 100; // 에너지(좌) | 실드(우) 경계
+        const H = 78;
+        const splitX = 84; // 에너지(좌) | 실드(우) 경계
 
         this.statusBar = new PIXI.Container();
         this.statusBarBg = new PIXI.Graphics();
-        this.statusBarBg.roundRect(-W / 2, -H / 2, W, H, 22);
+        this.statusBarBg.roundRect(-W / 2, -H / 2, W, H, 20);
         this.statusBarBg.fill({ color: COLOR_PANEL, alpha: 0.86 });
         this.statusBarBg.stroke({ color: COLOR_CYAN, alpha: 0.26, width: 1.5 });
-        this.statusBarBg.moveTo(splitX, -30);
-        this.statusBarBg.lineTo(splitX, 30);
+        this.statusBarBg.moveTo(splitX, -24);
+        this.statusBarBg.lineTo(splitX, 24);
         this.statusBarBg.stroke({ color: 0xffffff, alpha: 0.1, width: 1.5 });
         this.statusBar.addChild(this.statusBarBg);
 
@@ -322,15 +323,15 @@ export default class PixiStartScreen {
         this.statusBar.addChild(this.energyHitArea);
 
         this.energyUnitsContainer = new PIXI.Container();
-        this.energyUnitsContainer.x = -W / 2 + 26;
-        this.energyUnitsContainer.y = -25;
+        this.energyUnitsContainer.x = -W / 2 + 20;
+        this.energyUnitsContainer.y = -20;
         this.statusBar.addChild(this.energyUnitsContainer);
 
         this.energyRechargeText = new PIXI.Text({
             text: '',
             style: {
                 fontFamily: UI_FONT_FAMILY,
-                fontSize: 24,
+                fontSize: 22,
                 fontWeight: '600',
                 fill: 0x9eb2cc
             }
@@ -350,23 +351,23 @@ export default class PixiStartScreen {
         this.shieldBg = new PIXI.Graphics();
         this.shieldBtn.addChild(this.shieldBg);
 
-        this.shieldIcon = createShieldIcon(30, 0xffffff, 0.95);
-        this.shieldIcon.x = -shieldW / 2 + 32 - 15;
-        this.shieldIcon.y = -15;
+        this.shieldIcon = createShieldIcon(24, 0xffffff, 0.95);
+        this.shieldIcon.x = -shieldW / 2 + 28 - 12;
+        this.shieldIcon.y = -12;
         this.shieldBtn.addChild(this.shieldIcon);
 
         this.shieldLabelText = new PIXI.Text({
             text: '',
             style: {
                 fontFamily: UI_FONT_FAMILY,
-                fontSize: 22,
+                fontSize: 20,
                 fontWeight: '600',
                 fill: 0x9eb2cc
             }
         });
         this.shieldLabelText.anchor.set(0, 0.5);
-        this.shieldLabelText.x = -shieldW / 2 + 66;
-        this.shieldLabelText.y = -16;
+        this.shieldLabelText.x = -shieldW / 2 + 56;
+        this.shieldLabelText.y = -13;
         this.shieldBtn.addChild(this.shieldLabelText);
 
         // 기존 API 호환: shieldTagText = 가격/ON 표시
@@ -374,14 +375,14 @@ export default class PixiStartScreen {
             text: '100C',
             style: {
                 fontFamily: UI_FONT_FAMILY,
-                fontSize: 28,
+                fontSize: 24,
                 fontWeight: '800',
                 fill: 0xe5c15c
             }
         });
         this.shieldTagText.anchor.set(0, 0.5);
-        this.shieldTagText.x = -shieldW / 2 + 66;
-        this.shieldTagText.y = 15;
+        this.shieldTagText.x = -shieldW / 2 + 56;
+        this.shieldTagText.y = 12;
         this.shieldBtn.addChild(this.shieldTagText);
 
         this._bindPress(this.shieldBtn, 0.96, () => this.handlers.onShieldClick?.());
@@ -424,7 +425,7 @@ export default class PixiStartScreen {
             text: '오늘의 미션',
             style: {
                 fontFamily: UI_FONT_FAMILY,
-                fontSize: 28,
+                fontSize: 25,
                 fontWeight: '700',
                 fill: 0xeef4ff
             }
@@ -438,7 +439,7 @@ export default class PixiStartScreen {
             text: '0/3',
             style: {
                 fontFamily: UI_FONT_FAMILY,
-                fontSize: 24,
+                fontSize: 21,
                 fontWeight: '700',
                 fill: COLOR_CYAN
             }
@@ -452,7 +453,7 @@ export default class PixiStartScreen {
             text: '2X',
             style: {
                 fontFamily: UI_FONT_FAMILY,
-                fontSize: 22,
+                fontSize: 19,
                 fontWeight: '800',
                 fill: 0x161204
             }
@@ -465,7 +466,7 @@ export default class PixiStartScreen {
             text: '›',
             style: {
                 fontFamily: UI_FONT_FAMILY,
-                fontSize: 36,
+                fontSize: 30,
                 fontWeight: '600',
                 fill: 0x8fa3bf
             }
@@ -480,15 +481,15 @@ export default class PixiStartScreen {
 
     _buildStartButton() {
         const W = CONTENT_W;
-        const H = 108;
-        const R = 26;
+        const H = 84;
+        const R = 22;
         const c = new PIXI.Container();
         c.eventMode = 'static';
         c.cursor = 'pointer';
 
         // 맥동하는 외곽 글로우
         const pulse = new PIXI.Graphics();
-        pulse.roundRect(-W / 2 - 8, -H / 2 - 8, W + 16, H + 16, R + 8);
+        pulse.roundRect(-W / 2 - 6, -H / 2 - 6, W + 12, H + 12, R + 6);
         pulse.stroke({ color: COLOR_CYAN, alpha: 0.55, width: 4 });
         c.addChild(pulse);
 
@@ -517,7 +518,7 @@ export default class PixiStartScreen {
             text: '게임 시작',
             style: {
                 fontFamily: UI_FONT_FAMILY,
-                fontSize: 40,
+                fontSize: 34,
                 fontWeight: '900',
                 fill: 0x032033,
                 letterSpacing: 1
@@ -528,14 +529,14 @@ export default class PixiStartScreen {
 
         // 재생 아이콘
         const play = new PIXI.Graphics();
-        play.poly([-10, -14, 16, 0, -10, 14]);
+        play.poly([-8, -12, 13, 0, -8, 12]);
         play.fill({ color: 0x032033 });
         c.addChild(play);
 
         const relayout = () => {
-            const total = text.width + 40;
-            play.x = -total / 2 + 6;
-            text.x = play.x + 26 + text.width / 2;
+            const total = text.width + 34;
+            play.x = -total / 2 + 5;
+            text.x = play.x + 22 + text.width / 2;
         };
         relayout();
 
@@ -566,25 +567,25 @@ export default class PixiStartScreen {
     _buildLeaderboardButton() {
         this.leaderboardBtn = createNeonButton({
             width: CONTENT_W,
-            height: 84,
+            height: 66,
             label: '리더보드',
-            radius: 22,
+            radius: 20,
             borderColor: COLOR_GOLD,
             borderAlpha: 0.75,
             textColor: 0xffe9a8,
-            fontSize: 32,
+            fontSize: 27,
             fontWeight: '800',
             glowAlpha: 0.14,
             onTap: () => this.handlers.onLeaderboardClick?.()
         });
-        const trophy = createTrophyIcon(30, COLOR_GOLD);
+        const trophy = createTrophyIcon(24, COLOR_GOLD);
         this.leaderboardBtn.container.addChild(trophy);
         const btn = this.leaderboardBtn;
         const baseSetLabel = btn.setLabel;
         const relayout = () => {
-            const total = btn.text.width + 44;
-            trophy.x = -total / 2 + 15;
-            btn.text.x = trophy.x + 29 + btn.text.width / 2;
+            const total = btn.text.width + 36;
+            trophy.x = -total / 2 + 12;
+            btn.text.x = trophy.x + 24 + btn.text.width / 2;
         };
         btn.setLabel = (label) => {
             baseSetLabel(label);
@@ -653,40 +654,74 @@ export default class PixiStartScreen {
 
     layout() {
         const w = CONFIG.canvasWidth;
-        const h = CONFIG.canvasHeight;
+        // 하단 배너 광고 영역을 뺀 실제 사용 가능한 높이
+        const bottomInset = Math.round(platformService.getBottomInsetDesign());
+        const h = CONFIG.canvasHeight - bottomInset;
 
-        // 상단 바
+        // 상단 바: 상태 표시줄·노치 아래로 (버튼 윗변이 가린 영역보다 24 이상 아래)
+        const topInset = Math.round(platformService.getTopInsetDesign());
+        const topBarY = Math.max(84, topInset + 34 + 24);
         this.coinChip.x = 40;
-        this.coinChip.y = 84;
+        this.coinChip.y = topBarY;
         this.settingsBtn.x = w - 74;
-        this.settingsBtn.y = 84;
+        this.settingsBtn.y = topBarY;
 
         this.centerGroup.x = w / 2;
         this.centerGroup.y = 0;
 
-        // 타이틀 블록
-        const titleY = Math.round(Math.max(290, Math.min(h * 0.23, 380)));
+        // 화면이 짧으면(배너 때문에 줄어든 경우 포함) 하단 스택을 촘촘한 배치로 옮긴다.
+        // 필요 높이: 타이틀 하단(~430) + 플레이어 영역(~220) + 하단 스택(466, 촘촘하면 426)
+        // 촘촘한 배치도 요소 사이 최소 10px 이상 간격을 유지한다.
+        // 높이: 상태 카드 78, 미션 66, 시작 84, 리더보드 66, 순위 알약 36
+        const NORMAL = { brand: 30, rank: 76, lb: 143, start: 242, mission: 341, status: 427 };
+        const COMPACT = { brand: 24, rank: 62, lb: 123, start: 214, mission: 305, status: 387 };
+        const t = Math.max(0, Math.min(1, (h - 650 - COMPACT.status) / (NORMAL.status - COMPACT.status)));
+        const tight = t < 1;
+        /** @param {keyof typeof NORMAL} key */
+        const off = (key) => Math.round(COMPACT[key] + (NORMAL[key] - COMPACT[key]) * t);
+
+        // 하단 스택 (아래에서 위로 쌓기)
+        this.brandText.x = w / 2;
+        this.brandText.y = h - off('brand');
+        this.myRankPill.y = h - off('rank');
+        this.leaderboardBtn.container.y = h - off('lb');
+        this.startBtn.container.y = h - off('start');
+        this.missionTrigger.y = h - off('mission');
+        this.statusBar.y = h - off('status');
+        this.feedbackBox.y = this.statusBar.y - 39 - 34;
+
+        // 타이틀 블록 (배율 s일 때 윗변 ≈ titleY - 124s, 아랫변 ≈ titleY + 140s)
+        // 가운데(플레이어 오브 + 힌트)에 공간이 모자라면 타이틀을 위로 붙이고, 그래도 모자라면 줄인다.
+        const stackTop = this.statusBar.y - 39;
+        const MID_WITH_HINT = 205; // 오브(위 60) + 힌트(아래 111) + 위아래 여백
+        const MIN_TITLE_SCALE = 0.72;
+        const topmostTitleY = (/** @type {number} */ s) => Math.round(topBarY + 62 + 124 * s);
+        const room = (/** @type {number} */ ty, /** @type {number} */ s) => stackTop - (ty + 140 * s);
+
+        let titleScale = 1;
+        let titleY = Math.round(Math.max(tight ? 250 : 290, topBarY + 186, Math.min(h * 0.23, 380)));
+        if (room(titleY, titleScale) < MID_WITH_HINT) {
+            titleY = topmostTitleY(titleScale);
+            while (room(titleY, titleScale) < MID_WITH_HINT && titleScale > MIN_TITLE_SCALE) {
+                titleScale = Math.max(MIN_TITLE_SCALE, titleScale - 0.02);
+                titleY = topmostTitleY(titleScale);
+            }
+        }
         this.titleGroup.y = titleY;
+        this.titleGroup.scale.set(titleScale);
         this.titleMain.y = -58;
         this.titleSub.y = 66;
         this.titleSub.x = 8;
 
-        // 하단 스택 (아래에서 위로 쌓기)
-        this.brandText.x = w / 2;
-        this.brandText.y = h - 30;
-        this.myRankPill.y = h - 84;
-        this.leaderboardBtn.container.y = h - 160;
-        this.startBtn.container.y = h - 284;
-        this.missionTrigger.y = h - 406;
-        this.statusBar.y = h - 518;
-        this.feedbackBox.y = this.statusBar.y - 50 - 34;
-
-        // 플레이어 오브: 타이틀 아래 ~ 상태 카드 위 사이 중앙
-        const titleBottom = titleY + 140;
-        const stackTop = this.statusBar.y - 50;
-        const playerY = Math.round((titleBottom + stackTop) / 2 - 26);
+        // 플레이어 오브: 타이틀 아래 ~ 상태 카드 위 사이 중앙. 그래도 좁으면 힌트를 숨긴다.
+        const titleBottom = titleY + 140 * titleScale;
+        // 힌트까지 들어갈 공간이 없으면 힌트를 숨기고 오브만 가운데에 둔다
+        const showHint = room(titleY, titleScale) >= MID_WITH_HINT - 10;
+        const mid = (titleBottom + stackTop) / 2;
+        const playerY = Math.round(showHint ? mid - 26 : mid);
         this.playerSlotLocalY = playerY;
         this.hintText.y = playerY + 98;
+        this.hintText.visible = showHint;
 
         this.playerSlotPos = {
             x: this.centerGroup.x,
@@ -732,21 +767,21 @@ export default class PixiStartScreen {
             child.destroy();
         }
         const total = maxEnergy || 3;
-        const size = 50;
-        const gap = 10;
+        const size = 40;
+        const gap = 8;
         for (let i = 0; i < total; i++) {
             const unit = new PIXI.Container();
             unit.x = i * (size + gap);
             const bg = new PIXI.Graphics();
             const filled = i < energy;
-            bg.roundRect(0, 0, size, size, 14);
+            bg.roundRect(0, 0, size, size, 12);
             bg.fill({ color: filled ? COLOR_CYAN : 0xffffff, alpha: filled ? 0.16 : 0.04 });
             bg.stroke({ color: filled ? COLOR_CYAN : 0xffffff, alpha: filled ? 0.6 : 0.14, width: 1.5 });
             unit.addChild(bg);
 
-            const bolt = createBoltIcon(30, filled);
-            bolt.x = (size - 30) / 2;
-            bolt.y = (size - 30) / 2;
+            const bolt = createBoltIcon(24, filled);
+            bolt.x = (size - 24) / 2;
+            bolt.y = (size - 24) / 2;
             unit.addChild(bolt);
             this.energyUnitsContainer.addChild(unit);
         }
@@ -760,12 +795,12 @@ export default class PixiStartScreen {
         const w = this._shieldW;
         this.shieldBg.clear();
         // 아이콘 원형 배지
-        this.shieldBg.circle(-w / 2 + 32, 0, 26);
+        this.shieldBg.circle(-w / 2 + 28, 0, 21);
         this.shieldBg.fill({
             color: isEquipped ? COLOR_CYAN : 0x121a30,
             alpha: isEquipped ? 0.2 : 0.95
         });
-        this.shieldBg.circle(-w / 2 + 32, 0, 26);
+        this.shieldBg.circle(-w / 2 + 28, 0, 21);
         this.shieldBg.stroke({
             color: isEquipped ? COLOR_CYAN : affordable ? COLOR_GOLD : 0xffffff,
             alpha: isEquipped ? 0.95 : affordable ? 0.7 : 0.2,
@@ -777,7 +812,7 @@ export default class PixiStartScreen {
         this.shieldLabelText.visible = !!label;
         this.shieldTagText.text = tagText || '100C';
         this.shieldTagText.style.fill = isEquipped ? COLOR_CYAN : affordable ? 0xffe07d : 0x8a91a0;
-        this.shieldTagText.y = label ? 15 : 0;
+        this.shieldTagText.y = label ? 12 : 0;
 
         // 코인 잔액 → 상단 칩
         const coins = String(coinText || '0').replace(/C$/i, '');
@@ -795,40 +830,40 @@ export default class PixiStartScreen {
     }) {
         void coinsText; // 코인 잔액은 상단 칩에 표시
         const w = CONTENT_W;
-        const h = 84;
+        const h = 66;
         const accent = hasClaimable ? 0x4ce89f : COLOR_CYAN;
         this.missionBg.clear();
-        this.missionBg.roundRect(-w / 2, -h / 2, w, h, 22);
+        this.missionBg.roundRect(-w / 2, -h / 2, w, h, 20);
         this.missionBg.fill({ color: COLOR_PANEL, alpha: 0.86 });
         this.missionBg.stroke({ color: accent, alpha: hasClaimable ? 0.8 : 0.26, width: 1.5 });
 
         this.missionDot.clear();
-        this.missionDot.circle(-w / 2 + 30, 0, 7);
+        this.missionDot.circle(-w / 2 + 26, 0, 6);
         this.missionDot.fill({ color: accent, alpha: 0.95 });
-        this.missionDot.circle(-w / 2 + 30, 0, 12);
+        this.missionDot.circle(-w / 2 + 26, 0, 10);
         this.missionDot.fill({ color: accent, alpha: 0.18 });
 
         this.missionTitleText.text = title || '오늘의 미션';
-        this.missionTitleText.x = -w / 2 + 52;
+        this.missionTitleText.x = -w / 2 + 46;
 
         this.missionCountText.text = `${completedCount}/${totalCount}`;
-        const pillW = Math.max(52, this.missionCountText.width + 20);
-        const pillX = this.missionTitleText.x + this.missionTitleText.width + 14 + pillW / 2;
+        const pillW = Math.max(46, this.missionCountText.width + 18);
+        const pillX = this.missionTitleText.x + this.missionTitleText.width + 12 + pillW / 2;
         this.missionCountBg.clear();
-        this.missionCountBg.roundRect(pillX - pillW / 2, -15, pillW, 30, 15);
+        this.missionCountBg.roundRect(pillX - pillW / 2, -13, pillW, 26, 13);
         this.missionCountBg.fill({ color: accent, alpha: 0.14 });
         this.missionCountBg.stroke({ color: accent, alpha: 0.4, width: 1 });
         this.missionCountText.x = pillX;
         this.missionCountText.style.fill = accent;
 
-        this.missionCoinsText.x = w / 2 - 26;
+        this.missionCoinsText.x = w / 2 - 22;
 
         this.missionBoostBg.visible = !!boostActive;
         this.missionBoostText.visible = !!boostActive;
         if (boostActive) {
-            const bx = this.missionCoinsText.x - 44;
+            const bx = this.missionCoinsText.x - 40;
             this.missionBoostBg.clear();
-            this.missionBoostBg.roundRect(bx - 22, -14, 44, 28, 8);
+            this.missionBoostBg.roundRect(bx - 20, -12, 40, 24, 7);
             this.missionBoostBg.fill({ color: COLOR_GOLD, alpha: 0.95 });
             this.missionBoostText.x = bx;
         }

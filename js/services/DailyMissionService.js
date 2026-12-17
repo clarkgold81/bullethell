@@ -20,7 +20,8 @@ export const MISSION_POOL = [
     { id: 'graze_total_50', metric: 'graze_total', target: 50, reward: 50 },
     { id: 'plays_total_3', metric: 'plays_total', target: 3, reward: 30 },
     { id: 'plays_total_5', metric: 'plays_total', target: 5, reward: 50 },
-    { id: 'score_once_3000', metric: 'score_once', target: 3000, reward: 50 },
+    // 점수 배율 변경(초당 100점 → 10점)에 맞춰 목표를 300점(약 30초)으로 조정. 진행 상태 보존을 위해 id는 유지.
+    { id: 'score_once_3000', metric: 'score_once', target: 300, reward: 50 },
     { id: 'survive_total_120', metric: 'survive_total', target: 120, reward: 50 },
     { id: 'survive_total_240', metric: 'survive_total', target: 240, reward: 80 }
 ];
