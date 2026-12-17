@@ -434,11 +434,11 @@ export default class StartScreen extends BaseComponent {
 
     updateMyRank() {
         const wrap = this.qs('#home-my-rank');
-        if (!wrap) return;
         const userId = authService.getUserId();
         const rank = supabaseManager.getUserRankFromSnapshot(userId);
         if (rank === null || !this.localization) {
-            wrap.classList.add('hidden');
+            wrap?.classList.add('hidden');
+            this.pixiScreen?.updateMyRank('');
             return;
         }
         const rankText = this.localization
@@ -505,7 +505,7 @@ export default class StartScreen extends BaseComponent {
 
     updateShieldStatus() {
         const btnShield = this.qs('#btn-shield-booster');
-        if (!btnShield || !this.localization) return;
+        if (!this.localization) return;
 
         const isEquipped = this.callbacks.isShieldEquipped ? this.callbacks.isShieldEquipped() : false;
         const coins = this.callbacks.getCoinBalance ? this.callbacks.getCoinBalance() : 0;
@@ -524,6 +524,7 @@ export default class StartScreen extends BaseComponent {
             });
         }
 
+        if (!btnShield) return;
         const tagSpan = btnShield.querySelector('.shield-badge-tag');
 
         if (isEquipped) {
@@ -635,7 +636,7 @@ export default class StartScreen extends BaseComponent {
 
     updateDailyMissionsPanel() {
         const panel = this.qs('#daily-mission-panel');
-        if (!panel || !this.callbacks.getDailyMissions || !this.localization) return;
+        if ((!panel && !this.pixiScreen) || !this.callbacks.getDailyMissions || !this.localization) return;
 
         const missions = this.callbacks.getDailyMissions() || [];
         const coins = this.callbacks.getCoinBalance ? this.callbacks.getCoinBalance() : 0;
@@ -656,6 +657,7 @@ export default class StartScreen extends BaseComponent {
             });
         }
 
+        if (!panel) return;
         panel.innerHTML = `
             <button type="button" class="dm-summary-trigger${hasClaimable ? ' has-claimable' : ''}" data-open-mission-modal>
                 <span class="dm-summary-left">
@@ -777,7 +779,7 @@ export default class StartScreen extends BaseComponent {
         const feedbackElement = this.qs('#energy-feedback');
         const energyPanel = this.qs('#energy-panel');
         const getStatus = this.callbacks.getEnergyStatus;
-        if (!statusElement || !rechargeElement || !getStatus || !this.localization) {
+        if (!getStatus || !this.localization) {
             return;
         }
 
@@ -802,6 +804,7 @@ export default class StartScreen extends BaseComponent {
                 this.pixiScreen.showFeedback('');
             }
         }
+        if (!statusElement || !rechargeElement) return;
         statusElement.setAttribute('aria-label', this.localization
             .get('energy_accessibility')
             .replace('{energy}', status.energy)
