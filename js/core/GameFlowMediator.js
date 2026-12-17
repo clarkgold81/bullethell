@@ -146,6 +146,8 @@ export class GameFlowMediator extends BaseManager {
 
         this.game.screens.start.show(false); // 홈 화면 표시
         this.game.logManager?.markLobbyReady();
+        // 대기 중인 점수 전송은 로비 표시를 막지 않도록 뒤에서 처리한다.
+        this.authService.processPendingScores?.();
         this.game.adService?.showBanner?.(); // 로딩씬 끝나고 홈 화면 진입 시 하단 배너 표시
         AnalyticsService.logEvent(AnalyticsEvents.START_SCREEN_VIEW);
         this.game.soundManager.playBGM(SoundKeys.BGM_LOBBY);
@@ -185,6 +187,7 @@ export class GameFlowMediator extends BaseManager {
                     this.logger.log('Consent sequence: Step 3 (Start Screen Show)');
                     this.game.screens.start.show(false); // First show: No animation
                     this.game.logManager?.markLobbyReady();
+                    this.authService.processPendingScores?.();
                     AnalyticsService.logEvent(AnalyticsEvents.START_SCREEN_VIEW);
                     this.game.soundManager.playBGM(SoundKeys.BGM_LOBBY);
 

@@ -21,6 +21,8 @@ export class AuthService {
         this.strategy = AuthFactory.create();
 
         this.loginPromise = null;
+        this.loginInProgress = false;
+        this.initializedUserId = null;
         this.user = null;
         this.isLoggedIn = false;
 
@@ -37,9 +39,15 @@ export class AuthService {
                     user.isAnonymous = !!user.is_anonymous;
                     this.user = user;
                     this.isLoggedIn = true;
-                } else if (!this.loginPromise) {
+                    if (this.initializedUserId && this.initializedUserId !== user.id) {
+                        this.initializedUserId = null;
+                        this.loginPromise = null;
+                    }
+                } else {
                     this.user = null;
                     this.isLoggedIn = false;
+                    this.initializedUserId = null;
+                    if (!this.loginInProgress) this.loginPromise = null;
                 }
             });
         }
@@ -47,8 +55,14 @@ export class AuthService {
 
     /** 로그인 수행 (전략 패턴 위임) */
     async login() {
+        // Bootstrapper와 화면 흐름 등 여러 진입점에서 호출되어도
+        // 성공한 인증/프로필 초기화는 앱 세션 동안 한 번만 수행한다.
+        if (this.initializedUserId && this.user?.uid === this.initializedUserId) {
+            return this.user;
+        }
         if (this.loginPromise) return this.loginPromise;
 
+        this.loginInProgress = true;
         this.loginPromise = (async () => {
             try {
                 // 전략을 통한 로그인 수행
@@ -64,9 +78,6 @@ export class AuthService {
                 await this.strategy.ensureBackendSession?.();
                 const deviceId = await this.fetchDeviceId();
                 await supabaseManager.ensureUserInitialized(result.userId, deviceId);
-                // 점수 제출이 일시적으로 실패해 로컬 대기열에 남은 경우,
-                // 다음 로그인에서 동일 계정으로 재동기화한다.
-                await supabaseManager.processPendingScores(result.userId);
 
                 // 4. 로컬 상태 업데이트
                 this.user = {
@@ -76,6 +87,7 @@ export class AuthService {
                     providerData: []
                 };
                 this.isLoggedIn = true;
+                this.initializedUserId = result.userId;
 
                 this.logger.log('AuthManager login sequence completed.');
                 return this.user;
@@ -83,11 +95,25 @@ export class AuthService {
                 this.logger.error('Login Process Failed:', error);
                 throw error;
             } finally {
-                this.loginPromise = null;
+                this.loginInProgress = false;
+                // 실패는 다음 login() 호출에서 재시도할 수 있도록 해제한다.
+                // 성공 시에는 완료 Promise를 유지해 동시/후속 호출을 합친다.
+                if (!this.initializedUserId) this.loginPromise = null;
             }
         })();
 
         return this.loginPromise;
+    }
+
+    /** 로비 표시 이후 미전송 점수를 백그라운드에서 재동기화한다. */
+    async processPendingScores() {
+        const userId = this.initializedUserId;
+        if (!userId) return;
+        try {
+            await supabaseManager.processPendingScores(userId);
+        } catch (error) {
+            this.logger.warn('Pending score sync deferred:', error);
+        }
     }
 
     getUserId() {
