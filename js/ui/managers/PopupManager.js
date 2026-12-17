@@ -89,8 +89,15 @@ export default class PopupManager extends BaseManager {
 
         const content = popupElement.querySelector('.modal-content');
 
+        gsap.killTweensOf(popupElement);
         popupElement.style.display = 'flex';
         popupElement.classList.remove('hidden');
+
+        gsap.fromTo(
+            popupElement,
+            { opacity: 0 },
+            { opacity: 1, duration: 0.25, ease: 'power2.out', clearProps: 'opacity' }
+        );
 
         if (content) {
             content.classList.remove('pop-out');
@@ -136,7 +143,9 @@ export default class PopupManager extends BaseManager {
             if (callbackExecuted) return; // 중복 실행 방지
             callbackExecuted = true;
 
+            gsap.killTweensOf(popupElement);
             popupElement.style.display = 'none';
+            popupElement.style.opacity = '';
             popupElement.classList.add('hidden');
 
             // Remove from stack
@@ -173,6 +182,11 @@ export default class PopupManager extends BaseManager {
             }, 1000); // 1초 타임아웃
 
             // GSAP Animation: Pop Out
+            gsap.to(popupElement, {
+                opacity: 0,
+                duration: 0.2,
+                ease: 'power2.in'
+            });
             gsap.to(content, {
                 scale: 0.8,
                 opacity: 0,

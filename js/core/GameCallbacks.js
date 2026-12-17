@@ -75,6 +75,9 @@ export function createStartScreenCallbacks(game) {
         getCoinBalance: () => dailyMissionService.getCoinBalance(),
         getCoinBoostStatus: () => dailyMissionService.getCoinBoostStatus(),
         getShieldCoinCost: () => SHIELD_COIN_COST,
+        getDailyFreeShieldStatus: () => ({
+            available: dailyMissionService.isDailyFreeShieldAvailable()
+        }),
         onClaimMission: (missionId) => {
             return dailyMissionService.claimMission(missionId);
         },
@@ -86,11 +89,6 @@ export function createStartScreenCallbacks(game) {
         },
         isShieldEquipped: () => game.isShieldEquipped || game.player.hasShield,
         onShieldAd: async () => {
-            if (game.isShieldEquipped || game.player.hasShield) return false;
-
-            const popup = game.uiManager?.popupManager?.systemPopup;
-            const localization = game.localization;
-
             const equipShield = () => {
                 game.isShieldEquipped = true;
                 game.player.hasShield = true;
@@ -113,58 +111,25 @@ export function createStartScreenCallbacks(game) {
                 }
             };
 
-            // 실드 충전권이 있으면 사용을 먼저 제안한다
-            const chargeStatus = { charges: 0 };
-            if (chargeStatus.charges > 0) {
-                const chargeMessage = (localization?.get('shield_charge_use_confirm') || '실드 충전권 {count}개를 보유 중입니다.\n충전권 1개를 사용해 실드를 장착하시겠습니까?')
-                    .replace('{count}', String(chargeStatus.charges));
-                const chargeTitle = localization?.get('shield_recharge_title') || '실드 장착';
-
-                let chargeConfirmed = true;
-                if (popup) {
-                    chargeConfirmed = await popup.showConfirm(chargeMessage, chargeTitle, true);
-                }
-                if (!chargeConfirmed) return false;
-
-                if (dailyMissionService.consumeShieldCharge()) {
-                    equipShield();
-                    refreshStartScreen();
-                    return true;
-                }
-                // 충전권이 사라졌으면 아래 흐름으로 폴백
+            // 로비에서는 주인공을 다시 눌러 실드를 해제할 수 있다.
+            if (game.isShieldEquipped || game.player.hasShield) {
+                game.isShieldEquipped = false;
+                game.player.hasShield = false;
+                persistenceService.setItem(STORAGE_KEYS.SHIELD_EQUIPPED, false);
+                dailyMissionService.releaseDailyFreeShield();
+                refreshStartScreen();
+                return 'unequipped';
             }
 
-            // 코인이 충분하면 코인 결제를 먼저 제안한다 (광고는 폴백)
-            if (dailyMissionService.getCoinBalance() >= SHIELD_COIN_COST) {
-                const coinMessage = (localization?.get('shield_coin_confirm') || '{cost}코인으로 실드를 장착하시겠습니까?\n(다음 게임에서 1회 피격 방어)')
-                    .replace('{cost}', String(SHIELD_COIN_COST));
-                const coinTitle = localization?.get('shield_recharge_title') || '실드 장착';
-
-                let coinConfirmed = true;
-                if (popup) {
-                    coinConfirmed = await popup.showConfirm(coinMessage, coinTitle, true);
-                }
-                if (!coinConfirmed) return false;
-
-                if (dailyMissionService.spendCoins(SHIELD_COIN_COST)) {
-                    equipShield();
-                    refreshStartScreen();
-                    return true;
-                }
+            // 실드는 점수 경쟁에 영향을 주지 않도록 하루 1회만 무료로 제공한다.
+            if (!dailyMissionService.claimDailyFreeShield()) {
+                refreshStartScreen();
+                return false;
             }
 
-            // 코인 부족 시 광고 폴백 없이 안내 토스트만 표시
-            const lackMsg = (
-                localization?.get('shield_insufficient_coins') ||
-                '코인이 부족합니다. ({cost}코인 필요)'
-            ).replace('{cost}', String(SHIELD_COIN_COST));
-            game.uiManager?.popupManager?.showToast?.(lackMsg);
-            if (!game.uiManager?.popupManager?.showToast) {
-                const { default: UIHelper } = await import('../ui/utils/UIHelper.js');
-                UIHelper.showToast(lackMsg);
-            }
+            equipShield();
             refreshStartScreen();
-            return false;
+            return true;
         },
 
         onGodMode: () => {

@@ -99,7 +99,10 @@ export default class GameFlowManager extends BaseManager {
                     used_revive: false,
                     shield_used: !!this.game.shieldUsedThisRun
                 })
-                .then(() => {
+                .then((result) => {
+                    if (result?.currentDailyRank > 0) {
+                        this.game.screens.gameover.updateDisplayedRank(result.currentDailyRank);
+                    }
                     // 리더보드 팝업 캐시 무효화 및 순위 스냅샷 갱신
                     this.game.uiManager.popupManager.leaderboardPopup?.invalidateCache();
                     return supabaseManager.preloadRankSnapshot(true);

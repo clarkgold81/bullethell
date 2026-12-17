@@ -39,7 +39,7 @@ export default class HintManager extends BaseManager {
         this.currentHintIndex = -1;
         this._renderCurrentHint();
         this.cycleTimer = window.setInterval(() => {
-            this.currentHintIndex = (this.currentHintIndex + 1) % 4;
+            this.currentHintIndex = (this.currentHintIndex + 1) % 6;
             this._renderCurrentHint();
         }, 5000);
     }

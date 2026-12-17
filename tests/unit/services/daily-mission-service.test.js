@@ -5,6 +5,8 @@ import {
     MAX_SHIELD_CHARGES,
     SHIELD_COIN_COST,
     getKstDateKey,
+    getNextKstResetAt,
+    getKstResetCountdown,
     selectDailyMissionIds
 } from '../../../js/services/DailyMissionService.js';
 import STORAGE_KEYS from '../../../js/utils/StorageKeys.js';
@@ -31,10 +33,23 @@ describe('DailyMissionService', () => {
         expect(selectDailyMissionIds('2026-01-16')).not.toEqual(a);
     });
 
-    it('converts timestamps to KST date keys', () => {
-        // UTC 2026-01-15 16:00 = KST 2026-01-16 01:00
-        expect(getKstDateKey(Date.UTC(2026, 0, 15, 16, 0, 0))).toBe('2026-01-16');
-        expect(getKstDateKey(Date.UTC(2026, 0, 15, 14, 0, 0))).toBe('2026-01-15');
+    it('converts timestamps to the 09:00 KST daily date key', () => {
+        // UTC 2026-01-15 23:59 = KST 2026-01-16 08:59, still the previous daily period
+        expect(getKstDateKey(Date.UTC(2026, 0, 15, 23, 59, 0))).toBe('2026-01-15');
+        // UTC 2026-01-16 00:00 = KST 2026-01-16 09:00, starts the new period
+        expect(getKstDateKey(Date.UTC(2026, 0, 16, 0, 0, 0))).toBe('2026-01-16');
+    });
+
+    it('calculates the next reset at 09:00 KST', () => {
+        const beforeReset = Date.UTC(2026, 0, 15, 23, 0, 0);
+        const nextReset = Date.UTC(2026, 0, 16, 0, 0, 0);
+        expect(getNextKstResetAt(beforeReset)).toBe(nextReset);
+        expect(getKstResetCountdown(nextReset - 1000)).toMatchObject({
+            totalSeconds: 1,
+            hours: 0,
+            minutes: 0,
+            seconds: 1
+        });
     });
 
     it('records run progress per metric and reports newly completed missions once', () => {
@@ -118,7 +133,7 @@ describe('DailyMissionService', () => {
         expect(service.grantCoins(50)).toBe(50);
     });
 
-    it('rolls over missions at KST midnight while preserving coins and active 2x boost', () => {
+    it('rolls over missions at 09:00 KST while preserving coins and active 2x boost', () => {
         const storage = createStorage();
         let now = DAY1;
         const service = new DailyMissionService({ storage, now: () => now });
@@ -126,8 +141,8 @@ describe('DailyMissionService', () => {
         service.grantCoins(30);
         service.recordRun({ elapsedSec: 60, grazeCount: 5, score: 100 });
 
-        // KST 자정은 넘겼지만 24시간은 아직 지나지 않은 시점 (다음 날 01:00 KST)
-        now = DAY1 + 13 * 60 * 60 * 1000;
+        // 다음 날 09:00 KST가 지나 일일 기준이 바뀐 시점
+        now = DAY1 + 21 * 60 * 60 * 1000;
         const nextDay = service.getTodayMissions();
         expect(nextDay.every((m) => m.progress === 0 && !m.claimed)).toBe(true);
         expect(service.getCoinBalance()).toBe(60); // 2x boost 활성 상태로 지급됨

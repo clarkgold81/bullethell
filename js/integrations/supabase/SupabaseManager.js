@@ -6,6 +6,7 @@ import { delay } from '../../utils/AsyncUtils.js';
 import STORAGE_KEYS from '../../utils/StorageKeys.js';
 import { persistenceService } from '../../services/PersistenceService.js';
 import { getCurrentCountry, normalizeCountryCode } from '../../utils/CountryUtil.js';
+import { getKstDateKey } from '../../services/DailyMissionService.js';
 
 /**
  * Supabase 매니저
@@ -355,6 +356,7 @@ class SupabaseManager {
                 success: true,
                 rank: isNewRecord ? (rank || 0) : 0,
                 currentScoreRank: currentScoreRank || 0,
+                currentDailyRank: Number(data?.dailyRank) || 0,
                 isNewRecord: isNewRecord
             };
         } catch (error) {
@@ -465,12 +467,7 @@ class SupabaseManager {
     }
 
     getTodayKstDateKey() {
-        return new Intl.DateTimeFormat('en-CA', {
-            timeZone: 'Asia/Seoul',
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit'
-        }).format(new Date());
+        return getKstDateKey();
     }
 
     async getLeaderboard(limit = 20, mode = 'all', currentUserId = null, countryCode = null) {
@@ -726,8 +723,13 @@ class SupabaseManager {
         if (this.rankSnapshotPromise) {
             if (!forceRefresh) return this.rankSnapshotPromise;
             // 진행 중인 조회는 점수 제출 이전 데이터일 수 있으므로 끝난 뒤 다시 조회
-            await this.rankSnapshotPromise.catch(() => {});
-            if (this.rankSnapshotPromise) return this.rankSnapshotPromise;
+            const pendingSnapshotPromise = this.rankSnapshotPromise;
+            await pendingSnapshotPromise.catch(() => {});
+            // 이전 요청이 끝난 뒤에는 반드시 새 스냅샷을 조회합니다.
+            // 기존 promise를 그대로 반환하면 점수 제출 전 데이터가 캐시될 수 있습니다.
+            if (this.rankSnapshotPromise === pendingSnapshotPromise) {
+                this.rankSnapshotPromise = null;
+            }
         }
 
         const pageSize = 1000;
@@ -748,12 +750,15 @@ class SupabaseManager {
 
                 const page = data || [];
                 scores.push(
-                    ...page.filter(
-                        (entry) =>
-                            typeof entry.score === 'number' &&
-                            Number.isFinite(entry.score) &&
-                            entry.user_id
-                    )
+                    ...page.reduce((validScores, entry) => {
+                        // Supabase는 컬럼 타입(bigint/numeric)에 따라 점수를
+                        // number 또는 string으로 반환할 수 있습니다.
+                        const score = Number(entry?.score);
+                        if (entry?.user_id && Number.isFinite(score)) {
+                            validScores.push({ ...entry, score });
+                        }
+                        return validScores;
+                    }, [])
                 );
 
                 if (page.length < pageSize) break;
@@ -769,15 +774,19 @@ class SupabaseManager {
             return scores;
         };
 
-        this.rankSnapshotPromise = fetchSnapshot();
+        const snapshotPromise = fetchSnapshot();
+        this.rankSnapshotPromise = snapshotPromise;
         try {
-            return await this.rankSnapshotPromise;
+            return await snapshotPromise;
         } catch (error) {
             console.error('[Supabase] 순위 스냅샷 조회 실패:', error);
             this.logger?.logError('RANK_SNAPSHOT_FETCH_FAIL', error);
             throw error;
         } finally {
-            this.rankSnapshotPromise = null;
+            // 강제 갱신이 대기 중 새 요청을 시작한 경우, 새 요청을 지우지 않습니다.
+            if (this.rankSnapshotPromise === snapshotPromise) {
+                this.rankSnapshotPromise = null;
+            }
         }
     }
 
@@ -806,12 +815,17 @@ class SupabaseManager {
         return playersAhead + 1;
     }
 
-    getUserRankFromSnapshot(userId) {
+    getUserRankFromSnapshot(userId, scoreOverride = null) {
         if (!this.rankSnapshot || !userId) return null;
         // 스냅샷 이후에 기록된 최고 점수는 로컬 프로필 값을 사용
         const profileScore =
             this.profile && this.profile.id === userId ? this.profile.score || 0 : 0;
-        const score = Math.max(this.rankSnapshotUserScores.get(String(userId)) || 0, profileScore);
+        const currentScore = Number(scoreOverride);
+        const score = Math.max(
+            this.rankSnapshotUserScores.get(String(userId)) || 0,
+            profileScore,
+            Number.isFinite(currentScore) ? currentScore : 0
+        );
         if (!score) return null;
         return this.getScoreRankFromSnapshot(score, userId);
     }

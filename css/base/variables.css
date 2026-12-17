@@ -51,6 +51,14 @@
     --glass-highlight: rgba(255, 255, 255, 0.14);
     --blur-amt: 14px;
 
+    /* Popup palette — every in-game popup shares the same surface hierarchy. */
+    --popup-overlay: rgba(2, 5, 14, 0.78);
+    --popup-surface: rgba(10, 17, 38, 0.98);
+    --popup-surface-raised: rgba(16, 27, 55, 0.9);
+    --popup-surface-deep: rgba(5, 10, 24, 0.96);
+    --popup-border: rgba(var(--color-primary-rgb), 0.34);
+    --popup-border-soft: rgba(var(--color-primary-rgb), 0.18);
+
     /* Spacing & Sizes */
     --spacing-xs: 4px;
     --spacing-sm: 8px;

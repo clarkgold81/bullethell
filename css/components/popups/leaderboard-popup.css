@@ -12,7 +12,7 @@
     flex-direction: column;
     padding: 0;
     overflow: hidden;
-    border: 1px solid rgba(0, 242, 255, 0.28);
+    border: 1px solid var(--popup-border);
     border-radius: 16px;
     box-shadow:
         0 0 32px rgba(0, 242, 255, 0.14),
@@ -24,8 +24,8 @@
 .leaderboard-tabs {
     display: flex;
     justify-content: center;
-    background: rgba(8, 12, 22, 1);
-    border-bottom: 1px solid rgba(0, 242, 255, 0.2);
+    background: var(--popup-surface-deep);
+    border-bottom: 1px solid var(--popup-border-soft);
     z-index: 101;
 }
 

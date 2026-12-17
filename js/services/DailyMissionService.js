@@ -5,12 +5,14 @@ import STORAGE_KEYS from '../utils/StorageKeys.js';
  *
  * 데일리 미션 + 코인 지갑을 로컬 저장소(SSoT)로 관리한다.
  * 미션 3개는 날짜(KST) 시드로 결정적으로 선정되어 모든 유저가 같은 미션을 받는다.
- * 코인은 랭킹 스코어와 연동되지 않는 재미용 화폐이며, Phase 1 지출처는 실드 장착이다.
+ * 코인은 랭킹 스코어와 연동되지 않는 재미용 화폐다.
  */
 
 export const SHIELD_COIN_COST = 100;
 export const COIN_BOOST_DURATION_MS = 24 * 60 * 60 * 1000;
 export const MAX_SHIELD_CHARGES = 3;
+export const DAILY_RESET_HOUR_KST = 9;
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export const MISSION_POOL = [
     { id: 'survive_once_30', metric: 'survive_once', target: 30, reward: 30 },
@@ -60,13 +62,31 @@ export function selectDailyMissionIds(dateKey) {
     return shuffled.slice(0, DAILY_MISSION_COUNT).map((m) => m.id);
 }
 
-export function getKstDateKey(nowMs) {
+/** 09:00 KST를 기준으로 한 일일 날짜 키를 반환한다. */
+export function getKstDateKey(nowMs = Date.now()) {
     return new Intl.DateTimeFormat('en-CA', {
         timeZone: 'Asia/Seoul',
         year: 'numeric',
         month: '2-digit',
         day: '2-digit'
-    }).format(new Date(nowMs));
+    }).format(new Date(nowMs - DAILY_RESET_HOUR_KST * 60 * 60 * 1000));
+}
+
+/** 다음 09:00 KST 리셋 시각을 반환한다. */
+export function getNextKstResetAt(nowMs = Date.now()) {
+    const [year, month, day] = getKstDateKey(nowMs).split('-').map(Number);
+    // 일일 날짜 키의 다음 날 00:00 UTC = 다음 날 09:00 KST
+    return Date.UTC(year, month - 1, day) + MS_PER_DAY;
+}
+
+export function getKstResetCountdown(nowMs = Date.now()) {
+    const totalSeconds = Math.max(0, Math.ceil((getNextKstResetAt(nowMs) - nowMs) / 1000));
+    return {
+        totalSeconds,
+        hours: Math.floor(totalSeconds / 3600),
+        minutes: Math.floor((totalSeconds % 3600) / 60),
+        seconds: totalSeconds % 60
+    };
 }
 
 function freshState(dateKey) {
@@ -78,7 +98,8 @@ function freshState(dateKey) {
         coins: 0,
         coinBoostExpiresAt: null,
         shieldCharges: 0,
-        allClaimedShieldGranted: false
+        allClaimedShieldGranted: false,
+        dailyFreeShieldClaimed: false
     };
 }
 
@@ -315,6 +336,30 @@ export class DailyMissionService {
         this._refresh();
         const charges = this.state.shieldCharges ?? 0;
         return { charges, maxCharges: MAX_SHIELD_CHARGES, isFull: charges >= MAX_SHIELD_CHARGES };
+    }
+
+    /** 오늘 무료 실드를 아직 사용하지 않았는지 확인한다. */
+    isDailyFreeShieldAvailable() {
+        this._refresh();
+        return this.state.dailyFreeShieldClaimed !== true;
+    }
+
+    /** 오늘 무료 실드 1개를 사용한다. */
+    claimDailyFreeShield() {
+        this._refresh();
+        if (this.state.dailyFreeShieldClaimed === true) return false;
+        this.state.dailyFreeShieldClaimed = true;
+        this._save();
+        return true;
+    }
+
+    /** 장착만 하고 게임을 시작하지 않은 실드를 해제하면 무료 사용권을 되돌린다. */
+    releaseDailyFreeShield() {
+        this._refresh();
+        if (this.state.dailyFreeShieldClaimed !== true) return false;
+        this.state.dailyFreeShieldClaimed = false;
+        this._save();
+        return true;
     }
 }
 

@@ -169,13 +169,7 @@ export default class LeaderboardPopup extends BasePopup {
                 this.playClickSound();
                 const res = await supabaseManager.claimDailyRankReward(userId);
                 if (res?.claimed && res.coins > 0) {
-                    const granted = dailyMissionService.grantCoins(res.coins);
-                    UIHelper.showToast(
-                        (
-                            localization?.get('daily_rank_reward_claimed') ||
-                            '어제 일간 랭킹 보상 수령 완료 (+{reward}코인)'
-                        ).replace('{reward}', String(granted))
-                    );
+                    dailyMissionService.grantCoins(res.coins);
                     this.game?.screens?.start?.updateDailyMissionsPanel();
                     this.game?.screens?.start?.updateShieldStatus();
                 }

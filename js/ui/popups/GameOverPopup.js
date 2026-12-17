@@ -4,8 +4,6 @@ import CONFIG from '../../config/Config.js';
 import { AnalyticsEvents } from '../../config/Constants.js';
 import { delay } from '../../utils/AsyncUtils.js';
 import { gsap } from 'gsap';
-import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
-import authService from '../../services/AuthService.js';
 import PixiGameOver from '../pixi/PixiGameOver.js';
 
 /**
@@ -76,15 +74,8 @@ export default class GameOverPopup extends BasePopup {
             this.pixiGameOver.show();
             this.pixiGameOver.animateScore(points, CONFIG.animation.scoreCount, suffix);
 
-            const rank = supabaseManager.getScoreRankFromSnapshot(points, authService.getUserId());
-            if (rank !== null && points > 0) {
-                this.pixiGameOver.setRankText(
-                    (this.localization?.get('label_current_rank') || 'Rank #{rank}').replace(
-                        '{rank}',
-                        rank.toLocaleString()
-                    )
-                );
-            }
+            // 오늘 순위는 점수 제출 응답을 받은 뒤 updateDisplayedRank()로 표시한다.
+            this.pixiGameOver.setRankText('');
             if (this.element) this.element.style.display = 'none';
             return;
         }
@@ -104,24 +95,8 @@ export default class GameOverPopup extends BasePopup {
 
             const rankEl = this.qs('#final-rank');
             if (rankEl) {
-                const rank = supabaseManager.getScoreRankFromSnapshot(
-                    points,
-                    authService.getUserId()
-                );
                 gsap.killTweensOf(rankEl);
-                if (rank !== null && points > 0) {
-                    rankEl.textContent = (
-                        this.localization.get('label_current_rank') || 'Rank #{rank}'
-                    ).replace('{rank}', rank.toLocaleString());
-                    rankEl.style.display = 'block';
-                    gsap.fromTo(
-                        rankEl,
-                        { opacity: 0, y: 10 },
-                        { opacity: 1, y: 0, duration: 0.5, delay: 0.7, ease: 'power2.out' }
-                    );
-                } else {
-                    rankEl.style.display = 'none';
-                }
+                rankEl.style.display = 'none';
             }
 
             // 1. 데이터 렌더링
@@ -173,6 +148,24 @@ export default class GameOverPopup extends BasePopup {
         if (pointsEl && this.localization) {
             const suffix = this.localization.get('points_suffix') || '';
             this.animateValue(pointsEl, 0, points, CONFIG.animation.scoreCount, suffix);
+        }
+    }
+
+    updateDisplayedRank(rank) {
+        const safeRank = Number(rank);
+        if (!Number.isFinite(safeRank) || safeRank <= 0) return;
+        const rankText = (this.localization?.get('label_daily_rank_simple') || 'Today #{rank}').replace(
+            '{rank}',
+            safeRank.toLocaleString()
+        );
+        if (this.pixiGameOver) {
+            this.pixiGameOver.setRankText(rankText);
+            return;
+        }
+        const rankEl = this.qs('#final-rank');
+        if (rankEl) {
+            rankEl.textContent = rankText;
+            rankEl.style.display = 'block';
         }
     }
 
