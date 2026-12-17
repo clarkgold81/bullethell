@@ -481,8 +481,8 @@ export default class PixiStartScreen {
 
     _buildStartButton() {
         const W = CONTENT_W;
-        const H = 84;
-        const R = 22;
+        const H = 66;
+        const R = 20;
         const c = new PIXI.Container();
         c.eventMode = 'static';
         c.cursor = 'pointer';
@@ -673,8 +673,10 @@ export default class PixiStartScreen {
         // 필요 높이: 타이틀 하단(~430) + 플레이어 영역(~220) + 하단 스택(466, 촘촘하면 426)
         // 촘촘한 배치도 요소 사이 최소 10px 이상 간격을 유지한다.
         // 높이: 상태 카드 78, 미션 66, 시작 84, 리더보드 66, 순위 알약 36
-        const NORMAL = { brand: 30, rank: 76, lb: 143, start: 242, mission: 341, status: 427 };
-        const COMPACT = { brand: 24, rank: 62, lb: 123, start: 214, mission: 305, status: 387 };
+        // Bottom stack order: leaderboard -> daily mission -> start game.
+        // Keep all three interactive rows at the same 66px height.
+        const NORMAL = { brand: 30, rank: 76, lb: 143, mission: 242, start: 341, status: 427 };
+        const COMPACT = { brand: 24, rank: 62, lb: 123, mission: 214, start: 305, status: 387 };
         const t = Math.max(0, Math.min(1, (h - 650 - COMPACT.status) / (NORMAL.status - COMPACT.status)));
         const tight = t < 1;
         /** @param {keyof typeof NORMAL} key */
