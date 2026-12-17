@@ -7,6 +7,8 @@ temp/
 .idea/
 flash-dodge.ait
 .env
+.env.*
+!.env.example
 .env.backup
 .env.toss
 .env.google
