@@ -3,6 +3,8 @@
  * 트렌드 데이터 로딩 및 처리를 위한 전략 클래스들입니다.
  */
 
+const EXCLUDED_ADMIN_PLAYER_NAME = '넘버원';
+
 class BaseTrendStrategy {
     constructor(title, label, color) {
         this.title = title;
@@ -51,11 +53,13 @@ class TotalUsersStrategy extends BaseTrendStrategy {
             .from('profiles')
             .select('*', { count: 'exact', head: true })
             .eq('is_test', false)
+            .neq('player_name', EXCLUDED_ADMIN_PLAYER_NAME)
             .lt('created_at', startDate);
         const { data: newUsers } = await client
             .from('profiles')
-            .select('created_at')
+            .select('created_at, player_name')
             .eq('is_test', false)
+            .neq('player_name', EXCLUDED_ADMIN_PLAYER_NAME)
             .gte('created_at', startDate)
             .lte('created_at', end);
 
@@ -79,8 +83,9 @@ class NewUsersStrategy extends BaseTrendStrategy {
         const { start } = filters.dateRange;
         const { data } = await client
             .from('profiles')
-            .select('created_at')
+            .select('created_at, player_name')
             .eq('is_test', false)
+            .neq('player_name', EXCLUDED_ADMIN_PLAYER_NAME)
             .gte('created_at', new Date(start).toISOString())
             .lte('created_at', new Date().toISOString());
         const trend = this.aggregateByDay(data || []);
@@ -98,6 +103,7 @@ class PlaysTrendStrategy extends BaseTrendStrategy {
             .from('game_logs')
             .select('created_at, user_profiles!inner(player_name)')
             .eq('user_profiles.is_test', false)
+            .neq('user_profiles.player_name', EXCLUDED_ADMIN_PLAYER_NAME)
             .eq('event_type', 'GAME_START')
             .gte('created_at', new Date(start).toISOString())
             .lte('created_at', new Date().toISOString());
@@ -114,8 +120,9 @@ class AdsTrendStrategy extends BaseTrendStrategy {
         const { start } = filters.dateRange;
         const { data } = await client
             .from('game_logs')
-            .select('created_at, user_profiles!inner(is_test)')
+            .select('created_at, user_profiles!inner(is_test, player_name)')
             .eq('user_profiles.is_test', false)
+            .neq('user_profiles.player_name', EXCLUDED_ADMIN_PLAYER_NAME)
             .eq('event_category', 'ECONOMY')
             .ilike('event_type', '%AD%')
             .gte('created_at', new Date(start).toISOString())
@@ -133,7 +140,9 @@ class AccessTrendStrategy extends BaseTrendStrategy {
         const { start } = filters.dateRange;
         const { data } = await client
             .from('access_logs')
-            .select('visited_at')
+            .select('visited_at, user_profiles!inner(player_name, is_test)')
+            .eq('user_profiles.is_test', false)
+            .neq('user_profiles.player_name', EXCLUDED_ADMIN_PLAYER_NAME)
             .gte('visited_at', new Date(start).toISOString())
             .lte('visited_at', new Date().toISOString());
         const trend = this.aggregateByDay(data || []);

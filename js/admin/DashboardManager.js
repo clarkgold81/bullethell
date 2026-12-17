@@ -2,6 +2,8 @@ import BaseManager from '../core/BaseManager.js';
 import { TrendStrategies } from './TrendStrategy.js';
 import { ChartFactory } from './ChartFactory.js';
 
+const EXCLUDED_ADMIN_PLAYER_NAME = '넘버원';
+
 /**
  * 대시보드 탭 관리자
  * KPI 통계 및 차트 렌더링을 담당합니다.
@@ -78,6 +80,7 @@ export class DashboardManager extends BaseManager {
             // The selected range is the source of truth for this card.
             let newUsersQuery = this.client.from('profiles')
                 .select('*', { count: 'exact', head: true }).eq('is_test', false)
+                .neq('player_name', EXCLUDED_ADMIN_PLAYER_NAME)
                 .gte('created_at', startDate).lte('created_at', endDate);
 
             if (gp && gp !== 'all') {
@@ -134,7 +137,8 @@ export class DashboardManager extends BaseManager {
             // 5. Score Distribution (Latest Snapshot - Keeping for now as it is limited)
             const { data: scoreStats } = await this.client
                 .from('user_stats')
-                .select('score')
+                .select('score, user_profiles!inner(player_name)')
+                .neq('user_profiles.player_name', EXCLUDED_ADMIN_PLAYER_NAME)
                 .gt('score', 0)
                 .limit(1000);
 
@@ -156,14 +160,21 @@ export class DashboardManager extends BaseManager {
     }
 
     async loadFallbackStats(startDate, endDate, platform = 'all') {
-        let profiles = this.client.from('profiles').select('id, created_at, platform, is_test', { count: 'exact' }).eq('is_test', false);
+        let profiles = this.client.from('profiles').select('id, created_at, platform, is_test, player_name', { count: 'exact' }).eq('is_test', false)
+            .neq('player_name', EXCLUDED_ADMIN_PLAYER_NAME);
         if (platform && platform !== 'all') profiles = profiles.eq('platform', platform);
         let logs = this.client.from('game_logs')
-            .select('created_at, user_id, event_type, event_category, payload, user_profiles!inner(is_test, platform)')
-            .eq('user_profiles.is_test', false).gte('created_at', startDate).lte('created_at', endDate);
+            .select('created_at, user_id, event_type, event_category, payload, user_profiles!inner(is_test, platform, player_name)')
+            .eq('user_profiles.is_test', false)
+            .neq('user_profiles.player_name', EXCLUDED_ADMIN_PLAYER_NAME)
+            .gte('created_at', startDate).lte('created_at', endDate);
         if (platform && platform !== 'all') logs = logs.eq('user_profiles.platform', platform);
-        const access = this.client.from('access_logs').select('visited_at, user_id, metadata')
+        const access = this.client.from('access_logs')
+            .select('visited_at, user_id, metadata, user_profiles!inner(player_name, is_test, platform)')
+            .eq('user_profiles.is_test', false)
+            .neq('user_profiles.player_name', EXCLUDED_ADMIN_PLAYER_NAME)
             .gte('visited_at', startDate).lte('visited_at', endDate);
+        if (platform && platform !== 'all') access.eq('user_profiles.platform', platform);
         const [profilesResult, logsResult, accessResult] = await Promise.all([profiles, logs, access]);
         if (profilesResult.error) throw profilesResult.error;
         if (logsResult.error) throw logsResult.error;
