@@ -237,7 +237,7 @@ export default class PixiStartScreen {
             dropShadow: { alpha: 0.9, angle: Math.PI / 2, blur: 26, color: COLOR_CYAN, distance: 0 },
             padding: 30
         };
-        this.titleMain = new PIXI.Text({ text: '피해라', style: mainStyle });
+        this.titleMain = new PIXI.Text({ text: '총알', style: mainStyle });
         this.titleMain.anchor.set(0.5);
         this.titleGroup.addChild(this.titleMain);
 
@@ -264,7 +264,7 @@ export default class PixiStartScreen {
             dropShadow: { alpha: 0.85, angle: Math.PI / 2, blur: 26, color: 0xff2d78, distance: 0 },
             padding: 30
         };
-        this.titleSub = new PIXI.Text({ text: '총알을', style: subStyle });
+        this.titleSub = new PIXI.Text({ text: '피하기', style: subStyle });
         this.titleSub.anchor.set(0.5);
         this.titleSub.rotation = -0.05;
         this.titleGroup.addChild(this.titleSub);

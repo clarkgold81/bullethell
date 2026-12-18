@@ -157,6 +157,8 @@ export function createStartScreenCallbacks(game) {
  * @returns {Object} GameOverScreen에 전달할 콜백 객체
  */
 export function createGameOverCallbacks(game) {
+    let isRestartPending = false;
+
     return {
         onHome: async () => {
             game.soundManager.playSFX(SoundKeys.CLICK);
@@ -218,15 +220,35 @@ export function createGameOverCallbacks(game) {
         },
 
         onRestart: async () => {
-            game.soundManager.playSFX(SoundKeys.CLICK);
-            if (!game.energyService.consume()) {
-                game.screens.gameover.hide();
-                game.screens.start.show();
-                game.uiManager.setGameUI(false);
-                game.stateManager.changeState(GameState.START);
-            } else {
-                game.screens.start.updateEnergyStatus();
+            if (isRestartPending) return;
+            isRestartPending = true;
+            try {
+                game.soundManager.playSFX(SoundKeys.CLICK);
+
+                if (!game.energyService.consume()) {
+                    const popup = game.uiManager?.popupManager?.systemPopup;
+                    if (!popup) return;
+
+                    const localization = game.localization;
+                    const title = localization?.get('energy_recharge_title') || '에너지 부족';
+                    const message =
+                        localization?.get('energy_restart_confirm') ||
+                        '에너지가 없습니다.\n광고를 보고 다시 하시겠습니까?';
+
+                    const confirmed = await popup.showConfirm(message, title, true);
+                    if (!confirmed) return;
+
+                    const rewarded = await game.adService?.showRewardedAd('energy');
+                    if (!rewarded) return;
+
+                    game.energyService.grantOne();
+                    if (!game.energyService.consume()) return;
+                }
+
+                game.screens.start?.updateEnergyStatus?.();
                 game.startGame(false);
+            } finally {
+                isRestartPending = false;
             }
         }
     };

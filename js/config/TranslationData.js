@@ -4,13 +4,14 @@
 
 export const TEXTS = {
     ko: {
-        title: '피해라! 총알을!',
+        title: '총알 피하기',
         btn_start: '게임 시작',
         energy_accessibility: '에너지 {energy}/{max}',
         energy_recharge: '다음 충전까지 {time}',
         energy_empty_message: '에너지가 부족해요.',
         energy_recharge_title: '에너지 부족',
         energy_recharge_confirm: '에너지가 없습니다.\n광고를 보고 충전하시겠습니까?',
+        energy_restart_confirm: '에너지가 없습니다.\n광고를 보고 다시 하시겠습니까?',
         btn_energy_ad: '에너지가 모두 소진되었습니다. 광고를 보고 1개 충전',
         btn_leaderboard: '리더보드',
         btn_shop: '샵',
@@ -76,7 +77,7 @@ export const TEXTS = {
         survived_prefix: '',
         survived_suffix: '초 버팀',
         start_message: '시작!',
-        main_title: '피해라\n총알을',
+        main_title: '총알\n피하기',
         loading_messages: [
             '살아남을 수 있겠어?',
             '이번엔 얼마나 버틸 수 있을까...',
@@ -222,6 +223,7 @@ export const TEXTS = {
         energy_empty_message: 'Out of energy.',
         energy_recharge_title: 'Out of Energy',
         energy_recharge_confirm: 'You\'re out of energy.\nWatch an ad to recharge?',
+        energy_restart_confirm: 'You\'re out of energy.\nWatch an ad to play again?',
         btn_energy_ad: 'Energy depleted. Watch an ad to recharge one',
         btn_leaderboard: 'Leaderboard',
         btn_shop: 'Shop',
