@@ -23,6 +23,7 @@ export class SoundService extends BaseManager {
         this.bgmSource = null;
         // A completed fade must not stop a newer BGM source started during the fade.
         this.bgmFadeTimer = null;
+        this.isBackground = false;
 
         // Settings from Persistence (Local-only via PersistenceService)
         const bgmVal = persistenceService.getItem(STORAGE_KEYS.BGM_ENABLED);
@@ -115,7 +116,25 @@ export class SoundService extends BaseManager {
         }, 300);
     }
 
+    _isBackgroundActive() {
+        return this.isBackground || (typeof document !== 'undefined' && document.hidden);
+    }
+
+    setBackground(isBackground) {
+        this.isBackground = Boolean(isBackground);
+        if (this.isBackground) {
+            this.stopBGM();
+            this.suspendContext();
+        } else {
+            this.resumeContext();
+        }
+    }
+
     resumeContext() {
+        if (this._isBackgroundActive()) {
+            return;
+        }
+
         if (this.context.state === 'suspended') {
             // [Fix] 브라우저 정책(Autoplay Policy) 준수를 위해 유저 인터랙션 확인
             // 활성화되지 않은 상태에서 호출 시 발생하는 콘솔 경고를 방지함
@@ -131,7 +150,9 @@ export class SoundService extends BaseManager {
 
     suspendContext() {
         if (this.context.state === 'running') {
-            this.context.suspend();
+            this.context.suspend().catch(() => {
+                // Silent fail if context cannot be suspended
+            });
         }
     }
 
@@ -146,7 +167,7 @@ export class SoundService extends BaseManager {
     }
 
     playBGM(name = 'bgm', volume = null) {
-        if (!this.isBgmEnabled) return;
+        if (!this.isBgmEnabled || this._isBackgroundActive()) return;
         this.resumeContext();
 
         // Cancel any pending fade-out from a previous screen before starting BGM.
@@ -227,7 +248,7 @@ export class SoundService extends BaseManager {
     }
 
     playSFX(name, volume = 1.0, rate = 1.0, offset = 0) {
-        if (!this.isSfxEnabled) return;
+        if (!this.isSfxEnabled || this._isBackgroundActive()) return;
         this.resumeContext();
 
         const buffer = this.buffers[name];

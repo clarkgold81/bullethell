@@ -27,6 +27,32 @@ if (import.meta.env.DEV && 'serviceWorker' in navigator) {
     });
 } else {
     // [Prod] PWA Service Worker 등록
+    let pendingUpdateSW = null;
+    let isShowingUpdatePopup = false;
+
+    const showPendingAppUpdate = async () => {
+        if (!pendingUpdateSW || isShowingUpdatePopup) return false;
+        const sysPopup = window.game?.uiManager?.popupManager?.systemPopup;
+        if (!sysPopup) return false;
+
+        isShowingUpdatePopup = true;
+        const applyUpdate = pendingUpdateSW;
+        pendingUpdateSW = null;
+
+        try {
+            await sysPopup.showAlert(
+                '새로운 버전이 있습니다.\n확인을 누르면 업데이트됩니다.',
+                '업데이트'
+            );
+            applyUpdate(true);
+            return true;
+        } finally {
+            isShowingUpdatePopup = false;
+        }
+    };
+
+    /** @type {any} */ (window).__showPendingAppUpdate = showPendingAppUpdate;
+
     const updateSW = registerSW({
         immediate: true,
         async onNeedRefresh() {
@@ -42,42 +68,19 @@ if (import.meta.env.DEV && 'serviceWorker' in navigator) {
                 return;
             }
 
-            // 2. 네이티브가 아니거나 실패 시: 게임 내 시스템 팝업 사용
-            console.log('[PWA] Fallback: Showing system popup...');
+            // 2. 네이티브가 아니거나 실패 시: 홈 화면 도착 시점에 시스템 팝업 표시
+            pendingUpdateSW = updateSW;
 
-            // 게임 UI가 초기화될 때까지 대기
-            const waitForUI = async () => {
-                const maxAttempts = 50; // 10초 대기
-                let attempts = 0;
-                while (attempts < maxAttempts) {
-                    if (
-                        window.game &&
-                        window.game.uiManager &&
-                        window.game.uiManager.popupManager &&
-                        window.game.uiManager.popupManager.systemPopup
-                    ) {
-                        return window.game.uiManager.popupManager.systemPopup;
-                    }
-                    await new Promise((resolve) => setTimeout(resolve, 200));
-                    attempts++;
-                }
-                return null;
-            };
+            const loadingEl = document.getElementById('loading-screen');
+            const isLoadingDone = !loadingEl || loadingEl.classList.contains('hidden');
+            const isAtHome = window.game?.state === 'START';
 
-            const systemPopup = await waitForUI();
-
-            if (systemPopup) {
-                // 게임 팝업 ("exit 팝업같은 거")
-                await systemPopup.showAlert(
-                    '새로운 버전이 있습니다.\n확인을 누르면 업데이트됩니다.',
-                    '업데이트'
-                );
+            if (isLoadingDone && isAtHome) {
+                console.log('[PWA] At home screen, showing update popup immediately.');
+                await showPendingAppUpdate();
             } else {
-                // UI 로드 실패 시 시스템 기본 alert 폴백
-                alert('새로운 버전이 있습니다. 확인을 누르면 업데이트됩니다.');
+                console.log('[PWA] Queued update popup until home screen.');
             }
-
-            updateSW(true);
         },
         onOfflineReady() {
             console.log('[PWA] App ready to work offline');

@@ -5,7 +5,6 @@ import UIHelper from './utils/UIHelper.js';
 
 import { UIUtils } from './utils/UIUtils.js';
 import { AnalyticsEvents } from '../config/Constants.js';
-import { hapticService } from '../services/HapticService.js';
 import { eventBus } from '../core/EventEmitter.js';
 import { EVENTS } from '../config/Events.js';
 import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
@@ -235,7 +234,6 @@ export default class StartScreen extends BaseComponent {
         itemSlots.forEach((btn) => {
             const handlePress = () => {
                 btn.classList.add('pressed');
-                hapticService.light();
             };
 
             const handleRelease = () => {

@@ -1,4 +1,5 @@
 import * as PIXI from 'pixi.js';
+import { hapticService } from '../../services/HapticService.js';
 
 export const UI_FONT_FAMILY = "'Outfit', 'Noto Sans KR', sans-serif";
 
@@ -45,6 +46,8 @@ export function bindPressTap(target, { onTap, onPress, onRelease }) {
     let pressed = false;
     target.on('pointerdown', () => {
         pressed = true;
+        hapticService.hasInteracted = true;
+        hapticService.light();
         onPress?.();
     });
     target.on('pointerup', () => onRelease?.());

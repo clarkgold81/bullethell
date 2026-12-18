@@ -10,18 +10,31 @@ import { AnalyticsEvents } from '../config/Constants.js';
 export default class GameEventHandler {
     constructor(game) {
         this.game = game;
+        this.isPaused = false;
         this.onResize = this.handleResize.bind(this);
         this.onVisibilityChange = this.handleVisibilityChange.bind(this);
+        this.onPageHide = this.pauseForBackground.bind(this);
+        this.onPageShow = this.resumeFromBackground.bind(this);
+        this.onBlur = this.pauseForBackground.bind(this);
+        this.onFocus = this.resumeFromBackground.bind(this);
     }
 
     bindEvents() {
         window.addEventListener('resize', this.onResize);
         document.addEventListener('visibilitychange', this.onVisibilityChange);
+        window.addEventListener('pagehide', this.onPageHide);
+        window.addEventListener('pageshow', this.onPageShow);
+        window.addEventListener('blur', this.onBlur);
+        window.addEventListener('focus', this.onFocus);
     }
 
     unbindEvents() {
         window.removeEventListener('resize', this.onResize);
         document.removeEventListener('visibilitychange', this.onVisibilityChange);
+        window.removeEventListener('pagehide', this.onPageHide);
+        window.removeEventListener('pageshow', this.onPageShow);
+        window.removeEventListener('blur', this.onBlur);
+        window.removeEventListener('focus', this.onFocus);
     }
 
     handleResize() {
@@ -62,29 +75,52 @@ export default class GameEventHandler {
 
     handleVisibilityChange() {
         if (document.hidden) {
-            AnalyticsService.logEvent(AnalyticsEvents.GAME_PAUSE);
-            this.game.soundManager.suspendContext();
-            this.game.soundManager.stopBGM();
-            this.game.pauseStartTime = performance.now();
+            this.pauseForBackground();
         } else {
-            AnalyticsService.logEvent(AnalyticsEvents.GAME_RESUME);
-            this.game.soundManager.resumeContext();
+            this.resumeFromBackground();
+        }
+    }
 
-            if (this.game.pauseStartTime > 0) {
-                const pauseDuration = performance.now() - this.game.pauseStartTime;
+    pauseForBackground() {
+        if (this.isPaused) return;
+        this.isPaused = true;
 
-                if (this.game.state === GameState.PLAYING || this.game.state === GameState.INTRO) {
-                    this.game.startTime += pauseDuration;
-                    this.game.introStartTime += pauseDuration;
-                }
-                this.game.pauseStartTime = 0;
+        AnalyticsService.logEvent(AnalyticsEvents.GAME_PAUSE);
+        if (typeof this.game.soundManager?.setBackground === 'function') {
+            this.game.soundManager.setBackground(true);
+        } else {
+            this.game.soundManager?.stopBGM?.();
+            this.game.soundManager?.suspendContext?.();
+        }
+        this.game.pauseStartTime = performance.now();
+    }
 
-                if (this.game.state === GameState.PLAYING || this.game.state === GameState.INTRO) {
-                    this.game.soundManager.playBGM('bgm', 0.1);
-                } else if (this.game.state === GameState.START) {
-                    // Home screen BGM was stopped while the page was hidden.
-                    this.game.soundManager.playBGM('bgm_lobby');
-                }
+    resumeFromBackground() {
+        if (!this.isPaused) return;
+        if (typeof document !== 'undefined' && document.hidden) return;
+        this.isPaused = false;
+
+        AnalyticsService.logEvent(AnalyticsEvents.GAME_RESUME);
+        if (typeof this.game.soundManager?.setBackground === 'function') {
+            this.game.soundManager.setBackground(false);
+        } else {
+            this.game.soundManager?.resumeContext?.();
+        }
+
+        if (this.game.pauseStartTime > 0) {
+            const pauseDuration = performance.now() - this.game.pauseStartTime;
+
+            if (this.game.state === GameState.PLAYING || this.game.state === GameState.INTRO) {
+                this.game.startTime += pauseDuration;
+                this.game.introStartTime += pauseDuration;
+            }
+            this.game.pauseStartTime = 0;
+
+            if (this.game.state === GameState.PLAYING || this.game.state === GameState.INTRO) {
+                this.game.soundManager?.playBGM?.('bgm', 0.1);
+            } else if (this.game.state === GameState.START) {
+                // Home screen BGM was stopped while the page was hidden.
+                this.game.soundManager?.playBGM?.('bgm_lobby');
             }
         }
     }

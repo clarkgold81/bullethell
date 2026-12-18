@@ -50,6 +50,9 @@ export class StartState extends BaseState {
         // 로비 BGM 재생
         this.game.soundManager.playBGM(SoundKeys.BGM_LOBBY);
 
+        // 게임 종료 후 홈 화면 복귀 시 대기 중인 업데이트 팝업이 있으면 즉시 표시
+        /** @type {any} */ (window).__showPendingAppUpdate?.();
+
         // [Fix] 카메라 리셋 (게임 오버 줌 상태가 남아있을 수 있음)
         this.game.camera.reset();
 

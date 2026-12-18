@@ -152,6 +152,9 @@ export class GameFlowMediator extends BaseManager {
         AnalyticsService.logEvent(AnalyticsEvents.START_SCREEN_VIEW);
         this.game.soundManager.playBGM(SoundKeys.BGM_LOBBY);
 
+        // 홈 화면 도착 직후 대기 중인 업데이트 팝업이 있으면 즉시 표시
+        await /** @type {any} */ (window).__showPendingAppUpdate?.();
+
         if (CONFIG.testNewUserMode) {
             this.logger.log('Test mode: Showing onboarding for already-consented path.');
             await this.handleFirstTimeOnboarding();
