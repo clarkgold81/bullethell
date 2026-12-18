@@ -81,6 +81,9 @@ export default class GameEventHandler {
 
                 if (this.game.state === GameState.PLAYING || this.game.state === GameState.INTRO) {
                     this.game.soundManager.playBGM('bgm', 0.1);
+                } else if (this.game.state === GameState.START) {
+                    // Home screen BGM was stopped while the page was hidden.
+                    this.game.soundManager.playBGM('bgm_lobby');
                 }
             }
         }

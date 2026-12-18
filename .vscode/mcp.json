@@ -1,19 +1,11 @@
 {
-    "inputs": [
-        {
-            "type": "promptString",
-            "id": "supabase-access-token",
-            "description": "Supabase Personal Access Token (sbp_...)",
-            "password": true
-        }
-    ],
     "servers": {
         "supabase": {
             "type": "http",
-            "url": "https://mcp.supabase.com/mcp?project_ref=tijswypmwogeclwgzhjj&read_only=true&features=database,debugging,functions,docs",
-            "headers": {
-                "Authorization": "Bearer ${input:supabase-access-token}"
-            }
+            "url": "https://mcp.supabase.com/mcp?project_ref=tijswypmwogeclwgzhjj&features=database,docs,debugging,development",
+            "tools": [
+                "*"
+            ]
         }
     }
 }

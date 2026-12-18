@@ -25,6 +25,8 @@ const SHOP_COIN_INSET = 16;
 const START_ENERGY_BADGE_W = 136;
 const START_ENERGY_GAP = 20;
 const START_ENERGY_RIGHT_MARGIN = 16;
+// Safe Area 아래에 확보할 상단 컨트롤 여백(디자인 해상도 단위)
+const TOP_BAR_SAFE_GAP = 24;
 
 const COLOR_CYAN = 0x00f2ff;
 const COLOR_GOLD = 0xffd700;
@@ -75,6 +77,11 @@ export default class PixiStartScreen {
 
         this._build();
         this.layout();
+        // 토스 앱의 인셋은 초기화 이후에도 바뀔 수 있다(회전/웹뷰 전환 등).
+        // resize 이벤트가 없어도 시작 화면을 즉시 다시 배치한다.
+        platformService.onInsetsChange(() => {
+            if (this.container) this.layout();
+        });
         this._refreshFontsWhenReady();
     }
 
@@ -801,9 +808,10 @@ export default class PixiStartScreen {
         const bottomInset = Math.round(platformService.getBottomInsetDesign());
         const h = CONFIG.canvasHeight - bottomInset;
 
-        // 상단 바: 상태 표시줄·노치 아래로 (버튼 윗변이 가린 영역보다 24 이상 아래)
+        // 상단 바: 상태 표시줄·노치 아래로 배치한다.
+        // topInset은 CSS px가 아니라 디자인 해상도 단위로 변환된 값이다.
         const topInset = Math.round(platformService.getTopInsetDesign());
-        const topBarY = Math.max(84, topInset + 34 + 24);
+        const topBarY = Math.max(84, topInset + 34 + TOP_BAR_SAFE_GAP);
         this.resetChip.x = w / 2;
         this.resetChip.y = topBarY;
         this.settingsBtn.x = w - 74;

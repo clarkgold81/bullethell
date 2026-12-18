@@ -17,6 +17,7 @@ export const SoundKeys = {
     IMPLOSION: 'implosion',
     GAMEOVER: 'gameover',
     CLICK: 'click',
+    SHIELD_EQUIP: 'shield_equip',
     START: 'start',
     REVIVE: 'revive',
     TRANSITION: 'transition',

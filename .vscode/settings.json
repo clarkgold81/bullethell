@@ -30,5 +30,8 @@
         "dist": true,
         "dev-dist": true,
         "node_modules": true
+    },
+    "[jsonc]": {
+        "editor.defaultFormatter": "vscode.json-language-features"
     }
 }

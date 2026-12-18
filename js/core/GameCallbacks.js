@@ -94,7 +94,7 @@ export function createStartScreenCallbacks(game) {
                 game.isShieldEquipped = true;
                 game.player.hasShield = true;
                 persistenceService.setItem(STORAGE_KEYS.SHIELD_EQUIPPED, true);
-                game.soundManager.playSFX(SoundKeys.CONGRATULATIONS);
+                game.soundManager.playSFX(SoundKeys.SHIELD_EQUIP, 0.9);
                 if (game.effectManager) {
                     game.effectManager.createExplosion(
                         game.player.x,
@@ -204,6 +204,10 @@ export function createGameOverCallbacks(game) {
             game.uiManager.initSafeArea();
             game.uiManager.setGameUI(false);
             game.stateManager.changeState(GameState.START);
+
+            // fadeOutBGM is asynchronous; explicitly restore the lobby track after
+            // returning home so the home screen never remains silent.
+            game.soundManager.playBGM(SoundKeys.BGM_LOBBY);
 
 
 

@@ -1,4 +1,4 @@
-import { getUserKeyForGame } from '@apps-in-toss/web-framework';
+import { getAnonymousKey } from '@apps-in-toss/web-framework';
 import { AuthStrategy } from './AuthStrategy.js';
 import { delay } from '../../utils/AsyncUtils.js';
 import CONFIG from '../../config/Config.js';
@@ -33,7 +33,12 @@ export class TossAuthStrategy extends AuthStrategy {
     }
 
     /**
-     * Toss getUserKeyForGame 로그인 (재시도 로직 포함)
+     * Toss anonKey 로그인 (재시도 로직 포함)
+     *
+     * `getAnonymousKey()`는 로그인/약관 동의 없이 앱 사용자를 식별하는
+     * 토스의 익명 사용자 키를 반환합니다. 응답의 `hash`가 서버 연동에
+     * 사용하는 anonKey이며, 토스 계정 로그인이나 개인정보 동의를 요구하지
+     * 않습니다.
      */
     async login() {
         let lastError = null;
@@ -50,17 +55,15 @@ export class TossAuthStrategy extends AuthStrategy {
                     hasTossGaming: typeof window['TossGaming'] !== 'undefined',
                     hasToss: typeof window['toss'] !== 'undefined',
                     hasTossUpper: typeof window['Toss'] !== 'undefined',
-                    hasGetUserKey:
-                        typeof (window['TossGaming'] || window['toss'] || window['Toss'])
-                            ?.getUserKeyForGame === 'function',
+                    hasGetAnonymousKey: typeof getAnonymousKey === 'function',
                     userAgent: navigator.userAgent,
                     attempt
                 };
 
                 this.logManager?.log('AUTH_DEBUG', 'SDK_CHECK', sdkState);
 
-                // 1. SDK를 통한 ID 조회 시도
-                const response = await getUserKeyForGame();
+                // 1. SDK를 통한 anonKey 조회 시도
+                const response = await getAnonymousKey();
                 let userId = null;
 
                 if (typeof response === 'string') {
@@ -77,7 +80,7 @@ export class TossAuthStrategy extends AuthStrategy {
                 // [Added] 정밀 유효성 검증
                 if (userId && this._isValidId(userId)) {
                     const finalUserId = String(userId);
-                    this.logger.log(`Toss login successful: ${finalUserId}`);
+                    this.logger.log(`Toss anonKey resolved: ${finalUserId}`);
                     this.logManager?.log('AUTH_DEBUG', 'LOGIN_SUCCESS', {
                         userId: finalUserId,
                         attempt

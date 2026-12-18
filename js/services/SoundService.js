@@ -1,6 +1,5 @@
 import CONFIG from '../config/Config.js';
 import STORAGE_KEYS from '../utils/StorageKeys.js';
-import { delay } from '../utils/AsyncUtils.js';
 import BaseManager from '../core/BaseManager.js';
 import { persistenceService } from './PersistenceService.js';
 
@@ -22,6 +21,8 @@ export class SoundService extends BaseManager {
 
         this.buffers = {};
         this.bgmSource = null;
+        // A completed fade must not stop a newer BGM source started during the fade.
+        this.bgmFadeTimer = null;
 
         // Settings from Persistence (Local-only via PersistenceService)
         const bgmVal = persistenceService.getItem(STORAGE_KEYS.BGM_ENABLED);
@@ -68,7 +69,7 @@ export class SoundService extends BaseManager {
     }
 
     async loadSounds() {
-        const priorityKeys = ['bgm_lobby', 'bgm', 'click', 'start'];
+        const priorityKeys = ['bgm_lobby', 'bgm', 'click', 'start', 'shield_equip'];
 
         // 1단계: 초기 화면 진입 및 시작에 필수적인 사운드 우선 디코딩
         const priorityPromises = priorityKeys.map(async (key) => {
@@ -140,6 +141,12 @@ export class SoundService extends BaseManager {
         if (!this.isBgmEnabled) return;
         this.resumeContext();
 
+        // Cancel any pending fade-out from a previous screen before starting BGM.
+        if (this.bgmFadeTimer) {
+            clearTimeout(this.bgmFadeTimer);
+            this.bgmFadeTimer = null;
+        }
+
         const targetVolume = volume !== null ? volume : this.bgmVolume;
 
         if (this.bgmSource && this.buffers[name] === this.bgmSource.buffer) {
@@ -185,14 +192,21 @@ export class SoundService extends BaseManager {
         this.bgmGainNode.gain.setValueAtTime(this.bgmGainNode.gain.value, currentTime);
         this.bgmGainNode.gain.linearRampToValueAtTime(0, currentTime + duration);
 
-        delay(duration * 1000 + 100).then(() => {
-            if (this.bgmSource) {
+        const sourceBeingFaded = this.bgmSource;
+        this.bgmFadeTimer = setTimeout(() => {
+            this.bgmFadeTimer = null;
+            // The source may have been replaced while the fade was pending.
+            if (this.bgmSource === sourceBeingFaded) {
                 this.stopBGM();
             }
-        });
+        }, duration * 1000 + 100);
     }
 
     stopBGM() {
+        if (this.bgmFadeTimer) {
+            clearTimeout(this.bgmFadeTimer);
+            this.bgmFadeTimer = null;
+        }
         if (this.bgmSource) {
             try {
                 this.bgmSource.stop();
