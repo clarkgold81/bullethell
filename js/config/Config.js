@@ -95,11 +95,12 @@
         playerLerp: 0.15,
         introLerp: 0.05,
         playerStartYOffset: 400,
-        // 근접 회피 보너스: 회피 1회당 항상 1점 (연속 보너스 없음)
+        // 근접 회피 보너스: 기본 10점, 1초 이내 연속 시 단계별 증가 (최대 50점)
+        // 10, 20, 30, 40, 50, 50, 50, 50...
         graze: {
-            basePoints: 1,
-            chainWindowMs: 0,
-            maxChain: 1
+            basePoints: 10,
+            chainWindowMs: 1000,
+            maxChain: 5
         }
     },
 
