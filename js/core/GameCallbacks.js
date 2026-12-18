@@ -94,7 +94,7 @@ export function createStartScreenCallbacks(game) {
                 game.isShieldEquipped = true;
                 game.player.hasShield = true;
                 persistenceService.setItem(STORAGE_KEYS.SHIELD_EQUIPPED, true);
-                game.soundManager.playSFX(SoundKeys.SHIELD_EQUIP, 0.9);
+                game.soundManager.playSFX(SoundKeys.SHIELD_EQUIP, 0.9, 0.82);
                 if (game.effectManager) {
                     game.effectManager.createExplosion(
                         game.player.x,
@@ -118,6 +118,7 @@ export function createStartScreenCallbacks(game) {
                 game.player.hasShield = false;
                 persistenceService.setItem(STORAGE_KEYS.SHIELD_EQUIPPED, false);
                 dailyMissionService.releaseDailyFreeShield();
+                game.soundManager.playSFX(SoundKeys.SHIELD_UNEQUIP, 0.75, 0.9);
                 refreshStartScreen();
                 return 'unequipped';
             }

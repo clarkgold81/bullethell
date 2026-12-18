@@ -69,7 +69,15 @@ export class SoundService extends BaseManager {
     }
 
     async loadSounds() {
-        const priorityKeys = ['bgm_lobby', 'bgm', 'click', 'start', 'shield_equip'];
+        const priorityKeys = [
+            'bgm_lobby',
+            'bgm',
+            'click',
+            'graze',
+            'start',
+            'shield_equip',
+            'shield_unequip'
+        ];
 
         // 1단계: 초기 화면 진입 및 시작에 필수적인 사운드 우선 디코딩
         const priorityPromises = priorityKeys.map(async (key) => {

@@ -135,7 +135,7 @@ export default class PixiGameOver {
         // 처음 화면으로 버튼
         this.homeBtn = createNeonButton({
             width: 440,
-            height: 64,
+            height: 74,
             label: '처음 화면으로',
             radius: 14,
             fillColor: 0x182034,

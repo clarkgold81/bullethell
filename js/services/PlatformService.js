@@ -9,6 +9,8 @@ import { delay } from '../utils/AsyncUtils.js';
 const FALLBACK_BANNER_AREA_PX = 116;
 // 상단 여백을 알려주지 못하는 구버전 앱에서 쓰는 상태 표시줄 높이 추정치 (CSS px = dp)
 const FALLBACK_STATUS_BAR_PX = 32;
+// Apps in Toss navigation bar is outside the WebView and overlays its top 54 CSS px.
+const TOSS_NAV_BAR_OVERLAY_PX = 54;
 
 class PlatformService {
     constructor() {
@@ -100,7 +102,10 @@ class PlatformService {
         } else if (this.isNative && this.platform === 'GOOGLE') {
             nativeTop = FALLBACK_STATUS_BAR_PX;
         }
-        return Math.max(nativeTop, this.systemSafeTop);
+        const reportedTop = Math.max(nativeTop, this.systemSafeTop);
+        // SafeAreaInsets.top excludes the Apps in Toss navigation overlay.
+        const tossOverlayTop = this.platform === 'TOSS' ? TOSS_NAV_BAR_OVERLAY_PX : 0;
+        return reportedTop + tossOverlayTop;
     }
 
     /** 상단 여백을 게임 설계 해상도 단위로 */

@@ -318,6 +318,7 @@ export class PlayingState extends BaseState {
             const player = this.game.player;
             this.game.effectManager.createPop(player.x, player.y, 0, 0, CONFIG.colors.white);
             this.game.effectManager.createPop(player.x, player.y, 0, 0, CONFIG.colors.primary);
+            this.game.soundManager.playSFX(SoundKeys.GRAZE, 0.5, 1.05);
             hapticService.light();
             eventBus.emit(EVENTS.GAME.GRAZE, {
                 ...result,

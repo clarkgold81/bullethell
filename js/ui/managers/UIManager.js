@@ -56,10 +56,15 @@ export default class UIManager extends BaseManager {
             if (CONFIG.PLATFORM !== 'TOSS') throw new Error('Not Toss');
             try {
                 const classInsets = SafeAreaInsets.get();
+                if (classInsets && typeof classInsets.top === 'number') {
+                    insets = classInsets;
+                }
             } catch (err) {}
             try {
-                const funcInsets = getSafeAreaInsets();
-                insets = funcInsets;
+                if (!insets) {
+                    const funcInsets = getSafeAreaInsets();
+                    insets = funcInsets;
+                }
             } catch (err) {}
             if (!insets) throw new Error('No insets returned');
         } catch (e) {

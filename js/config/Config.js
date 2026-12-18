@@ -1,5 +1,5 @@
 ﻿const CONFIG = {
-    version: '1.5.36',
+    version: '1.5.38',
 
     /** 愿묎퀬 ?쒖꽦???щ? (湲곕낯媛? true) */
     ADS_ENABLED: import.meta.env.VITE_ADS_ENABLED !== 'false',
@@ -119,8 +119,10 @@
         explosion: 'assets/sounds/sfx_explosion.ogg',
         implosion: 'assets/sounds/sfx_implosion.ogg',
         gameover: 'assets/sounds/sfx_gameover.ogg',
-        click: 'assets/sounds/sfx_click.ogg',
+        click: 'assets/sounds/sfx_button_click.wav',
+        graze: 'assets/sounds/sfx_graze.wav',
         shield_equip: 'assets/sounds/sfx_shield_equip.wav',
+        shield_unequip: 'assets/sounds/sfx_shield_unequip.wav',
         start: 'assets/sounds/sfx_start.ogg',
         revive: 'assets/sounds/sfx_revive.ogg',
         transition: 'assets/sounds/sfx_transition.ogg',

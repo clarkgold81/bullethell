@@ -144,6 +144,11 @@ export class GameLoopController {
 
         this.game.ctx.restore();
         this.game.uiManager.draw(this.game.ctx);
+
+        // Pixi's ticker is stopped; render once after the game and Canvas layers are synchronized.
+        if (this.game.pixiReady && this.game.pixiApp) {
+            this.game.pixiApp.render();
+        }
     }
 
     /**

@@ -146,15 +146,24 @@ export default class Game {
     async init() {
         try {
             // Pixi.js Application 초기화 (WebGL 렌더링)
+            // Cap high-DPR mobile render targets to avoid multiplying WebGL work.
+            const devicePixelRatio = window.devicePixelRatio || 1;
+            const renderResolution = Math.min(devicePixelRatio, 2);
+
             await this.pixiApp.init({
                 width: CONFIG.canvasWidth,
                 height: CONFIG.canvasHeight,
                 backgroundColor: 0x000000,
                 backgroundAlpha: 0, // 투명 배경 (Canvas 2D 위에 겹침)
-                antialias: true,
-                resolution: window.devicePixelRatio || 1,
-                autoDensity: true
+                antialias: renderResolution <= 1,
+                resolution: renderResolution,
+                autoDensity: true,
+                // Rendering is driven by GameLoopController so Pixi does not run a second RAF loop.
+                autoStart: false
             });
+
+            // Keep this explicit as a guard for Pixi versions/configurations that start the ticker.
+            this.pixiApp.ticker.stop();
 
             // 레이어 분리: gameLayer (카메라 변환 적용) + uiLayer (고정)
             this.pixiGameLayer = new PIXI.Container();

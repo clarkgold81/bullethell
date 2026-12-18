@@ -29,13 +29,10 @@ export default class PixiPlayerRenderer {
         this.core = new PIXI.Graphics();
         this.pulse = new PIXI.Graphics();
         this.shieldRing = new PIXI.Graphics();
-        this.startShieldGlow = new PIXI.Graphics();
         this.container.addChild(this.outerRing);
         this.container.addChild(this.pulse);
         this.container.addChild(this.core);
         this.container.addChild(this.shieldRing);
-        // 시작 화면 글로우는 플레이어 컨테이너의 최상단에 둬서 플레이어를 따라간다.
-        this.container.addChild(this.startShieldGlow);
         this.shieldRing.visible = false;
         this.startShieldState = 'hidden';
 
@@ -73,15 +70,6 @@ export default class PixiPlayerRenderer {
         }
 
         const time = performance.now() / 1000;
-
-        if (this.startShieldState === 'available') {
-            const glowPulse = (Math.sin(time * 7) + 1) / 2;
-            this.startShieldGlow.visible = true;
-            this.startShieldGlow.alpha = 0.25 + glowPulse * 0.35;
-            this.startShieldGlow.scale.set(1.04 + glowPulse * 0.12);
-        } else {
-            this.startShieldGlow.visible = false;
-        }
 
         // 3. 회전 및 애니메이션 업데이트 (GPU Transform)
         this.outerRing.rotation = time;
@@ -150,19 +138,10 @@ export default class PixiPlayerRenderer {
         this.shieldRing.circle(0, 0, shieldRadius);
         this.shieldRing.fill({ color: 0xffffff, alpha: 0.14 });
 
-        this.startShieldGlow.clear();
-        this.startShieldGlow.circle(0, 0, size * 2.05);
-        this.startShieldGlow.fill({ color: 0xffffff, alpha: 0.1 });
-        this.startShieldGlow.circle(0, 0, size * 1.62);
-        this.startShieldGlow.fill({ color: 0xffffff, alpha: 0.18 });
-
     }
 
     setStartShieldState(state) {
         this.startShieldState = state === 'available' ? 'available' : 'hidden';
-        if (this.startShieldState !== 'available') {
-            this.startShieldGlow.visible = false;
-        }
     }
 
     /**
@@ -190,7 +169,6 @@ export default class PixiPlayerRenderer {
         this.core.destroy();
         this.pulse.destroy();
         if (this.shieldRing) this.shieldRing.destroy();
-        if (this.startShieldGlow) this.startShieldGlow.destroy();
 
 
         if (this.container) {
