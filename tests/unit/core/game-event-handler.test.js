@@ -80,4 +80,24 @@ describe('GameEventHandler background audio handling', () => {
         expect(mockGame.soundManager.setBackground).toHaveBeenCalledWith(false);
         expect(mockGame.soundManager.playBGM).toHaveBeenCalledWith('bgm_lobby');
     });
+
+    it('does not shift introStartTime or startTime when pause started before the new run', () => {
+        const nowSpy = vi.spyOn(performance, 'now');
+        nowSpy.mockReturnValue(10000);
+        mockGame.state = GameState.GAME_OVER;
+        window.dispatchEvent(new Event('blur'));
+
+        // 광고 종료 후 새 게임(INTRO)이 먼저 시작되었고, 이후 뒤늦게 focus가 도착한 상황
+        nowSpy.mockReturnValue(40000);
+        mockGame.state = GameState.INTRO;
+        mockGame.introStartTime = 40000;
+        mockGame.startTime = 40000;
+
+        nowSpy.mockReturnValue(40050);
+        window.dispatchEvent(new Event('focus'));
+
+        expect(mockGame.introStartTime).toBe(40000);
+        expect(mockGame.startTime).toBe(40000);
+        expect(mockGame.pauseStartTime).toBe(0);
+    });
 });

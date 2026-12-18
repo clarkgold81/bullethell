@@ -166,8 +166,15 @@ export class IntroState extends BaseState {
 
         this.game.hasRevived = false;
         this.game.score = 0;
+        this.game.pauseStartTime = 0;
         this.game.startTime = performance.now();
         this.game.introStartTime = performance.now();
+        if (
+            this.game.eventHandler?.isPaused &&
+            (typeof document === 'undefined' || !document.hidden)
+        ) {
+            this.game.eventHandler.resumeFromBackground?.();
+        }
 
         // UI 메시지
         this.game.uiManager.reset();
@@ -191,7 +198,7 @@ export class IntroState extends BaseState {
         const now = performance.now();
         const introDuration = CONFIG.gameplay.introDuration;
         const elapsedIntro = now - this.game.introStartTime;
-        const progress = Math.min(elapsedIntro / introDuration, 1);
+        const progress = Math.max(0, Math.min(elapsedIntro / introDuration, 1));
         const ease = 1 - Math.pow(1 - progress, 3);
 
         const targetX = CONFIG.canvasWidth / 2;
@@ -209,9 +216,12 @@ export class IntroState extends BaseState {
     }
 
     draw(ctx) {
-        const progress = Math.min(
-            (performance.now() - this.game.introStartTime) / CONFIG.gameplay.introDuration,
-            1
+        const progress = Math.max(
+            0,
+            Math.min(
+                (performance.now() - this.game.introStartTime) / CONFIG.gameplay.introDuration,
+                1
+            )
         );
         const ease = 1 - Math.pow(1 - progress, 3);
         const scale = 2.4 - 1.4 * ease;
@@ -226,6 +236,7 @@ export class PlayingState extends BaseState {
     onEnter() {
         this.logger.log('[PlayingState] Game started! Input fully enabled.');
         if (!this.game.hasRevived) {
+            this.game.pauseStartTime = 0;
             this.game.startTime = performance.now();
             // 근접 회피 보너스 초기화
             if (!this.game.grazeScorer) {

@@ -110,9 +110,16 @@ export default class GameEventHandler {
         if (this.game.pauseStartTime > 0) {
             const pauseDuration = performance.now() - this.game.pauseStartTime;
 
-            if (this.game.state === GameState.PLAYING || this.game.state === GameState.INTRO) {
-                this.game.startTime += pauseDuration;
-                this.game.introStartTime += pauseDuration;
+            // 새 게임 시작 전에 발생한 일시정지 시간은 현재 판의 시작 시각에 반영하지 않는다.
+            if (this.game.state === GameState.PLAYING) {
+                if (this.game.pauseStartTime >= this.game.startTime) {
+                    this.game.startTime += pauseDuration;
+                }
+            } else if (this.game.state === GameState.INTRO) {
+                if (this.game.pauseStartTime >= this.game.introStartTime) {
+                    this.game.startTime += pauseDuration;
+                    this.game.introStartTime += pauseDuration;
+                }
             }
             this.game.pauseStartTime = 0;
 

@@ -251,6 +251,9 @@ export class SoundService extends BaseManager {
         if (!this.isSfxEnabled || this._isBackgroundActive()) return;
         this.resumeContext();
 
+        // Stop any previously playing SFX to prevent overlap/crackling
+        this.stopAllSFX();
+
         const buffer = this.buffers[name];
         if (!buffer) return;
 
