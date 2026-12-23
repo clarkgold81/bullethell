@@ -1,5 +1,39 @@
 # 출시 노트 (Release Notes)
 
+## [1.5.41] - 2026-12-18
+
+<ko-KR>
+### 주요 업데이트
+
+- **회피(그레이즈) 점수 시스템 전면 개편**: 기본 10점, 1초 이내 연속 회피 시 단계별 증가(10→20→30→40→50점, 최대 50점)로 변경하여 연속 회피의 보상감을 강화했습니다.
+- **일일 미션 & 챌린지 루프 추가**: 매일 새로운 미션이 제공되며, 완료 시 보상과 함께 다음 미션으로 이어지는 챌린지 루프를 도입했습니다.
+- **국가별 리더보드 탭 추가**: 국가별 순위를 깃발과 함께 확인할 수 있는 탭을 리더보드에 추가했습니다.
+- **에너지 보상 시스템 & 광고 개편**: 실드 광고 시청 전 확인 다이얼로그 추가, 전면 광고 제거, 에너지 보상 지급 방식으로 변경하여 플레이 경험을 개선했습니다.
+- **시즌 패스, 주간 토너먼트, 초대 보상**: 시즌 패스(Phase 3), 주간 토너먼트(Phase 2), 일일 미션(Phase 1) 등 장기 플레이 동기 부여 시스템을 단계적으로 도입했습니다.
+- **관리자 콘솔 리디자인**: unslop 크래프트 가이드라인에 따라 관리자 대시보드, 사용자 관리, 일일 리더보드 뷰, 감사 로그, 차트 등을 전면 개편했습니다.
+- **UI/UX 전면 개선**: 홈 화면, 시작 화면, 게임 오버 화면 등 모든 화면에 스킬 기반 UI 오버홀을 적용하고, 랭크 트래커/표시, 닉네임 표시, 디버그 UI 숨김 등 세부 UX를 다듬었습니다.
+- **총알 패턴 다양화**: 깜빡이는 총알 타입 추가, 총알 페이즈 순서 랜덤화로 매 플레이마다 새로운 패턴을 경험할 수 있게 했습니다.
+- **인증/플랫폼 안정성**: 중복 시작 인증 방지, 런타임 플랫폼 기록, 토스 풀스크린 동적 스케일링 등 플랫폼별 안정성을 강화했습니다.
+- **배포/빌드 자동화**: 원클릭 토스 배포(`toss.bat`), 구글 배포 버전 자동 범프, 캐시 버스팅 개선으로 배포 프로세스를 간소화했습니다.
+</ko-KR>
+
+<en-US>
+### Major Updates
+
+- **Graze Scoring System Overhaul**: Base 10 points, with chain bonus increasing stepwise within 1 second (10→20→30→40→50, max 50) to reward consecutive dodges.
+- **Daily Mission & Challenge Loop**: New daily missions with a challenge loop that rewards completion and leads to the next mission.
+- **Country Leaderboard Tab**: Added country-specific rankings with flag icons to the leaderboard.
+- **Energy Rewards & Ad Overhaul**: Confirmation dialog before shield ads, removed interstitial ads, switched to energy-based rewards for better player experience.
+- **Season Pass, Weekly Tournament, Referral Rewards**: Progressive long-term engagement systems (Phase 1-3: daily missions, weekly tournament, season pass).
+- **Admin Console Redesign**: Full overhaul of dashboard, user management, daily leaderboard view, audit logs, and charts following unslop craft guidelines.
+- **UI/UX Overhaul**: Skill-based UI overhaul across all screens (home, start, game-over), rank tracker/display, nickname display, debug UI hidden by default.
+- **Bullet Pattern Variety**: Added blinking bullet type, randomized bullet phase order for fresh patterns each run.
+- **Auth/Platform Stability**: Prevented duplicate startup auth, added runtime platform tracking, Toss dynamic fullscreen scaling.
+- **Deploy/Build Automation**: One-click Toss deploy (`toss.bat`), auto version bump for Google deploy, improved cache busting.
+</en-US>
+
+---
+
 ## [1.5.2] - 2026-04-02
 
 <ko-KR>
