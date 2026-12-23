@@ -6,14 +6,11 @@ import LeaderboardPopup from '../popups/LeaderboardPopup.js';
 import WebViewPopup from '../popups/WebViewPopup.js';
 import ConsentPopup from '../popups/ConsentPopup.js';
 import SystemPopup from '../popups/SystemPopup.js';
-import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
 import { validateUserName } from '../../utils/ValidationUtils.js';
-import { soundService } from '../../services/SoundService.js';
 import { localization } from '../../config/Localization.js';
 import AnalyticsService from '../../services/AnalyticsService.js';
 import authService from '../../services/AuthService.js';
 import { adService } from '../../services/AdService.js';
-import STORAGE_KEYS from '../../utils/StorageKeys.js';
 import { eventBus } from '../../core/EventEmitter.js';
 import { EVENTS } from '../../config/Events.js';
 import { AnalyticsEvents } from '../../config/Constants.js';
@@ -206,10 +203,6 @@ export default class PopupManager extends BaseManager {
 
     showModal(title, message, onConfirm, onCancel) {
         this.modalPopup.show({ title, message, onConfirm, onCancel });
-    }
-
-    hideModal() {
-        this.modalPopup.hide();
     }
 
     /**

@@ -1,4 +1,3 @@
-import authService from '../../services/AuthService.js';
 
 /**
  * 팝업 시나리오 테스트 클래스

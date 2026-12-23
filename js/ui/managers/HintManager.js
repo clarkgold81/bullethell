@@ -45,18 +45,6 @@ export default class HintManager extends BaseManager {
     }
 
     /**
-     * 힌트 배너를 숨깁니다.
-     */
-    stopCycle() {
-        this.isCycling = false;
-        if (this.cycleTimer !== null) {
-            window.clearInterval(this.cycleTimer);
-            this.cycleTimer = null;
-        }
-        if (this.hintBanner) this.hintBanner.classList.remove('visible');
-    }
-
-    /**
      * 특정 힌트 키의 텍스트를 표시합니다.
      */
     showHint(hintKey) {
@@ -65,12 +53,5 @@ export default class HintManager extends BaseManager {
         if (this.hintTextElement) this.hintTextElement.textContent = text;
         this.renderHint?.(text);
         if (this.hintBanner) this.hintBanner.classList.add('visible');
-    }
-
-    /**
-     * 특정 힌트를 강조합니다. (정적 표시 — duration 인자는 API 호환을 위해 유지)
-     */
-    showTempHint(hintKey) {
-        this.showHint(hintKey);
     }
 }

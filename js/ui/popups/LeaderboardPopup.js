@@ -2,7 +2,6 @@ import BasePopup from './BasePopup.js';
 import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
 import { AnalyticsEvents } from '../../config/Constants.js';
 import { localization } from '../../config/Localization.js';
-import { soundService } from '../../services/SoundService.js';
 import authService from '../../services/AuthService.js';
 import { KineticScroll } from '../utils/KineticScroll.js';
 import { eventBus } from '../../core/EventEmitter.js';
@@ -12,7 +11,6 @@ import STORAGE_KEYS from '../../utils/StorageKeys.js';
 import { persistenceService } from '../../services/PersistenceService.js';
 import { countryFlag } from '../../utils/CountryUtil.js';
 import { dailyMissionService } from '../../services/DailyMissionService.js';
-import UIHelper from '../utils/UIHelper.js';
 
 /**
  * 리더보드 팝업 클래스

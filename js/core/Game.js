@@ -7,7 +7,6 @@ import { platformService } from '../services/PlatformService.js';
 import { bootstrapper } from './Bootstrapper.js';
 import AnalyticsService from '../services/AnalyticsService.js';
 import { delay } from '../utils/AsyncUtils.js';
-import { gsap } from 'gsap';
 import { AnalyticsEvents } from '../config/Constants.js';
 import { LoggerFactory } from '../utils/LoggerFactory.js';
 import { persistenceService } from '../services/PersistenceService.js';

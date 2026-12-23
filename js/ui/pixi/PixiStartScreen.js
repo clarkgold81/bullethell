@@ -2,16 +2,7 @@ import * as PIXI from 'pixi.js';
 import { gsap } from 'gsap';
 import CONFIG from '../../config/Config.js';
 import { platformService } from '../../services/PlatformService.js';
-import {
-    UI_FONT_FAMILY,
-    bindPressTap,
-    createBoltIcon,
-    createCoinIcon,
-    createGearIcon,
-    createNeonButton,
-    createShieldIcon,
-    createTrophyIcon
-} from './PixiUIPrimitives.js';
+import { UI_FONT_FAMILY, bindPressTap, createBoltIcon, createCoinIcon, createGearIcon, createNeonButton, createTrophyIcon } from './PixiUIPrimitives.js';
 
 /** 하단 카드/버튼 공통 폭 */
 const CONTENT_W = 560;

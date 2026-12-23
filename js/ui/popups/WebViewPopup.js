@@ -1,6 +1,6 @@
 import BasePopup from './BasePopup.js';
 import { localization } from '../../config/Localization.js';
-import { SoundKeys, AnalyticsEvents } from '../../config/Constants.js';
+import { AnalyticsEvents } from '../../config/Constants.js';
 
 export default class WebViewPopup extends BasePopup {
     constructor(popupManager) {

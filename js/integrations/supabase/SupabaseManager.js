@@ -825,21 +825,6 @@ class SupabaseManager {
         return playersAhead + 1;
     }
 
-    getUserRankFromSnapshot(userId, scoreOverride = null) {
-        if (!this.rankSnapshot || !userId) return null;
-        // 스냅샷 이후에 기록된 최고 점수는 로컬 프로필 값을 사용
-        const profileScore =
-            this.profile && this.profile.id === userId ? this.profile.score || 0 : 0;
-        const currentScore = Number(scoreOverride);
-        const score = Math.max(
-            this.rankSnapshotUserScores.get(String(userId)) || 0,
-            profileScore,
-            Number.isFinite(currentScore) ? currentScore : 0
-        );
-        if (!score) return null;
-        return this.getScoreRankFromSnapshot(score, userId);
-    }
-
     /**
      * 일일 보상 데이터 조회
      */
@@ -864,50 +849,6 @@ class SupabaseManager {
         } catch (error) {
             console.error('[Supabase] 일일 보상 데이터 조회 실패:', error);
             return null;
-        }
-    }
-
-    /**
-     * 일일 보상 수령 (Secure RPC)
-     */
-    async claimDailyReward(userId) {
-        if (!userId) return { success: false };
-
-        if (this._claimingDailyReward) {
-            console.warn('[Supabase] 일일 보상 수령 시도 중 (중복 차단)');
-            return { success: false, error: 'ALREADY_IN_PROGRESS' };
-        }
-        this._claimingDailyReward = true;
-
-        try {
-            const { data, error } = await this.client.rpc('claim_daily_reward', {
-                p_user_id: userId
-            });
-
-            if (error) throw error;
-
-            if (data && data.success === false) {
-                return {
-                    success: false,
-                    isAlreadyClaimed: data.isAlreadyClaimed || false,
-                    error: data.error
-                };
-            }
-
-            this.logger?.log('GAMEPLAY', 'DAILY_REWARD_CLAIMED', {
-                day_count: data.dayCount
-            });
-
-            return {
-                success: true,
-                dayCount: data.dayCount
-            };
-        } catch (error) {
-            console.error('[Supabase] 일일 보상 수령 실패:', error);
-            this.logger?.logError('DAILY_CLAIM_FAIL', error, { user_id: userId });
-            return { success: false };
-        } finally {
-            this._claimingDailyReward = false;
         }
     }
 

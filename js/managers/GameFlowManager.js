@@ -1,7 +1,4 @@
 import CONFIG from '../config/Config.js';
-import GameState from '../states/GameState.js';
-import { SoundKeys, AnalyticsEvents } from '../config/Constants.js';
-import AnalyticsService from '../services/AnalyticsService.js';
 import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
 import authService from '../services/AuthService.js';
 import { dailyMissionService } from '../services/DailyMissionService.js';
@@ -16,36 +13,6 @@ export default class GameFlowManager extends BaseManager {
     constructor(game) {
         super('GameFlowManager');
         this.game = game;
-    }
-
-    handleGameOver() {
-        this.game.stateManager.changeState(GameState.GAME_OVER);
-        this.game.deathTime = performance.now();
-
-        // Release Back Event
-        if (this.game.backEventCleanup) {
-            this.game.backEventCleanup();
-            this.game.backEventCleanup = null;
-        }
-
-        // UI Updates (Keep dev mode status if active)
-        this.game.uiManager.setDevMode(CONFIG.isDev);
-
-        // Camera Zoom
-        this.game.camera.startZoomSequence('gameover', this.game.player.x, this.game.player.y);
-
-        // Visual Effects
-        this.game.effectManager.createExplosion(
-            this.game.player.x,
-            this.game.player.y,
-            CONFIG.colors.primary,
-            CONFIG.effects.explosionCount * 2,
-            2.5
-        );
-        this.game.effectManager.shakeScreen();
-
-        // Audio
-        this.game.soundManager.fadeOutBGM(0.5);
     }
 
     async showGameOverScreen() {

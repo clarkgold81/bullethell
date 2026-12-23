@@ -130,20 +130,6 @@ export class AdService extends BaseManager {
             eventBus.emit(EVENTS.UI.HIDE_LOADING);
         }
     }
-
-    /**
-     * 컨텍스트 기반 광고 미리 로드
-     * @param {string} context - 'game_start', 'game_over' 등
-     */
-    async updateContextualPreload(context) {
-        await this._initPromise;
-        if (!this.provider) return;
-
-        // Provider가 지원할 경우 호출
-        if (typeof this.provider.preloadAd === 'function') {
-            this.provider.preloadAd(context);
-        }
-    }
 }
 
 export const adService = new AdService();

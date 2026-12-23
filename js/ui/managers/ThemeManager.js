@@ -4,7 +4,6 @@
  * CSS 변수와 JS CONFIG를 동기화하여 Canvas와 DOM 모두에 테마를 적용합니다.
  */
 import CONFIG from '../../config/Config.js';
-import BaseSingleton from '../../core/BaseSingleton.js';
 import { BaseManager } from '../../core/BaseManager.js';
 
 export const THEMES = {
@@ -96,19 +95,6 @@ export class ThemeManager extends BaseManager {
         document.body.setAttribute('data-theme', theme.name);
 
         this.logger.log(`Applied theme: ${theme.name}`);
-    }
-
-    /**
-     * 랭크에 따른 테마 자동 전환 (예시)
-     * @param {number} rank
-     */
-    updateThemeByRank(rank) {
-        if (rank === 1) {
-            // 1등은 골드 테마? (예시)
-            // this.applyTheme(THEMES.GOLD);
-        } else {
-            this.applyTheme(THEMES.DEFAULT);
-        }
     }
 }
 

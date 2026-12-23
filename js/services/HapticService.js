@@ -93,13 +93,6 @@ export class HapticService {
     }
 
     /**
-     * 중간 충격 (실드 방어, 아이템 획득 등)
-     */
-    medium() {
-        this.vibrate(50, 'basicMedium');
-    }
-
-    /**
      * 강한 충격 (피격, 게임 오버)
      */
     heavy() {

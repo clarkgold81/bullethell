@@ -1,7 +1,6 @@
 import { getAnonymousKey } from '@apps-in-toss/web-framework';
 import { AuthStrategy } from './AuthStrategy.js';
 import { delay } from '../../utils/AsyncUtils.js';
-import CONFIG from '../../config/Config.js';
 import STORAGE_KEYS from '../../utils/StorageKeys.js';
 import { supabaseManager } from '../../integrations/supabase/SupabaseManager.js';
 import { persistenceService } from '../../services/PersistenceService.js';

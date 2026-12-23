@@ -9,13 +9,7 @@ import { AnalyticsEvents } from './config/Constants.js';
 import { gsap } from 'gsap';
 import ErrorBoundary from './core/ErrorBoundary.js';
 import { soundService } from './services/SoundService.js';
-import { VersionChecker } from './utils/VersionChecker.js';
-import SystemPopup from './ui/popups/SystemPopup.js';
-import { localization } from './config/Localization.js';
-import UIHelper from './ui/utils/UIHelper.js';
 
-// [Toss Cache Fix] 빌드 버전 체크 및 캐시 무효화 (최우선 실행)
-VersionChecker.check();
 
 // [Dev] 개발 모드에서는 Service Worker 자동 해제 (캐싱 문제 방지)
 if (import.meta.env.DEV && 'serviceWorker' in navigator) {

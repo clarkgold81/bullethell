@@ -1,11 +1,8 @@
 import BaseComponent from './BaseComponent.js';
 import { gsap } from 'gsap';
 import AnalyticsService from '../services/AnalyticsService.js';
-import UIHelper from './utils/UIHelper.js';
 
-import { UIUtils } from './utils/UIUtils.js';
 import { AnalyticsEvents } from '../config/Constants.js';
-import { eventBus } from '../core/EventEmitter.js';
 import { EVENTS } from '../config/Events.js';
 import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
 import authService from '../services/AuthService.js';

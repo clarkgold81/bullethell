@@ -125,25 +125,6 @@ export default class TextureAtlasManager extends BaseManager {
             targetCtx.restore();
         }
     }
-
-    /**
-     * 디버깅용: 아틀라스를 화면에 오버레이로 표시
-     */
-    debugRender() {
-        const debugCanvas = document.createElement('canvas');
-        debugCanvas.width = 500;
-        debugCanvas.height = 500;
-        debugCanvas.style.position = 'fixed';
-        debugCanvas.style.top = '10px';
-        debugCanvas.style.right = '10px';
-        debugCanvas.style.border = '1px solid red';
-        debugCanvas.style.zIndex = '99999';
-        debugCanvas.style.background = 'rgba(0,0,0,0.5)';
-
-        const ctx = debugCanvas.getContext('2d');
-        ctx.drawImage(this.canvas, 0, 0, 500, 500); // 축소해서 보여줌
-        document.body.appendChild(debugCanvas);
-    }
     /**
      * 리소스 해제
      */

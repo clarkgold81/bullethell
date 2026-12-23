@@ -2,7 +2,6 @@
  * GameStateManager.js
  * 게임의 상태 전환 및 현재 상태의 로직 실행을 관리합니다.
  */
-import GameState from './GameState.js';
 import { eventBus } from '../core/EventEmitter.js';
 import { EVENTS } from '../config/Events.js';
 import { BaseManager } from '../core/BaseManager.js';

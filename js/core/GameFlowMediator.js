@@ -3,7 +3,6 @@ import { BaseManager } from './BaseManager.js';
 import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
 import AnalyticsService from '../services/AnalyticsService.js';
 import { AnalyticsEvents, SoundKeys } from '../config/Constants.js';
-import { delay } from '../utils/AsyncUtils.js';
 
 
 /**
@@ -159,58 +158,6 @@ export class GameFlowMediator extends BaseManager {
             this.logger.log('Test mode: Showing onboarding for already-consented path.');
             await this.handleFirstTimeOnboarding();
         }
-    }
-
-    /**
-     * 약관 동의 흐름 처리
-     * @param {HTMLElement} loadingScreen - 로딩 화면 요소
-     */
-    async handleConsentFlow(loadingScreen) {
-        // 약관 미동의: 약관 팝업 표시
-        AnalyticsService.logEvent(AnalyticsEvents.LOADING_COMPLETE);
-        loadingScreen.classList.add('awaiting-consent');
-        AnalyticsService.logEvent(AnalyticsEvents.CONSENT_VIEW);
-
-        this.uiManager.popupManager.consentPopup.show(
-            async () => {
-                try {
-                    // [Sequence Lock] 약관 동의 후 초기화 흐름 락 시작
-                    this.uiManager.popupManager.setSequenceLock(true);
-
-                    this.logger.log('Consent sequence: Step 1 (SFX/Loading Class)');
-                    this.game.soundManager.playSFX('click');
-                    loadingScreen.classList.remove('awaiting-consent');
-                    loadingScreen.classList.remove('is-initial');
-                    loadingScreen.classList.add('hidden'); // 로딩창 먼저 숨기기
-
-                    // 약관 동의 후: 즉시 로그인 처리
-                    this.logger.log('Consent approved. Performing auto-login.');
-                    await this.authService.login();
-
-                    this.logger.log('Consent sequence: Step 3 (Start Screen Show)');
-                    this.game.screens.start.show(false); // First show: No animation
-                    this.game.logManager?.markLobbyReady();
-                    this.authService.processPendingScores?.();
-                    AnalyticsService.logEvent(AnalyticsEvents.START_SCREEN_VIEW);
-                    this.game.soundManager.playBGM(SoundKeys.BGM_LOBBY);
-
-                    // [NEW] 신규 유저 최초 이름 설정
-                    this.logger.log('Consent sequence: Step 4 (On-boarding)');
-                    await this.handleFirstTimeOnboarding();
-                    this.logger.log('Consent sequence: Step 5 (Rewards)');
-
-
-                } catch (err) {
-                    this.logger.error('CRITICAL: Error in consent callback sequence!', err);
-                } finally {
-                    // [Safety] 시퀀스 종료 (항상 호출)
-                    this.uiManager.popupManager.setSequenceLock(false);
-                }
-            },
-            (url, title) => {
-                this.uiManager.popupManager.webViewPopup.show(url, title);
-            }
-        );
     }
 
     /**

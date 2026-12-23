@@ -1,5 +1,5 @@
 import BasePopup from './BasePopup.js';
-import { SoundKeys, AnalyticsEvents } from '../../config/Constants.js';
+import { AnalyticsEvents } from '../../config/Constants.js';
 
 /**
  * 일반 확인/취소 모달 팝업

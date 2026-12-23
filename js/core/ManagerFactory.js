@@ -1,4 +1,3 @@
-import CONFIG from '../config/Config.js';
 
 /**
  * ManagerFactory.js

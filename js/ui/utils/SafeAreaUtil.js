@@ -53,19 +53,6 @@ export class SafeAreaUtil extends BaseSingleton {
 
         return insets;
     }
-
-    /**
-     * Safe Area 값을 업데이트하고 로그를 기록합니다.
-     */
-    updateSafeArea() {
-        const insets = this.getInsets();
-        this.logger.log('Updating Safe Area Insets:', insets);
-
-        // 필요 시 CSS 변수로 다시 적용하는 로직 추가 가능
-        // document.documentElement.style.setProperty('--safe-top', `${insets.top}px`);
-
-        return insets;
-    }
 }
 
 // 기존 함수형 API 호환성 유지

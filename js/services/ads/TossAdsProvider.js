@@ -1,7 +1,7 @@
 import { BaseAdsProvider } from './BaseAdsProvider.js';
 import { GoogleAdMob } from '@apps-in-toss/web-framework';
 import { soundService } from '../../services/SoundService.js';
-import { SoundKeys, AdPolicy } from '../../config/Constants.js';
+import { AdPolicy } from '../../config/Constants.js';
 import CONFIG from '../../config/Config.js';
 import { delay } from '../../utils/AsyncUtils.js';
 import UIHelper from '../../ui/utils/UIHelper.js';

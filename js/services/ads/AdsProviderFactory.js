@@ -33,20 +33,6 @@ export class AdsProviderFactory {
                 return new MockAdsProvider();
         }
     }
-
-    /**
-     * 동기 버전 (Mock Provider만 지원)
-     * 테스트 환경에서 사용
-     */
-    static createSync(platform) {
-        if (platform === 'TOSS' || platform === 'GOOGLE') {
-            throw new Error(
-                'TOSS and GOOGLE providers might have dependencies that are better handled via create().'
-            );
-        }
-
-        return new MockAdsProvider();
-    }
 }
 
 export default AdsProviderFactory;

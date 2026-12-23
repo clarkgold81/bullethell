@@ -1,5 +1,4 @@
 import { eventBus } from '../../core/EventEmitter.js';
-import { EVENTS } from '../../config/Events.js';
 import GameState from '../../states/GameState.js';
 
 /**

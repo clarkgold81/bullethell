@@ -78,13 +78,6 @@ export default class EventEmitter {
     hasListener(eventName) {
         return this.events.has(eventName) && this.events.get(eventName).size > 0;
     }
-
-    /**
-     * 모든 리스너 제거
-     */
-    removeAllListeners() {
-        this.events.clear();
-    }
 }
 
 // 싱글톤 인스턴스 (필요 시 전역 버스로 사용)

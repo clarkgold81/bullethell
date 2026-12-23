@@ -6,14 +6,14 @@ import pkg from './package.json';
 import aitDevtools from "@apps-in-toss/devtools/unplugin";
 
 export default defineConfig(({ mode }) => {
-    // [Fix] .env ?뚯씪 濡쒕뱶
+    // [Fix] .env 파일 로드
     const env = loadEnv(mode, process.cwd(), '');
 
-    // build-debug.bat?먯꽌 ?ㅼ젙???섍꼍蹂???먮뒗 mode ?뺤씤
+    // build-debug.bat에서 설정할 환경변수 또는 mode 확인
     const isDebug = env.VITE_DEBUG === 'true';
     const shouldDropConsole = (mode === 'production' || mode === 'toss') && !isDebug;
 
-    // [Toss Cache Fix] ?뚮옯??媛먯? 諛?鍮뚮뱶 ?댁떆 ?앹꽦
+    // [Toss Cache Fix] 플랫폼 감지 및 빌드 해시 생성
     // .env.toss에 VITE_PLATFORM이 없어도 `--mode toss`면 토스 빌드로 본다
     const isTossBuild = mode === 'toss' || env.VITE_PLATFORM === 'TOSS';
     const buildHash = Date.now().toString(36) + Math.random().toString(36).substring(2, 9);
@@ -23,9 +23,9 @@ export default defineConfig(({ mode }) => {
 
     return {
         base: base,
-        plugins: [aitDevtools.vite(), // [Admin Templates] admin ?대뜑瑜?dist??蹂듭궗
+        plugins: [aitDevtools.vite(),
         // 관리자 페이지는 토스 패키지에 넣지 않는다
-        ...(isTossBuild ? [] : [viteStaticCopy({ targets: [{ src: 'admin', dest: '' }] })]), // [Toss Cache Fix] Service Worker??Toss媛 ?꾨땺 ?뚮쭔 ?쒖꽦??
+        ...(isTossBuild ? [] : [viteStaticCopy({ targets: [{ src: 'admin', dest: '' }] })]),
         VitePWA({
                       // 토스: 이미 설치된 Service Worker를 스스로 해제·캐시 삭제하는 sw.js만 만든다
                       selfDestroying: isTossBuild,
@@ -80,13 +80,13 @@ export default defineConfig(({ mode }) => {
                             if (id.includes('supabase')) {
                                 return 'vendor-db';
                             }
-                            return 'vendor'; // 洹???紐⑤뱺 ?쇱씠釉뚮윭由?
+                            return 'vendor'; // 그 외 모든 라이브러리
                         }
                     }
                 }
             },
 
-            // ?붾쾭洹?鍮뚮뱶?먯꽌???뺤텞(Minify)???꾨㈃ ?붾쾭源낆씠 ???쎌뒿?덈떎.
+            // 디버그 빌드에서는 압축(Minify)을 끄면 디버깅이 더 쉽습니다.
             minify: isDebug ? false : 'terser',
             terserOptions: shouldDropConsole
                 ? {
@@ -101,6 +101,8 @@ export default defineConfig(({ mode }) => {
             drop: shouldDropConsole ? ['console', 'debugger'] : []
         },
         define: {
+            // .env.toss에 값이 없어도 토스 빌드의 게임 코드가 TOSS로 판별하게 한다
+            ...(isTossBuild ? { 'import.meta.env.VITE_PLATFORM': JSON.stringify('TOSS') } : {}),
             'import.meta.env.VITE_DEBUG': JSON.stringify(process.env.VITE_DEBUG || 'false'),
             'import.meta.env.VITE_BUILD_TIME': JSON.stringify(buildTime),
             'import.meta.env.VITE_BUILD_HASH': JSON.stringify(buildHash)

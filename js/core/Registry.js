@@ -29,18 +29,6 @@ export class Registry {
     }
 
     /**
-     * 서비스 팩토리를 등록합니다. get() 호출 시점에 서비스가 생성됩니다.
-     * @param {string} name
-     * @param {Function} factoryFn
-     */
-    registerFactory(name, factoryFn) {
-        if (this._services.has(name) || this._factories.has(name)) {
-            this.logger.warn(`서비스 또는 팩토리 '${name}'가 이미 등록되어 있습니다. 덮어씁니다.`);
-        }
-        this._factories.set(name, factoryFn);
-    }
-
-    /**
      * 서비스를 가져옵니다.
      * @param {string} name
      * @returns {any}

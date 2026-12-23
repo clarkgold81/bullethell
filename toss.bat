@@ -15,7 +15,7 @@ if exist flash-dodge.ait del /f /q flash-dodge.ait
 
 echo [1/3] Syncing version...
 set "PS_VERSION=%VERSION%"
-powershell -NoProfile -Command "$ErrorActionPreference = 'Stop'; $v=$env:PS_VERSION; (Get-Content js/config/Config.js) -replace 'version:\s*[''\"].*[''\"]', ('version: ' + [char]39 + $v + [char]39) | Set-Content js/config/Config.js -Encoding UTF8"
+powershell -NoProfile -Command "$ErrorActionPreference = 'Stop'; $v=$env:PS_VERSION; (Get-Content js/config/Config.js -Encoding UTF8) -replace 'version:\s*[''\"].*[''\"]', ('version: ' + [char]39 + $v + [char]39) | Set-Content js/config/Config.js -Encoding UTF8"
 
 :: Backup and swap .env
 if exist .env copy /y .env .env.backup > nul

@@ -1,5 +1,4 @@
 import CONFIG from '../config/Config.js';
-import { AnalyticsEvents } from '../config/Constants.js';
 import { graniteEvent } from '@apps-in-toss/web-framework';
 import authService from './AuthService.js';
 
@@ -39,16 +38,6 @@ export class AnalyticsService {
         }
     }
 
-    /** 이용약관 동의 화면 노출 */
-    static logConsentView() {
-        this.logEvent(AnalyticsEvents.CONSENT_VIEW);
-    }
-
-    /** 이용약관 동의 완료 */
-    static logConsentAgree() {
-        this.logEvent(AnalyticsEvents.CONSENT_AGREE);
-    }
-
     // --- 5. 유저 속성 (User Properties) ---
     // 유저를 그룹화하여 비교 분석하기 위함 (예: 고수 vs 초보)
 
@@ -66,24 +55,6 @@ export class AnalyticsService {
         if (import.meta.env.DEV) {
             console.log(`[Analytics][UserProperty]`, properties);
         }
-    }
-
-    /** 유저 랭크 설정 (예: 'gold', 'silver') */
-    static setUserRank(rank) {
-        this.setUserProperties({ user_rank: rank });
-    }
-
-
-
-    // --- 6. 에러 추적 ---
-
-    /** 에러 바운더리 (치명적 에러 흐름 파악) */
-    static logErrorBoundary(error, componentName = 'unknown') {
-        this.logEvent('error_boundary', {
-            component_name: componentName,
-            error_message: error?.message || 'unknown',
-            error_stack: error?.stack?.slice(0, 200) || '' // 스택은 너무 길면 잘림
-        });
     }
 }
 

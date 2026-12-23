@@ -43,14 +43,6 @@ export class MockAdsProvider extends BaseAdsProvider {
     }
 
     /**
-     * Mock 광고 가용성 확인
-     */
-    isAdReady(adType) {
-        // Mock 광고는 항상 준비됨
-        return true;
-    }
-
-    /**
      * Mock 배너 광고 표시
      */
     async showBanner() {

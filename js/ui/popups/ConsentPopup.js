@@ -95,11 +95,6 @@ export default class ConsentPopup extends BasePopup {
         }
     }
 
-    hasConsented() {
-        const val = persistenceService.getItem(this.storageKey);
-        return val === true || val === 'true';
-    }
-
     bindEvents() {
         if (this.chkToS) {
             this.chkToS.onchange = () => this.updateConfirmButton();

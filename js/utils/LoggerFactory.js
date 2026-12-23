@@ -1,5 +1,4 @@
 import { Logger } from './Logger.js';
-import CONFIG from '../config/Config.js';
 
 /**
  * LoggerFactory

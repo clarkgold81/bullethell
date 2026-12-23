@@ -1,5 +1,4 @@
 import BasePopup from './BasePopup.js';
-import AnalyticsService from '../../services/AnalyticsService.js';
 import CONFIG from '../../config/Config.js';
 import STORAGE_KEYS from '../../utils/StorageKeys.js';
 import authService from '../../services/AuthService.js';
@@ -8,7 +7,7 @@ import { soundService } from '../../services/SoundService.js';
 import { localization } from '../../config/Localization.js';
 import { eventBus } from '../../core/EventEmitter.js';
 import { EVENTS } from '../../config/Events.js';
-import { SoundKeys, AnalyticsEvents } from '../../config/Constants.js';
+import { AnalyticsEvents } from '../../config/Constants.js';
 import { persistenceService } from '../../services/PersistenceService.js';
 
 /**
@@ -179,14 +178,6 @@ export default class SettingsPopup extends BasePopup {
      */
     createAccountLinkSection() {
         return;
-    }
-
-    async handleGoogleLinking() {
-        // Feature Removed
-        await this.popupManager.systemPopup.showAlert(
-            localization.get('account_link_disabled'),
-            localization.get('alert_title')
-        );
     }
 
     async updateAccountLinkStatus() {

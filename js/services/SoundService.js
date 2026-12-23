@@ -305,18 +305,6 @@ export class SoundService extends BaseManager {
         this.isSoundEnabled = this.isBgmEnabled || this.isSfxEnabled;
         return this.isSfxEnabled;
     }
-
-    toggleGlobalSound() {
-        this.isSoundEnabled = !this.isSoundEnabled;
-        this.isBgmEnabled = this.isSoundEnabled;
-        this.isSfxEnabled = this.isSoundEnabled;
-        persistenceService.setItem(STORAGE_KEYS.BGM_ENABLED, this.isBgmEnabled.toString());
-        persistenceService.setItem(STORAGE_KEYS.SFX_ENABLED, this.isSfxEnabled.toString());
-        if (!this.isBgmEnabled) {
-            this.stopBGM();
-        }
-        return this.isSoundEnabled;
-    }
 }
 
 const soundService = new SoundService();

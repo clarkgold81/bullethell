@@ -162,26 +162,6 @@ export class AuthService {
     }
 
     /**
-     * 현재 인증 제공자 확인
-     * @returns {Promise<'anonymous'|'google'|'toss'>}
-     */
-    async getAuthProvider() {
-        try {
-            // Toss 플랫폼은 항상 'toss' 반환
-            if (CONFIG.PLATFORM === 'TOSS') {
-                return 'toss';
-            }
-
-            // SupabaseAuthStrategy의 isAnonymous 메서드 사용
-            const isAnon = await this.strategy.isAnonymous();
-            return isAnon ? 'anonymous' : 'google';
-        } catch (error) {
-            this.logger.error('Failed to get auth provider:', error);
-            return 'anonymous'; // 에러 시 익명으로 간주
-        }
-    }
-
-    /**
      * 현재 세션 존재 여부 확인
      * @returns {Promise<boolean>}
      */

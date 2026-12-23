@@ -8,9 +8,6 @@ import VersionManager from '../../config/VersionManager.js';
 import { getSafeAreaInsets as getLocalSafeAreaInsets } from '../utils/SafeAreaUtil.js';
 import { platformService } from '../../services/PlatformService.js';
 import { getSafeAreaInsets, SafeAreaInsets } from '@apps-in-toss/web-framework';
-import { localization } from '../../config/Localization.js';
-import { eventBus } from '../../core/EventEmitter.js';
-import { EVENTS } from '../../config/Events.js';
 import { BaseManager } from '../../core/BaseManager.js';
 
 export default class UIManager extends BaseManager {

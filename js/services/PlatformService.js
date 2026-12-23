@@ -205,18 +205,6 @@ class PlatformService {
             document.documentElement.style.setProperty('--banner-height', `${bannerHeight}px`);
         }
     }
-
-    /**
-     * 외부 링크 열기 (플랫폼별 최적화)
-     */
-    openLink(url) {
-        if (this.platform === 'TOSS') {
-            // 토스 앱 내 링크 이동 로직 (필요 시)
-            window.location.href = url;
-        } else {
-            window.open(url, '_blank');
-        }
-    }
     /**
      * 앱 종료 (네이티브)
      */

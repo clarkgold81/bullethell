@@ -1,6 +1,5 @@
 import * as PIXI from 'pixi.js';
 import CONFIG from '../../config/Config.js';
-import ObjectPool from '../../utils/ObjectPool.js';
 import { delay } from '../../utils/AsyncUtils.js';
 import { BaseManager } from '../../core/BaseManager.js';
 import { parseColorToNumber } from '../../utils/ColorUtils.js';
@@ -307,57 +306,6 @@ export default class PixiEffectManager extends BaseManager {
         this.shakeScreen();
         // await delay(duration * 1000); // Removed async wait in call (fire and forget generally)
         delay(duration * 1000);
-    }
-
-    async createImplosion(x, y, color, count = 120, duration = 3.0) {
-        const fps = 60;
-        const frames = duration * fps;
-        const decay = 1.0 / frames;
-        const TWO_PI = Math.PI * 2;
-        const playerRadius = CONFIG.playerSize || 20;
-
-        // 충격파 제거
-
-        for (let i = 0; i < count; i++) {
-            const angle = Math.random() * TWO_PI;
-            const distance = Math.random() * 200 + 400;
-
-            const startX = x + Math.cos(angle) * distance;
-            const startY = y + Math.sin(angle) * distance;
-
-            // 플레이어 원 내부의 랜덤한 지점을 개별 타겟으로 설정
-            const targetAngle = Math.random() * TWO_PI;
-            const targetDist = Math.random() * playerRadius;
-            const targetX = x + Math.cos(targetAngle) * targetDist;
-            const targetY = y + Math.sin(targetAngle) * targetDist;
-
-            this.spawn(
-                startX,
-                startY,
-                '#FFFFFF',
-                Math.random() * 4 + 2,
-                0,
-                0,
-                1.0,
-                1.0,
-                decay,
-                1.0,
-                targetX,
-                targetY, // [Optimization] Pass flattened coordinates
-                true, // isGlow
-                true // isImplosion
-            );
-
-            // [수정] 임플로전 파티클은 투명해하지 않음
-            const p = this.particles[this.particles.length - 1];
-            p.noFade = true;
-        }
-
-        await delay(duration * 1000);
-
-        // 종료 시점 마무리 플레어
-        this.createFlash(0.3, 0.08); // 마무리는 빠르게 사라짐
-        // 충격파 제거
     }
 
     createPop(x, y, pvx = 0, pvy = 0, color = CONFIG.colors.primary) {

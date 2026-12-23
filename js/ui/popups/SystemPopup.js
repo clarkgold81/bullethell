@@ -1,7 +1,5 @@
 import BasePopup from './BasePopup.js';
-import { soundService } from '../../services/SoundService.js';
 import { delay } from '../../utils/AsyncUtils.js';
-import { SoundKeys } from '../../config/Constants.js';
 import { localization } from '../../config/Localization.js';
 
 export default class SystemPopup extends BasePopup {

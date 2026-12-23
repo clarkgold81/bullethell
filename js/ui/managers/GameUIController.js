@@ -13,15 +13,6 @@ export class GameUIController {
         this.isProcessingReward = false;
     }
 
-    /**
-     * 시작 버튼 상태 업데이트
-     */
-    updateStartButtonStatus() {
-        if (this.game.screens.start) {
-            this.game.screens.start.updateButtonStatus(this.game.localization);
-        }
-    }
-
 
     /**
      * 모달 현지화 업데이트
