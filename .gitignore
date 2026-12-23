@@ -15,3 +15,7 @@ flash-dodge.ait
 .env.*.local
 supabase/.temp/
 dev-dist/
+
+# E2E 결과물
+test-results/
+playwright-report/

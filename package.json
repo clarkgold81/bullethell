@@ -20,7 +20,8 @@
     "build": "vite build && ait build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "check": "npm run typecheck && npm test"
+    "check": "npm run typecheck && npm test",
+    "test:e2e": "playwright test"
   },
   "keywords": [],
   "author": "",
@@ -34,6 +35,7 @@
   },
   "devDependencies": {
     "@apps-in-toss/devtools": "^3.9.0",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^20.0.0",
     "firebase-tools": "^15.12.0",
     "jsdom": "^27.4.0",
