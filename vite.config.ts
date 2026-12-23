@@ -11,10 +11,11 @@ export default defineConfig(({ mode }) => {
 
     // build-debug.bat?먯꽌 ?ㅼ젙???섍꼍蹂???먮뒗 mode ?뺤씤
     const isDebug = env.VITE_DEBUG === 'true';
-    const shouldDropConsole = mode === 'production' && !isDebug;
+    const shouldDropConsole = (mode === 'production' || mode === 'toss') && !isDebug;
 
     // [Toss Cache Fix] ?뚮옯??媛먯? 諛?鍮뚮뱶 ?댁떆 ?앹꽦
-    const isTossBuild = env.VITE_PLATFORM === 'TOSS';
+    // .env.toss에 VITE_PLATFORM이 없어도 `--mode toss`면 토스 빌드로 본다
+    const isTossBuild = mode === 'toss' || env.VITE_PLATFORM === 'TOSS';
     const buildHash = Date.now().toString(36) + Math.random().toString(36).substring(2, 9);
     const buildTime = new Date().toISOString();
 
@@ -23,18 +24,11 @@ export default defineConfig(({ mode }) => {
     return {
         base: base,
         plugins: [aitDevtools.vite(), // [Admin Templates] admin ?대뜑瑜?dist??蹂듭궗
-        viteStaticCopy({
-            targets: [
-                {
-                    src: 'admin',
-                    dest: ''
-                }
-            ]
-        }), // [Toss Cache Fix] Service Worker??Toss媛 ?꾨땺 ?뚮쭔 ?쒖꽦??
-        ...(isTossBuild
-            ? []
-            : [
-                  VitePWA({
+        // 관리자 페이지는 토스 패키지에 넣지 않는다
+        ...(isTossBuild ? [] : [viteStaticCopy({ targets: [{ src: 'admin', dest: '' }] })]), // [Toss Cache Fix] Service Worker??Toss媛 ?꾨땺 ?뚮쭔 ?쒖꽦??
+        VitePWA({
+                      // 토스: 이미 설치된 Service Worker를 스스로 해제·캐시 삭제하는 sw.js만 만든다
+                      selfDestroying: isTossBuild,
                       registerType: 'prompt', // [Modified] autoUpdate -> prompt
                       injectRegister: 'auto',
                       devOptions: {
@@ -65,15 +59,14 @@ export default defineConfig(({ mode }) => {
                               }
                           ]
                       }
-                  })
-              ])],
+                  })],
         build: {
             outDir: 'dist',
             emptyOutDir: true,
             rollupOptions: {
                 input: {
                     main: './index.html',
-                    admin: './admin.html'
+                    ...(isTossBuild ? {} : { admin: './admin.html' })
                 },
                 output: {
                     manualChunks(id: string) {

@@ -30,7 +30,7 @@ for /f "usebackq tokens=1,2 delims==" %%i in (`type .env ^| findstr /v "^#"`) do
 )
 
 echo [2/3] Building Web (TOSS Mode)...
-call npx vite build
+call npx vite build --mode toss
 set BUILD_STATUS=%errorlevel%
 if %BUILD_STATUS% equ 0 (
     call npx ait build
