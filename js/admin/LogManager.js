@@ -95,7 +95,7 @@ export class LogManager extends BaseManager {
         }
         data.sort((a, b) => {
             const direction = sort?.direction === 'asc' ? 1 : -1;
-            return (new Date(a.created_at) - new Date(b.created_at)) * direction;
+            return (new Date(a.created_at).getTime() - new Date(b.created_at).getTime()) * direction;
         });
         const count = data.length;
         const from = (page - 1) * limit;

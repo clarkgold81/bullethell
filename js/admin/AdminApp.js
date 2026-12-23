@@ -9,7 +9,6 @@ import { AuditManager } from './AuditManager.js';
 import { DailyManager } from './DailyManager.js';
 import BaseSingleton from '../core/BaseSingleton.js';
 import { LoggerFactory } from '../utils/LoggerFactory.js';
-import AdminContext from './AdminContext.js';
 import { persistenceService } from '../services/PersistenceService.js';
 import STORAGE_KEYS from '../utils/StorageKeys.js';
 

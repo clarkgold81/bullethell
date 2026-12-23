@@ -130,7 +130,7 @@ export function createNeonButton({
         style: {
             fontFamily: UI_FONT_FAMILY,
             fontSize,
-            fontWeight,
+            fontWeight: /** @type {PIXI.TextStyleFontWeight} */ (fontWeight),
             fill: textColor,
             align: 'center'
         }

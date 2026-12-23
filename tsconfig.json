@@ -14,7 +14,10 @@
         "allowSyntheticDefaultImports": true,
         "forceConsistentCasingInFileNames": true,
         "skipLibCheck": true,
-        "types": ["vite/client", "vite-plugin-pwa/client"]
+        "types": ["vite/client", "vite-plugin-pwa/client"],
+        "paths": {
+            "gsap/utils/VelocityTracker": ["./js/types/gsap-velocity-tracker.d.ts"]
+        }
     },
     "include": ["js/**/*.js", "js/**/*.ts"],
     "exclude": ["node_modules"]

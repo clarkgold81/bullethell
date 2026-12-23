@@ -9,7 +9,7 @@ export class BaseSingleton {
     static instance = null;
 
     constructor() {
-        const ClassName = this.constructor;
+        const ClassName = /** @type {typeof BaseSingleton} */ (this.constructor);
 
         // 이미 인스턴스가 존재하면 기존 인스턴스 반환
         if (ClassName.instance) {

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import SupabaseManager from '@/integrations/supabase/SupabaseManager.js';
+import CONFIG from '@/config/Config.js';
 
 vi.mock('@/services/SoundManager.js', () => ({
     soundManager: {
@@ -196,7 +197,7 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
 
             // Then
             const updateCall = mockChain.update.mock.calls[0][0];
-            expect(updateCall).toEqual({ country: 'KR', platform: 'GOOGLE' });
+            expect(updateCall).toEqual({ country: 'KR', platform: CONFIG.PLATFORM });
         });
 
         it('기존 유저의 device_id가 누락된 경우 업데이트해야 한다', async () => {
@@ -213,7 +214,7 @@ describe('SupabaseManager - submitScore (Result Filtering)', () => {
 
             // Then
             const updateCall = mockChain.update.mock.calls[0][0];
-            expect(updateCall).toEqual({ device_id: 'new_dev_id', platform: 'GOOGLE' });
+            expect(updateCall).toEqual({ device_id: 'new_dev_id', platform: CONFIG.PLATFORM });
         });
 
         it('모든 정보가 있는 경우 업데이트를 수행하지 않아야 한다', async () => {

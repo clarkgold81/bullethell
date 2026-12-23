@@ -10,7 +10,7 @@ export class DailyManager extends BaseManager {
     }
 
     getDateKey() {
-        const input = document.getElementById('daily-date');
+        const input = /** @type {HTMLInputElement | null} */ (document.getElementById('daily-date'));
         if (input?.value) return input.value;
         const now = new Date(Date.now() - 9 * 60 * 60 * 1000);
         return now.toISOString().slice(0, 10);
@@ -18,7 +18,7 @@ export class DailyManager extends BaseManager {
 
     async load() {
         const date = this.getDateKey();
-        const input = document.getElementById('daily-date');
+        const input = /** @type {HTMLInputElement | null} */ (document.getElementById('daily-date'));
         if (input) input.value = date;
         const body = document.getElementById('daily-table-body');
         if (!body) return;

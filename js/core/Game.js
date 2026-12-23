@@ -59,6 +59,8 @@ export default class Game {
     logManager;
     /** @type {import('../ui/managers/HintManager.js').default} */
     hintManager;
+    /** @type {Promise<any> | undefined} 게임 종료 후 점수 제출 작업 */
+    scoreSyncPromise;
     /** @type {any} */
     consentManager;
     /** @type {import('../states/GameStateManager.js').default} */
