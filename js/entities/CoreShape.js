@@ -57,7 +57,6 @@ export function getShipParts(shape, radius) {
             shape === 'hexagon'
                 ? [scalePoints(CANARD, radius), scalePoints(mirrorPoints(CANARD), radius)]
                 : [],
-        tails: [scalePoints(TAIL, radius), scalePoints(mirrorPoints(TAIL), radius)],
-        canopy: { x: 0, y: -0.42 * radius, rx: 0.15 * radius, ry: 0.34 * radius }
+        tails: [scalePoints(TAIL, radius), scalePoints(mirrorPoints(TAIL), radius)]
     };
 }

@@ -134,7 +134,7 @@ export default class PixiPlayerRenderer {
         this.outerRing.arc(0, 0, size, 0, Math.PI * 1.5);
         this.outerRing.stroke({ width: 3, color: colorHex, alpha: 1 });
 
-        // 2. Core (탑뷰 비행기: 글로우 → 주날개 → 꼬리날개 → 동체 → 캐노피)
+        // 2. Core (탑뷰 비행기: 글로우 → 주날개 → 꼬리날개 → 동체)
         const shipRadius = size * 0.85;
         const hullColor = parseColorToNumber(skin.color);
         const accentColor = parseColorToNumber(skin.accent);
@@ -158,18 +158,6 @@ export default class PixiPlayerRenderer {
         this.core.moveTo(0, -shipRadius * 0.05);
         this.core.lineTo(0, shipRadius * 0.8);
         this.core.stroke({ width: 1.5, color: accentColor, alpha: 0.7 });
-        // 캐노피: 길쭉한 타원 + 하이라이트
-        const { canopy } = parts;
-        this.core.ellipse(canopy.x, canopy.y, canopy.rx, canopy.ry);
-        this.core.fill(0x071126);
-        this.core.stroke({ width: 1.5, color: 0xffffff, alpha: 0.95 });
-        this.core.ellipse(
-            canopy.x - canopy.rx * 0.35,
-            canopy.y - canopy.ry * 0.3,
-            canopy.rx * 0.35,
-            canopy.ry * 0.28
-        );
-        this.core.fill({ color: 0xffffff, alpha: 0.9 });
 
         // 3. Pulse
         this.pulse.clear();

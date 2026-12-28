@@ -141,7 +141,7 @@ export default class PlayerRenderer {
         }
         ctx.globalAlpha = blinkAlpha;
 
-        // 탑뷰 비행기: 글로우 → 주날개 → 꼬리날개 → 동체 → 캐노피
+        // 탑뷰 비행기: 글로우 → 주날개 → 꼬리날개 → 동체
         const parts = getShipParts(skin.shape, hullRadius);
         const glowParts = getShipParts(skin.shape, hullRadius * 1.14);
         ctx.globalAlpha = 0.18 * blinkAlpha;
@@ -179,27 +179,6 @@ export default class PlayerRenderer {
         ctx.globalAlpha = 0.7 * blinkAlpha;
         ctx.stroke();
         ctx.globalAlpha = blinkAlpha;
-        // 캐노피: 길쭉한 타원 + 하이라이트
-        const { canopy } = parts;
-        ctx.beginPath();
-        ctx.ellipse(canopy.x, canopy.y, canopy.rx, canopy.ry, 0, 0, Math.PI * 2);
-        ctx.fillStyle = '#071126';
-        ctx.fill();
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.ellipse(
-            canopy.x - canopy.rx * 0.35,
-            canopy.y - canopy.ry * 0.3,
-            canopy.rx * 0.35,
-            canopy.ry * 0.28,
-            0,
-            0,
-            Math.PI * 2
-        );
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-        ctx.fill();
 
         // 선체 주변 반짝이
         ctx.save();
