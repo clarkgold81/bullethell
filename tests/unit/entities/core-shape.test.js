@@ -18,6 +18,7 @@ describe('getShipParts', () => {
             expect(parts.fuselage.length).toBeGreaterThanOrEqual(12);
             expect(parts.wings).toHaveLength(2);
             expect(parts.tails).toHaveLength(2);
+            expect(parts.stripes).toHaveLength(2);
             for (const part of [parts.fuselage, ...parts.wings, ...parts.tails]) {
                 expect(part.length % 2).toBe(0);
                 for (const value of part) expect(Number.isFinite(value)).toBe(true);
