@@ -95,13 +95,14 @@ export default class PlayerRenderer {
 
         // 이동 궤적 잔상 (회전 전, 월드 기준 상대 좌표)
         const now = performance.now();
-        if (heading !== null) this.trailPoints.push({ x, y, at: now });
+        if (heading !== null && skin.tier > 0) this.trailPoints.push({ x, y, at: now });
         this.trailPoints = this.trailPoints.filter((point) => now - point.at < 380);
         ctx.save();
         ctx.rotate(-time);
         for (const point of this.trailPoints) {
             const age = (now - point.at) / 380;
-            ctx.globalAlpha = 0.32 * (1 - age) * blinkAlpha;
+            const trailAlpha = [0, 0.18, 0.32, 0.45][skin.tier] ?? 0.32;
+            ctx.globalAlpha = trailAlpha * (1 - age) * blinkAlpha;
             ctx.fillStyle = skin.accent;
             ctx.beginPath();
             ctx.arc(point.x - x, point.y - y, CONFIG.playerSize * 0.5 * (1 - age) + 1.5, 0, Math.PI * 2);
@@ -116,7 +117,8 @@ export default class PlayerRenderer {
 
         // 엔진 불꽃
         const flicker = 0.75 + Math.sin(time * 32) * 0.25;
-        const flameLength = hullRadius * (heading !== null ? 0.85 : 0.5) * flicker;
+        const flameScale = [0.55, 0.75, 0.95, 1.2][skin.tier] ?? 0.85;
+        const flameLength = hullRadius * (heading !== null ? 0.85 : 0.5) * flameScale * flicker;
         const baseY = hullRadius * 0.92;
         const flameLayers = [
             [0.16, 1, skin.accent, 0.55],
@@ -138,11 +140,23 @@ export default class PlayerRenderer {
         // 탑뷰 비행기: 글로우 → 주날개 → 꼬리날개 → 동체
         const parts = getShipParts(skin.shape, hullRadius);
         const glowParts = getShipParts(skin.shape, hullRadius * 1.14);
-        ctx.globalAlpha = 0.18 * blinkAlpha;
-        ctx.fillStyle = skin.accent;
-        for (const part of [...glowParts.wings, ...glowParts.tails, glowParts.fuselage]) {
-            tracePath(part);
-            ctx.fill();
+        const glowAlpha = [0, 0.12, 0.2, 0.3][skin.tier] ?? 0.18;
+        if (glowAlpha > 0) {
+            ctx.globalAlpha = glowAlpha * blinkAlpha;
+            ctx.fillStyle = skin.accent;
+            for (const part of [...glowParts.wings, ...glowParts.tails, glowParts.fuselage]) {
+                tracePath(part);
+                ctx.fill();
+            }
+        }
+        if (skin.tier >= 3) {
+            const outerGlow = getShipParts(skin.shape, hullRadius * 1.32);
+            ctx.globalAlpha = 0.12 * blinkAlpha;
+            ctx.fillStyle = skin.accent;
+            for (const part of [...outerGlow.wings, ...outerGlow.tails, outerGlow.fuselage]) {
+                tracePath(part);
+                ctx.fill();
+            }
         }
         ctx.globalAlpha = blinkAlpha;
 
@@ -177,8 +191,9 @@ export default class PlayerRenderer {
         // 선체 주변 반짝이
         ctx.save();
         ctx.rotate(-this.coreRotation);
-        for (let i = 0; i < 6; i++) {
-            const angle = time * 1.6 + (Math.PI * 2 * i) / 6;
+        const sparkleCount = [0, 3, 6, 10][skin.tier] ?? 6;
+        for (let i = 0; i < sparkleCount; i++) {
+            const angle = time * 1.6 + (Math.PI * 2 * i) / sparkleCount;
             const orbit = CONFIG.playerSize * (1.18 + Math.sin(time * 3 + i * 1.7) * 0.1);
             const cx = Math.cos(angle) * orbit;
             const cy = Math.sin(angle) * orbit;

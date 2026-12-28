@@ -127,10 +127,20 @@ export default class PixiPlayerRenderer {
         const parts = getShipParts(skin.shape, shipRadius);
         const glowParts = getShipParts(skin.shape, shipRadius * 1.14);
         this.core.clear();
-        // 바깥 글로우
-        for (const part of [...glowParts.wings, ...glowParts.tails, glowParts.fuselage]) {
-            this.core.poly(part);
-            this.core.fill({ color: accentColor, alpha: 0.18 });
+        // 바깥 글로우: tier가 높을수록 진해지고, 육각 쉽은 한 겹 더 겹친다.
+        const glowAlpha = [0, 0.12, 0.2, 0.3][skin.tier] ?? 0.18;
+        if (glowAlpha > 0) {
+            for (const part of [...glowParts.wings, ...glowParts.tails, glowParts.fuselage]) {
+                this.core.poly(part);
+                this.core.fill({ color: accentColor, alpha: glowAlpha });
+            }
+        }
+        if (skin.tier >= 3) {
+            const outerGlow = getShipParts(skin.shape, shipRadius * 1.32);
+            for (const part of [...outerGlow.wings, ...outerGlow.tails, outerGlow.fuselage]) {
+                this.core.poly(part);
+                this.core.fill({ color: accentColor, alpha: 0.12 });
+            }
         }
         for (const part of [...parts.canards, ...parts.wings, ...parts.tails]) {
             this.core.poly(part);
@@ -170,7 +180,8 @@ export default class PixiPlayerRenderer {
     _drawFlame(skin, size, time, moving) {
         const hullRadius = size * 0.85;
         const flicker = 0.75 + Math.sin(time * 32) * 0.25;
-        const length = hullRadius * (moving ? 0.85 : 0.5) * flicker;
+        const flameScale = [0.55, 0.75, 0.95, 1.2][skin.tier] ?? 0.85;
+        const length = hullRadius * (moving ? 0.85 : 0.5) * flameScale * flicker;
         const baseY = hullRadius * 0.92;
         const accentColor = parseColorToNumber(skin.accent);
         const hullColor = parseColorToNumber(skin.color);
@@ -187,8 +198,9 @@ export default class PixiPlayerRenderer {
     _drawSparkles(skin, size, time) {
         const accentColor = parseColorToNumber(skin.accent);
         this.sparkles.clear();
-        for (let i = 0; i < 6; i++) {
-            const angle = time * 1.6 + (Math.PI * 2 * i) / 6;
+        const sparkleCount = [0, 3, 6, 10][skin.tier] ?? 6;
+        for (let i = 0; i < sparkleCount; i++) {
+            const angle = time * 1.6 + (Math.PI * 2 * i) / sparkleCount;
             const orbit = size * (1.18 + Math.sin(time * 3 + i * 1.7) * 0.1);
             const cx = Math.cos(angle) * orbit;
             const cy = Math.sin(angle) * orbit;
@@ -204,6 +216,11 @@ export default class PixiPlayerRenderer {
     /** 이동 궤적을 따라 남는 빛 잔상 */
     _drawTrail(skin, size, x, y, moving) {
         const now = performance.now();
+        if (skin.tier === 0) {
+            this.trailPoints = [];
+            this.trail.clear();
+            return;
+        }
         if (moving) {
             this.trailPoints.push({ x, y, at: now });
         }
@@ -214,7 +231,8 @@ export default class PixiPlayerRenderer {
             const age = (now - point.at) / 380;
             const radius = size * 0.5 * (1 - age) + 1.5;
             this.trail.circle(point.x - x, point.y - y, radius);
-            this.trail.fill({ color: accentColor, alpha: 0.32 * (1 - age) });
+            const trailAlpha = [0, 0.18, 0.32, 0.45][skin.tier] ?? 0.32;
+            this.trail.fill({ color: accentColor, alpha: trailAlpha * (1 - age) });
         }
     }
 

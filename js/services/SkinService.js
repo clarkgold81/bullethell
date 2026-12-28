@@ -9,14 +9,15 @@ import { dailyMissionService } from './DailyMissionService.js';
  * 링·트레일 스킨은 다음 단계에서 같은 카탈로그에 카테고리를 추가해 확장한다.
  */
 
-export const DEFAULT_CORE_SKIN_ID = 'hexagon';
+export const DEFAULT_CORE_SKIN_ID = 'triangle';
 
-// 탑뷰 우주선 라인업: 선체 도형(삼각·사각·오각·육각) + 조종석·날개로 그린다.
+// 탑뷰 비행기 라인업: 삼각 → 사각 → 오각 → 육각 순으로 비싸고 화려해진다.
+// tier가 높을수록 글로우·엔진 불꽃·반짝이·트레일이 강해진다.
 export const CORE_SKINS = [
-    { id: 'hexagon', shape: 'hexagon', price: 0, color: '#ffffff', accent: '#00f2ff', nameKo: '육각 쉽', nameEn: 'Hexa Ship' },
-    { id: 'triangle', shape: 'triangle', price: 300, color: '#2ee6a8', accent: '#0b6e4f', nameKo: '삼각 쉽', nameEn: 'Tri Ship' },
-    { id: 'square', shape: 'square', price: 500, color: '#ffd700', accent: '#9a6a00', nameKo: '사각 쉽', nameEn: 'Quad Ship' },
-    { id: 'pentagon', shape: 'pentagon', price: 800, color: '#b18cff', accent: '#5b2ea6', nameKo: '오각 쉽', nameEn: 'Penta Ship' }
+    { id: 'triangle', shape: 'triangle', tier: 0, price: 0, color: '#2ee6a8', accent: '#0b6e4f', nameKo: '삼각 쉽', nameEn: 'Tri Ship' },
+    { id: 'square', shape: 'square', tier: 1, price: 300, color: '#ffd700', accent: '#9a6a00', nameKo: '사각 쉽', nameEn: 'Quad Ship' },
+    { id: 'pentagon', shape: 'pentagon', tier: 2, price: 500, color: '#b18cff', accent: '#5b2ea6', nameKo: '오각 쉽', nameEn: 'Penta Ship' },
+    { id: 'hexagon', shape: 'hexagon', tier: 3, price: 800, color: '#ffffff', accent: '#00f2ff', nameKo: '육각 쉽', nameEn: 'Hexa Ship' }
 ];
 
 const SKIN_BY_ID = new Map(CORE_SKINS.map((skin) => [skin.id, skin]));
@@ -34,6 +35,15 @@ export class SkinService {
             const saved = this.storage.getItem(STORAGE_KEYS.CORE_SKINS);
             if (!saved) return fallback;
             const parsed = JSON.parse(saved);
+            // 옛 기본값(육각 쉽만 보유·장착)은 새 기본값인 삼각 쉽으로 되돌린다.
+            if (
+                Array.isArray(parsed?.owned) &&
+                parsed.owned.length === 1 &&
+                parsed.owned[0] === 'hexagon' &&
+                parsed.equipped === 'hexagon'
+            ) {
+                return fallback;
+            }
             const owned = Array.isArray(parsed?.owned)
                 ? [...new Set(parsed.owned.filter((id) => SKIN_BY_ID.has(id)))]
                 : [];
