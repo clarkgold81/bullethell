@@ -384,10 +384,10 @@ export default class LeaderboardPopup extends BasePopup {
 
     getDailyRankCoinReward(rank) {
         if (!Number.isInteger(rank) || rank < 1 || rank > 10) return 0;
-        let base = 100;
-        if (rank === 1) base = 300;
-        else if (rank === 2) base = 200;
-        else if (rank === 3) base = 150;
+        let base = 20;
+        if (rank === 1) base = 200;
+        else if (rank === 2) base = 100;
+        else if (rank === 3) base = 50;
         return dailyMissionService.isCoinBoostActive() ? base * 2 : base;
     }
 
