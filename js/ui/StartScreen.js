@@ -786,6 +786,23 @@ export default class StartScreen extends BaseComponent {
                             return acc;
                         }, [])
                         .join(' ');
+                const sparkleSpots = [
+                    [12, 21],
+                    [52, 16.5],
+                    [54, 42.5],
+                    [10, 40],
+                    [50, 52],
+                    [16, 8]
+                ];
+                const sparkleCount = [0, 2, 4, 6][skin.tier] ?? 3;
+                const sparkles = sparkleSpots
+                    .slice(0, sparkleCount)
+                    .map(
+                        ([sx, sy], index) =>
+                            `<polygon points="${sx},${sy - 3} ${sx + 1.2},${sy} ${sx},${sy + 3} ${sx - 1.2},${sy}" fill="${index % 2 === 0 ? '#ffffff' : skin.accent}" opacity="0.9" />`
+                    )
+                    .join('');
+                const glowOpacity = [0, 0.15, 0.25, 0.4][skin.tier] ?? 0.2;
                 const wingPolygons = [...parts.canards, ...parts.wings, ...parts.tails]
                     .map(
                         (part) =>
@@ -807,15 +824,14 @@ export default class StartScreen extends BaseComponent {
                                 <stop offset="1" stop-color="${skin.accent}" />
                             </linearGradient>
                         </defs>
+                        <circle cx="32" cy="32" r="22" fill="${skin.accent}" opacity="${glowOpacity}" />
                         <polygon points="29.6,45.8 34.4,45.8 32,56" fill="${skin.accent}" opacity="0.55" />
                         <polygon points="30.5,45.8 33.5,45.8 32,52" fill="${skin.color}" opacity="0.85" />
                         <polygon points="31.2,45.8 32.8,45.8 32,49.5" fill="#ffffff" opacity="0.95" />
                         ${wingPolygons}
                         <polygon points="${toSvgPoints(parts.fuselage)}" fill="url(#ship-grad-${skin.id})" stroke="#ffffff" stroke-width="1.5" />
                         <line x1="32" y1="31.2" x2="32" y2="44" stroke="${skin.accent}" stroke-opacity="0.7" />
-                        <polygon points="12,18 13.2,21 12,24 10.8,21" fill="#ffffff" opacity="0.9" />
-                        <polygon points="52,14 53,16.5 52,19 51,16.5" fill="${skin.accent}" opacity="0.9" />
-                        <polygon points="54,40 55,42.5 54,45 53,42.5" fill="#ffffff" opacity="0.8" />
+                        ${sparkles}
                     </svg>
                     <span class="shop-skin-name">${name}</span>
                     ${action}
