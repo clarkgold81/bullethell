@@ -784,6 +784,14 @@ export default class StartScreen extends BaseComponent {
                         return acc;
                     }, [])
                     .join(' ');
+                const innerPoints = getCoreShapePoints(skin.shape, 8.6)
+                    .reduce((acc, value, index) => {
+                        const pair = Math.floor(index / 2);
+                        if (index % 2 === 0) acc.push(`${(32 + value).toFixed(1)},`);
+                        else acc[pair] += (32 + value).toFixed(1);
+                        return acc;
+                    }, [])
+                    .join(' ');
                 const name = isEn ? skin.nameEn : skin.nameKo;
                 const action = skin.equipped
                     ? `<button type="button" class="shop-skin-btn is-equipped" disabled>${getText('shop_equipped', '장착 중')}</button>`
@@ -792,11 +800,26 @@ export default class StartScreen extends BaseComponent {
                       : `<button type="button" class="shop-skin-btn is-buy${skin.affordable ? '' : ' is-unaffordable'}" data-buy-skin="${skin.id}">${getText('shop_buy', '{price}코인 구매').replace('{price}', String(skin.price))}</button>`;
                 return `<div class="shop-skin-card${skin.equipped ? ' is-equipped' : ''}">
                     <svg class="shop-skin-preview" viewBox="0 0 64 64" aria-hidden="true">
+                        <defs>
+                            <linearGradient id="ship-grad-${skin.id}" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0" stop-color="#ffffff" />
+                                <stop offset="0.45" stop-color="${skin.color}" />
+                                <stop offset="1" stop-color="${skin.accent}" />
+                            </linearGradient>
+                        </defs>
                         <circle cx="32" cy="32" r="24" fill="none" stroke="#00f2ff" stroke-width="2.5" stroke-dasharray="113 38" stroke-linecap="round" />
-                        <polygon points="25.5,35.9 18.3,43.7 29.4,42.1" fill="${skin.accent}" />
-                        <polygon points="38.5,35.9 45.7,43.7 34.6,42.1" fill="${skin.accent}" />
-                        <polygon points="${points}" fill="${skin.color}" stroke="${skin.accent}" stroke-width="1.5" />
+                        <polygon points="27.6,41.4 36.4,41.4 32,56" fill="${skin.accent}" opacity="0.55" />
+                        <polygon points="29.4,41.4 34.6,41.4 32,51" fill="${skin.color}" opacity="0.85" />
+                        <polygon points="30.8,41.4 33.2,41.4 32,47" fill="#ffffff" opacity="0.95" />
+                        <polygon points="25.5,35.9 18.3,43.7 29.4,42.1" fill="${skin.accent}" stroke="#ffffff" stroke-opacity="0.55" />
+                        <polygon points="38.5,35.9 45.7,43.7 34.6,42.1" fill="${skin.accent}" stroke="#ffffff" stroke-opacity="0.55" />
+                        <polygon points="${points}" fill="url(#ship-grad-${skin.id})" stroke="#ffffff" stroke-width="1.5" />
+                        <polygon points="${innerPoints}" fill="#ffffff" opacity="0.38" stroke="${skin.accent}" />
                         <circle cx="32" cy="28.4" r="3.9" fill="#071126" stroke="#ffffff" stroke-width="1.5" />
+                        <circle cx="30.7" cy="27.1" r="1.1" fill="#ffffff" />
+                        <polygon points="12,18 13.2,21 12,24 10.8,21" fill="#ffffff" opacity="0.9" />
+                        <polygon points="52,14 53,16.5 52,19 51,16.5" fill="${skin.accent}" opacity="0.9" />
+                        <polygon points="54,40 55,42.5 54,45 53,42.5" fill="#ffffff" opacity="0.8" />
                     </svg>
                     <span class="shop-skin-name">${name}</span>
                     ${action}
