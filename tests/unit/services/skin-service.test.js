@@ -33,7 +33,7 @@ describe('SkinService', () => {
         expect(catalog.map((skin) => skin.id)).toEqual(['triangle', 'square', 'pentagon', 'hexagon']);
         expect(catalog.map((skin) => skin.price)).toEqual([0, 300, 500, 800]);
         expect(catalog.map((skin) => skin.tier)).toEqual([0, 1, 2, 3]);
-        expect(catalog[0]).toMatchObject({ id: 'triangle', owned: true, equipped: true });
+        expect(catalog[0]).toMatchObject({ id: 'triangle', owned: true, equipped: true, displayOnly: true });
     });
 
     it('코인이 충분하면 구매하고 바로 장착하며 잔액이 차감된다', () => {
