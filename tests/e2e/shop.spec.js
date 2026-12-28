@@ -30,18 +30,18 @@ test.describe('샵 탑뷰 우주선 스킨', () => {
 
         const modal = page.locator('#shop-modal');
         await expect(modal).toBeVisible();
-        await page.locator('[data-buy-skin="triangle"]').click();
+        await page.locator('[data-buy-skin="square"]').click();
 
         await expect.poll(async () => (await game.state()).coins).toBe(700);
-        await expect.poll(async () => (await game.state()).coreSkin).toBe('triangle');
-        await expect(page.locator('.shop-skin-card.is-equipped')).toContainText('삼각 쉽');
+        await expect.poll(async () => (await game.state()).coreSkin).toBe('square');
+        await expect(page.locator('.shop-skin-card.is-equipped')).toContainText('사각 쉽');
 
         await page.locator('#btn-shop-close').click();
         await expect(modal).toBeHidden();
 
         await page.reload();
         await game.waitForLobby();
-        expect((await game.state()).coreSkin).toBe('triangle');
+        expect((await game.state()).coreSkin).toBe('square');
         game.expectNoErrors();
     });
 
@@ -49,7 +49,7 @@ test.describe('샵 탑뷰 우주선 스킨', () => {
         await game.openLobby({ storage: coinStorage(100) });
         await game.tap(LOBBY.shop);
 
-        await page.locator('[data-buy-skin="pentagon"]').click();
+        await page.locator('[data-buy-skin="hexagon"]').click();
 
         await expect(page.locator('.shop-message')).toContainText('코인이 부족해요');
         expect((await game.state()).coins).toBe(100);

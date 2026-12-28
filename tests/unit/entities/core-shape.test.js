@@ -5,10 +5,10 @@ import { CORE_SKINS } from '../../../js/services/SkinService.js';
 describe('getShipParts', () => {
     it('삼각·사각·오각·육각 라인업이다', () => {
         expect(CORE_SKINS.map((skin) => skin.shape)).toEqual([
-            'hexagon',
             'triangle',
             'square',
-            'pentagon'
+            'pentagon',
+            'hexagon'
         ]);
     });
 
