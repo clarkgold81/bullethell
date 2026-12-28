@@ -804,3 +804,108 @@ h1 {
     color: #e5c15c;
     border-color: rgba(229, 193, 92, 0.5);
 }
+
+/* 샵: 코어 도형 스킨 */
+#shop-modal {
+    z-index: var(--z-modal-base);
+    background: rgba(4, 7, 18, 0.8);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+.shop-modal-content {
+    max-height: calc(100% - 32px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.shop-modal-content h2 {
+    margin-bottom: 0;
+}
+
+.shop-modal-body {
+    padding: 20px 26px 8px;
+    overflow-y: auto;
+    text-align: left;
+}
+
+.shop-message {
+    margin: 12px 0 0;
+    font-size: var(--fs-caption);
+    font-weight: 700;
+    color: #ffe07d;
+    text-align: center;
+}
+
+.shop-skin-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 14px;
+}
+
+.shop-skin-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 16px 10px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 14px;
+    background: rgba(16, 26, 52, 0.55);
+}
+
+.shop-skin-card.is-equipped {
+    border-color: rgba(0, 242, 255, 0.65);
+    background: rgba(0, 242, 255, 0.08);
+}
+
+.shop-skin-preview {
+    width: 72px;
+    height: 72px;
+    filter: drop-shadow(0 0 8px rgba(0, 242, 255, 0.35));
+}
+
+.shop-skin-name {
+    font-size: var(--fs-body);
+    font-weight: 700;
+    color: #eef4ff;
+    text-align: center;
+}
+
+.shop-skin-btn {
+    width: 100%;
+    min-height: 48px;
+    border: 1px solid rgba(0, 242, 255, 0.4);
+    border-radius: 10px;
+    background: rgba(0, 242, 255, 0.12);
+    color: #bffcff;
+    font-family: var(--font-display);
+    font-size: var(--fs-caption);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    padding: 8px 10px;
+    cursor: pointer;
+}
+
+.shop-skin-btn.is-buy {
+    border-color: rgba(255, 215, 0, 0.55);
+    background: rgba(255, 215, 0, 0.14);
+    color: #ffe07d;
+}
+
+.shop-skin-btn.is-unaffordable {
+    opacity: 0.45;
+}
+
+.shop-skin-btn.is-equipped {
+    border-color: rgba(76, 232, 159, 0.5);
+    background: rgba(76, 232, 159, 0.15);
+    color: #7bf5ba;
+    cursor: default;
+}
+
+.shop-skin-btn:active:not(:disabled) {
+    transform: scale(0.97);
+}

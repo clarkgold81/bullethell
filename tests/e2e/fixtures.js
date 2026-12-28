@@ -266,7 +266,8 @@ export class GameDriver {
             state: window.game.stateManager.currentStateName ?? window.game.state,
             energy: window.game.energyService.getStatus().energy,
             shield: Boolean(window.game.isShieldEquipped),
-            coins: JSON.parse(localStorage.getItem('flash_dodge_daily_missions') || '{}').coins
+            coins: JSON.parse(localStorage.getItem('flash_dodge_daily_missions') || '{}').coins,
+            coreSkin: JSON.parse(localStorage.getItem('flash_dodge_core_skins') || '{}').equipped
         }));
     }
 
@@ -289,5 +290,6 @@ export const LOBBY = {
     settings: 'g.screens.start.pixiScreen.settingsBtn',
     leaderboard: 'g.screens.start.pixiScreen.leaderboardBtn.container',
     mission: 'g.screens.start.pixiScreen.missionTrigger',
-    shield: 'g.screens.start.pixiScreen.shieldBtn'
+    shield: 'g.screens.start.pixiScreen.shieldBtn',
+    shop: 'g.screens.start.pixiScreen.shopBtn.container'
 };
