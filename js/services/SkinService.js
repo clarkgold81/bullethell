@@ -11,15 +11,12 @@ import { dailyMissionService } from './DailyMissionService.js';
 
 export const DEFAULT_CORE_SKIN_ID = 'hexagon';
 
+// 탑뷰 우주선 라인업: 선체 도형(삼각·사각·오각·육각) + 조종석·날개로 그린다.
 export const CORE_SKINS = [
-    { id: 'hexagon', shape: 'hexagon', price: 0, color: '#ffffff', nameKo: '기본 헥사곤', nameEn: 'Hexagon' },
-    { id: 'diamond', shape: 'diamond', price: 300, color: '#2ee6a8', nameKo: '에메랄드 다이아', nameEn: 'Emerald Diamond' },
-    { id: 'square', shape: 'square', price: 300, color: '#ffd700', nameKo: '골드 스퀘어', nameEn: 'Gold Square' },
-    { id: 'pentagon', shape: 'pentagon', price: 500, color: '#b18cff', nameKo: '바이올렛 펜타곤', nameEn: 'Violet Pentagon' },
-    { id: 'cross', shape: 'cross', price: 500, color: '#4cc9f0', nameKo: '스카이 크로스', nameEn: 'Sky Cross' },
-    { id: 'star', shape: 'star', price: 800, color: '#ffe259', nameKo: '스타', nameEn: 'Star' },
-    { id: 'heart', shape: 'heart', price: 800, color: '#ff5c8a', nameKo: '하트', nameEn: 'Heart' },
-    { id: 'crescent', shape: 'crescent', price: 800, color: '#e6f8ff', nameKo: '크레센트', nameEn: 'Crescent' }
+    { id: 'hexagon', shape: 'hexagon', price: 0, color: '#ffffff', accent: '#00f2ff', nameKo: '육각 쉽', nameEn: 'Hexa Ship' },
+    { id: 'triangle', shape: 'triangle', price: 300, color: '#2ee6a8', accent: '#0b6e4f', nameKo: '삼각 쉽', nameEn: 'Tri Ship' },
+    { id: 'square', shape: 'square', price: 500, color: '#ffd700', accent: '#9a6a00', nameKo: '사각 쉽', nameEn: 'Quad Ship' },
+    { id: 'pentagon', shape: 'pentagon', price: 800, color: '#b18cff', accent: '#5b2ea6', nameKo: '오각 쉽', nameEn: 'Penta Ship' }
 ];
 
 const SKIN_BY_ID = new Map(CORE_SKINS.map((skin) => [skin.id, skin]));

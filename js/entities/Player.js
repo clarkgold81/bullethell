@@ -97,6 +97,10 @@ export default class Player {
 
     draw(ctx, scale = 1.0) {
         if (!this.renderer) return;
+        // 탑뷰 우주선 기수가 이동 방향을 향하도록 heading을 넘긴다.
+        // 거의 멈춰 있으면 null을 넘겨 마지막 방향을 유지한다.
+        const speed = Math.hypot(this.vx, this.vy);
+        const heading = speed > 0.5 ? Math.atan2(this.vy, this.vx) + Math.PI / 2 : null;
         if (this.renderer.isPixi) {
             // Pixi 렌더러는 ctx를 사용하지 않음
             /** @type {any} */ (this.renderer).draw(
@@ -105,7 +109,8 @@ export default class Player {
                 this.isInvincible,
                 this.blinkAlpha,
                 scale,
-                this.hasShield
+                this.hasShield,
+                heading
             );
         } else {
             // Canvas 2D 렌더러
@@ -116,7 +121,8 @@ export default class Player {
                 this.isInvincible,
                 this.blinkAlpha,
                 scale,
-                this.hasShield
+                this.hasShield,
+                heading
             );
         }
     }

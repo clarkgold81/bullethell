@@ -1,6 +1,6 @@
 import CONFIG from '../config/Config.js';
 import { skinService } from '../services/SkinService.js';
-import { getCoreShapePoints, isDirectionalCoreShape } from './CoreShape.js';
+import { getCoreShapePoints, getShipFinPoints } from './CoreShape.js';
 
 /**
  * 플레이어 렌더러
@@ -10,6 +10,7 @@ export default class PlayerRenderer {
     constructor() {
         this.isPixi = false;
         this.visible = true;
+        this.coreRotation = 0;
     }
 
     /**
@@ -29,7 +30,7 @@ export default class PlayerRenderer {
      * @param {number} blinkAlpha - 깜빡임 투명도 (0-1)
      * @param {number} scale - 스케일 배율
      */
-    draw(ctx, x, y, isInvincible, blinkAlpha, scale = 1.0, hasShield = false) {
+    draw(ctx, x, y, isInvincible, blinkAlpha, scale = 1.0, hasShield = false, heading = null) {
         if (!this.visible) return;
 
         ctx.save();
@@ -80,22 +81,43 @@ export default class PlayerRenderer {
         ctx.arc(0, 0, CONFIG.playerSize, 0, Math.PI * 1.5); // Open ring
         ctx.stroke();
 
-        // 2. Center Core (장착한 코어 도형 스킨)
+        // 2. Center Core (탑뷰 우주선: 날개 → 선체 → 조종석)
         const skin = skinService.getEquippedSkin();
-        ctx.rotate(
-            isDirectionalCoreShape(skin.shape) ? Math.sin(time * 2) * 0.25 - time : -time * 2
-        );
-        ctx.fillStyle = skin.color;
+        if (heading !== null) {
+            let diff = heading - this.coreRotation;
+            diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+            this.coreRotation += diff * 0.18;
+        }
+        ctx.rotate(this.coreRotation - time);
         ctx.shadowBlur = 15;
 
-        const corePoints = getCoreShapePoints(skin.shape, CONFIG.playerSize * 0.55);
-        ctx.beginPath();
-        for (let i = 0; i < corePoints.length; i += 2) {
-            if (i === 0) ctx.moveTo(corePoints[i], corePoints[i + 1]);
-            else ctx.lineTo(corePoints[i], corePoints[i + 1]);
+        const hullRadius = CONFIG.playerSize * 0.62;
+        const tracePath = (points) => {
+            ctx.beginPath();
+            for (let i = 0; i < points.length; i += 2) {
+                if (i === 0) ctx.moveTo(points[i], points[i + 1]);
+                else ctx.lineTo(points[i], points[i + 1]);
+            }
+            ctx.closePath();
+        };
+        ctx.fillStyle = skin.accent;
+        for (const fin of getShipFinPoints(hullRadius)) {
+            tracePath(fin);
+            ctx.fill();
         }
-        ctx.closePath();
+        tracePath(getCoreShapePoints(skin.shape, hullRadius));
+        ctx.fillStyle = skin.color;
         ctx.fill();
+        ctx.strokeStyle = skin.accent;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        // 조종석: 기수 쪽으로 치우친 작은 원
+        ctx.beginPath();
+        ctx.arc(0, -hullRadius * 0.28, hullRadius * 0.3, 0, Math.PI * 2);
+        ctx.fillStyle = '#071126';
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
 
         // 3. Energy Pulse
         const pulse = (Math.sin(time * 10) + 1) / 2; // 0 to 1

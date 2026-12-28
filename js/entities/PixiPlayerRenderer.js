@@ -2,7 +2,7 @@ import * as PIXI from 'pixi.js';
 import CONFIG from '../config/Config.js';
 import { parseColorToNumber } from '../utils/ColorUtils.js';
 import { skinService } from '../services/SkinService.js';
-import { getCoreShapePoints, isDirectionalCoreShape } from './CoreShape.js';
+import { getCoreShapePoints, getShipFinPoints } from './CoreShape.js';
 
 /**
  * Pixi.js 기반 플레이어 렌더러 (최적화 버전)
@@ -45,12 +45,13 @@ export default class PixiPlayerRenderer {
         this.lastColor = null;
         this.lastPlayerSize = null;
         this.lastSkinId = null;
+        this.coreRotation = 0;
     }
 
     /**
      * 플레이어를 그립니다 (Transform 업데이트)
      */
-    draw(x, y, isInvincible, blinkAlpha, scale = 1.0, hasShield = false) {
+    draw(x, y, isInvincible, blinkAlpha, scale = 1.0, hasShield = false, heading = null) {
         if (!this.container.visible) this.container.visible = true;
         if (this.container.alpha !== 1) this.container.alpha = 1;
 
@@ -84,9 +85,13 @@ export default class PixiPlayerRenderer {
         this.outerRing.rotation = time;
         this.outerRing.alpha = blinkAlpha;
 
-        this.core.rotation = isDirectionalCoreShape(skin.shape)
-            ? Math.sin(time * 2) * 0.25
-            : -time * 2;
+        // 기수가 이동 방향을 향하도록 가장 짧은 쪽으로 부드럽게 회전한다.
+        if (heading !== null) {
+            let diff = heading - this.coreRotation;
+            diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+            this.coreRotation += diff * 0.18;
+        }
+        this.core.rotation = this.coreRotation;
         this.core.alpha = blinkAlpha;
 
         // Pulse Alpha
@@ -115,10 +120,20 @@ export default class PixiPlayerRenderer {
         this.outerRing.arc(0, 0, size, 0, Math.PI * 1.5);
         this.outerRing.stroke({ width: 3, color: colorHex, alpha: 1 });
 
-        // 2. Core (장착한 코어 도형 스킨)
+        // 2. Core (탑뷰 우주선: 날개 → 선체 → 조종석)
+        const hullRadius = size * 0.62;
         this.core.clear();
-        this.core.poly(getCoreShapePoints(skin.shape, size * 0.55));
+        for (const fin of getShipFinPoints(hullRadius)) {
+            this.core.poly(fin);
+            this.core.fill(parseColorToNumber(skin.accent));
+        }
+        this.core.poly(getCoreShapePoints(skin.shape, hullRadius));
         this.core.fill(parseColorToNumber(skin.color));
+        this.core.stroke({ width: 1.5, color: parseColorToNumber(skin.accent), alpha: 0.9 });
+        // 조종석: 기수 쪽으로 치우친 작은 원
+        this.core.circle(0, -hullRadius * 0.28, hullRadius * 0.3);
+        this.core.fill(0x071126);
+        this.core.stroke({ width: 1.5, color: 0xffffff, alpha: 0.9 });
 
         // 3. Pulse
         this.pulse.clear();
