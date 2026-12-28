@@ -8,6 +8,7 @@ import { SoundKeys } from '../config/Constants.js';
 import { delay } from '../utils/AsyncUtils.js';
 import { persistenceService } from '../services/PersistenceService.js';
 import { dailyMissionService, SHIELD_COIN_COST } from '../services/DailyMissionService.js';
+import { skinService } from '../services/SkinService.js';
 import STORAGE_KEYS from '../utils/StorageKeys.js';
 
 /**
@@ -82,6 +83,11 @@ export function createStartScreenCallbacks(game) {
         onClaimMission: (missionId) => {
             return dailyMissionService.claimMission(missionId);
         },
+
+        // 샵 코어 도형 스킨
+        getCoreSkins: () => skinService.getCatalog(),
+        onBuyCoreSkin: (skinId) => skinService.buyAndEquip(skinId),
+        onEquipCoreSkin: (skinId) => skinService.equip(skinId),
 
         onCoinBoostAd: async () => {
             const rewarded = await game.adService.showRewardedAd('coin_boost');

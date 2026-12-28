@@ -1,4 +1,6 @@
 import CONFIG from '../config/Config.js';
+import { skinService } from '../services/SkinService.js';
+import { getCoreShapePoints, isDirectionalCoreShape } from './CoreShape.js';
 
 /**
  * 플레이어 렌더러
@@ -78,19 +80,19 @@ export default class PlayerRenderer {
         ctx.arc(0, 0, CONFIG.playerSize, 0, Math.PI * 1.5); // Open ring
         ctx.stroke();
 
-        // 2. Center Core (Hexagon)
-        ctx.rotate(-time * 2); // Counter-rotate core
-        ctx.fillStyle = CONFIG.colors.white;
+        // 2. Center Core (장착한 코어 도형 스킨)
+        const skin = skinService.getEquippedSkin();
+        ctx.rotate(
+            isDirectionalCoreShape(skin.shape) ? Math.sin(time * 2) * 0.25 - time : -time * 2
+        );
+        ctx.fillStyle = skin.color;
         ctx.shadowBlur = 15;
 
+        const corePoints = getCoreShapePoints(skin.shape, CONFIG.playerSize * 0.55);
         ctx.beginPath();
-        for (let i = 0; i < 6; i++) {
-            const angle = (Math.PI / 3) * i;
-            const r = CONFIG.playerSize * 0.5;
-            const px = Math.cos(angle) * r;
-            const py = Math.sin(angle) * r;
-            if (i === 0) ctx.moveTo(px, py);
-            else ctx.lineTo(px, py);
+        for (let i = 0; i < corePoints.length; i += 2) {
+            if (i === 0) ctx.moveTo(corePoints[i], corePoints[i + 1]);
+            else ctx.lineTo(corePoints[i], corePoints[i + 1]);
         }
         ctx.closePath();
         ctx.fill();

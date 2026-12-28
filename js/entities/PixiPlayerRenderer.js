@@ -1,6 +1,8 @@
 import * as PIXI from 'pixi.js';
 import CONFIG from '../config/Config.js';
 import { parseColorToNumber } from '../utils/ColorUtils.js';
+import { skinService } from '../services/SkinService.js';
+import { getCoreShapePoints, isDirectionalCoreShape } from './CoreShape.js';
 
 /**
  * Pixi.js 기반 플레이어 렌더러 (최적화 버전)
@@ -42,6 +44,7 @@ export default class PixiPlayerRenderer {
         // 상태 추적
         this.lastColor = null;
         this.lastPlayerSize = null;
+        this.lastSkinId = null;
     }
 
     /**
@@ -61,12 +64,18 @@ export default class PixiPlayerRenderer {
         const color = isInvincible ? CONFIG.colors.god : CONFIG.colors.primary;
         const colorHex = parseColorToNumber(color);
         const currentSize = CONFIG.playerSize;
+        const skin = skinService.getEquippedSkin();
 
-        // 2. 색상이나 크기가 변경되었을 때만 다시 그리기 (Re-draw)
-        if (this.lastColor !== colorHex || this.lastPlayerSize !== currentSize) {
-            this._redrawGraphics(colorHex, currentSize);
+        // 2. 색상·크기·장착 스킨이 변경되었을 때만 다시 그리기 (Re-draw)
+        if (
+            this.lastColor !== colorHex ||
+            this.lastPlayerSize !== currentSize ||
+            this.lastSkinId !== skin.id
+        ) {
+            this._redrawGraphics(colorHex, currentSize, skin);
             this.lastColor = colorHex;
             this.lastPlayerSize = currentSize;
+            this.lastSkinId = skin.id;
         }
 
         const time = performance.now() / 1000;
@@ -75,7 +84,9 @@ export default class PixiPlayerRenderer {
         this.outerRing.rotation = time;
         this.outerRing.alpha = blinkAlpha;
 
-        this.core.rotation = -time * 2;
+        this.core.rotation = isDirectionalCoreShape(skin.shape)
+            ? Math.sin(time * 2) * 0.25
+            : -time * 2;
         this.core.alpha = blinkAlpha;
 
         // Pulse Alpha
@@ -98,22 +109,16 @@ export default class PixiPlayerRenderer {
     /**
      * 그래픽 요소를 다시 그립니다.
      */
-    _redrawGraphics(colorHex, size) {
+    _redrawGraphics(colorHex, size, skin) {
         // 1. Outer Ring
         this.outerRing.clear();
         this.outerRing.arc(0, 0, size, 0, Math.PI * 1.5);
         this.outerRing.stroke({ width: 3, color: colorHex, alpha: 1 });
 
-        // 2. Core (Hexagon)
+        // 2. Core (장착한 코어 도형 스킨)
         this.core.clear();
-        const hexPoints = [];
-        for (let i = 0; i < 6; i++) {
-            const angle = (Math.PI / 3) * i;
-            const r = size * 0.5;
-            hexPoints.push(Math.cos(angle) * r, Math.sin(angle) * r);
-        }
-        this.core.poly(hexPoints);
-        this.core.fill(0xffffff);
+        this.core.poly(getCoreShapePoints(skin.shape, size * 0.55));
+        this.core.fill(parseColorToNumber(skin.color));
 
         // 3. Pulse
         this.pulse.clear();

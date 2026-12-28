@@ -16,6 +16,7 @@ const STORAGE_KEYS = {
     ENERGY: 'flash_dodge_energy',
     SHIELD_EQUIPPED: 'flash_dodge_shield_equipped',
     DAILY_MISSIONS: 'flash_dodge_daily_missions',
+    CORE_SKINS: 'flash_dodge_core_skins',
 
     // 설정 (로컬 전용)
     BGM_ENABLED: 'bgm_enabled',
