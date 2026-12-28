@@ -809,6 +809,12 @@ export default class StartScreen extends BaseComponent {
                             `<polygon points="${toSvgPoints(part)}" fill="${skin.accent}" stroke="#ffffff" stroke-opacity="0.6" />`
                     )
                     .join('');
+                const stripeLines = parts.stripes
+                    .map(
+                        (stripe) =>
+                            `<line x1="${(32 + stripe[0]).toFixed(1)}" y1="${(32 + stripe[1]).toFixed(1)}" x2="${(32 + stripe[2]).toFixed(1)}" y2="${(32 + stripe[3]).toFixed(1)}" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5" />`
+                    )
+                    .join('');
                 const name = isEn ? skin.nameEn : skin.nameKo;
                 const action = skin.displayOnly
                     ? `<span class="shop-skin-btn is-default">${getText('shop_default', '기본 스킨')}</span>`
@@ -831,6 +837,7 @@ export default class StartScreen extends BaseComponent {
                         <polygon points="30.5,45.8 33.5,45.8 32,52" fill="${skin.color}" opacity="0.85" />
                         <polygon points="31.2,45.8 32.8,45.8 32,49.5" fill="#ffffff" opacity="0.95" />
                         ${wingPolygons}
+                        ${stripeLines}
                         <polygon points="${toSvgPoints(parts.fuselage)}" fill="url(#ship-grad-${skin.id})" stroke="#ffffff" stroke-width="1.5" />
                         <line x1="32" y1="31.2" x2="32" y2="44" stroke="${skin.accent}" stroke-opacity="0.7" />
                         ${sparkles}
