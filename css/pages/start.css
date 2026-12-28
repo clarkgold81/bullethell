@@ -909,3 +909,14 @@ h1 {
 .shop-skin-btn:active:not(:disabled) {
     transform: scale(0.97);
 }
+
+.shop-skin-btn.is-default {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-color: rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(238, 244, 255, 0.65);
+    cursor: default;
+    box-sizing: border-box;
+}
