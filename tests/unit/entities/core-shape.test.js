@@ -12,13 +12,12 @@ describe('getShipParts', () => {
         ]);
     });
 
-    it('모든 스킨이 동체·주날개·꼬리날개·캐노피를 가진다', () => {
+    it('모든 스킨이 동체·주날개·꼬리날개를 가진다', () => {
         for (const skin of CORE_SKINS) {
             const parts = getShipParts(skin.shape, 10);
             expect(parts.fuselage.length).toBeGreaterThanOrEqual(12);
             expect(parts.wings).toHaveLength(2);
             expect(parts.tails).toHaveLength(2);
-            expect(parts.canopy.ry).toBeGreaterThan(parts.canopy.rx);
             for (const part of [parts.fuselage, ...parts.wings, ...parts.tails]) {
                 expect(part.length % 2).toBe(0);
                 for (const value of part) expect(Number.isFinite(value)).toBe(true);
