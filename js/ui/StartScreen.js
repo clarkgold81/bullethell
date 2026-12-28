@@ -13,6 +13,7 @@ import {
     getKstResetCountdown,
     getKstDateKey
 } from '../services/DailyMissionService.js';
+import { getCoreShapePoints } from '../entities/CoreShape.js';
 
 /**
  * 시작 화면 클래스
@@ -45,6 +46,8 @@ export default class StartScreen extends BaseComponent {
 
         this._coinBoostInterval = null;
         this._missionModalBound = false;
+        this._shopModalBound = false;
+        this._shopMessage = '';
         this._dailyResetInterval = null;
         this._dailyResetDateKey = getKstDateKey();
 
@@ -78,6 +81,11 @@ export default class StartScreen extends BaseComponent {
                 if (this.animState === 'exiting') return;
                 this.callbacks.onClick?.();
                 this.openMissionModal();
+            },
+            onShopClick: () => {
+                if (this.animState === 'exiting') return;
+                this.callbacks.onClick?.();
+                this.openShopModal();
             },
             onSettings: () => {
                 if (this.animState === 'exiting') return;
@@ -511,8 +519,7 @@ export default class StartScreen extends BaseComponent {
             this.pixiScreen.setButtonLabels(
                 localization.get('btn_start'),
                 localization.get('btn_leaderboard'),
-                localization.get('btn_shop'),
-                localization.get('shop_coming_soon')
+                localization.get('btn_shop')
             );
         }
         const btnStart = this.qs('#btn-start');
@@ -713,6 +720,116 @@ export default class StartScreen extends BaseComponent {
         if (modal && !modal.classList.contains('hidden')) {
             this._renderMissionModalBody();
         }
+    }
+
+    _ensureShopModalEvents() {
+        if (this._shopModalBound) return;
+        const modal = document.getElementById('shop-modal');
+        const btnClose = document.getElementById('btn-shop-close');
+        if (!modal) return;
+
+        this._shopModalBound = true;
+        if (btnClose) {
+            this.bindFastClick(btnClose, (e) => {
+                e.stopPropagation();
+                if (this.callbacks.onClick) this.callbacks.onClick();
+                this.closeShopModal();
+            });
+        }
+        let isDownOutside = false;
+        modal.addEventListener('pointerdown', (e) => {
+            isDownOutside = e.target === modal;
+        });
+        modal.addEventListener('pointerup', (e) => {
+            if (isDownOutside && e.target === modal) {
+                this.closeShopModal();
+            }
+            isDownOutside = false;
+        });
+    }
+
+    openShopModal() {
+        this._ensureShopModalEvents();
+        const modal = document.getElementById('shop-modal');
+        if (!modal) return;
+        this._shopMessage = '';
+        this._renderShopModalBody();
+        modal.style.display = 'flex';
+        modal.classList.remove('hidden');
+    }
+
+    closeShopModal() {
+        const modal = document.getElementById('shop-modal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.style.display = 'none';
+    }
+
+    _renderShopModalBody() {
+        const body = document.getElementById('shop-modal-body');
+        if (!body || !this.callbacks.getCoreSkins || !this.localization) return;
+
+        const skins = this.callbacks.getCoreSkins() || [];
+        const coins = this.callbacks.getCoinBalance ? this.callbacks.getCoinBalance() : 0;
+        const getText = (key, fallback) => this.localization.get(key) || fallback;
+        const isEn = this.localization.lang === 'en';
+
+        const cards = skins
+            .map((skin) => {
+                const points = getCoreShapePoints(skin.shape, 13)
+                    .reduce((acc, value, index) => {
+                        const pair = Math.floor(index / 2);
+                        if (index % 2 === 0) acc.push(`${(32 + value).toFixed(1)},`);
+                        else acc[pair] += (32 + value).toFixed(1);
+                        return acc;
+                    }, [])
+                    .join(' ');
+                const name = isEn ? skin.nameEn : skin.nameKo;
+                const action = skin.equipped
+                    ? `<button type="button" class="shop-skin-btn is-equipped" disabled>${getText('shop_equipped', '장착 중')}</button>`
+                    : skin.owned
+                      ? `<button type="button" class="shop-skin-btn" data-equip-skin="${skin.id}">${getText('shop_equip', '장착하기')}</button>`
+                      : `<button type="button" class="shop-skin-btn is-buy${skin.affordable ? '' : ' is-unaffordable'}" data-buy-skin="${skin.id}">${getText('shop_buy', '{price}코인 구매').replace('{price}', String(skin.price))}</button>`;
+                return `<div class="shop-skin-card${skin.equipped ? ' is-equipped' : ''}">
+                    <svg class="shop-skin-preview" viewBox="0 0 64 64" aria-hidden="true">
+                        <circle cx="32" cy="32" r="24" fill="none" stroke="#00f2ff" stroke-width="2.5" stroke-dasharray="113 38" stroke-linecap="round" />
+                        <polygon points="${points}" fill="${skin.color}" />
+                    </svg>
+                    <span class="shop-skin-name">${name}</span>
+                    ${action}
+                </div>`;
+            })
+            .join('');
+
+        body.innerHTML = `
+            <div class="dm-header">
+                <span class="dm-title">${getText('shop_core_title', '코어 도형')}</span>
+                <span class="dm-coins">${getText('coin_balance', '{coins}코인').replace('{coins}', String(coins))}</span>
+            </div>
+            ${this._shopMessage ? `<p class="shop-message">${this._shopMessage}</p>` : ''}
+            <div class="shop-skin-grid">${cards}</div>
+        `;
+
+        body.querySelectorAll('[data-buy-skin]').forEach((button) => {
+            button.addEventListener('click', () => {
+                const result = this.callbacks.onBuyCoreSkin?.(
+                    button.getAttribute('data-buy-skin')
+                );
+                this._shopMessage = result?.ok
+                    ? getText('shop_purchased', '구매하고 장착했어요')
+                    : getText('shop_insufficient', '코인이 부족해요');
+                this._renderShopModalBody();
+                this.updateDailyMissionsPanel();
+                this.updateShieldStatus();
+            });
+        });
+        body.querySelectorAll('[data-equip-skin]').forEach((button) => {
+            button.addEventListener('click', () => {
+                this.callbacks.onEquipCoreSkin?.(button.getAttribute('data-equip-skin'));
+                this._shopMessage = '';
+                this._renderShopModalBody();
+            });
+        });
     }
 
     updateDailyResetCountdown() {
