@@ -488,8 +488,8 @@ class SupabaseManager {
             // 국가 모드: user_profiles.country 로 필터 (inner join). 코드가 없으면 전체로 폴백.
             const country = mode === 'country' ? normalizeCountryCode(countryCode) : null;
             const profileSelect = country
-                ? 'user_profiles!inner(player_name, country)'
-                : 'user_profiles(player_name, country)';
+                ? 'user_profiles!inner(player_name, country, equipped_skin)'
+                : 'user_profiles(player_name, country, equipped_skin)';
             let query = this.client
                 .from(isDaily ? 'daily_scores' : 'user_stats')
                 .select(`user_id, score, ${profileSelect}`)
@@ -546,7 +546,8 @@ class SupabaseManager {
                     rank: index + 1,
                     date: date,
                     isMe: isMe,
-                    country: normalizeCountryCode(profile?.country)
+                    country: normalizeCountryCode(profile?.country),
+                    skin: profile?.equipped_skin || 'triangle'
                 };
             });
         } catch (error) {
@@ -631,7 +632,8 @@ class SupabaseManager {
                 rank: rank,
                 date: '-',
                 isMe: true,
-                country: normalizeCountryCode(profile.country)
+                country: normalizeCountryCode(profile.country),
+                skin: profile.equipped_skin || 'triangle'
             };
         } catch (error) {
             if (isDaily && this._isMissingSchemaError(error)) {
@@ -683,6 +685,78 @@ class SupabaseManager {
     /**
      * 어제 일간 랭킹 코인 보상 수령 가능 여부 조회
      */
+    /** 장착 중인 스킨을 프로필에 동기화 (리더보드 비행기 표시용) */
+    async updateEquippedSkin(userId, skinId) {
+        if (!this.client || !userId || !skinId) return;
+        try {
+            await this.client
+                .from('user_profiles')
+                .update({ equipped_skin: skinId })
+                .eq('id', userId);
+            if (this.profile && this.profile.id === userId) {
+                this.profile.equipped_skin = skinId;
+            }
+        } catch (error) {
+            console.warn('[Supabase] 장착 스킨 동기화 실패:', error);
+        }
+    }
+
+    /** 유저 프로필 팝업용 상세: 이름·나라·장착 스킨·오늘/전체 최고 점수와 등수 */
+    async getUserProfileDetail(userId) {
+        if (!this.client || !userId) return null;
+        try {
+            const todayKst = this.getTodayKstDateKey();
+            const [profileRes, statsRes, dailyRes] = await Promise.all([
+                this.client
+                    .from('user_profiles')
+                    .select('player_name, country, equipped_skin')
+                    .eq('id', userId)
+                    .maybeSingle(),
+                this.client
+                    .from('user_stats')
+                    .select('score')
+                    .eq('user_id', userId)
+                    .maybeSingle(),
+                this.client
+                    .from('daily_scores')
+                    .select('score')
+                    .eq('user_id', userId)
+                    .eq('date_kst', todayKst)
+                    .maybeSingle()
+            ]);
+            const profile = profileRes.data || {};
+            const allBest = statsRes.data?.score || 0;
+            const todayBest = dailyRes.data?.score || 0;
+            const rankOf = async (table, score, daily) => {
+                if (score <= 0) return 0;
+                let query = this.client
+                    .from(table)
+                    .select('*', { count: 'exact', head: true })
+                    .gt('score', score);
+                if (daily) query = query.eq('date_kst', todayKst);
+                const { count } = await query;
+                return (count || 0) + 1;
+            };
+            const [todayRank, allRank] = await Promise.all([
+                rankOf('daily_scores', todayBest, true),
+                rankOf('user_stats', allBest, false)
+            ]);
+            return {
+                id: userId,
+                name: profile.player_name || 'Player',
+                country: normalizeCountryCode(profile.country),
+                skin: profile.equipped_skin || 'triangle',
+                todayBest,
+                todayRank,
+                allBest,
+                allRank
+            };
+        } catch (error) {
+            console.error('[Supabase] 유저 프로필 상세 조회 실패:', error);
+            return null;
+        }
+    }
+
     async getDailyRankRewardStatus(userId) {
         if (!this.client || !userId || this._dailyScoresUnavailable) return { canClaim: false };
         try {
