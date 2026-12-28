@@ -23,25 +23,25 @@ function coinStorage(coins) {
     };
 }
 
-test.describe('샵 코어 도형 스킨', () => {
+test.describe('샵 탑뷰 우주선 스킨', () => {
     test('구매하면 코인이 차감되고 장착되며 새로고침 후에도 유지된다', async ({ page, game }) => {
         await game.openLobby({ storage: coinStorage(1000) });
         await game.tap(LOBBY.shop);
 
         const modal = page.locator('#shop-modal');
         await expect(modal).toBeVisible();
-        await page.locator('[data-buy-skin="diamond"]').click();
+        await page.locator('[data-buy-skin="triangle"]').click();
 
         await expect.poll(async () => (await game.state()).coins).toBe(700);
-        await expect.poll(async () => (await game.state()).coreSkin).toBe('diamond');
-        await expect(page.locator('.shop-skin-card.is-equipped')).toContainText('에메랄드 다이아');
+        await expect.poll(async () => (await game.state()).coreSkin).toBe('triangle');
+        await expect(page.locator('.shop-skin-card.is-equipped')).toContainText('삼각 쉽');
 
         await page.locator('#btn-shop-close').click();
         await expect(modal).toBeHidden();
 
         await page.reload();
         await game.waitForLobby();
-        expect((await game.state()).coreSkin).toBe('diamond');
+        expect((await game.state()).coreSkin).toBe('triangle');
         game.expectNoErrors();
     });
 
@@ -49,7 +49,7 @@ test.describe('샵 코어 도형 스킨', () => {
         await game.openLobby({ storage: coinStorage(100) });
         await game.tap(LOBBY.shop);
 
-        await page.locator('[data-buy-skin="star"]').click();
+        await page.locator('[data-buy-skin="pentagon"]').click();
 
         await expect(page.locator('.shop-message')).toContainText('코인이 부족해요');
         expect((await game.state()).coins).toBe(100);
