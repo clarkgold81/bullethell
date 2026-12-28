@@ -814,8 +814,6 @@ export default class StartScreen extends BaseComponent {
                         ${wingPolygons}
                         <polygon points="${toSvgPoints(parts.fuselage)}" fill="url(#ship-grad-${skin.id})" stroke="#ffffff" stroke-width="1.5" />
                         <line x1="32" y1="31.2" x2="32" y2="44" stroke="${skin.accent}" stroke-opacity="0.7" />
-                        <ellipse cx="32" cy="25.7" rx="2.25" ry="5.1" fill="#071126" stroke="#ffffff" stroke-width="1.5" />
-                        <ellipse cx="31.2" cy="24.2" rx="0.8" ry="1.4" fill="#ffffff" opacity="0.9" />
                         <polygon points="12,18 13.2,21 12,24 10.8,21" fill="#ffffff" opacity="0.9" />
                         <polygon points="52,14 53,16.5 52,19 51,16.5" fill="${skin.accent}" opacity="0.9" />
                         <polygon points="54,40 55,42.5 54,45 53,42.5" fill="#ffffff" opacity="0.8" />
