@@ -147,6 +147,11 @@ export default class PixiPlayerRenderer {
             this.core.fill(accentColor);
             this.core.stroke({ width: 1, color: 0xffffff, alpha: 0.6 });
         }
+        for (const stripe of parts.stripes) {
+            this.core.moveTo(stripe[0], stripe[1]);
+            this.core.lineTo(stripe[2], stripe[3]);
+            this.core.stroke({ width: 1.5, color: 0xffffff, alpha: 0.55 });
+        }
         this.core.poly(parts.fuselage);
         this.core.fill(hullColor);
         this.core.stroke({ width: 1.5, color: 0xffffff, alpha: 0.95 });

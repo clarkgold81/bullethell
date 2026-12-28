@@ -28,6 +28,15 @@ const WINGS = {
     hexagon: [[0.16, -0.12], [0.98, 0.42], [1.04, 0.66], [0.55, 0.72], [0.18, 0.6]]
 };
 
+// 오른쪽 주날개 중심선: 동체 쪽에서 날개 끝으로 이어지는 선.
+// 날개 모양마다 끝 위치가 달라 삼각(델타익 끝 아래)·사각(직선익 끝 가운데)처럼 따로 맞춘다.
+const WING_STRIPES = {
+    triangle: [[0.24, 0.34], [0.94, 0.8]],
+    square: [[0.24, 0.19], [0.92, 0.19]],
+    pentagon: [[0.24, 0.26], [0.9, 0.56]],
+    hexagon: [[0.24, 0.28], [0.92, 0.58]]
+};
+
 // 육각 쉽 앞날개(카나드)
 const CANARD = [[0.15, -0.62], [0.62, -0.28], [0.66, -0.12], [0.16, -0.3]];
 
@@ -57,6 +66,10 @@ export function getShipParts(shape, radius) {
             shape === 'hexagon'
                 ? [scalePoints(CANARD, radius), scalePoints(mirrorPoints(CANARD), radius)]
                 : [],
-        tails: [scalePoints(TAIL, radius), scalePoints(mirrorPoints(TAIL), radius)]
+        tails: [scalePoints(TAIL, radius), scalePoints(mirrorPoints(TAIL), radius)],
+        stripes: [
+            scalePoints(WING_STRIPES[shape] || WING_STRIPES.hexagon, radius),
+            scalePoints(mirrorPoints(WING_STRIPES[shape] || WING_STRIPES.hexagon), radius)
+        ]
     };
 }

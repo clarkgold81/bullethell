@@ -168,6 +168,14 @@ export default class PlayerRenderer {
             ctx.lineWidth = 1;
             ctx.stroke();
         }
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.lineWidth = 1.5;
+        for (const stripe of parts.stripes) {
+            ctx.beginPath();
+            ctx.moveTo(stripe[0], stripe[1]);
+            ctx.lineTo(stripe[2], stripe[3]);
+            ctx.stroke();
+        }
         // 동체 그라데이션 (기수 쪽이 밝다)
         const gradient = ctx.createLinearGradient(0, -hullRadius, 0, hullRadius);
         gradient.addColorStop(0, '#ffffff');
