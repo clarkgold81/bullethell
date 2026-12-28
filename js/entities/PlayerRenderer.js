@@ -1,6 +1,6 @@
 import CONFIG from '../config/Config.js';
 import { skinService } from '../services/SkinService.js';
-import { getCoreShapePoints, getShipFinPoints } from './CoreShape.js';
+import { getShipParts } from './CoreShape.js';
 
 /**
  * 플레이어 렌더러
@@ -89,7 +89,7 @@ export default class PlayerRenderer {
             diff = Math.atan2(Math.sin(diff), Math.cos(diff));
             this.coreRotation += diff * 0.18;
         }
-        const hullRadius = CONFIG.playerSize * 0.62;
+        const hullRadius = CONFIG.playerSize * 0.85;
         const tracePath = (points) => {
             ctx.beginPath();
             for (let i = 0; i < points.length; i += 2) {
@@ -122,12 +122,12 @@ export default class PlayerRenderer {
 
         // 엔진 불꽃
         const flicker = 0.75 + Math.sin(time * 32) * 0.25;
-        const flameLength = hullRadius * (heading !== null ? 1.5 : 0.9) * flicker;
-        const baseY = hullRadius * 0.72;
+        const flameLength = hullRadius * (heading !== null ? 0.85 : 0.5) * flicker;
+        const baseY = hullRadius * 0.92;
         const flameLayers = [
-            [0.34, 1, skin.accent, 0.55],
-            [0.2, 0.68, skin.color, 0.85],
-            [0.09, 0.4, '#ffffff', 0.95]
+            [0.16, 1, skin.accent, 0.55],
+            [0.1, 0.68, skin.color, 0.85],
+            [0.05, 0.4, '#ffffff', 0.95]
         ];
         for (const [halfWidth, lengthScale, fill, alpha] of flameLayers) {
             ctx.globalAlpha = alpha * blinkAlpha;
@@ -141,56 +141,64 @@ export default class PlayerRenderer {
         }
         ctx.globalAlpha = blinkAlpha;
 
-        // 바깥 글로우 두 겹
-        ctx.globalAlpha = 0.16 * blinkAlpha;
+        // 탑뷰 비행기: 글로우 → 주날개 → 꼬리날개 → 동체 → 캐노피
+        const parts = getShipParts(skin.shape, hullRadius);
+        const glowParts = getShipParts(skin.shape, hullRadius * 1.14);
+        ctx.globalAlpha = 0.18 * blinkAlpha;
         ctx.fillStyle = skin.accent;
-        tracePath(getCoreShapePoints(skin.shape, hullRadius * 1.38));
-        ctx.fill();
-        ctx.globalAlpha = 0.28 * blinkAlpha;
-        ctx.fillStyle = skin.color;
-        tracePath(getCoreShapePoints(skin.shape, hullRadius * 1.18));
-        ctx.fill();
+        for (const part of [...glowParts.wings, ...glowParts.tails, glowParts.fuselage]) {
+            tracePath(part);
+            ctx.fill();
+        }
         ctx.globalAlpha = blinkAlpha;
 
         ctx.fillStyle = skin.accent;
-        for (const fin of getShipFinPoints(hullRadius)) {
-            tracePath(fin);
+        for (const part of [...parts.canards, ...parts.wings, ...parts.tails]) {
+            tracePath(part);
             ctx.fill();
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
             ctx.lineWidth = 1;
             ctx.stroke();
         }
-        // 선체 그라데이션 (기수 쪽이 밝다)
+        // 동체 그라데이션 (기수 쪽이 밝다)
         const gradient = ctx.createLinearGradient(0, -hullRadius, 0, hullRadius);
         gradient.addColorStop(0, '#ffffff');
         gradient.addColorStop(0.45, skin.color);
         gradient.addColorStop(1, skin.accent);
-        tracePath(getCoreShapePoints(skin.shape, hullRadius));
+        tracePath(parts.fuselage);
         ctx.fillStyle = gradient;
         ctx.fill();
         ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 1.5;
         ctx.stroke();
-        // 내부 선체 하이라이트
-        ctx.globalAlpha = 0.38 * blinkAlpha;
-        ctx.fillStyle = '#ffffff';
-        tracePath(getCoreShapePoints(skin.shape, hullRadius * 0.66));
-        ctx.fill();
-        ctx.globalAlpha = blinkAlpha;
-        ctx.strokeStyle = skin.accent;
-        ctx.lineWidth = 1;
-        ctx.stroke();
-        // 조종석: 기수 쪽으로 치우친 작은 원 + 하이라이트
+        // 동체 중심선
         ctx.beginPath();
-        ctx.arc(0, -hullRadius * 0.28, hullRadius * 0.3, 0, Math.PI * 2);
+        ctx.moveTo(0, -hullRadius * 0.05);
+        ctx.lineTo(0, hullRadius * 0.8);
+        ctx.strokeStyle = skin.accent;
+        ctx.globalAlpha = 0.7 * blinkAlpha;
+        ctx.stroke();
+        ctx.globalAlpha = blinkAlpha;
+        // 캐노피: 길쭉한 타원 + 하이라이트
+        const { canopy } = parts;
+        ctx.beginPath();
+        ctx.ellipse(canopy.x, canopy.y, canopy.rx, canopy.ry, 0, 0, Math.PI * 2);
         ctx.fillStyle = '#071126';
         ctx.fill();
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 1.5;
         ctx.stroke();
         ctx.beginPath();
-        ctx.arc(-hullRadius * 0.1, -hullRadius * 0.38, hullRadius * 0.09, 0, Math.PI * 2);
-        ctx.fillStyle = '#ffffff';
+        ctx.ellipse(
+            canopy.x - canopy.rx * 0.35,
+            canopy.y - canopy.ry * 0.3,
+            canopy.rx * 0.35,
+            canopy.ry * 0.28,
+            0,
+            0,
+            Math.PI * 2
+        );
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
         ctx.fill();
 
         // 선체 주변 반짝이

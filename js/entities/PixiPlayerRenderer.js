@@ -2,7 +2,7 @@ import * as PIXI from 'pixi.js';
 import CONFIG from '../config/Config.js';
 import { parseColorToNumber } from '../utils/ColorUtils.js';
 import { skinService } from '../services/SkinService.js';
-import { getCoreShapePoints, getShipFinPoints } from './CoreShape.js';
+import { getShipParts } from './CoreShape.js';
 
 /**
  * Pixi.js 기반 플레이어 렌더러 (최적화 버전)
@@ -134,34 +134,42 @@ export default class PixiPlayerRenderer {
         this.outerRing.arc(0, 0, size, 0, Math.PI * 1.5);
         this.outerRing.stroke({ width: 3, color: colorHex, alpha: 1 });
 
-        // 2. Core (탑뷰 우주선: 글로우 → 날개 → 선체 → 내부 선체 → 조종석)
-        const hullRadius = size * 0.62;
+        // 2. Core (탑뷰 비행기: 글로우 → 주날개 → 꼬리날개 → 동체 → 캐노피)
+        const shipRadius = size * 0.85;
         const hullColor = parseColorToNumber(skin.color);
         const accentColor = parseColorToNumber(skin.accent);
+        const parts = getShipParts(skin.shape, shipRadius);
+        const glowParts = getShipParts(skin.shape, shipRadius * 1.14);
         this.core.clear();
-        // 바깥 글로우 두 겹
-        this.core.poly(getCoreShapePoints(skin.shape, hullRadius * 1.38));
-        this.core.fill({ color: accentColor, alpha: 0.16 });
-        this.core.poly(getCoreShapePoints(skin.shape, hullRadius * 1.18));
-        this.core.fill({ color: hullColor, alpha: 0.28 });
-        for (const fin of getShipFinPoints(hullRadius)) {
-            this.core.poly(fin);
-            this.core.fill(accentColor);
-            this.core.stroke({ width: 1, color: 0xffffff, alpha: 0.55 });
+        // 바깥 글로우
+        for (const part of [...glowParts.wings, ...glowParts.tails, glowParts.fuselage]) {
+            this.core.poly(part);
+            this.core.fill({ color: accentColor, alpha: 0.18 });
         }
-        this.core.poly(getCoreShapePoints(skin.shape, hullRadius));
+        for (const part of [...parts.canards, ...parts.wings, ...parts.tails]) {
+            this.core.poly(part);
+            this.core.fill(accentColor);
+            this.core.stroke({ width: 1, color: 0xffffff, alpha: 0.6 });
+        }
+        this.core.poly(parts.fuselage);
         this.core.fill(hullColor);
-        this.core.stroke({ width: 2, color: 0xffffff, alpha: 0.95 });
-        // 내부 선체 하이라이트
-        this.core.poly(getCoreShapePoints(skin.shape, hullRadius * 0.66));
-        this.core.fill({ color: 0xffffff, alpha: 0.38 });
-        this.core.stroke({ width: 1, color: accentColor, alpha: 0.8 });
-        // 조종석: 기수 쪽으로 치우친 작은 원 + 하이라이트
-        this.core.circle(0, -hullRadius * 0.28, hullRadius * 0.3);
+        this.core.stroke({ width: 1.5, color: 0xffffff, alpha: 0.95 });
+        // 동체 중심선
+        this.core.moveTo(0, -shipRadius * 0.05);
+        this.core.lineTo(0, shipRadius * 0.8);
+        this.core.stroke({ width: 1.5, color: accentColor, alpha: 0.7 });
+        // 캐노피: 길쭉한 타원 + 하이라이트
+        const { canopy } = parts;
+        this.core.ellipse(canopy.x, canopy.y, canopy.rx, canopy.ry);
         this.core.fill(0x071126);
         this.core.stroke({ width: 1.5, color: 0xffffff, alpha: 0.95 });
-        this.core.circle(-hullRadius * 0.1, -hullRadius * 0.38, hullRadius * 0.09);
-        this.core.fill({ color: 0xffffff, alpha: 0.95 });
+        this.core.ellipse(
+            canopy.x - canopy.rx * 0.35,
+            canopy.y - canopy.ry * 0.3,
+            canopy.rx * 0.35,
+            canopy.ry * 0.28
+        );
+        this.core.fill({ color: 0xffffff, alpha: 0.9 });
 
         // 3. Pulse
         this.pulse.clear();
@@ -190,18 +198,18 @@ export default class PixiPlayerRenderer {
 
     /** 엔진 불꽃: 뒤쪽으로 흔들리며 뿜어져 나온다. 이동 중이면 더 길다. */
     _drawFlame(skin, size, time, moving) {
-        const hullRadius = size * 0.62;
+        const hullRadius = size * 0.85;
         const flicker = 0.75 + Math.sin(time * 32) * 0.25;
-        const length = hullRadius * (moving ? 1.5 : 0.9) * flicker;
-        const baseY = hullRadius * 0.72;
+        const length = hullRadius * (moving ? 0.85 : 0.5) * flicker;
+        const baseY = hullRadius * 0.92;
         const accentColor = parseColorToNumber(skin.accent);
         const hullColor = parseColorToNumber(skin.color);
         this.flame.clear();
-        this.flame.poly([-hullRadius * 0.34, baseY, hullRadius * 0.34, baseY, 0, baseY + length]);
+        this.flame.poly([-hullRadius * 0.16, baseY, hullRadius * 0.16, baseY, 0, baseY + length]);
         this.flame.fill({ color: accentColor, alpha: 0.55 });
-        this.flame.poly([-hullRadius * 0.2, baseY, hullRadius * 0.2, baseY, 0, baseY + length * 0.68]);
+        this.flame.poly([-hullRadius * 0.1, baseY, hullRadius * 0.1, baseY, 0, baseY + length * 0.68]);
         this.flame.fill({ color: hullColor, alpha: 0.85 });
-        this.flame.poly([-hullRadius * 0.09, baseY, hullRadius * 0.09, baseY, 0, baseY + length * 0.4]);
+        this.flame.poly([-hullRadius * 0.05, baseY, hullRadius * 0.05, baseY, 0, baseY + length * 0.4]);
         this.flame.fill({ color: 0xffffff, alpha: 0.95 });
     }
 

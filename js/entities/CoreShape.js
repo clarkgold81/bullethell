@@ -1,53 +1,63 @@
 /**
  * CoreShape.js
  *
- * 탑뷰 우주선 코어의 선체 외곽선 좌표를 만든다.
- * Pixi 렌더러(poly), Canvas 렌더러, 샵 미리보기(SVG)가 같은 좌표를 공유한다.
- * 반환값은 중심 (0,0) 기준 [x1, y1, x2, y2, ...] 평면 배열이며,
- * 기수(코)가 위(-y)를 향하도록 꼭짓점 하나가 항상 위에 온다.
+ * 탑뷰 비행기 스킨의 부품 좌표를 만든다.
+ * Pixi 렌더러, Canvas 렌더러, 샵 미리보기(SVG)가 같은 좌표를 공유한다.
+ * 좌표는 중심 (0,0) 기준 [x1, y1, x2, y2, ...] 평면 배열이며,
+ * 기수(코)가 위(-y), 꼬리가 아래(+y)를 향한다.
+ *
+ * 도형 이름은 날개 형태를 뜻한다.
+ * - triangle: 델타익 (삼각 날개)
+ * - square: 직선익 (사각 날개)
+ * - pentagon: 후퇴익 (오각 날개)
+ * - hexagon: 후퇴익 + 앞날개(카나드)
  */
 
-function regularPolygon(sides, radius) {
-    const points = [];
-    for (let i = 0; i < sides; i++) {
-        const angle = -Math.PI / 2 + (Math.PI * 2 * i) / sides;
-        points.push(Math.cos(angle) * radius, Math.sin(angle) * radius);
-    }
-    return points;
+// 동체: 뾰족한 기수에서 꼬리로 이어지는 긴 몸통
+const FUSELAGE = [
+    [0, -1.12], [0.13, -0.82], [0.24, -0.35], [0.27, 0.25],
+    [0.2, 0.72], [0.13, 0.92], [-0.13, 0.92], [-0.2, 0.72],
+    [-0.27, 0.25], [-0.24, -0.35], [-0.13, -0.82]
+];
+
+// 오른쪽 주날개 (왼쪽은 좌우 대칭)
+const WINGS = {
+    triangle: [[0.16, -0.05], [1.08, 0.78], [1.08, 0.92], [0.18, 0.72]],
+    square: [[0.18, -0.02], [1.02, -0.02], [1.02, 0.4], [0.18, 0.4]],
+    pentagon: [[0.16, -0.18], [0.72, 0.12], [1.04, 0.48], [0.92, 0.72], [0.18, 0.58]],
+    hexagon: [[0.16, -0.12], [0.98, 0.42], [1.04, 0.66], [0.55, 0.72], [0.18, 0.6]]
+};
+
+// 육각 쉽 앞날개(카나드)
+const CANARD = [[0.15, -0.62], [0.62, -0.28], [0.66, -0.12], [0.16, -0.3]];
+
+// 오른쪽 꼬리날개(수평안정판)
+const TAIL = [[0.12, 0.6], [0.58, 0.98], [0.6, 1.08], [0.13, 0.94]];
+
+function scalePoints(points, radius) {
+    const flat = [];
+    for (const [x, y] of points) flat.push(x * radius, y * radius);
+    return flat;
+}
+
+function mirrorPoints(points) {
+    return [...points].reverse().map(([x, y]) => [-x, y]);
 }
 
 /**
- * 도형 이름과 반지름으로 우주선 선체 외곽선 좌표를 반환한다.
- * 삼각·사각·오각·육각만 있으며, 모르는 도형은 기본 육각형으로 폴백한다.
+ * 도형 이름과 반지름으로 탑뷰 비행기 부품 좌표를 반환한다.
+ * 모르는 도형은 기본 육각 쉽으로 폴백한다.
  */
-export function getCoreShapePoints(shape, radius) {
-    switch (shape) {
-        case 'triangle':
-            return regularPolygon(3, radius);
-        case 'square':
-            return regularPolygon(4, radius);
-        case 'pentagon':
-            return regularPolygon(5, radius);
-        case 'hexagon':
-        default:
-            return regularPolygon(6, radius);
-    }
-}
-
-/**
- * 선체 뒤쪽 양옆 날개(핀) 좌표. [왼쪽 날개, 오른쪽 날개] 평면 배열 쌍을 반환한다.
- * 기수가 위를 향한 기준이며, 선체 반지름에 비례한다.
- */
-export function getShipFinPoints(radius) {
-    const left = [
-        -radius * 0.5, radius * 0.3,
-        -radius * 1.05, radius * 0.9,
-        -radius * 0.2, radius * 0.78
-    ];
-    const right = [
-        radius * 0.5, radius * 0.3,
-        radius * 1.05, radius * 0.9,
-        radius * 0.2, radius * 0.78
-    ];
-    return [left, right];
+export function getShipParts(shape, radius) {
+    const wing = WINGS[shape] || WINGS.hexagon;
+    return {
+        fuselage: scalePoints(FUSELAGE, radius),
+        wings: [scalePoints(wing, radius), scalePoints(mirrorPoints(wing), radius)],
+        canards:
+            shape === 'hexagon'
+                ? [scalePoints(CANARD, radius), scalePoints(mirrorPoints(CANARD), radius)]
+                : [],
+        tails: [scalePoints(TAIL, radius), scalePoints(mirrorPoints(TAIL), radius)],
+        canopy: { x: 0, y: -0.42 * radius, rx: 0.15 * radius, ry: 0.34 * radius }
+    };
 }
