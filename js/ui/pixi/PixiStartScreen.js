@@ -669,15 +669,11 @@ export default class PixiStartScreen {
             textColor: 0xffe9a8,
             fontSize: BUTTON_LABEL_FONT_SIZE,
             fontWeight: '800',
-            glowAlpha: 0.04,
-            onTap: null
+            glowAlpha: 0.14,
+            onTap: () => this.handlers.onShopClick?.()
         });
         this.shopRow.addChild(this.shopBtn.container);
         this.shopBtn.container.addChild(this.coinChip);
-        this.shopBtn.container.eventMode = 'none';
-        this.shopBtn.container.cursor = 'default';
-        this.shopBtn.container.alpha = 0.38;
-        this.shopBtn.text.visible = false;
         this.shopComingSoonText = new PIXI.Text({
             text: 'COMING SOON',
             style: {
@@ -690,6 +686,7 @@ export default class PixiStartScreen {
             }
         });
         this.shopComingSoonText.anchor.set(0, 0.5);
+        this.shopComingSoonText.visible = false;
         this.shopRow.addChild(this.shopComingSoonText);
         this.shopIcon = new PIXI.Text({
             text: '🛒',
@@ -701,7 +698,7 @@ export default class PixiStartScreen {
         });
         this.shopIcon.anchor.set(0, 0.5);
         this.shopBtn.container.addChild(this.shopIcon);
-        this.shopIcon.visible = false;
+        this.shopIcon.visible = true;
         // 다른 메인 버튼처럼 라벨은 왼편에, 코인 잔액은 오른편에 고정한다.
         this.shopBtn.text.anchor.set(0, 0.5);
         this._layoutShopButtonLabel();
