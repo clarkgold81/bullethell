@@ -57,6 +57,63 @@ function mirrorPoints(points) {
  * 도형 이름과 반지름으로 탑뷰 비행기 부품 좌표를 반환한다.
  * 모르는 도형은 기본 육각 쉽으로 폴백한다.
  */
+/**
+ * 스킨(CORE_SKINS 항목)으로 탑뷰 비행기 SVG 마크업을 만든다.
+ * 샵 미리보기와 같은 64x64 좌표계를 쓴다. uid는 그라데이션 id 중복 방지용.
+ */
+export function buildShipSvg(skin, className = '', uid = '') {
+    const parts = getShipParts(skin.shape, 15);
+    const toSvgPoints = (flat) =>
+        flat
+            .reduce((acc, value, index) => {
+                const pair = Math.floor(index / 2);
+                if (index % 2 === 0) acc.push(`${(32 + value).toFixed(1)},`);
+                else acc[pair] += (32 + value).toFixed(1);
+                return acc;
+            }, [])
+            .join(' ');
+    const sparkleSpots = [[12, 21], [52, 16.5], [54, 42.5], [10, 40], [50, 52], [16, 8]];
+    const sparkleCount = [0, 2, 4, 6][skin.tier] ?? 3;
+    const sparkles = sparkleSpots
+        .slice(0, sparkleCount)
+        .map(
+            ([sx, sy], index) =>
+                `<polygon points="${sx},${sy - 3} ${sx + 1.2},${sy} ${sx},${sy + 3} ${sx - 1.2},${sy}" fill="${index % 2 === 0 ? '#ffffff' : skin.accent}" opacity="0.9" />`
+        )
+        .join('');
+    const glowOpacity = [0, 0.15, 0.25, 0.4][skin.tier] ?? 0.2;
+    const wingPolygons = [...parts.canards, ...parts.wings, ...parts.tails]
+        .map(
+            (part) =>
+                `<polygon points="${toSvgPoints(part)}" fill="${skin.accent}" stroke="#ffffff" stroke-opacity="0.6" />`
+        )
+        .join('');
+    const stripeLines = parts.stripes
+        .map(
+            (stripe) =>
+                `<line x1="${(32 + stripe[0]).toFixed(1)}" y1="${(32 + stripe[1]).toFixed(1)}" x2="${(32 + stripe[2]).toFixed(1)}" y2="${(32 + stripe[3]).toFixed(1)}" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5" />`
+        )
+        .join('');
+    const gradId = `ship-grad-${skin.id}${uid ? `-${uid}` : ''}`;
+    return `<svg class="${className}" viewBox="0 0 64 64" aria-hidden="true">
+        <defs>
+            <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#ffffff" />
+                <stop offset="0.45" stop-color="${skin.color}" />
+                <stop offset="1" stop-color="${skin.accent}" />
+            </linearGradient>
+        </defs>
+        <circle cx="32" cy="32" r="22" fill="${skin.accent}" opacity="${glowOpacity}" />
+        <polygon points="29.6,45.8 34.4,45.8 32,56" fill="${skin.accent}" opacity="0.55" />
+        <polygon points="30.5,45.8 33.5,45.8 32,52" fill="${skin.color}" opacity="0.8" />
+        ${wingPolygons}
+        ${stripeLines}
+        <polygon points="${toSvgPoints(parts.fuselage)}" fill="url(#${gradId})" stroke="#ffffff" stroke-opacity="0.85" />
+        <line x1="32" y1="17" x2="32" y2="44" stroke="#ffffff" stroke-opacity="0.65" stroke-width="1.4" />
+        ${sparkles}
+    </svg>`;
+}
+
 export function getShipParts(shape, radius) {
     const wing = WINGS[shape] || WINGS.hexagon;
     return {
