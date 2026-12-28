@@ -9,6 +9,8 @@ import { delay } from '../utils/AsyncUtils.js';
 import { persistenceService } from '../services/PersistenceService.js';
 import { dailyMissionService, SHIELD_COIN_COST } from '../services/DailyMissionService.js';
 import { skinService } from '../services/SkinService.js';
+import { supabaseManager } from '../integrations/supabase/SupabaseManager.js';
+import authService from '../services/AuthService.js';
 import STORAGE_KEYS from '../utils/StorageKeys.js';
 
 /**
@@ -86,8 +88,20 @@ export function createStartScreenCallbacks(game) {
 
         // 샵 코어 도형 스킨
         getCoreSkins: () => skinService.getCatalog(),
-        onBuyCoreSkin: (skinId) => skinService.buyAndEquip(skinId),
-        onEquipCoreSkin: (skinId) => skinService.equip(skinId),
+        onBuyCoreSkin: (skinId) => {
+            const result = skinService.buyAndEquip(skinId);
+            if (result.ok) {
+                supabaseManager.updateEquippedSkin(authService.getUserId(), skinId);
+            }
+            return result;
+        },
+        onEquipCoreSkin: (skinId) => {
+            const ok = skinService.equip(skinId);
+            if (ok) {
+                supabaseManager.updateEquippedSkin(authService.getUserId(), skinId);
+            }
+            return ok;
+        },
 
         onCoinBoostAd: async () => {
             const rewarded = await game.adService.showRewardedAd('coin_boost');

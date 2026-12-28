@@ -11,6 +11,8 @@ import STORAGE_KEYS from '../../utils/StorageKeys.js';
 import { persistenceService } from '../../services/PersistenceService.js';
 import { countryFlag } from '../../utils/CountryUtil.js';
 import { dailyMissionService } from '../../services/DailyMissionService.js';
+import { CORE_SKINS, skinService } from '../../services/SkinService.js';
+import { buildShipSvg } from '../../entities/CoreShape.js';
 
 /**
  * 리더보드 팝업 클래스
@@ -288,6 +290,11 @@ export default class LeaderboardPopup extends BasePopup {
 
         console.log('[LeaderboardPopup] show called');
         this.game = game;
+        // 내 장착 스킨을 서버 프로필과 맞춰 둔다 (다른 유저 화면의 비행기 표시용).
+        supabaseManager.updateEquippedSkin(
+            authService.getUserId(),
+            skinService.getEquippedSkin().id
+        );
 
         super.show();
 
@@ -435,8 +442,10 @@ export default class LeaderboardPopup extends BasePopup {
         const displayScore = item.score;
         const unitText = localization ? localization.get('points_suffix') : ' pt';
 
-        const flag = item.country ? countryFlag(item.country) : '';
-        const flagHtml = flag ? `<span class="log-flag">${flag}</span>` : '';
+        const skin =
+            CORE_SKINS.find((entry) => entry.id === (item.isMe ? skinService.getEquippedSkin().id : item.skin)) ||
+            CORE_SKINS[0];
+        const planeHtml = buildShipSvg(skin, 'log-plane', `lb-${item.rank}-${item.id}`);
 
         const dailyReward = this.lbMode === 'daily' ? this.getDailyRankCoinReward(item.rank) : 0;
         const rewardHtml =
@@ -447,7 +456,7 @@ export default class LeaderboardPopup extends BasePopup {
         el.innerHTML = `
             <div class="log-info">
                 ${rankHtml}
-                ${flagHtml}
+                ${planeHtml}
                 <span class="log-date">${mainText}</span>
                 ${editBtnHtml}
             </div>
@@ -457,6 +466,11 @@ export default class LeaderboardPopup extends BasePopup {
                 <span class="log-unit">${unitText}</span>
             </div>
         `;
+
+        el.addEventListener('click', () => {
+            this.playClickSound();
+            this.openUserProfile(item, mainText);
+        });
 
         if (item.isMe && isMyRankContainer) {
             const editBtn = el.querySelector('.btn-edit-name');
@@ -478,6 +492,98 @@ export default class LeaderboardPopup extends BasePopup {
         }
 
         return el;
+    }
+
+    _escapeHtml(text) {
+        return String(text ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    _countryName(code) {
+        if (!code) return '';
+        try {
+            const lang = localization?.lang === 'en' ? 'en' : 'ko';
+            return new Intl.DisplayNames([lang], { type: 'region' }).of(code) || code;
+        } catch (error) {
+            return code;
+        }
+    }
+
+    /** 유저를 누르면 뜨는 프로필 팝업: 가운데 장착 비행기, 이름·나라·점수·등수 */
+    async openUserProfile(item, displayName) {
+        const getText = (key, fallback) => localization?.get(key) || fallback;
+        const isEn = localization?.lang === 'en';
+        let overlay = document.getElementById('user-profile-overlay');
+        if (!overlay) {
+            overlay = document.createElement('div');
+            overlay.id = 'user-profile-overlay';
+            overlay.className = 'user-profile-overlay hidden';
+            document.body.appendChild(overlay);
+        }
+        const renderProfile = (detail) => {
+            const skin =
+                CORE_SKINS.find((entry) => entry.id === detail.skin) || CORE_SKINS[0];
+            const flag = detail.country ? countryFlag(detail.country) : '';
+            const countryText = [flag, this._countryName(detail.country)]
+                .filter(Boolean)
+                .join(' ');
+            const rankText = (rank) =>
+                rank > 0 ? `${rank}${getText('profile_rank_suffix', '위')}` : '-';
+            overlay.innerHTML = `
+                <div class="user-profile-card" role="dialog" aria-modal="true">
+                    <button type="button" class="user-profile-close" aria-label="close">×</button>
+                    <div class="user-profile-name">${this._escapeHtml(detail.name)}</div>
+                    ${countryText ? `<div class="user-profile-country">${this._escapeHtml(countryText)}</div>` : ''}
+                    <div class="user-profile-plane">${buildShipSvg(skin, 'user-profile-plane-svg', 'profile')}</div>
+                    <div class="user-profile-skin">${isEn ? skin.nameEn : skin.nameKo}</div>
+                    <div class="user-profile-stats">
+                        <div class="user-profile-stat">
+                            <span class="user-profile-stat-label">${getText('profile_today_best', '오늘 최고 점수')}</span>
+                            <span class="user-profile-stat-value">${detail.todayBest}</span>
+                        </div>
+                        <div class="user-profile-stat">
+                            <span class="user-profile-stat-label">${getText('profile_today_rank', '오늘 등수')}</span>
+                            <span class="user-profile-stat-value">${rankText(detail.todayRank)}</span>
+                        </div>
+                        <div class="user-profile-stat">
+                            <span class="user-profile-stat-label">${getText('profile_all_best', '전체 최고 점수')}</span>
+                            <span class="user-profile-stat-value">${detail.allBest}</span>
+                        </div>
+                        <div class="user-profile-stat">
+                            <span class="user-profile-stat-label">${getText('profile_all_rank', '전체 등수')}</span>
+                            <span class="user-profile-stat-value">${rankText(detail.allRank)}</span>
+                        </div>
+                    </div>
+                </div>`;
+            overlay.classList.remove('hidden');
+            overlay.querySelector('.user-profile-close')?.addEventListener('click', () => {
+                overlay.classList.add('hidden');
+            });
+            overlay.onclick = (event) => {
+                if (event.target === overlay) overlay.classList.add('hidden');
+            };
+        };
+        // 먼저 아는 정보로 띄우고, 상세 조회가 끝나면 갱신한다.
+        renderProfile({
+            name: displayName || item.name || 'Player',
+            country: item.country,
+            skin: item.isMe ? skinService.getEquippedSkin().id : item.skin,
+            todayBest: this.lbMode === 'daily' ? item.score : 0,
+            todayRank: this.lbMode === 'daily' ? item.rank : 0,
+            allBest: this.lbMode === 'all' ? item.score : 0,
+            allRank: this.lbMode === 'all' ? item.rank : 0
+        });
+        const detail = await supabaseManager.getUserProfileDetail(item.id);
+        if (detail && !overlay.classList.contains('hidden')) {
+            if (item.isMe) {
+                detail.name = displayName || detail.name;
+                detail.skin = skinService.getEquippedSkin().id;
+            }
+            renderProfile(detail);
+        }
     }
 
     updateCurrentUserName(newName) {
