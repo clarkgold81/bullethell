@@ -27,14 +27,21 @@ export default class PixiPlayerRenderer {
         }
 
         // 그래픽 요소들
+        this.trail = new PIXI.Graphics();
         this.outerRing = new PIXI.Graphics();
         this.core = new PIXI.Graphics();
+        this.flame = new PIXI.Graphics();
+        this.sparkles = new PIXI.Graphics();
         this.pulse = new PIXI.Graphics();
         this.shieldRing = new PIXI.Graphics();
+        this.container.addChild(this.trail);
         this.container.addChild(this.outerRing);
         this.container.addChild(this.pulse);
+        this.container.addChild(this.flame);
         this.container.addChild(this.core);
+        this.container.addChild(this.sparkles);
         this.container.addChild(this.shieldRing);
+        this.trailPoints = [];
         this.shieldRing.visible = false;
         this.startShieldState = 'hidden';
 
@@ -92,6 +99,13 @@ export default class PixiPlayerRenderer {
             this.coreRotation += diff * 0.18;
         }
         this.core.rotation = this.coreRotation;
+        this.flame.rotation = this.coreRotation;
+        this.flame.alpha = blinkAlpha;
+        this.sparkles.alpha = blinkAlpha;
+        this.trail.alpha = blinkAlpha;
+        this._drawFlame(skin, currentSize, time, heading !== null);
+        this._drawSparkles(skin, currentSize, time);
+        this._drawTrail(skin, currentSize, x, y, heading !== null);
         this.core.alpha = blinkAlpha;
 
         // Pulse Alpha
@@ -120,20 +134,34 @@ export default class PixiPlayerRenderer {
         this.outerRing.arc(0, 0, size, 0, Math.PI * 1.5);
         this.outerRing.stroke({ width: 3, color: colorHex, alpha: 1 });
 
-        // 2. Core (탑뷰 우주선: 날개 → 선체 → 조종석)
+        // 2. Core (탑뷰 우주선: 글로우 → 날개 → 선체 → 내부 선체 → 조종석)
         const hullRadius = size * 0.62;
+        const hullColor = parseColorToNumber(skin.color);
+        const accentColor = parseColorToNumber(skin.accent);
         this.core.clear();
+        // 바깥 글로우 두 겹
+        this.core.poly(getCoreShapePoints(skin.shape, hullRadius * 1.38));
+        this.core.fill({ color: accentColor, alpha: 0.16 });
+        this.core.poly(getCoreShapePoints(skin.shape, hullRadius * 1.18));
+        this.core.fill({ color: hullColor, alpha: 0.28 });
         for (const fin of getShipFinPoints(hullRadius)) {
             this.core.poly(fin);
-            this.core.fill(parseColorToNumber(skin.accent));
+            this.core.fill(accentColor);
+            this.core.stroke({ width: 1, color: 0xffffff, alpha: 0.55 });
         }
         this.core.poly(getCoreShapePoints(skin.shape, hullRadius));
-        this.core.fill(parseColorToNumber(skin.color));
-        this.core.stroke({ width: 1.5, color: parseColorToNumber(skin.accent), alpha: 0.9 });
-        // 조종석: 기수 쪽으로 치우친 작은 원
+        this.core.fill(hullColor);
+        this.core.stroke({ width: 2, color: 0xffffff, alpha: 0.95 });
+        // 내부 선체 하이라이트
+        this.core.poly(getCoreShapePoints(skin.shape, hullRadius * 0.66));
+        this.core.fill({ color: 0xffffff, alpha: 0.38 });
+        this.core.stroke({ width: 1, color: accentColor, alpha: 0.8 });
+        // 조종석: 기수 쪽으로 치우친 작은 원 + 하이라이트
         this.core.circle(0, -hullRadius * 0.28, hullRadius * 0.3);
         this.core.fill(0x071126);
-        this.core.stroke({ width: 1.5, color: 0xffffff, alpha: 0.9 });
+        this.core.stroke({ width: 1.5, color: 0xffffff, alpha: 0.95 });
+        this.core.circle(-hullRadius * 0.1, -hullRadius * 0.38, hullRadius * 0.09);
+        this.core.fill({ color: 0xffffff, alpha: 0.95 });
 
         // 3. Pulse
         this.pulse.clear();
@@ -158,6 +186,58 @@ export default class PixiPlayerRenderer {
         this.shieldRing.circle(0, 0, shieldRadius);
         this.shieldRing.fill({ color: 0xffffff, alpha: 0.14 });
 
+    }
+
+    /** 엔진 불꽃: 뒤쪽으로 흔들리며 뿜어져 나온다. 이동 중이면 더 길다. */
+    _drawFlame(skin, size, time, moving) {
+        const hullRadius = size * 0.62;
+        const flicker = 0.75 + Math.sin(time * 32) * 0.25;
+        const length = hullRadius * (moving ? 1.5 : 0.9) * flicker;
+        const baseY = hullRadius * 0.72;
+        const accentColor = parseColorToNumber(skin.accent);
+        const hullColor = parseColorToNumber(skin.color);
+        this.flame.clear();
+        this.flame.poly([-hullRadius * 0.34, baseY, hullRadius * 0.34, baseY, 0, baseY + length]);
+        this.flame.fill({ color: accentColor, alpha: 0.55 });
+        this.flame.poly([-hullRadius * 0.2, baseY, hullRadius * 0.2, baseY, 0, baseY + length * 0.68]);
+        this.flame.fill({ color: hullColor, alpha: 0.85 });
+        this.flame.poly([-hullRadius * 0.09, baseY, hullRadius * 0.09, baseY, 0, baseY + length * 0.4]);
+        this.flame.fill({ color: 0xffffff, alpha: 0.95 });
+    }
+
+    /** 선체 주변을 도는 반짝이(다이아몬드) 입자 */
+    _drawSparkles(skin, size, time) {
+        const accentColor = parseColorToNumber(skin.accent);
+        this.sparkles.clear();
+        for (let i = 0; i < 6; i++) {
+            const angle = time * 1.6 + (Math.PI * 2 * i) / 6;
+            const orbit = size * (1.18 + Math.sin(time * 3 + i * 1.7) * 0.1);
+            const cx = Math.cos(angle) * orbit;
+            const cy = Math.sin(angle) * orbit;
+            const r = 2.6 + Math.sin(time * 5 + i * 2.3) * 1.1;
+            this.sparkles.poly([cx, cy - r, cx + r * 0.45, cy, cx, cy + r, cx - r * 0.45, cy]);
+            this.sparkles.fill({
+                color: i % 2 === 0 ? 0xffffff : accentColor,
+                alpha: 0.55 + Math.sin(time * 5 + i * 2.3) * 0.35
+            });
+        }
+    }
+
+    /** 이동 궤적을 따라 남는 빛 잔상 */
+    _drawTrail(skin, size, x, y, moving) {
+        const now = performance.now();
+        if (moving) {
+            this.trailPoints.push({ x, y, at: now });
+        }
+        this.trailPoints = this.trailPoints.filter((point) => now - point.at < 380);
+        const accentColor = parseColorToNumber(skin.accent);
+        this.trail.clear();
+        for (const point of this.trailPoints) {
+            const age = (now - point.at) / 380;
+            const radius = size * 0.5 * (1 - age) + 1.5;
+            this.trail.circle(point.x - x, point.y - y, radius);
+            this.trail.fill({ color: accentColor, alpha: 0.32 * (1 - age) });
+        }
     }
 
     setStartShieldState(state) {
@@ -185,8 +265,11 @@ export default class PixiPlayerRenderer {
      * 정리
      */
     destroy() {
+        this.trail.destroy();
         this.outerRing.destroy();
         this.core.destroy();
+        this.flame.destroy();
+        this.sparkles.destroy();
         this.pulse.destroy();
         if (this.shieldRing) this.shieldRing.destroy();
 
