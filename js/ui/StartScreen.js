@@ -807,7 +807,6 @@ export default class StartScreen extends BaseComponent {
                                 <stop offset="1" stop-color="${skin.accent}" />
                             </linearGradient>
                         </defs>
-                        <circle cx="32" cy="32" r="24" fill="none" stroke="#00f2ff" stroke-width="2.5" stroke-dasharray="113 38" stroke-linecap="round" />
                         <polygon points="29.6,45.8 34.4,45.8 32,56" fill="${skin.accent}" opacity="0.55" />
                         <polygon points="30.5,45.8 33.5,45.8 32,52" fill="${skin.color}" opacity="0.85" />
                         <polygon points="31.2,45.8 32.8,45.8 32,49.5" fill="#ffffff" opacity="0.95" />
