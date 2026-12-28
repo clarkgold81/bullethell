@@ -13,7 +13,7 @@ import {
     getKstResetCountdown,
     getKstDateKey
 } from '../services/DailyMissionService.js';
-import { getCoreShapePoints } from '../entities/CoreShape.js';
+import { getShipParts } from '../entities/CoreShape.js';
 
 /**
  * 시작 화면 클래스
@@ -776,22 +776,22 @@ export default class StartScreen extends BaseComponent {
 
         const cards = skins
             .map((skin) => {
-                const points = getCoreShapePoints(skin.shape, 13)
-                    .reduce((acc, value, index) => {
-                        const pair = Math.floor(index / 2);
-                        if (index % 2 === 0) acc.push(`${(32 + value).toFixed(1)},`);
-                        else acc[pair] += (32 + value).toFixed(1);
-                        return acc;
-                    }, [])
-                    .join(' ');
-                const innerPoints = getCoreShapePoints(skin.shape, 8.6)
-                    .reduce((acc, value, index) => {
-                        const pair = Math.floor(index / 2);
-                        if (index % 2 === 0) acc.push(`${(32 + value).toFixed(1)},`);
-                        else acc[pair] += (32 + value).toFixed(1);
-                        return acc;
-                    }, [])
-                    .join(' ');
+                const parts = getShipParts(skin.shape, 15);
+                const toSvgPoints = (flat) =>
+                    flat
+                        .reduce((acc, value, index) => {
+                            const pair = Math.floor(index / 2);
+                            if (index % 2 === 0) acc.push(`${(32 + value).toFixed(1)},`);
+                            else acc[pair] += (32 + value).toFixed(1);
+                            return acc;
+                        }, [])
+                        .join(' ');
+                const wingPolygons = [...parts.canards, ...parts.wings, ...parts.tails]
+                    .map(
+                        (part) =>
+                            `<polygon points="${toSvgPoints(part)}" fill="${skin.accent}" stroke="#ffffff" stroke-opacity="0.6" />`
+                    )
+                    .join('');
                 const name = isEn ? skin.nameEn : skin.nameKo;
                 const action = skin.equipped
                     ? `<button type="button" class="shop-skin-btn is-equipped" disabled>${getText('shop_equipped', '장착 중')}</button>`
@@ -808,15 +808,14 @@ export default class StartScreen extends BaseComponent {
                             </linearGradient>
                         </defs>
                         <circle cx="32" cy="32" r="24" fill="none" stroke="#00f2ff" stroke-width="2.5" stroke-dasharray="113 38" stroke-linecap="round" />
-                        <polygon points="27.6,41.4 36.4,41.4 32,56" fill="${skin.accent}" opacity="0.55" />
-                        <polygon points="29.4,41.4 34.6,41.4 32,51" fill="${skin.color}" opacity="0.85" />
-                        <polygon points="30.8,41.4 33.2,41.4 32,47" fill="#ffffff" opacity="0.95" />
-                        <polygon points="25.5,35.9 18.3,43.7 29.4,42.1" fill="${skin.accent}" stroke="#ffffff" stroke-opacity="0.55" />
-                        <polygon points="38.5,35.9 45.7,43.7 34.6,42.1" fill="${skin.accent}" stroke="#ffffff" stroke-opacity="0.55" />
-                        <polygon points="${points}" fill="url(#ship-grad-${skin.id})" stroke="#ffffff" stroke-width="1.5" />
-                        <polygon points="${innerPoints}" fill="#ffffff" opacity="0.38" stroke="${skin.accent}" />
-                        <circle cx="32" cy="28.4" r="3.9" fill="#071126" stroke="#ffffff" stroke-width="1.5" />
-                        <circle cx="30.7" cy="27.1" r="1.1" fill="#ffffff" />
+                        <polygon points="29.6,45.8 34.4,45.8 32,56" fill="${skin.accent}" opacity="0.55" />
+                        <polygon points="30.5,45.8 33.5,45.8 32,52" fill="${skin.color}" opacity="0.85" />
+                        <polygon points="31.2,45.8 32.8,45.8 32,49.5" fill="#ffffff" opacity="0.95" />
+                        ${wingPolygons}
+                        <polygon points="${toSvgPoints(parts.fuselage)}" fill="url(#ship-grad-${skin.id})" stroke="#ffffff" stroke-width="1.5" />
+                        <line x1="32" y1="31.2" x2="32" y2="44" stroke="${skin.accent}" stroke-opacity="0.7" />
+                        <ellipse cx="32" cy="25.7" rx="2.25" ry="5.1" fill="#071126" stroke="#ffffff" stroke-width="1.5" />
+                        <ellipse cx="31.2" cy="24.2" rx="0.8" ry="1.4" fill="#ffffff" opacity="0.9" />
                         <polygon points="12,18 13.2,21 12,24 10.8,21" fill="#ffffff" opacity="0.9" />
                         <polygon points="52,14 53,16.5 52,19 51,16.5" fill="${skin.accent}" opacity="0.9" />
                         <polygon points="54,40 55,42.5 54,45 53,42.5" fill="#ffffff" opacity="0.8" />
