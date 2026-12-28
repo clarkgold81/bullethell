@@ -1,4 +1,4 @@
-﻿import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { viteStaticCopy } from 'vite-plugin-static-copy';
 import pkg from './package.json';
@@ -29,7 +29,7 @@ export default defineConfig(({ mode }) => {
         VitePWA({
                       // 토스: 이미 설치된 Service Worker를 스스로 해제·캐시 삭제하는 sw.js만 만든다
                       selfDestroying: isTossBuild,
-                      registerType: 'prompt', // [Modified] autoUpdate -> prompt
+                      registerType: 'autoUpdate', // 새 버전이 오면 다음 실행 때 자동 적용 (예전 버전 캐시 방지)
                       injectRegister: 'auto',
                       devOptions: {
                           enabled: mode === 'production'
@@ -37,7 +37,7 @@ export default defineConfig(({ mode }) => {
                       workbox: {
                           globPatterns: ['**/*.{js,css,html,ico,png,svg,ogg,mp3,wav,json}'],
                           cleanupOutdatedCaches: true,
-                          skipWaiting: false, // [Modified] true -> false (Wait for user confirmation)
+                          skipWaiting: true, // 새 서비스 워커가 바로 활성화돼 예전 캐시를 붙잡지 않는다
                           clientsClaim: true,
                           sourcemap: true
                       },
