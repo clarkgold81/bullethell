@@ -793,7 +793,10 @@ export default class StartScreen extends BaseComponent {
                 return `<div class="shop-skin-card${skin.equipped ? ' is-equipped' : ''}">
                     <svg class="shop-skin-preview" viewBox="0 0 64 64" aria-hidden="true">
                         <circle cx="32" cy="32" r="24" fill="none" stroke="#00f2ff" stroke-width="2.5" stroke-dasharray="113 38" stroke-linecap="round" />
-                        <polygon points="${points}" fill="${skin.color}" />
+                        <polygon points="25.5,35.9 18.3,43.7 29.4,42.1" fill="${skin.accent}" />
+                        <polygon points="38.5,35.9 45.7,43.7 34.6,42.1" fill="${skin.accent}" />
+                        <polygon points="${points}" fill="${skin.color}" stroke="${skin.accent}" stroke-width="1.5" />
+                        <circle cx="32" cy="28.4" r="3.9" fill="#071126" stroke="#ffffff" stroke-width="1.5" />
                     </svg>
                     <span class="shop-skin-name">${name}</span>
                     ${action}
