@@ -28,15 +28,11 @@ export default class PixiPlayerRenderer {
 
         // 그래픽 요소들
         this.trail = new PIXI.Graphics();
-        this.outerRing = new PIXI.Graphics();
         this.core = new PIXI.Graphics();
         this.flame = new PIXI.Graphics();
         this.sparkles = new PIXI.Graphics();
-        this.pulse = new PIXI.Graphics();
         this.shieldRing = new PIXI.Graphics();
         this.container.addChild(this.trail);
-        this.container.addChild(this.outerRing);
-        this.container.addChild(this.pulse);
         this.container.addChild(this.flame);
         this.container.addChild(this.core);
         this.container.addChild(this.sparkles);
@@ -89,8 +85,6 @@ export default class PixiPlayerRenderer {
         const time = performance.now() / 1000;
 
         // 3. 회전 및 애니메이션 업데이트 (GPU Transform)
-        this.outerRing.rotation = time;
-        this.outerRing.alpha = blinkAlpha;
 
         // 기수가 이동 방향을 향하도록 가장 짧은 쪽으로 부드럽게 회전한다.
         if (heading !== null) {
@@ -108,9 +102,6 @@ export default class PixiPlayerRenderer {
         this._drawTrail(skin, currentSize, x, y, heading !== null);
         this.core.alpha = blinkAlpha;
 
-        // Pulse Alpha
-        const pulseValue = (Math.sin(time * 10) + 1) / 2;
-        this.pulse.alpha = (0.3 + pulseValue * 0.3) * blinkAlpha;
 
         // Shield Barrier
         if (hasShield) {
@@ -129,12 +120,7 @@ export default class PixiPlayerRenderer {
      * 그래픽 요소를 다시 그립니다.
      */
     _redrawGraphics(colorHex, size, skin) {
-        // 1. Outer Ring
-        this.outerRing.clear();
-        this.outerRing.arc(0, 0, size, 0, Math.PI * 1.5);
-        this.outerRing.stroke({ width: 3, color: colorHex, alpha: 1 });
-
-        // 2. Core (탑뷰 비행기: 글로우 → 주날개 → 꼬리날개 → 동체)
+        // Core (탑뷰 비행기: 글로우 → 주날개 → 꼬리날개 → 동체)
         const shipRadius = size * 0.85;
         const hullColor = parseColorToNumber(skin.color);
         const accentColor = parseColorToNumber(skin.accent);
@@ -159,10 +145,6 @@ export default class PixiPlayerRenderer {
         this.core.lineTo(0, shipRadius * 0.8);
         this.core.stroke({ width: 1.5, color: accentColor, alpha: 0.7 });
 
-        // 3. Pulse
-        this.pulse.clear();
-        this.pulse.circle(0, 0, size * 0.8);
-        this.pulse.fill({ color: colorHex, alpha: 1 });
 
         // 4. Shield Barrier Ring (Pure White Sci-Fi Energy Dome)
         this.shieldRing.clear();
@@ -262,11 +244,9 @@ export default class PixiPlayerRenderer {
      */
     destroy() {
         this.trail.destroy();
-        this.outerRing.destroy();
         this.core.destroy();
         this.flame.destroy();
         this.sparkles.destroy();
-        this.pulse.destroy();
         if (this.shieldRing) this.shieldRing.destroy();
 
 

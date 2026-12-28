@@ -74,15 +74,9 @@ export default class PlayerRenderer {
             ctx.restore();
         }
 
-        // 1. Rotating Outer Ring (Drone Style)
-        ctx.rotate(time); // Slow rotation for the ring
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(0, 0, CONFIG.playerSize, 0, Math.PI * 1.5); // Open ring
-        ctx.stroke();
+        ctx.rotate(time);
 
-        // 2. Center Core (탑뷰 우주선: 날개 → 선체 → 조종석)
+        // Center Core (탑뷰 비행기)
         const skin = skinService.getEquippedSkin();
         if (heading !== null) {
             let diff = heading - this.coreRotation;
@@ -196,15 +190,6 @@ export default class PlayerRenderer {
         }
         ctx.restore();
 
-        // 3. Energy Pulse
-        const pulse = (Math.sin(time * 10) + 1) / 2; // 0 to 1
-        ctx.fillStyle = color;
-
-        // Apply Blink Alpha
-        ctx.globalAlpha = (0.3 + pulse * 0.3) * blinkAlpha;
-        ctx.beginPath();
-        ctx.arc(0, 0, CONFIG.playerSize * 0.8, 0, Math.PI * 2);
-        ctx.fill();
 
         ctx.restore();
     }
