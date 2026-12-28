@@ -816,9 +816,11 @@ export default class StartScreen extends BaseComponent {
                     )
                     .join('');
                 const name = isEn ? skin.nameEn : skin.nameKo;
-                const action = skin.displayOnly
-                    ? `<span class="shop-skin-btn is-default">${getText('shop_default', '기본 스킨')}</span>`
-                    : skin.equipped
+                // 기본 스킨(삼각)은 판매하지 않지만, 다른 스킨을 장착한 뒤 다시 장착할 수는 있다.
+                const action =
+                    skin.displayOnly && skin.equipped
+                        ? `<span class="shop-skin-btn is-default">${getText('shop_default', '기본 스킨')}</span>`
+                        : skin.equipped
                     ? `<button type="button" class="shop-skin-btn is-equipped" disabled>${getText('shop_equipped', '장착 중')}</button>`
                     : skin.owned
                       ? `<button type="button" class="shop-skin-btn" data-equip-skin="${skin.id}">${getText('shop_equip', '장착하기')}</button>`
