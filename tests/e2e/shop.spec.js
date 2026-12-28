@@ -32,7 +32,7 @@ test.describe('샵 탑뷰 우주선 스킨', () => {
         await expect(modal).toBeVisible();
         await page.locator('[data-buy-skin="square"]').click();
 
-        await expect.poll(async () => (await game.state()).coins).toBe(700);
+        await expect.poll(async () => (await game.state()).coins).toBe(500);
         await expect.poll(async () => (await game.state()).coreSkin).toBe('square');
         await expect(page.locator('.shop-skin-card.is-equipped')).toContainText('사각 쉽');
 

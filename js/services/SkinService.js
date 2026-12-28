@@ -15,9 +15,9 @@ export const DEFAULT_CORE_SKIN_ID = 'triangle';
 // tier가 높을수록 글로우·엔진 불꽃·반짝이·트레일이 강해진다.
 export const CORE_SKINS = [
     { id: 'triangle', shape: 'triangle', tier: 0, price: 0, displayOnly: true, color: '#2ee6a8', accent: '#0b6e4f', nameKo: '삼각 쉽', nameEn: 'Tri Ship' },
-    { id: 'square', shape: 'square', tier: 1, price: 300, color: '#ffd700', accent: '#9a6a00', nameKo: '사각 쉽', nameEn: 'Quad Ship' },
-    { id: 'pentagon', shape: 'pentagon', tier: 2, price: 500, color: '#b18cff', accent: '#5b2ea6', nameKo: '오각 쉽', nameEn: 'Penta Ship' },
-    { id: 'hexagon', shape: 'hexagon', tier: 3, price: 800, color: '#ffffff', accent: '#00f2ff', nameKo: '육각 쉽', nameEn: 'Hexa Ship' }
+    { id: 'square', shape: 'square', tier: 1, price: 500, color: '#ffd700', accent: '#9a6a00', nameKo: '사각 쉽', nameEn: 'Quad Ship' },
+    { id: 'pentagon', shape: 'pentagon', tier: 2, price: 1000, color: '#b18cff', accent: '#5b2ea6', nameKo: '오각 쉽', nameEn: 'Penta Ship' },
+    { id: 'hexagon', shape: 'hexagon', tier: 3, price: 2000, color: '#ffffff', accent: '#00f2ff', nameKo: '육각 쉽', nameEn: 'Hexa Ship' }
 ];
 
 const SKIN_BY_ID = new Map(CORE_SKINS.map((skin) => [skin.id, skin]));

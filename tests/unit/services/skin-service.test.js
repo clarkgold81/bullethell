@@ -31,7 +31,7 @@ describe('SkinService', () => {
         const catalog = service.getCatalog();
         expect(catalog).toHaveLength(CORE_SKINS.length);
         expect(catalog.map((skin) => skin.id)).toEqual(['triangle', 'square', 'pentagon', 'hexagon']);
-        expect(catalog.map((skin) => skin.price)).toEqual([0, 300, 500, 800]);
+        expect(catalog.map((skin) => skin.price)).toEqual([0, 500, 1000, 2000]);
         expect(catalog.map((skin) => skin.tier)).toEqual([0, 1, 2, 3]);
         expect(catalog[0]).toMatchObject({ id: 'triangle', owned: true, equipped: true, displayOnly: true });
     });
@@ -44,7 +44,7 @@ describe('SkinService', () => {
         const result = service.buyAndEquip('square');
 
         expect(result.ok).toBe(true);
-        expect(wallet.coins).toBe(700);
+        expect(wallet.coins).toBe(500);
         expect(service.getEquippedSkin().id).toBe('square');
 
         // 새로고침(새 인스턴스) 후에도 보유·장착이 유지된다
@@ -75,7 +75,7 @@ describe('SkinService', () => {
 
         const result = service.buyAndEquip('square');
         expect(result.ok).toBe(true);
-        expect(wallet.coins).toBe(700); // 중복 차감 없음
+        expect(wallet.coins).toBe(500); // 중복 차감 없음
         expect(service.getEquippedSkin().id).toBe('square');
     });
 
