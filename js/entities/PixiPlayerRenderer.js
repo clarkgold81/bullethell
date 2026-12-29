@@ -97,10 +97,9 @@ export default class PixiPlayerRenderer {
         this.flame.rotation = this.coreRotation;
         this.flame.alpha = blinkAlpha;
         this.sparkles.alpha = blinkAlpha;
-        this.sparkles.rotation = this.coreRotation;
         this.trail.alpha = blinkAlpha;
         this._drawFlame(skin, currentSize, time, heading !== null);
-        this._drawExhaust(skin, currentSize, speed);
+        this._drawExhaust(skin, currentSize, speed, x, y);
         this._drawTrail(skin, currentSize, x, y, heading !== null);
         this.core.alpha = blinkAlpha;
 
@@ -123,7 +122,6 @@ export default class PixiPlayerRenderer {
      */
     _redrawGraphics(colorHex, size, skin) {
         // Core (탑뷰 비행기: 글로우 → 주날개 → 꼬리날개 → 동체)
-        // 판정 영역(playerSize)과 별개로 그림만 1.3배 키움
         const shipRadius = size * 0.85 * 1.3;
         const hullColor = parseColorToNumber(skin.color);
         const accentColor = parseColorToNumber(skin.accent);
@@ -206,7 +204,7 @@ export default class PixiPlayerRenderer {
      * 엔진 배기 입자: 노즐에서 뒤쪽으로 뿜어져 나와
      * 흩어지며 작아지고 사라진다. (주변을 도는 반짝이 대체)
      */
-    _drawExhaust(skin, size, speed = 0) {
+    _drawExhaust(skin, size, speed = 0, playerX = 0, playerY = 0) {
         const hullRadius = size * 0.85 * 1.3;
         const baseY = hullRadius * 0.92;
         const accentColor = parseColorToNumber(skin.accent);
@@ -214,12 +212,20 @@ export default class PixiPlayerRenderer {
 
         // 등급이 높을수록, 비행기가 빠를수록 더 많이·세게 뿜는다
         const emitCount = ([1, 2, 3, 4][skin.tier] ?? 2) + Math.min(3, Math.floor(speed / 4));
+        // 입자는 생성 시점의 월드 좌표·속도로 고정된다.
+        // 비행기가 방향을 바꿔도 이미 나온 입자는 따라 돌지 않는다.
+        const cos = Math.cos(this.coreRotation);
+        const sin = Math.sin(this.coreRotation);
         for (let i = 0; i < emitCount; i++) {
+            const localX = (Math.random() - 0.5) * hullRadius * 0.22;
+            const localY = baseY + Math.random() * 3;
+            const localVx = (Math.random() - 0.5) * 0.7;
+            const localVy = 1.0 + speed * 0.45 + Math.random() * (0.8 + speed * 0.2);
             this.exhaustParticles.push({
-                x: (Math.random() - 0.5) * hullRadius * 0.22,
-                y: baseY + Math.random() * 3,
-                vx: (Math.random() - 0.5) * 0.7,
-                vy: 1.0 + speed * 0.45 + Math.random() * (0.8 + speed * 0.2),
+                x: playerX + localX * cos - localY * sin,
+                y: playerY + localX * sin + localY * cos,
+                vx: localVx * cos - localVy * sin,
+                vy: localVx * sin + localVy * cos,
                 life: 1,
                 decay: 0.02 + Math.random() * 0.025,
                 radius: 2.2 + Math.random() * 2.2,
@@ -239,7 +245,7 @@ export default class PixiPlayerRenderer {
             if (p.life <= 0) return false;
             // 처음엔 흰색 코어, 식으면서 선체색 → 강조색으로
             const color = p.life > 0.75 ? 0xffffff : p.life > 0.4 ? hullColor : accentColor;
-            this.sparkles.circle(p.x, p.y, Math.max(0.4, p.radius * p.life));
+            this.sparkles.circle(p.x - playerX, p.y - playerY, Math.max(0.4, p.radius * p.life));
             this.sparkles.fill({ color, alpha: 0.75 * p.life });
             return true;
         });

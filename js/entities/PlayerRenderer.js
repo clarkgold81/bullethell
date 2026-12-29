@@ -84,7 +84,6 @@ export default class PlayerRenderer {
             diff = Math.atan2(Math.sin(diff), Math.cos(diff));
             this.coreRotation += diff * 0.18;
         }
-        // 판정 영역(playerSize)과 별개로 그림만 1.3배 키움
         const hullRadius = CONFIG.playerSize * 0.85 * 1.3;
         const tracePath = (points) => {
             ctx.beginPath();
@@ -113,6 +112,46 @@ export default class PlayerRenderer {
         ctx.restore();
         ctx.globalAlpha = blinkAlpha;
 
+        // 엔진 배기 입자: 생성 시점의 월드 좌표·속도로 고정돼
+        // 비행기가 방향을 바꿔도 이미 나온 입자는 따라 돌지 않는다.
+        const cos = Math.cos(this.coreRotation);
+        const sin = Math.sin(this.coreRotation);
+        const baseY = hullRadius * 0.92;
+        const emitCount = ([1, 2, 3, 4][skin.tier] ?? 2) + Math.min(3, Math.floor(speed / 4));
+        for (let i = 0; i < emitCount; i++) {
+            const localX = (Math.random() - 0.5) * hullRadius * 0.22;
+            const localY = baseY + Math.random() * 3;
+            const localVx = (Math.random() - 0.5) * 0.7;
+            const localVy = 1.0 + speed * 0.45 + Math.random() * (0.8 + speed * 0.2);
+            this.exhaustParticles.push({
+                x: x + localX * cos - localY * sin,
+                y: y + localX * sin + localY * cos,
+                vx: localVx * cos - localVy * sin,
+                vy: localVx * sin + localVy * cos,
+                life: 1,
+                decay: 0.02 + Math.random() * 0.025,
+                radius: 2.2 + Math.random() * 2.2,
+            });
+        }
+        if (this.exhaustParticles.length > 140) {
+            this.exhaustParticles.splice(0, this.exhaustParticles.length - 140);
+        }
+        this.exhaustParticles = this.exhaustParticles.filter((p) => {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vx *= 0.96;
+            p.vy *= 0.97;
+            p.life -= p.decay;
+            if (p.life <= 0) return false;
+            ctx.globalAlpha = 0.75 * p.life * blinkAlpha;
+            ctx.fillStyle = p.life > 0.75 ? '#ffffff' : p.life > 0.4 ? skin.color : skin.accent;
+            ctx.beginPath();
+            ctx.arc(p.x - x, p.y - y, Math.max(0.4, p.radius * p.life), 0, Math.PI * 2);
+            ctx.fill();
+            return true;
+        });
+        ctx.globalAlpha = blinkAlpha;
+
         ctx.rotate(this.coreRotation - time);
         ctx.shadowBlur = 24;
         ctx.shadowColor = skin.accent;
@@ -121,7 +160,6 @@ export default class PlayerRenderer {
         const flicker = 0.75 + Math.sin(time * 32) * 0.25;
         const flameScale = [0.55, 0.75, 0.95, 1.2][skin.tier] ?? 0.85;
         const flameLength = hullRadius * (heading !== null ? 0.85 : 0.5) * flameScale * flicker;
-        const baseY = hullRadius * 0.92;
         const flameLayers = [
             [0.16, 1, skin.accent, 0.55],
             [0.1, 0.68, skin.color, 0.85],
@@ -198,36 +236,6 @@ export default class PlayerRenderer {
         ctx.stroke();
         ctx.globalAlpha = blinkAlpha;
 
-        // 엔진 배기 입자: 노즐에서 뒤쪽으로 뿜어져 나와 흩어지며 사라진다
-        const emitCount = ([1, 2, 3, 4][skin.tier] ?? 2) + Math.min(3, Math.floor(speed / 4));
-        for (let i = 0; i < emitCount; i++) {
-            this.exhaustParticles.push({
-                x: (Math.random() - 0.5) * hullRadius * 0.22,
-                y: baseY + Math.random() * 3,
-                vx: (Math.random() - 0.5) * 0.7,
-                vy: 1.0 + speed * 0.45 + Math.random() * (0.8 + speed * 0.2),
-                life: 1,
-                decay: 0.02 + Math.random() * 0.025,
-                radius: 2.2 + Math.random() * 2.2,
-            });
-        }
-        if (this.exhaustParticles.length > 140) {
-            this.exhaustParticles.splice(0, this.exhaustParticles.length - 140);
-        }
-        this.exhaustParticles = this.exhaustParticles.filter((p) => {
-            p.x += p.vx;
-            p.y += p.vy;
-            p.vx *= 0.96;
-            p.vy *= 0.97;
-            p.life -= p.decay;
-            if (p.life <= 0) return false;
-            ctx.globalAlpha = 0.75 * p.life * blinkAlpha;
-            ctx.fillStyle = p.life > 0.75 ? '#ffffff' : p.life > 0.4 ? skin.color : skin.accent;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, Math.max(0.4, p.radius * p.life), 0, Math.PI * 2);
-            ctx.fill();
-            return true;
-        });
         ctx.globalAlpha = blinkAlpha;
 
 
