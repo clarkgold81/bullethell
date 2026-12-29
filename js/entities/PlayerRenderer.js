@@ -112,6 +112,8 @@ export default class PlayerRenderer {
         ctx.restore();
         ctx.globalAlpha = blinkAlpha;
 
+        ctx.save();
+        ctx.rotate(-time);
         // 엔진 배기 입자: 생성 시점의 월드 좌표·속도로 고정돼
         // 비행기가 방향을 바꿔도 이미 나온 입자는 따라 돌지 않는다.
         const cos = Math.cos(this.coreRotation);
@@ -150,6 +152,7 @@ export default class PlayerRenderer {
             ctx.fill();
             return true;
         });
+        ctx.restore();
         ctx.globalAlpha = blinkAlpha;
 
         ctx.rotate(this.coreRotation - time);
