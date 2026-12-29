@@ -55,7 +55,7 @@ export default class PixiPlayerRenderer {
     /**
      * 플레이어를 그립니다 (Transform 업데이트)
      */
-    draw(x, y, isInvincible, blinkAlpha, scale = 1.0, hasShield = false, heading = null) {
+    draw(x, y, isInvincible, blinkAlpha, scale = 1.0, hasShield = false, heading = null, speed = 0) {
         if (!this.container.visible) this.container.visible = true;
         if (this.container.alpha !== 1) this.container.alpha = 1;
 
@@ -100,7 +100,7 @@ export default class PixiPlayerRenderer {
         this.sparkles.rotation = this.coreRotation;
         this.trail.alpha = blinkAlpha;
         this._drawFlame(skin, currentSize, time, heading !== null);
-        this._drawExhaust(skin, currentSize, heading !== null);
+        this._drawExhaust(skin, currentSize, speed);
         this._drawTrail(skin, currentSize, x, y, heading !== null);
         this.core.alpha = blinkAlpha;
 
@@ -205,20 +205,20 @@ export default class PixiPlayerRenderer {
      * 엔진 배기 입자: 노즐에서 뒤쪽으로 뿜어져 나와
      * 흩어지며 작아지고 사라진다. (주변을 도는 반짝이 대체)
      */
-    _drawExhaust(skin, size, moving) {
+    _drawExhaust(skin, size, speed = 0) {
         const hullRadius = size * 0.85;
         const baseY = hullRadius * 0.92;
         const accentColor = parseColorToNumber(skin.accent);
         const hullColor = parseColorToNumber(skin.color);
 
-        // 등급이 높을수록, 이동 중일수록 더 많이 뿜는다
-        const emitCount = ([1, 2, 3, 4][skin.tier] ?? 2) + (moving ? 1 : 0);
+        // 등급이 높을수록, 비행기가 빠를수록 더 많이·세게 뿜는다
+        const emitCount = ([1, 2, 3, 4][skin.tier] ?? 2) + Math.min(3, Math.floor(speed / 4));
         for (let i = 0; i < emitCount; i++) {
             this.exhaustParticles.push({
                 x: (Math.random() - 0.5) * hullRadius * 0.22,
                 y: baseY + Math.random() * 3,
                 vx: (Math.random() - 0.5) * 0.7,
-                vy: (moving ? 2.0 : 1.2) + Math.random() * 1.4,
+                vy: 1.0 + speed * 0.45 + Math.random() * (0.8 + speed * 0.2),
                 life: 1,
                 decay: 0.02 + Math.random() * 0.025,
                 radius: 2.2 + Math.random() * 2.2,

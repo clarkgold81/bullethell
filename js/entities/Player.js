@@ -110,7 +110,8 @@ export default class Player {
                 this.blinkAlpha,
                 scale,
                 this.hasShield,
-                heading
+                heading,
+                speed
             );
         } else {
             // Canvas 2D 렌더러
@@ -122,7 +123,8 @@ export default class Player {
                 this.blinkAlpha,
                 scale,
                 this.hasShield,
-                heading
+                heading,
+                speed
             );
         }
     }

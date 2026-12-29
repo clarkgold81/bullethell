@@ -32,7 +32,7 @@ export default class PlayerRenderer {
      * @param {number} blinkAlpha - 깜빡임 투명도 (0-1)
      * @param {number} scale - 스케일 배율
      */
-    draw(ctx, x, y, isInvincible, blinkAlpha, scale = 1.0, hasShield = false, heading = null) {
+    draw(ctx, x, y, isInvincible, blinkAlpha, scale = 1.0, hasShield = false, heading = null, speed = 0) {
         if (!this.visible) return;
 
         ctx.save();
@@ -198,13 +198,13 @@ export default class PlayerRenderer {
         ctx.globalAlpha = blinkAlpha;
 
         // 엔진 배기 입자: 노즐에서 뒤쪽으로 뿜어져 나와 흩어지며 사라진다
-        const emitCount = ([1, 2, 3, 4][skin.tier] ?? 2) + (heading !== null ? 1 : 0);
+        const emitCount = ([1, 2, 3, 4][skin.tier] ?? 2) + Math.min(3, Math.floor(speed / 4));
         for (let i = 0; i < emitCount; i++) {
             this.exhaustParticles.push({
                 x: (Math.random() - 0.5) * hullRadius * 0.22,
                 y: baseY + Math.random() * 3,
                 vx: (Math.random() - 0.5) * 0.7,
-                vy: (heading !== null ? 2.0 : 1.2) + Math.random() * 1.4,
+                vy: 1.0 + speed * 0.45 + Math.random() * (0.8 + speed * 0.2),
                 life: 1,
                 decay: 0.02 + Math.random() * 0.025,
                 radius: 2.2 + Math.random() * 2.2,
