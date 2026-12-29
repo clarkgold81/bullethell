@@ -38,6 +38,7 @@ export default class PixiPlayerRenderer {
         this.container.addChild(this.sparkles);
         this.container.addChild(this.shieldRing);
         this.trailPoints = [];
+        this.exhaustParticles = [];
         this.shieldRing.visible = false;
         this.startShieldState = 'hidden';
 
@@ -96,9 +97,10 @@ export default class PixiPlayerRenderer {
         this.flame.rotation = this.coreRotation;
         this.flame.alpha = blinkAlpha;
         this.sparkles.alpha = blinkAlpha;
+        this.sparkles.rotation = this.coreRotation;
         this.trail.alpha = blinkAlpha;
         this._drawFlame(skin, currentSize, time, heading !== null);
-        this._drawSparkles(skin, currentSize, time);
+        this._drawExhaust(skin, currentSize, heading !== null);
         this._drawTrail(skin, currentSize, x, y, heading !== null);
         this.core.alpha = blinkAlpha;
 
@@ -199,23 +201,47 @@ export default class PixiPlayerRenderer {
         this.flame.fill({ color: 0xffffff, alpha: 0.95 });
     }
 
-    /** 선체 주변을 도는 반짝이(다이아몬드) 입자 */
-    _drawSparkles(skin, size, time) {
+    /**
+     * 엔진 배기 입자: 노즐에서 뒤쪽으로 뿜어져 나와
+     * 흩어지며 작아지고 사라진다. (주변을 도는 반짝이 대체)
+     */
+    _drawExhaust(skin, size, moving) {
+        const hullRadius = size * 0.85;
+        const baseY = hullRadius * 0.92;
         const accentColor = parseColorToNumber(skin.accent);
-        this.sparkles.clear();
-        const sparkleCount = [0, 3, 6, 10][skin.tier] ?? 6;
-        for (let i = 0; i < sparkleCount; i++) {
-            const angle = time * 1.6 + (Math.PI * 2 * i) / sparkleCount;
-            const orbit = size * (1.18 + Math.sin(time * 3 + i * 1.7) * 0.1);
-            const cx = Math.cos(angle) * orbit;
-            const cy = Math.sin(angle) * orbit;
-            const r = 2.6 + Math.sin(time * 5 + i * 2.3) * 1.1;
-            this.sparkles.poly([cx, cy - r, cx + r * 0.45, cy, cx, cy + r, cx - r * 0.45, cy]);
-            this.sparkles.fill({
-                color: i % 2 === 0 ? 0xffffff : accentColor,
-                alpha: 0.55 + Math.sin(time * 5 + i * 2.3) * 0.35
+        const hullColor = parseColorToNumber(skin.color);
+
+        // 등급이 높을수록, 이동 중일수록 더 많이 뿜는다
+        const emitCount = ([1, 2, 3, 4][skin.tier] ?? 2) + (moving ? 1 : 0);
+        for (let i = 0; i < emitCount; i++) {
+            this.exhaustParticles.push({
+                x: (Math.random() - 0.5) * hullRadius * 0.22,
+                y: baseY + Math.random() * 3,
+                vx: (Math.random() - 0.5) * 0.7,
+                vy: (moving ? 2.0 : 1.2) + Math.random() * 1.4,
+                life: 1,
+                decay: 0.02 + Math.random() * 0.025,
+                radius: 2.2 + Math.random() * 2.2,
             });
         }
+        if (this.exhaustParticles.length > 140) {
+            this.exhaustParticles.splice(0, this.exhaustParticles.length - 140);
+        }
+
+        this.sparkles.clear();
+        this.exhaustParticles = this.exhaustParticles.filter((p) => {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vx *= 0.96;
+            p.vy *= 0.97;
+            p.life -= p.decay;
+            if (p.life <= 0) return false;
+            // 처음엔 흰색 코어, 식으면서 선체색 → 강조색으로
+            const color = p.life > 0.75 ? 0xffffff : p.life > 0.4 ? hullColor : accentColor;
+            this.sparkles.circle(p.x, p.y, Math.max(0.4, p.radius * p.life));
+            this.sparkles.fill({ color, alpha: 0.75 * p.life });
+            return true;
+        });
     }
 
     /** 이동 궤적을 따라 남는 빛 잔상 */

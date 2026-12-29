@@ -12,6 +12,7 @@ export default class PlayerRenderer {
         this.visible = true;
         this.coreRotation = 0;
         this.trailPoints = [];
+        this.exhaustParticles = [];
     }
 
     /**
@@ -196,22 +197,37 @@ export default class PlayerRenderer {
         ctx.stroke();
         ctx.globalAlpha = blinkAlpha;
 
-        // 선체 주변 반짝이
-        ctx.save();
-        ctx.rotate(-this.coreRotation);
-        const sparkleCount = [0, 3, 6, 10][skin.tier] ?? 6;
-        for (let i = 0; i < sparkleCount; i++) {
-            const angle = time * 1.6 + (Math.PI * 2 * i) / sparkleCount;
-            const orbit = CONFIG.playerSize * (1.18 + Math.sin(time * 3 + i * 1.7) * 0.1);
-            const cx = Math.cos(angle) * orbit;
-            const cy = Math.sin(angle) * orbit;
-            const r = 2.6 + Math.sin(time * 5 + i * 2.3) * 1.1;
-            ctx.globalAlpha = (0.55 + Math.sin(time * 5 + i * 2.3) * 0.35) * blinkAlpha;
-            ctx.fillStyle = i % 2 === 0 ? '#ffffff' : skin.accent;
-            tracePath([cx, cy - r, cx + r * 0.45, cy, cx, cy + r, cx - r * 0.45, cy]);
-            ctx.fill();
+        // 엔진 배기 입자: 노즐에서 뒤쪽으로 뿜어져 나와 흩어지며 사라진다
+        const emitCount = ([1, 2, 3, 4][skin.tier] ?? 2) + (heading !== null ? 1 : 0);
+        for (let i = 0; i < emitCount; i++) {
+            this.exhaustParticles.push({
+                x: (Math.random() - 0.5) * hullRadius * 0.22,
+                y: baseY + Math.random() * 3,
+                vx: (Math.random() - 0.5) * 0.7,
+                vy: (heading !== null ? 2.0 : 1.2) + Math.random() * 1.4,
+                life: 1,
+                decay: 0.02 + Math.random() * 0.025,
+                radius: 2.2 + Math.random() * 2.2,
+            });
         }
-        ctx.restore();
+        if (this.exhaustParticles.length > 140) {
+            this.exhaustParticles.splice(0, this.exhaustParticles.length - 140);
+        }
+        this.exhaustParticles = this.exhaustParticles.filter((p) => {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vx *= 0.96;
+            p.vy *= 0.97;
+            p.life -= p.decay;
+            if (p.life <= 0) return false;
+            ctx.globalAlpha = 0.75 * p.life * blinkAlpha;
+            ctx.fillStyle = p.life > 0.75 ? '#ffffff' : p.life > 0.4 ? skin.color : skin.accent;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, Math.max(0.4, p.radius * p.life), 0, Math.PI * 2);
+            ctx.fill();
+            return true;
+        });
+        ctx.globalAlpha = blinkAlpha;
 
 
         ctx.restore();
