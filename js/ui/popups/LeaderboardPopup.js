@@ -12,7 +12,7 @@ import { persistenceService } from '../../services/PersistenceService.js';
 import { countryFlag } from '../../utils/CountryUtil.js';
 import { dailyMissionService } from '../../services/DailyMissionService.js';
 import { CORE_SKINS, skinService } from '../../services/SkinService.js';
-import { buildShipSvg } from '../../entities/CoreShape.js';
+import { buildShipSvg, getShipParts } from '../../entities/CoreShape.js';
 
 /**
  * 리더보드 팝업 클래스
@@ -537,7 +537,7 @@ export default class LeaderboardPopup extends BasePopup {
                     <button type="button" class="user-profile-close" aria-label="close">×</button>
                     <div class="user-profile-name">${this._escapeHtml(detail.name)}</div>
                     ${countryText ? `<div class="user-profile-country">${this._escapeHtml(countryText)}</div>` : ''}
-                    <div class="user-profile-plane">${buildShipSvg(skin, 'user-profile-plane-svg', 'profile')}</div>
+                    <div class="user-profile-plane"><canvas class="user-profile-plane-canvas" width="440" height="440"></canvas></div>
                     <div class="user-profile-skin">${isEn ? skin.nameEn : skin.nameKo}</div>
                     <div class="user-profile-stats">
                         <div class="user-profile-stat">
@@ -559,6 +559,11 @@ export default class LeaderboardPopup extends BasePopup {
                     </div>
                 </div>`;
             overlay.classList.remove('hidden');
+            this._startProfilePlaneAnimation(
+                overlay.querySelector('.user-profile-plane-canvas'),
+                skin,
+                overlay
+            );
             overlay.querySelector('.user-profile-close')?.addEventListener('click', () => {
                 overlay.classList.add('hidden');
             });
@@ -584,6 +589,150 @@ export default class LeaderboardPopup extends BasePopup {
             }
             renderProfile(detail);
         }
+    }
+
+    /**
+     * 프로필 비행기 애니메이션: 3초마다 방향을 바꾸고,
+     * 꼬리에서 배기 입자가 생성 시점 속도로 흘러가다 사라진다.
+     */
+    _startProfilePlaneAnimation(canvas, skin, overlay) {
+        if (this._profileAnimFrame) cancelAnimationFrame(this._profileAnimFrame);
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width;
+        const H = canvas.height;
+        const cx = W / 2;
+        const cy = H / 2;
+        const radius = 104;
+        const parts = getShipParts(skin.shape, radius);
+        let rotation = 0;
+        let targetRotation = 0;
+        let lastTurnAt = performance.now();
+        let particles = [];
+
+        const trace = (points) => {
+            ctx.beginPath();
+            for (let i = 0; i < points.length; i += 2) {
+                if (i === 0) ctx.moveTo(points[i], points[i + 1]);
+                else ctx.lineTo(points[i], points[i + 1]);
+            }
+            ctx.closePath();
+        };
+
+        const frame = (now) => {
+            if (overlay.classList.contains('hidden') || !canvas.isConnected) {
+                this._profileAnimFrame = null;
+                return;
+            }
+            // 3초마다 새 방향으로
+            if (now - lastTurnAt >= 3000) {
+                lastTurnAt = now;
+                targetRotation = Math.random() * Math.PI * 2;
+            }
+            let diff = targetRotation - rotation;
+            diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+            rotation += diff * 0.045;
+
+            const cos = Math.cos(rotation);
+            const sin = Math.sin(rotation);
+            // 꼬리 노즐에서 입자 생성 (월드 좌표·속도 고정)
+            const emit = ([2, 3, 4, 5][skin.tier] ?? 3);
+            for (let i = 0; i < emit; i++) {
+                const localX = (Math.random() - 0.5) * radius * 0.22;
+                const localY = radius * 0.92 + Math.random() * 6;
+                const localVx = (Math.random() - 0.5) * 1.4;
+                const localVy = 3.2 + Math.random() * 2.4;
+                particles.push({
+                    x: cx + localX * cos - localY * sin,
+                    y: cy + localX * sin + localY * cos,
+                    vx: localVx * cos - localVy * sin,
+                    vy: localVx * sin + localVy * cos,
+                    life: 1,
+                    decay: 0.016 + Math.random() * 0.02,
+                    r: 4 + Math.random() * 5
+                });
+            }
+            if (particles.length > 220) particles.splice(0, particles.length - 220);
+
+            ctx.clearRect(0, 0, W, H);
+            // 배경 원
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius * 1.45, 0, Math.PI * 2);
+            ctx.fillStyle = skin.accent;
+            ctx.globalAlpha = 0.16;
+            ctx.fill();
+            ctx.globalAlpha = 1;
+
+            // 배기 입자 (비행기보다 먼저)
+            particles = particles.filter((p) => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vx *= 0.97;
+                p.vy *= 0.97;
+                p.life -= p.decay;
+                if (p.life <= 0) return false;
+                ctx.globalAlpha = 0.8 * p.life;
+                ctx.fillStyle = p.life > 0.75 ? '#ffffff' : p.life > 0.4 ? skin.color : skin.accent;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, Math.max(0.8, p.r * p.life), 0, Math.PI * 2);
+                ctx.fill();
+                return true;
+            });
+            ctx.globalAlpha = 1;
+
+            // 비행기 본체
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(rotation);
+            const flicker = 0.75 + Math.sin(now / 1000 * 32) * 0.25;
+            const flameLength = radius * 0.55 * flicker;
+            const baseY = radius * 0.92;
+            ctx.globalAlpha = 0.55;
+            ctx.fillStyle = skin.accent;
+            trace([-radius * 0.16, baseY, radius * 0.16, baseY, 0, baseY + flameLength]);
+            ctx.fill();
+            ctx.globalAlpha = 0.9;
+            ctx.fillStyle = skin.color;
+            trace([-radius * 0.09, baseY, radius * 0.09, baseY, 0, baseY + flameLength * 0.62]);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+            for (const part of [...parts.canards, ...parts.wings, ...parts.tails]) {
+                trace(part);
+                ctx.fillStyle = skin.accent;
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+            ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+            ctx.lineWidth = 3;
+            for (const stripe of parts.stripes) {
+                ctx.beginPath();
+                ctx.moveTo(stripe[0], stripe[1]);
+                ctx.lineTo(stripe[2], stripe[3]);
+                ctx.stroke();
+            }
+            const gradient = ctx.createLinearGradient(0, -radius, 0, radius);
+            gradient.addColorStop(0, '#ffffff');
+            gradient.addColorStop(0.45, skin.color);
+            gradient.addColorStop(1, skin.accent);
+            trace(parts.fuselage);
+            ctx.fillStyle = gradient;
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(0, -radius * 0.05);
+            ctx.lineTo(0, radius * 0.8);
+            ctx.strokeStyle = skin.accent;
+            ctx.globalAlpha = 0.7;
+            ctx.stroke();
+            ctx.restore();
+
+            this._profileAnimFrame = requestAnimationFrame(frame);
+        };
+        this._profileAnimFrame = requestAnimationFrame(frame);
     }
 
     updateCurrentUserName(newName) {
