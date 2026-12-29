@@ -123,7 +123,8 @@ export default class PixiPlayerRenderer {
      */
     _redrawGraphics(colorHex, size, skin) {
         // Core (탑뷰 비행기: 글로우 → 주날개 → 꼬리날개 → 동체)
-        const shipRadius = size * 0.85;
+        // 판정 영역(playerSize)과 별개로 그림만 1.3배 키움
+        const shipRadius = size * 0.85 * 1.3;
         const hullColor = parseColorToNumber(skin.color);
         const accentColor = parseColorToNumber(skin.accent);
         const parts = getShipParts(skin.shape, shipRadius);
@@ -185,7 +186,7 @@ export default class PixiPlayerRenderer {
 
     /** 엔진 불꽃: 뒤쪽으로 흔들리며 뿜어져 나온다. 이동 중이면 더 길다. */
     _drawFlame(skin, size, time, moving) {
-        const hullRadius = size * 0.85;
+        const hullRadius = size * 0.85 * 1.3;
         const flicker = 0.75 + Math.sin(time * 32) * 0.25;
         const flameScale = [0.55, 0.75, 0.95, 1.2][skin.tier] ?? 0.85;
         const length = hullRadius * (moving ? 0.85 : 0.5) * flameScale * flicker;
@@ -206,7 +207,7 @@ export default class PixiPlayerRenderer {
      * 흩어지며 작아지고 사라진다. (주변을 도는 반짝이 대체)
      */
     _drawExhaust(skin, size, speed = 0) {
-        const hullRadius = size * 0.85;
+        const hullRadius = size * 0.85 * 1.3;
         const baseY = hullRadius * 0.92;
         const accentColor = parseColorToNumber(skin.accent);
         const hullColor = parseColorToNumber(skin.color);

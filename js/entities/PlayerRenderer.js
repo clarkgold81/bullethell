@@ -84,7 +84,8 @@ export default class PlayerRenderer {
             diff = Math.atan2(Math.sin(diff), Math.cos(diff));
             this.coreRotation += diff * 0.18;
         }
-        const hullRadius = CONFIG.playerSize * 0.85;
+        // 판정 영역(playerSize)과 별개로 그림만 1.3배 키움
+        const hullRadius = CONFIG.playerSize * 0.85 * 1.3;
         const tracePath = (points) => {
             ctx.beginPath();
             for (let i = 0; i < points.length; i += 2) {
