@@ -92,5 +92,9 @@ export const AnalyticsEvents = {
  */
 export const AdPolicy = {
     // 광고 시청이 필수인 타입 (실패 시 보상 미지급)
-    STRICT_TYPES: ['shield', 'daily', 'name', 'energy']
+    STRICT_TYPES: ['shield', 'daily', 'name', 'energy'],
+    // 앱인토스 광고 제한 기간(자연 유입 500명 미만, 2026-12-26~)에는
+    // 광고 요청이 에러로 돌아오므로 실패해도 보상을 지급한다.
+    // 제한이 풀리면 false로 되돌릴 것.
+    RESTRICTED_FREE_PASS: true
 };

@@ -221,7 +221,9 @@ export class TossAdsProvider extends BaseAdsProvider {
                                     resolved = true;
 
                                     // [Fix] 비록 isFailure(failedToShow)라 하더라도 이미 rewardEarned가 true라면 (매우 드문 경우) 보상을 지급함
-                                    const finalResult = rewardEarned || (isFailure && !isStrict);
+                                    const finalResult =
+                                        rewardEarned ||
+                                        (isFailure && (!isStrict || AdPolicy.RESTRICTED_FREE_PASS));
                                     if (finalResult) this.lastFailReason = null;
                                     this._log(
                                         `Final Ad Result: ${finalResult} (Earned: ${rewardEarned}, Failure: ${isFailure}, Strict: ${isStrict})`
@@ -244,7 +246,7 @@ export class TossAdsProvider extends BaseAdsProvider {
                         UIHelper.hideLoadingOverlay();
                         if (!resolved) {
                             resolved = true;
-                            const finalResult = !isStrict || CONFIG.isDev;
+                            const finalResult = !isStrict || AdPolicy.RESTRICTED_FREE_PASS || CONFIG.isDev;
                             if (finalResult) this.lastFailReason = null;
                             resolve(finalResult);
                         }
@@ -262,7 +264,7 @@ export class TossAdsProvider extends BaseAdsProvider {
                 UIHelper.hideLoadingOverlay();
                 if (!resolved) {
                     resolved = true;
-                    const finalResult = !isStrict || CONFIG.isDev;
+                    const finalResult = !isStrict || AdPolicy.RESTRICTED_FREE_PASS || CONFIG.isDev;
                     if (finalResult) this.lastFailReason = null;
                     resolve(finalResult);
                 }
@@ -304,7 +306,7 @@ export class TossAdsProvider extends BaseAdsProvider {
                 // 두 번째 시도도 실패한 경우 -> 진짜 실패
                 this.lastFailReason = this.lastFailReason || 'no_fill_or_timeout';
                 const isStrict = AdPolicy.STRICT_TYPES.includes(adUnitType);
-                if (isStrict && !CONFIG.isDev) {
+                if (isStrict && !AdPolicy.RESTRICTED_FREE_PASS && !CONFIG.isDev) {
                     this._log(`JIT Load Failed for strict type (${adUnitType}). Informing user.`);
                     if (UIHelper && localization) {
                         UIHelper.showToast(localization.get('msg_ad_failed'));
