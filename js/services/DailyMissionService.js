@@ -131,6 +131,7 @@ export class DailyMissionService {
         this.storage = storage;
         this.now = now;
         this.state = this._load();
+        this._coinDeltaHandler = null;
         this._refresh();
     }
 
@@ -245,6 +246,7 @@ export class DailyMissionService {
         const reward = def.reward * mult;
         this.state.claimed[id] = true;
         this.state.coins += reward;
+        this._emitCoinDelta(reward);
 
         const allClaimed = this.state.missionIds.every((mid) => this.state.claimed[mid]);
         if (allClaimed && !this.state.allClaimedShieldGranted) {
@@ -258,6 +260,25 @@ export class DailyMissionService {
         return reward;
     }
 
+    /** 코인 변동 시 서버 지갑에 반영할 핸들러 등록 (로그인 후 AuthService가 연결) */
+    setCoinDeltaHandler(handler) {
+        this._coinDeltaHandler = handler;
+    }
+
+    _emitCoinDelta(delta) {
+        if (this._coinDeltaHandler && delta !== 0) {
+            try { this._coinDeltaHandler(delta); } catch (e) { console.warn('[DailyMissionService] 코인 서버 반영 실패:', e); }
+        }
+    }
+
+    /** 서버 지갑 잔액으로 로컬 잔액을 맞춘다 (서버가 기준) */
+    setServerCoinBalance(balance) {
+        if (!Number.isInteger(balance) || balance < 0) return;
+        this._refresh();
+        this.state.coins = balance;
+        this._save();
+    }
+
     getCoinBalance() {
         this._refresh();
         return this.state.coins;
@@ -269,6 +290,7 @@ export class DailyMissionService {
         if (this.state.coins < amount) return false;
         this.state.coins -= amount;
         this._save();
+        this._emitCoinDelta(-amount);
         return true;
     }
 
@@ -306,6 +328,7 @@ export class DailyMissionService {
         const finalAmount = amount * mult;
         this.state.coins += finalAmount;
         this._save();
+        this._emitCoinDelta(finalAmount);
         return finalAmount;
     }
 

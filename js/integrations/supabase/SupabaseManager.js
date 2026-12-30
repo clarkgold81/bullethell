@@ -701,6 +701,32 @@ class SupabaseManager {
         }
     }
 
+    /** 서버 코인 지갑 동기화: 처음이면 로컬 잔액을 서버로 가져오고, 이후엔 서버 잔액 반환 */
+    async syncCoinWallet(userId, localBalance) {
+        if (!this.client || !userId) return null;
+        try {
+            const { data, error } = await this.client.rpc('sync_coin_wallet', {
+                p_user_id: userId,
+                p_local_balance: localBalance
+            });
+            if (error) throw error;
+            return typeof data === 'number' ? data : null;
+        } catch (error) {
+            console.warn('[Supabase] 코인 지갑 동기화 실패:', error);
+            return null;
+        }
+    }
+
+    /** 코인 증감을 서버 지갑에 반영 */
+    async applyCoinDelta(userId, delta) {
+        if (!this.client || !userId || !delta) return;
+        try {
+            await this.client.rpc('apply_coin_delta', { p_user_id: userId, p_delta: delta });
+        } catch (error) {
+            console.warn('[Supabase] 코인 변동 반영 실패:', error);
+        }
+    }
+
     /** 유저 프로필 팝업용 상세: 이름·나라·장착 스킨·오늘/전체 최고 점수와 등수 */
     async getUserProfileDetail(userId) {
         if (!this.client || !userId) return null;

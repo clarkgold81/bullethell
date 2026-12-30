@@ -4,6 +4,7 @@ import CONFIG from '../config/Config.js';
 import { AuthFactory } from './auth/AuthFactory.js';
 import { LoggerFactory } from '../utils/LoggerFactory.js';
 import { persistenceService } from './PersistenceService.js';
+import { dailyMissionService } from './DailyMissionService.js';
 
 /**
  * 인증 매니저
@@ -78,6 +79,16 @@ export class AuthService {
                 await this.strategy.ensureBackendSession?.();
                 const deviceId = await this.fetchDeviceId();
                 await supabaseManager.ensureUserInitialized(result.userId, deviceId);
+
+                // 코인 지갑 서버 동기화 (서버 잔액이 기준, 이후 변동은 서버에 반영)
+                const serverBalance = await supabaseManager.syncCoinWallet(
+                    result.userId,
+                    dailyMissionService.getCoinBalance()
+                );
+                if (serverBalance !== null) dailyMissionService.setServerCoinBalance(serverBalance);
+                dailyMissionService.setCoinDeltaHandler((delta) =>
+                    supabaseManager.applyCoinDelta(result.userId, delta)
+                );
 
                 // 4. 로컬 상태 업데이트
                 this.user = {
